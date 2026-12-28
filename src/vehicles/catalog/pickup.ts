@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { DARK, PAINT } from '../loft';
+import { DARK, PAINT, pebble } from '../loft';
 import { CHROME, PLASTIC } from './colors';
+import { bonnetSeam, exhaust, sideStrips } from './parts';
 import { truckTrim } from './truckTrim';
 import type { CarDefinition } from './types';
 
@@ -79,7 +80,15 @@ export const pickup: CarDefinition = {
   addDetails(kit) {
     const { plain, metal, bothSides } = kit;
     truckTrim(kit, { grille: 0.3, raise: 0.06, bumpers: CHROME });
+    bonnetSeam(kit, [1.3, 2.24]);
+    exhaust(kit, -0.6, 0.36, 0.04);
+    sideStrips(kit, 0.72, 0.07, [
+      [-0.76, 0.06],
+      [0.1, 0.82],
+    ]);
     bothSides((s) => {
+      // Rails and ribs of the cargo bed
+      plain.add(pebble(0.09, 0.05, 1.42, 7), PLASTIC, s * 0.88, 1.165, -1.53);
       metal.add(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 10), CHROME, s * 0.99, 0.38, 0, Math.PI / 2);
       plain.add(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 8), PLASTIC, s * 0.66, 1.9, -0.06, Math.PI / 2);
     });

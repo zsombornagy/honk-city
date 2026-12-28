@@ -1,6 +1,18 @@
 import * as THREE from 'three';
 import { pebble } from '../loft';
-import { AMBER, BLACK, CHROME, LAMP } from './colors';
+import { BLACK, CHROME } from './colors';
+import {
+  airIntake,
+  bonnetSeam,
+  bootSeam,
+  exhaust,
+  fuelFlap,
+  headlamp,
+  indicator,
+  rearWiper,
+  sideStrips,
+  tailLamp,
+} from './parts';
 import type { CarDefinition } from './types';
 
 /** The first car: small, round, and free. */
@@ -75,29 +87,44 @@ export const bean: CarDefinition = {
   doorHandles: { count: 1, color: CHROME },
   wheels: { width: 0.24, rim: 0.66, spokes: 8, spokeWidth: 0.22, spokeColor: CHROME, inset: 0.17 },
   antenna: [0, 1.52, -0.85],
-  addDetails({ plain, metal, lamps, brakes, front, back, bothSides, numberPlate }) {
+  addDetails(kit) {
+    const { plain, metal, front, back, bothSides, numberPlate } = kit;
     bothSides((s) => {
-      metal.add(new THREE.TorusGeometry(0.15, 0.022, 8, 24), CHROME, s * 0.52, 0.66, front - 0.06, 0, s * 0.3);
-      lamps.add(
-        new THREE.SphereGeometry(0.15, 18, 10, 0, 6.3, 0, 1.4).rotateX(Math.PI / 2).scale(1, 1, 0.55),
-        LAMP,
-        s * 0.52,
-        0.66,
-        front - 0.09,
-        0,
+      metal.add(new THREE.TorusGeometry(0.15, 0.024, 10, 32), CHROME, s * 0.52, 0.66, front - 0.035, 0, s * 0.3);
+      headlamp(
+        kit,
+        new THREE.SphereGeometry(0.15, 24, 10, 0, 6.3, 0, 1.4).rotateX(Math.PI / 2).scale(1, 1, 0.5),
+        'round',
+        [s * 0.52, 0.66, front - 0.065],
         s * 0.3,
       );
-      lamps.add(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14), AMBER, s * 0.5, 0.42, front + 0.01, Math.PI / 2);
-      brakes.add(pebble(0.11, 0.3, 0.09), 0xffffff, s * 0.58, 0.74, back + 0.01, 0, -s * 0.5);
+      indicator(kit, new THREE.SphereGeometry(0.055, 14, 10).scale(1, 1, 0.5), [s * 0.5, 0.43, front + 0.0], s * 0.3);
+      metal.add(new THREE.TorusGeometry(0.057, 0.008, 6, 18), CHROME, s * 0.5, 0.43, front + 0.0, 0, s * 0.3);
+      metal.add(pebble(0.135, 0.33, 0.07), CHROME, s * 0.58, 0.74, back + 0.02, 0, -s * 0.5);
+      tailLamp(kit, pebble(0.11, 0.3, 0.09), 'tall', [s * 0.58, 0.74, back + 0.01], -s * 0.5);
+      indicator(kit, pebble(0.02, 0.035, 0.08), [s * (kit.onSide(0.74, 0.86) + 0.004), 0.74, 0.86]);
+      // Bumper guards
+      metal
+        .add(pebble(0.045, 0.14, 0.06), CHROME, s * 0.3, 0.5, back - 0.03)
+        .add(pebble(0.045, 0.12, 0.05), CHROME, s * 0.36, 0.38, front + 0.03);
     });
+    // The smile: a chrome whisker with a badge, and air for the engine
     metal
       .add(pebble(0.62, 0.035, 0.05), CHROME, 0, 0.6, front + 0.01)
-      .add(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 18), 0xc0392b, 0, 0.66, front + 0.005, Math.PI / 2);
-    plain.add(pebble(0.95, 0.12, 0.06, 5), BLACK, 0, 0.34, front - 0.01);
+      .add(new THREE.TorusGeometry(0.058, 0.01, 8, 24), CHROME, 0, 0.66, front + 0.018)
+      .add(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 24), 0xc0392b, 0, 0.66, front + 0.005, Math.PI / 2);
+    airIntake(kit, 0.95, 0.13, 0.33, front - 0.01);
     metal
       .add(pebble(1.25, 0.05, 0.06), CHROME, 0, 0.48, back - 0.01)
-      .add(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 10), CHROME, 0.42, 0.2, back + 0.02, Math.PI / 2);
-    numberPlate(0.36, front + 0.03, 0);
-    numberPlate(0.6, back - 0.012, Math.PI);
+      .add(pebble(0.34, 0.03, 0.04), CHROME, 0, 0.7, back - 0.012);
+    exhaust(kit, 0.42, 0.2);
+    rearWiper(kit, 0.86, back - 0.012, 0);
+    bonnetSeam(kit, [1.02, 1.55]);
+    bootSeam(kit, 0.5, 0.53, 0.81);
+    fuelFlap(kit, 0.74, -0.82);
+    sideStrips(kit, 0.52, 0.045, [[-0.6, 0.6]], CHROME);
+    plain.box(BLACK, 1.5, 0.05, 0.02, 0, 0.215, front - 0.22);
+    numberPlate(0.36, front + 0.045, 0);
+    numberPlate(0.6, back - 0.018, Math.PI);
   },
 };

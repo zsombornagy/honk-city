@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLASS, PAINT, pebble } from '../loft';
-import { AMBER, BLACK, CHROME, LAMP } from './colors';
+import { BLACK, CHROME } from './colors';
+import { airIntake, bonnetSeam, exhaust, fuelFlap, headlamp, indicator, seam, tailLamp } from './parts';
 import type { CarDefinition } from './types';
 
 /** A van in one piece: it has no separate cabin, so it says itself where the driver sits. */
@@ -68,23 +69,32 @@ export const icecream: CarDefinition = {
   doorHandles: { count: 1, color: CHROME },
   wheels: { width: 0.24, rim: 0.66, spokes: 6, spokeWidth: 0.22, spokeColor: CHROME, inset: 0.17 },
   seat: { eye: [0.42, 1.84, 0.62], cowl: 1.56, cowlY: 1.36, half: 0.95, roof: 2.3, header: 1.1, belt: 1.3 },
-  addDetails({ plain, metal, lamps, brakes, windows, front, back, bothSides, numberPlate }) {
+  addDetails(kit) {
+    const { plain, metal, front, back, bothSides, numberPlate } = kit;
     bothSides((s) => {
       metal.add(new THREE.TorusGeometry(0.14, 0.02, 8, 24), CHROME, s * 0.6, 0.72, front + 0.01);
-      lamps
-        .add(
-          new THREE.SphereGeometry(0.135, 18, 10, 0, 6.3, 0, 1.5).rotateX(Math.PI / 2).scale(1, 1, 0.4),
-          LAMP,
-          s * 0.6,
-          0.72,
-          front - 0.01,
-        )
-        .add(pebble(0.12, 0.06, 0.05), AMBER, s * 0.6, 0.52, front);
-      brakes.add(pebble(0.1, 0.34, 0.05, 5), 0xffffff, s * 0.76, 0.86, back - 0.005);
-      // Cab window, serving hatch with counter and awning, coloured stripes
-      windows
-        .add(pebble(0.03, 0.66, 0.6, 7), BLACK, s * 1.022, 1.68, 0.86)
-        .add(pebble(0.035, 0.6, 0.54, 7), 0x1b2c3a, s * 1.026, 1.68, 0.86);
+      headlamp(
+        kit,
+        new THREE.SphereGeometry(0.135, 24, 10, 0, 6.3, 0, 1.5).rotateX(Math.PI / 2).scale(1, 1, 0.4),
+        'round',
+        [s * 0.6, 0.72, front - 0.01],
+      );
+      indicator(kit, pebble(0.12, 0.06, 0.05), [s * 0.6, 0.52, front]);
+      metal.add(pebble(0.125, 0.38, 0.03, 6), CHROME, s * 0.76, 0.86, back + 0.004);
+      tailLamp(kit, pebble(0.1, 0.34, 0.05, 5), 'tall', [s * 0.76, 0.86, back - 0.005]);
+      // Rubber around the cab window, serving hatch with counter and awning, coloured stripes
+      const x = s * (kit.onSide(1.68, 0.86) + 0.003);
+      seam(
+        kit,
+        [
+          [x, 1.41, 0.62],
+          [x, 1.95, 0.62],
+          [x, 1.95, 1.1],
+          [x, 1.41, 1.1],
+          [x, 1.41, 0.62],
+        ],
+        0.014,
+      );
       plain.add(pebble(0.03, 0.86, 1.66, 9), 0xf6f6f2, s * 1.022, 1.62, -0.85);
       metal.add(pebble(0.035, 0.74, 1.54, 9), 0x20303c, s * 1.027, 1.62, -0.85);
       metal.box(CHROME, 0.26, 0.035, 1.66, s * 1.12, 1.16, -0.85);
@@ -111,7 +121,10 @@ export const icecream: CarDefinition = {
           .add(new THREE.ConeGeometry(0.05, 0.16, 10), 0xd99a4e, s * 1.13, 1.24, -1.35 + i * 0.4, Math.PI)
           .ball([0xffb3cf, 0xfff0c9, 0x8a5a3c][i], 0.062, s * 1.13, 1.34, -1.35 + i * 0.4, 10);
     });
-    plain.add(pebble(0.72, 0.2, 0.05, 6), BLACK, 0, 0.72, front);
+    airIntake(kit, 0.72, 0.2, 0.72, front);
+    bonnetSeam(kit, [1.62, 2.18]);
+    exhaust(kit, 0.55, 0.28, 0.035);
+    fuelFlap(kit, 0.72, -1.95);
     for (let i = 0; i < 3; i++) metal.box(CHROME, 0.64, 0.02, 0.03, 0, 0.65 + i * 0.06, front + 0.02);
     metal
       .add(pebble(1.66, 0.15, 0.16, 6), CHROME, 0, 0.4, front + 0.03)

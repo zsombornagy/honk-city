@@ -63,7 +63,7 @@ export class Picture {
         float k = (float(i) + 0.5) / 12.0, a = turn + float(i) * 2.399963;
         vec3 v = spot(at + vec2(cos(a) * pixel.x / pixel.y, sin(a)) * size * k) - p;
         float dd = dot(v, v), fade = max(0.0, 1.0 - dd / (reach * reach));
-        dark += max(0.0, dot(v, n) - 0.012 - away * 0.0018) / (sqrt(dd) + 0.05) * fade;
+        dark += max(0.0, dot(v, n) - 0.024 - away * 0.0018) / (sqrt(dd) + 0.05) * fade;
       }
       gl_FragColor = vec4(clamp(1.0 - dark / 12.0 * 1.9, 0.0, 1.0), away, 0.0, 1.0);
     }`,

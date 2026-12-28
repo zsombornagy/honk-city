@@ -156,8 +156,6 @@ function scuffed(paint: THREE.MeshPhysicalMaterial) {
 export class Wreck {
   /** Part of the body of the car. */
   readonly group = new THREE.Group();
-  /** Roof and doors seen from inside; also seen through an open door. */
-  private readonly lining: THREE.Object3D[] = [];
   private readonly windows: THREE.Object3D[] = [];
   /** The glass of one side: in the body, in a door, or both. `shatter` shows the cracks. */
   private readonly panes = new Map<Side, { strain: number; broken: boolean; shatter: (() => void)[] }>();
@@ -165,7 +163,6 @@ export class Wreck {
   private readonly paint: THREE.MeshPhysicalMaterial;
   private readonly own: THREE.BufferGeometry[] = [];
   private readonly dents: Dents;
-  private inside = false;
   /** Pieces that hit the road since somebody asked, and how hard. */
   private knocks: number[] = [];
   private wheel?: { flight: Flight; group: THREE.Group };
@@ -211,7 +208,7 @@ export class Wreck {
         const g = take(s, true, piece === 'bonnet' ? 0.35 : 1);
         const outside = put(g, [this.paint, glass, dark], true)!;
         if (!piece) {
-          put(g, [headliner, nothing, edges], false, this.lining);
+          put(g, [headliner, nothing, edges]);
           continue;
         }
         const within = put(g, [lined, nothing, lined])!;
@@ -228,7 +225,7 @@ export class Wreck {
       put(small(shapes.shiny), shiny);
       put(small(shapes.plates), plateMaterial());
       put(small(shapes.windows), shiny, false, this.windows);
-      put(small(shapes.lamps), lamps);
+      put(small(shapes.lamps), lamps());
       put(small(shapes.brakes), brakes);
       for (const e of extras) if (e.piece === piece) put(take(e.shape, false), e.material, true);
     };
@@ -336,7 +333,6 @@ export class Wreck {
       this.hinge(p);
     }
     if (this.wheel) this.fly(this.wheel.flight, dt);
-    this.showLining();
   }
   private fly(flight: Flight, dt: number) {
     const knock = flight.update(dt, this.around);
@@ -389,14 +385,7 @@ export class Wreck {
   // ---- Looks ------------------------------------------------------------------------------------
 
   sitInside(on: boolean) {
-    this.inside = on;
     for (const m of this.windows) m.visible = !on;
-    this.showLining();
-  }
-  /** An open door shows what is behind it. */
-  private showLining() {
-    const open = this.pieces.some((p) => p.id.startsWith('door') && (p.flight || p.strain >= 1));
-    for (const m of this.lining) m.visible = this.inside || open;
   }
   setColor(color: THREE.Color) {
     this.paint.color.copy(color);

@@ -27,31 +27,108 @@ export const PROPS: Record<PropKind, PropDefinition> = {
     sound: 'wood',
     draw: (b) =>
       b
-        .box(0xff6a2b, 0.7, 0.08, 0.7)
-        .cylinder(0xff6a2b, 0.07, 0.27, 0.8, 0, 0.08)
-        .cylinder(0xffffff, 0.15, 0.2, 0.2, 0, 0.38),
+        .soft(0x2a2b30, 0.72, 0.06, 0.72, 0, 0, 0, 0.03)
+        .turned(0xff5f1f, [
+          [0.27, 0.05],
+          [0.255, 0.09],
+          [0.06, 0.86],
+          [0.05, 0.89],
+          [0.0, 0.89],
+        ])
+        .turned(0xffffff, [
+          [0.219, 0.28],
+          [0.168, 0.46],
+        ])
+        .turned(0xffffff, [
+          [0.146, 0.56],
+          [0.111, 0.7],
+        ]),
   },
   bin: {
     radius: 0.45,
     slows: 0.03,
     sound: 'metal',
-    draw: (b) =>
-      b
-        .cylinder(0x3f8f5f, 0.4, 0.34, 1)
-        .cylinder(0x2f6f49, 0.44, 0.44, 0.12, 0, 1)
-        .box(0xffffff, 0.3, 0.3, 0.02, 0, 0.45, 0.39),
+    draw: (b) => {
+      b.turned(0x2f7a4f, [
+        [0.3, 0],
+        [0.33, 0.04],
+        [0.38, 0.98],
+        [0.42, 1.0],
+        [0.42, 1.06],
+        [0.36, 1.06],
+        [0.35, 0.9],
+      ]);
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        b.add(
+          new THREE.BoxGeometry(0.035, 0.86, 0.03),
+          0x3f9563,
+          Math.sin(a) * 0.37,
+          0.5,
+          Math.cos(a) * 0.37,
+          0.055,
+          a,
+        );
+      }
+      // A roof on four legs, with a hole for ice cream sticks
+      b.turned(
+        0x276a43,
+        [
+          [0.44, 1.26],
+          [0.45, 1.3],
+          [0.3, 1.42],
+          [0.0, 1.46],
+        ],
+        0,
+        0,
+        0,
+        24,
+      );
+      for (const [x, z] of [
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ])
+        b.box(0x276a43, 0.04, 0.24, 0.04, x * 0.27, 1.04, z * 0.27);
+      b.cylinder(0x15161a, 0.35, 0.35, 0.02, 0, 0.98).soft(0xf4f1e8, 0.24, 0.24, 0.03, 0, 0.5, 0.385, 0.02);
+    },
   },
   hydrant: {
     radius: 0.35,
     slows: 0.06,
     sound: 'metal',
     sprays: true,
-    draw: (b) =>
-      b
-        .cylinder(0xe23d32, 0.2, 0.24, 0.75)
-        .ball(0xe23d32, 0.22, 0, 0.78, 0)
-        .cylinder(0xf5c542, 0.09, 0.09, 0.12, 0, 0.95)
-        .add(new THREE.CylinderGeometry(0.1, 0.1, 0.62, 8), 0xf5c542, 0, 0.52, 0, 0, 0, Math.PI / 2),
+    draw: (b) => {
+      const red = 0xd8362b,
+        cap = 0xf0c040;
+      b.turned(red, [
+        [0.27, 0],
+        [0.27, 0.06],
+        [0.19, 0.08],
+        [0.175, 0.56],
+        [0.23, 0.59],
+        [0.23, 0.64],
+        [0.2, 0.66],
+        [0.17, 0.78],
+        [0.08, 0.86],
+        [0.0, 0.87],
+      ]).cylinder(cap, 0.05, 0.06, 0.09, 0, 0.86, 0, 5);
+      for (let i = 0; i < 8; i++)
+        b.cylinder(0x8d9298, 0.018, 0.018, 0.03, Math.sin(i * 0.785) * 0.225, 0.06, Math.cos(i * 0.785) * 0.225, 6);
+      for (const s of [-1, 1])
+        b.add(new THREE.CylinderGeometry(0.075, 0.09, 0.14, 12), red, s * 0.21, 0.45, 0, 0, 0, Math.PI / 2)
+          .add(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 12), cap, s * 0.3, 0.45, 0, 0, 0, Math.PI / 2)
+          .add(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 5), cap, s * 0.345, 0.45, 0, 0, 0, Math.PI / 2);
+      b.add(new THREE.CylinderGeometry(0.11, 0.12, 0.12, 14), red, 0, 0.42, 0.2, Math.PI / 2).add(
+        new THREE.CylinderGeometry(0.125, 0.125, 0.05, 14),
+        cap,
+        0,
+        0.42,
+        0.27,
+        Math.PI / 2,
+      );
+    },
   },
   lamp: {
     radius: 0.25,
@@ -59,38 +136,111 @@ export const PROPS: Record<PropKind, PropDefinition> = {
     sound: 'metal',
     lift: 0.5,
     spin: 0.3,
-    draw: (b) =>
-      b
-        .cylinder(0x3c4a5c, 0.09, 0.14, 5.4, 0, 0, 0, 8)
-        .box(0x3c4a5c, 0.12, 0.12, 1.9, 0, 5.3, 0.85)
-        .box(0xfff1b8, 0.34, 0.14, 0.7, 0, 5.2, 1.6),
+    draw: (b) => {
+      const iron = 0x2f3a46;
+      b.turned(
+        iron,
+        [
+          [0.2, 0],
+          [0.2, 0.1],
+          [0.15, 0.16],
+          [0.13, 0.7],
+          [0.155, 0.74],
+          [0.1, 0.84],
+          [0.075, 2.4],
+          [0.09, 2.44],
+          [0.07, 2.5],
+          [0.055, 5.0],
+        ],
+        0,
+        0,
+        0,
+        12,
+      );
+      const arm = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 4.95, 0),
+        new THREE.Vector3(0, 5.3, 0.12),
+        new THREE.Vector3(0, 5.5, 0.6),
+        new THREE.Vector3(0, 5.5, 1.35),
+      ]);
+      b.add(new THREE.TubeGeometry(arm, 14, 0.045, 8), iron)
+        .soft(iron, 0.3, 0.12, 0.78, 0, 5.42, 1.6, 0.05)
+        .soft(0xfff1c4, 0.22, 0.04, 0.6, 0, 5.39, 1.6, 0.02)
+        .soft(0x9aa1a8, 0.12, 0.3, 0.03, 0, 0.3, 0.135, 0.01);
+    },
   },
   mailbox: {
     radius: 0.4,
     slows: 0.03,
     sound: 'metal',
-    draw: (b) =>
-      b
-        .box(0xd8402f, 0.7, 1.1, 0.6, 0, 0.12)
-        .add(new THREE.CylinderGeometry(0.35, 0.35, 0.6, 14), 0xd8402f, 0, 1.22, 0, Math.PI / 2)
-        .box(0x2b2b31, 0.45, 0.08, 0.02, 0, 0.95, 0.31),
+    draw: (b) => {
+      const red = 0xcf3528;
+      b.soft(0x2a2c31, 0.66, 0.14, 0.56, 0, 0, 0, 0.03)
+        .soft(red, 0.7, 1.05, 0.6, 0, 0.13, 0, 0.04)
+        .add(
+          new THREE.CylinderGeometry(0.35, 0.35, 0.6, 24, 1, false, -Math.PI / 2, Math.PI),
+          red,
+          0,
+          1.14,
+          0,
+          -Math.PI / 2,
+        )
+        .soft(0x9e2219, 0.5, 0.5, 0.03, 0, 0.28, 0.295, 0.02)
+        .soft(0x17181c, 0.44, 0.06, 0.03, 0, 1.12, 0.295, 0.01)
+        .add(new THREE.BoxGeometry(0.5, 0.02, 0.1), 0xe04a3c, 0, 1.2, 0.33, 0.4)
+        .soft(0xf4f1e8, 0.3, 0.16, 0.02, 0, 0.86, 0.302, 0.01)
+        .cylinder(0xc9cdd1, 0.02, 0.02, 0.03, 0.18, 0.5, 0.31, 8);
+      for (let i = 0; i < 3; i++) b.box(0x8a8d92, 0.22, 0.012, 0.005, 0, 0.9 + i * 0.035, 0.314);
+    },
   },
   bench: {
     radius: 0.75,
     slows: 0.05,
     sound: 'wood',
-    draw: (b) =>
-      b
-        .box(0xb5753f, 1.9, 0.1, 0.55, 0, 0.45)
-        .box(0xb5753f, 1.9, 0.5, 0.08, 0, 0.6, -0.27)
-        .box(0x3c4a5c, 0.1, 0.45, 0.5, -0.75)
-        .box(0x3c4a5c, 0.1, 0.45, 0.5, 0.75),
+    draw: (b) => {
+      const wood = [0xa8693a, 0xb5753f, 0x9c5f34];
+      for (let i = 0; i < 4; i++) b.soft(wood[i % 3], 1.9, 0.045, 0.115, 0, 0.44, 0.2 - i * 0.135, 0.015);
+      for (let i = 0; i < 3; i++)
+        b.add(
+          new THREE.BoxGeometry(1.9, 0.115, 0.04),
+          wood[(i + 1) % 3],
+          0,
+          0.62 + i * 0.145,
+          -0.29 - i * 0.035,
+          -0.24,
+        );
+      for (const s of [-1, 1]) {
+        const x = s * 0.78;
+        b.soft(0x2f3a46, 0.06, 0.42, 0.06, x, 0, 0.2)
+          .soft(0x2f3a46, 0.06, 0.42, 0.06, x, 0, -0.24)
+          .soft(0x2f3a46, 0.06, 0.05, 0.54, x, 0.4, -0.02)
+          .add(new THREE.BoxGeometry(0.05, 0.56, 0.05), 0x2f3a46, x, 0.7, -0.35, -0.24)
+          .soft(0x2f3a46, 0.06, 0.04, 0.46, x, 0.64, 0.0)
+          .soft(0x2f3a46, 0.05, 0.22, 0.05, x, 0.44, 0.2);
+      }
+    },
   },
   crate: {
     radius: 0.55,
     slows: 0.02,
     sound: 'wood',
-    draw: (b) => b.box(0xc98f4e, 1, 1, 1).box(0x9a6833, 1.04, 0.14, 1.04).box(0x9a6833, 1.04, 0.14, 1.04, 0, 0.87),
+    draw: (b) => {
+      const wood = [0xc08a4c, 0xcd9857, 0xb37d42];
+      b.box(0x6b4a2c, 0.9, 0.9, 0.9, 0, 0.05);
+      for (let i = 0; i < 5; i++) {
+        const y = 0.03 + i * 0.194,
+          c = wood[i % 3];
+        for (const s of [-1, 1])
+          b.box(c, 0.98, 0.172, 0.045, 0, y, s * 0.47).box(wood[(i + 1) % 3], 0.045, 0.172, 0.98, s * 0.47, y);
+        b.box(c, 0.98, 0.045, 0.172, 0, 0.94, -0.388 + i * 0.194);
+      }
+      for (const s of [-1, 1])
+        for (const t of [-1, 1]) {
+          b.box(0x94683a, 0.11, 1, 0.035, s * 0.43, 0, t * 0.505).box(0x94683a, 0.035, 1, 0.11, s * 0.505, 0, t * 0.43);
+          for (const y of [0.1, 0.9]) b.box(0x4a4f57, 0.03, 0.03, 0.012, s * 0.43, y, t * 0.525);
+        }
+      b.add(new THREE.BoxGeometry(1.12, 0.1, 0.03), 0x94683a, 0, 0.5, 0.505, 0, 0, 0.75);
+    },
   },
   pin: {
     radius: 0.42,

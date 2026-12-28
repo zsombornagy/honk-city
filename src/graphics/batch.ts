@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TILE } from './textures';
 
@@ -38,11 +39,40 @@ export class Batch {
   box(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, ry = 0) {
     return this.add(new THREE.BoxGeometry(w, h, d), hex, x, y + h / 2, z, 0, ry);
   }
+  /** A box with round edges, standing on y. It has nine times the triangles of a plain one. */
+  soft(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, r = 0.03, ry = 0) {
+    return this.add(
+      new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)),
+      hex,
+      x,
+      y + h / 2,
+      z,
+      0,
+      ry,
+    );
+  }
+  /** Turned like on a lathe: [radius, height] from the bottom to the top. */
+  turned(hex: number, points: [number, number][], x = 0, y = 0, z = 0, sides = 20) {
+    return this.add(
+      new THREE.LatheGeometry(
+        points.map(([px, py]) => new THREE.Vector2(px, py)),
+        sides,
+      ),
+      hex,
+      x,
+      y,
+      z,
+    );
+  }
   cylinder(hex: number, r1: number, r2: number, h: number, x = 0, y = 0, z = 0, sides = 12) {
     return this.add(new THREE.CylinderGeometry(r1, r2, h, sides), hex, x, y + h / 2, z);
   }
   ball(hex: number, r: number, x = 0, y = 0, z = 0, detail = 12) {
     return this.add(new THREE.SphereGeometry(r, detail, Math.ceil(detail * 0.7)), hex, x, y, z);
+  }
+  /** A rough little ball of twenty triangles, for things that come in hundreds. */
+  bead(hex: number, r: number, x: number, y: number, z: number) {
+    return this.add(new THREE.IcosahedronGeometry(r, 0), hex, x, y, z);
   }
   /** A box whose surface repeats: `cell` metres per picture, or whole pictures when `fit` is given. */
   wall(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, cell = TILE, fit?: number) {

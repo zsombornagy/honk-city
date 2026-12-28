@@ -5,7 +5,7 @@ import { KERB, type Layout, type PropKind } from './plan';
 import { PROPS } from './propKinds';
 import { dropMaterial } from './water';
 
-const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
 
 const RETURNS = { after: 25, away: 70 };
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DARK, PAINT } from '../loft';
 import { BLACK, CHROME, PLASTIC } from './colors';
+import { bonnetSeam, headlamp, sideStrips } from './parts';
 import { truckTrim } from './truckTrim';
 import type { CarDefinition } from './types';
 
@@ -75,9 +76,14 @@ export const monster: CarDefinition = {
   doorHandles: { count: 2, color: CHROME },
   wheels: { width: 0.72, rim: 0.5, spokes: 6, spokeWidth: 0.22, spokeColor: 0x9aa1aa, inset: 0.12, tread: true },
   addDetails(kit) {
-    const { plain, metal, lamps, axles, bothSides } = kit;
+    const { plain, metal, axles, bothSides } = kit;
     truckTrim(kit, { grille: 0.34, raise: 0.03, bumpers: PLASTIC });
     // Ladder frame, axles, springs and a light bar.
+    bonnetSeam(kit, [1.1, 2.18]);
+    sideStrips(kit, 1.86, 0.08, [
+      [-0.43, 0.48],
+      [0.52, 0.72],
+    ]);
     bothSides((s) => {
       plain.box(PLASTIC, 0.12, 0.16, 4, s * 0.42, 1.3, 0);
       for (const z of axles) {
@@ -102,7 +108,7 @@ export const monster: CarDefinition = {
     plain.box(PLASTIC, 1.3, 0.05, 0.08, 0, 3.09, 0.2);
     for (const x of [-0.5, -0.17, 0.17, 0.5]) {
       plain.add(new THREE.CylinderGeometry(0.12, 0.09, 0.13, 16), BLACK, x, 3.22, 0.2, Math.PI / 2);
-      lamps.add(new THREE.CylinderGeometry(0.105, 0.105, 0.02, 16), 0xfff3c4, x, 3.22, 0.272, Math.PI / 2);
+      headlamp(kit, new THREE.SphereGeometry(0.105, 18, 8).scale(1, 1, 0.3), 'round', [x, 3.22, 0.262], 0, 0, 0xfff3c4);
     }
   },
 };

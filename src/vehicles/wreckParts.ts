@@ -3,6 +3,7 @@ import { Batch } from '../graphics/batch';
 import { carParts, drawCar } from './carParts';
 import { CAR_CATALOG, type CarId, type CarSpec } from './catalog';
 import { CHROME } from './catalog/colors';
+import { drawSeats } from './interior';
 import { GLASS, pebble } from './loft';
 
 export type PieceId =
@@ -332,17 +333,6 @@ function innards(spec: CarSpec, top: (z: number) => number, width: (z: number) =
     boot - 0.02,
     back + 0.12,
   );
-  // Behind the eyes of the driver, so that nobody sits in the picture.
-  const {
-    eye: [x, y, eyeZ],
-  } = carParts(spec).seat;
-  for (const s of [-1, 1])
-    b.add(pebble(0.44, 0.62, 0.14, 4), 0x7a3b2e, s * x, y - 0.33, eyeZ - 0.3, -0.2).add(
-      pebble(0.44, 0.14, 0.46, 4),
-      0x8d4636,
-      s * x,
-      y - 0.62,
-      eyeZ - 0.08,
-    );
+  drawSeats(b, carParts(spec).seat);
   return b.geometry()!;
 }

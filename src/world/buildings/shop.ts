@@ -33,6 +33,17 @@ export const shop: DrawBuilding = (a, b) => {
   if (h > 5) {
     a.plain.box(STONE, w + 0.3, 0.2, d + 0.3, 0, G);
     a.get(style).wall(color, w, h - G + 0.6, d, 0, G + 0.2, 0, 0, 3.2);
+    const floors = Math.round((h - G + 0.6) / 3.2);
+    for (const s of [0, 2] as const)
+      a.side(b, s, (len) =>
+        a.windowLedges(
+          len,
+          G + 0.2,
+          floors,
+          style === 'brick' ? { sill: 0.7, wide: 1.35 } : { sill: 0.56, wide: 1.22, lintel: 2.62 },
+          STONE,
+        ),
+      );
     if (style === 'plaster' && rng() < 0.7) a.quoins(b, G + 0.25, h - G, WHITE);
     if (rng() < 0.6)
       a.side(b, 0, () => {
@@ -86,5 +97,6 @@ export const shop: DrawBuilding = (a, b) => {
       a.flatRoof(w, d, 0, color);
       a.aircon(-w * 0.25, 0.1, -d * 0.15);
       a.aircon(w * 0.2, 0.1, d * 0.1, 0.8);
+      a.roofThings(w, d, 0.08);
     });
 };

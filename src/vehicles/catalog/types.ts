@@ -84,6 +84,12 @@ export interface DetailKit {
   axles: number[];
   /** Top of the body at a point along the car. */
   heightAt(z: number): number;
+  widthAt(z: number): number;
+  /** Rounding of the shoulder. */
+  radius: number;
+  /** Height of the paint at a point on the top, and how far out it is at a height on the side. */
+  onTop(x: number, z: number): number;
+  onSide(y: number, z: number): number;
   /** Calls `draw` with 1 for the left side and -1 for the right side. */
   bothSides(draw: (side: 1 | -1) => void): void;
   numberPlate(y: number, z: number, turn: number): void;

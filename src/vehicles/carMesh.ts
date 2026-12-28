@@ -4,7 +4,20 @@ import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
 import type { Surroundings } from './looseMotion';
-import { dark, detail, edges, glass, headliner, lamps, nothing, PAINT_FINISH, plateMaterial, shiny } from './materials';
+import {
+  brakeMaterial,
+  dark,
+  detail,
+  edges,
+  glass,
+  headliner,
+  lamps,
+  nothing,
+  PAINT_FINISH,
+  plateMaterial,
+  shiny,
+  underneath,
+} from './materials';
 import { type Crash, type Extra, type Ride, Wreck } from './wreck';
 import type { PieceId } from './wreckParts';
 
@@ -23,12 +36,7 @@ export class CarMesh {
   /** Leans and squats, the wheels stay on the road. */
   readonly body = new THREE.Group();
   private wheels: { hub: THREE.Group; spin: THREE.Group; front: boolean }[] = [];
-  private brakes = new THREE.MeshStandardMaterial({
-    color: 0xa01018,
-    emissive: 0xff1808,
-    emissiveIntensity: 0.15,
-    roughness: 0.15,
-  });
+  private brakes = brakeMaterial();
   private paint: THREE.MeshPhysicalMaterial;
   private antenna?: THREE.Object3D;
   /** Of the antenna. */
@@ -46,6 +54,8 @@ export class CarMesh {
   private sitting = false;
   private readonly lining: THREE.Object3D[] = [];
   private readonly outside: THREE.Object3D[] = [];
+  private readonly interior: THREE.Mesh;
+  private readonly spot: THREE.Mesh;
   private readonly seat: Seat;
   private inside?: Cockpit;
 
@@ -73,7 +83,6 @@ export class CarMesh {
     for (const g of [p.shell, p.cabin])
       if (g) {
         const m = new THREE.Mesh(g, [headliner, nothing, edges]);
-        m.visible = false;
         this.lining.push(m);
         this.body.add(m);
       }
@@ -83,9 +92,15 @@ export class CarMesh {
       this.body.add(m);
     }
     put(p.shiny, shiny);
-    put(p.lamps, lamps);
+    put(p.lamps, lamps());
     put(p.brakes, this.brakes);
     put(p.plates, plateMaterial());
+    this.interior = new THREE.Mesh(p.interior, detail);
+    this.body.add(this.interior);
+    this.spot = new THREE.Mesh(new THREE.PlaneGeometry(spec.width * 1.75, spec.length * 1.6), underneath());
+    this.spot.rotation.x = -Math.PI / 2;
+    this.spot.position.y = 0.025;
+    this.root.add(this.spot);
 
     const { wheels, antenna } = CAR_CATALOG[spec.id],
       x = spec.width / 2 - wheels.inset;
@@ -130,7 +145,10 @@ export class CarMesh {
   private showParts() {
     const { sitting, wreck } = this;
     for (const m of this.whole) m.visible = !wreck;
-    for (const m of this.lining) m.visible = sitting && !wreck;
+    // The windows are clear, so the inside of the roof is also seen from outside.
+    for (const m of this.lining) m.visible = !wreck;
+    // Whoever drove a broken car has got out.
+    this.interior.visible = !sitting && !wreck?.broken;
     for (const m of this.outside) m.visible = !sitting && !wreck;
     wreck?.sitInside(sitting);
   }
@@ -170,6 +188,7 @@ export class CarMesh {
     const side = left < 0 ? -1 : 1,
       { hub, spin } = this.wheels.find((w) => !w.front && Math.sign(w.hub.position.x) === side)!;
     wreck.breakDown(side, MOTION.set(vx, 0, vz));
+    this.showParts();
     this.root.updateWorldMatrix(true, true);
     const loose = new THREE.Group();
     spin.matrixWorld.decompose(loose.position, loose.quaternion, loose.scale);
@@ -209,7 +228,9 @@ export class CarMesh {
     this.wreck?.update(dt, { speed, yawRate, time } satisfies Ride);
     // A wreck warns the others.
     const blink = broken && Math.sin(time * 9) > 0;
-    this.brakes.emissiveIntensity = braking && !broken ? 2.2 : blink ? 3 : 0.15;
+    this.brakes.emissiveIntensity = braking && !broken ? 3 : blink ? 3.5 : 0.25;
+    // In the air nothing is dark below the car.
+    this.spot.visible = this.root.position.y < 0.6;
     if (this.antenna) {
       this.bend += (-speed * 0.02 - this.bend) * Math.min(1, dt * 5);
       this.antenna.rotation.x = this.bend + Math.sin(time * 17) * Math.min(0.12, Math.abs(speed) * 0.02);
@@ -224,6 +245,7 @@ export class CarMesh {
     this.root.removeFromParent();
     this.wreck?.dispose();
     this.inside?.dispose();
+    this.spot.geometry.dispose();
     this.paint.dispose();
     this.brakes.dispose();
   }

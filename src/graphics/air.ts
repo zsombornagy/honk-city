@@ -37,7 +37,7 @@ export function thickenAir() {
     float airLength = length(vAir);
     vec3 airLook = (vec4(vAir / airLength, 0.0) * viewMatrix).xyz;
     // Thin air near by, and a wall of haze where the world ends
-    float air = max(0.5 * (1.0 - exp(-airLength * 0.0032)), smoothstep(fogNear, fogFar, airLength));
+    float air = max(0.42 * (1.0 - exp(-airLength * 0.0028)), smoothstep(fogNear, fogFar, airLength));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeGlow(fogColor, airLook), air);
   #endif`;
   const mixed = 'return mix( 1.0, shadow, shadowIntensity );';

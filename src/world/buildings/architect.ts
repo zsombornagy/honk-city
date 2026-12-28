@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeRng, type Rng } from '../../core/math';
+import { makeRng, pick, type Rng } from '../../core/math';
 import { Batch } from '../../graphics/batch';
 import { roomMaterial, roomPane } from '../../graphics/rooms';
 import { type SurfaceKind, surface } from '../../graphics/textures';
@@ -87,6 +87,7 @@ export class Architect {
   }
   sign(text: string, w: number, h: number, back: string, front: string | undefined, y: number, z: number) {
     const s = signMesh(text, w, h, back, front);
+    if (w > 5) this.signLamps(w, y + h / 2 + 0.1, z - 0.05);
     this.plain.box(DARK, w + 0.16, h + 0.16, 0.12, 0, y - h / 2 - 0.08, z - 0.07);
     s.applyMatrix4(this.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, z)));
     this.signs.push(s);
@@ -217,6 +218,90 @@ export class Architect {
         .box(frame, 0.06, h - 1, 0.1, x, 0.6, 0.06)
         .box(frame, bay - 0.34, 0.06, 0.1, x, h - 1.15, 0.06);
     }
+  }
+  /**
+   * What sticks out of a painted wall with windows, for the lowest floors: ledges, flowers, air conditioners.
+   * `lintel` and `sill` are heights above the floor; the walls paint two windows for every 6.4 metres.
+   */
+  windowLedges(
+    w: number,
+    from: number,
+    floors: number,
+    style: { sill: number; wide: number; lintel?: number },
+    color: number,
+  ) {
+    const n = Math.max(1, Math.round(w / 3.2)),
+      p = this.plain;
+    for (let f = 0; f < floors; f++)
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + ((i + 0.5) * w) / n,
+          y = from + f * 3.2 + style.sill,
+          kind = this.rng();
+        p.box(color, style.wide + 0.3, 0.09, 0.2, x, y - 0.09, 0.08);
+        if (style.lintel) p.box(color, style.wide + 0.36, 0.14, 0.14, x, from + f * 3.2 + style.lintel, 0.05);
+        if (kind < 0.2) this.flowerBox(x, y, style.wide * 0.85);
+        else if (kind < 0.27) this.coolingBox(x, y - 0.75);
+      }
+  }
+  flowerBox(x: number, y: number, w: number) {
+    this.plain.box(WOOD, w, 0.2, 0.26, x, y, 0.2).box(mix(WOOD, 0, 0.3), w + 0.04, 0.04, 0.3, x, y + 0.18, 0.2);
+    const color = pick([0xe8505b, 0xf9d56e, 0xffffff, 0xd66fc0], this.rng);
+    for (let i = 0; i * 0.16 < w - 0.1; i++) {
+      const at = x - w / 2 + 0.1 + i * 0.16,
+        up = y + 0.27 + this.rng() * 0.08;
+      this.plain
+        .bead(pick([0x3f8a3e, 0x57a04a], this.rng), 0.13, at, up, 0.17 + (i % 2) * 0.08)
+        .bead(i % 3 ? color : 0xfff4d0, 0.06, at + 0.03, up + 0.12, 0.2 + (i % 2) * 0.1);
+    }
+  }
+  /** An air conditioner on the wall. */
+  coolingBox(x: number, y: number) {
+    this.metal.box(0xd9dcdf, 0.85, 0.58, 0.34, x, y, 0.22);
+    this.plain.add(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 16), DARK, x - 0.14, y + 0.29, 0.395, Math.PI / 2);
+    for (let i = 0; i < 4; i++) this.metal.box(0x9aa1a8, 0.4, 0.015, 0.02, x - 0.14, y + 0.17 + i * 0.08, 0.41);
+    for (const s of [-1, 1]) this.metal.box(METAL, 0.04, 0.04, 0.4, x + s * 0.32, y - 0.04, 0.2);
+  }
+  /** Lamps on bent arms that light a sign. */
+  signLamps(w: number, y: number, z: number, color = METAL) {
+    const n = Math.max(2, Math.round(w / 3));
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + ((i + 0.5) * w) / n,
+        arm = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x, y, z),
+          new THREE.Vector3(x, y + 0.32, z + 0.2),
+          new THREE.Vector3(x, y + 0.26, z + 0.55),
+          new THREE.Vector3(x, y + 0.08, z + 0.66),
+        ]);
+      this.metal
+        .add(new THREE.TubeGeometry(arm, 8, 0.025, 5), color)
+        .add(new THREE.ConeGeometry(0.17, 0.2, 12, 1, true), color, x, y + 0.04, z + 0.68, -0.35);
+      this.plain.bead(0xfff0c0, 0.07, x, y - 0.02, z + 0.66);
+    }
+  }
+  /** Skylight, pipes and vents, so that a roof is not empty. */
+  roofThings(w: number, d: number, y: number) {
+    const { rng } = this;
+    for (let i = 0; i < 3; i++) {
+      const x = (rng() - 0.5) * w * 0.7,
+        z = (rng() - 0.5) * d * 0.7;
+      this.metal.turned(
+        0xa9afb5,
+        [
+          [0.12, 0],
+          [0.12, 0.5],
+          [0.24, 0.55],
+          [0.24, 0.62],
+          [0.0, 0.78],
+        ],
+        x,
+        y,
+        z,
+        12,
+      );
+    }
+    const x = (rng() < 0.5 ? -1 : 1) * w * 0.12;
+    this.plain.box(CONCRETE, 1.9, 0.35, 1.3, x, y, -d * 0.28);
+    this.glass.add(new THREE.BoxGeometry(1.7, 0.06, 1.1), 0x7ea6b8, x, y + 0.42, -d * 0.28, 0.12);
   }
   flatRoof(w: number, d: number, y: number, color: number) {
     const p = this.plain,

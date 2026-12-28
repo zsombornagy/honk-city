@@ -79,6 +79,22 @@ export const tower: DrawBuilding = (a, b) => {
     a.flatRoof(tw, td, y + (style === 'panel' ? 0 : 0.56), style === 'panel' ? 0xd6d2c9 : color);
     if (style !== 'panel' && main > 10) a.plain.box(stone, w + 0.24, 0.2, d + 0.24, 0, G + 6.3);
   }
+  if (style !== 'office')
+    for (const s of [0, 1, 2, 3] as const)
+      if (style !== 'brick' || s !== 1)
+        a.side(b, s, (len) =>
+          a.windowLedges(
+            len,
+            G,
+            Math.min(4, Math.round(main / 3.2)),
+            style === 'brick'
+              ? { sill: 0.7, wide: 1.35 }
+              : style === 'plaster'
+                ? { sill: 0.56, wide: 1.22 }
+                : { sill: 1.0, wide: 2.2 },
+            stone,
+          ),
+        );
   if (style === 'panel') {
     const n = Math.round(w / 3.2),
       bay = w / n,
@@ -97,6 +113,7 @@ export const tower: DrawBuilding = (a, b) => {
   a.aircon(tw * 0.24, r, td * 0.22);
   a.aircon(tw * 0.24, r, td * 0.22 - 2.2);
   if (style === 'brick') a.waterTank(tw * 0.2, r, -td * 0.24);
+  a.roofThings(tw, td, r - 0.6);
   if (floors >= 9) {
     a.metal.cylinder(0xd5d9dd, 0.05, 0.12, 8, -tw * 0.18, r + 2.7, -td * 0.1, 8);
     for (let i = 0; i < 4; i++)

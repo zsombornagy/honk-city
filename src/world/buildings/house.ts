@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { pick } from '../../core/math';
 import { doorOffset } from '../plan';
 import type { DrawBuilding } from './architect';
-import { CONCRETE, mix, STONE, WHITE, WOOD } from './colors';
+import { CONCRETE, mix, STONE, WHITE } from './colors';
 
 /** Four styles: wood, brick and two kinds of plaster, with a porch and sometimes a dormer window. */
 export const house: DrawBuilding = (a, b) => {
@@ -77,21 +77,34 @@ export const house: DrawBuilding = (a, b) => {
       });
   }
   a.chimney(w * 0.3, h + 0.7, -d * 0.18, 2.6);
+  // Antenna on the roof, a mat and a pot of flowers at the door
+  if (rng() < 0.6) {
+    a.metal.cylinder(0x9aa1a8, 0.02, 0.02, 1.5, w * 0.3, h + 3.4, -d * 0.18, 6);
+    for (let i = 0; i < 5; i++)
+      a.metal.box(0x9aa1a8, 0.9 - i * 0.12, 0.018, 0.018, w * 0.3, h + 4.1 + i * 0.17, -d * 0.18);
+  }
+  a.side(b, 0, () => {
+    a.plain.box(0x7a5a3c, 0.8, 0.025, 0.5, doorAt, 0.16, 0.5);
+    a.within(doorAt - 0.78, 0.16, 0.35, () => {
+      a.plain.turned(0xb5653f, [
+        [0.1, 0],
+        [0.16, 0.28],
+        [0.18, 0.3],
+        [0.15, 0.3],
+      ]);
+      for (let i = 0; i < 9; i++)
+        a.plain.bead(
+          i % 3 ? 0x4b8f3c : pick([0xe8505b, 0xf9d56e, 0xffffff], rng),
+          i % 3 ? 0.11 : 0.055,
+          Math.cos(i * 2.4) * 0.1,
+          0.4 + (i % 3) * 0.08,
+          Math.sin(i * 2.4) * 0.1,
+        );
+    });
+  });
   // Flowers under the windows, a downpipe at the corner
   a.side(b, 0, (len) => {
     a.metal.add(new THREE.CylinderGeometry(0.05, 0.05, h, 8), 0x9a9fa5, len / 2 - 0.2, h / 2, 0.12);
-    if (rng() < 0.6)
-      for (const x of [-len * 0.32, len * 0.33]) {
-        a.plain.box(WOOD, 1.3, 0.2, 0.24, x, 0.66, 0.2);
-        for (let i = 0; i < 6; i++)
-          a.plain.ball(
-            pick([0xe8505b, 0xf9d56e, 0xffffff, 0xd66fc0, 0x4f9e48], rng),
-            0.11,
-            x - 0.5 + i * 0.2,
-            0.92,
-            0.22 + (i % 2) * 0.06,
-            6,
-          );
-      }
+    if (rng() < 0.6) for (const x of [-len * 0.32, len * 0.33]) a.flowerBox(x, 0.66, 1.3);
   });
 };

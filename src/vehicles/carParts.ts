@@ -2,7 +2,18 @@ import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
 import { CAR_CATALOG, type CarDefinition, type CarId, type CarSpec, type Seat } from './catalog';
 import { BLACK, CHROME, PLASTIC } from './catalog/colors';
-import { type BodyShape, bodyGeometry, cabinGeometry, curve, pebble, tyreProfile } from './loft';
+import { interiorGeometry } from './interior';
+import {
+  type BodyShape,
+  bodyGeometry,
+  bodySection,
+  cabinGeometry,
+  curve,
+  DARK,
+  PAINT,
+  pebble,
+  tyreProfile,
+} from './loft';
 
 export const axlesOf = (spec: CarSpec) => [-spec.length * 0.32, spec.length * 0.32];
 
@@ -18,6 +29,8 @@ export interface CarParts {
   wheel: THREE.BufferGeometry;
   rim: THREE.BufferGeometry;
   windows?: THREE.BufferGeometry;
+  /** Seats and a driver, seen from outside. */
+  interior: THREE.BufferGeometry;
   seat: Seat;
 }
 const cache = new Map<CarId, CarParts>();
@@ -124,8 +137,24 @@ export function drawCar(spec: CarSpec): CarDrawing {
         0.12,
       );
 
-  const numberPlate = (y: number, z: number, turn: number) =>
-    plates.add(new THREE.PlaneGeometry(0.5, 0.125), 0xffffff, 0, y, z, 0, turn);
+  const section = bodySection(body);
+  /** Follows the outline between two of its points. */
+  const follow = (points: [number, number, number][], from: 0 | 1, at: number) => {
+    const to = from ? 0 : 1;
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]];
+      if ((a[from] - at) * (b[from] - at) <= 0 && a[from] !== b[from])
+        return a[to] + ((b[to] - a[to]) * (at - a[from])) / (b[from] - a[from]);
+    }
+    return points.at(-1)![to];
+  };
+  const numberPlate = (y: number, z: number, turn: number) => {
+    const out = Math.cos(turn);
+    plain.add(pebble(0.53, 0.155, 0.02, 8), BLACK, 0, y, z - out * 0.011);
+    for (const x of [-0.2, 0.2])
+      metal.add(new THREE.SphereGeometry(0.007, 6, 4), CHROME, x, y + 0.045, z + out * 0.002);
+    return plates.add(new THREE.PlaneGeometry(0.5, 0.125), 0xffffff, 0, y, z, 0, turn);
+  };
 
   addDetails({
     plain,
@@ -140,6 +169,11 @@ export function drawCar(spec: CarSpec): CarDrawing {
     sill: body.sill,
     axles: body.wheels,
     heightAt: top,
+    widthAt: width,
+    radius: body.radius,
+    // The first points run outwards over the top, the others down the side.
+    onTop: (x, z) => follow(section(z).slice(0, 13), 0, Math.abs(x)),
+    onSide: (y, z) => follow(section(z).slice(12, -1), 1, y),
     bothSides,
     numberPlate,
   });
@@ -147,6 +181,14 @@ export function drawCar(spec: CarSpec): CarDrawing {
   return {
     shell: bodyGeometry({
       ...body,
+      // The shelf behind the back window and the edge below the windscreen are not painted.
+      cover: (z, across) =>
+        cabin &&
+        z > cabin.low.back - 0.05 * Math.cos((across * Math.PI) / 2) &&
+        z < cabin.low.front - 0.02 &&
+        across * (width(z) - body.radius) < cabin.low.w - 0.06
+          ? DARK
+          : (body.cover?.(z, across) ?? PAINT),
       open:
         cabin && ((z, x) => z > cabin.low.back + 0.06 && z < cabin.low.front - 0.08 && Math.abs(x) < cabin.low.w - 0.1),
     }),
@@ -165,6 +207,41 @@ export function drawCar(spec: CarSpec): CarDrawing {
   };
 }
 
+/** The face of a rim: a disc with a window between every two spokes. */
+function rimFace(r: number, spokes: number, spokeWidth: number) {
+  const shape = new THREE.Shape().absarc(0, 0, r * 0.97, 0, Math.PI * 2, false),
+    half = Math.PI / spokes,
+    // Spokes get a little wider towards the middle of the wheel.
+    outer = half - Math.min(half * 0.6, spokeWidth * 0.42),
+    inner = Math.max(half * 0.28, half - spokeWidth * 0.95);
+  for (let i = 0; i < spokes; i++) {
+    const a = (i + 0.5) * half * 2,
+      hole = new THREE.Path(),
+      at = (radius: number, turn: number) => [Math.cos(a + turn) * radius, Math.sin(a + turn) * radius] as const;
+    hole.moveTo(...at(r * 0.36, -inner));
+    hole.lineTo(...at(r * 0.82, -outer));
+    hole.quadraticCurveTo(...at(r * 0.9, -outer), ...at(r * 0.9, -outer * 0.7));
+    hole.absarc(0, 0, r * 0.9, a - outer * 0.7, a + outer * 0.7, false);
+    hole.quadraticCurveTo(...at(r * 0.9, outer), ...at(r * 0.82, outer));
+    hole.lineTo(...at(r * 0.36, inner));
+    hole.lineTo(...at(r * 0.31, 0));
+    shape.holes.push(hole);
+  }
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: r * 0.07,
+    bevelEnabled: true,
+    bevelThickness: r * 0.025,
+    bevelSize: r * 0.02,
+    bevelSegments: 1,
+    curveSegments: 5,
+  });
+  // The middle lies deeper than the edge.
+  const at = g.attributes.position;
+  for (let i = 0; i < at.count; i++)
+    at.setZ(i, at.getZ(i) - r * 0.13 * (1 - Math.min(1, Math.hypot(at.getX(i), at.getY(i)) / r) ** 2));
+  g.computeVertexNormals();
+  return g;
+}
 /** Tyre and rim. */
 function drawWheel(spec: CarSpec) {
   const { wheels } = CAR_CATALOG[spec.id];
@@ -172,45 +249,67 @@ function drawWheel(spec: CarSpec) {
     tw = wheels.width,
     rim = R * wheels.rim;
   const tyre = new Batch(),
-    hub = new Batch();
-  tyre.add(new THREE.LatheGeometry(tyreProfile(R, tw, rim), 30), 0x1b1b1e, 0, 0, 0, 0, 0, Math.PI / 2);
+    hub = new Batch(),
+    flat = Math.PI / 2;
+  tyre.add(new THREE.LatheGeometry(tyreProfile(R, tw, rim), 40), 0x1d1d20, 0, 0, 0, 0, 0, flat);
+  for (const s of [-1, 1]) {
+    // A ring on the side, and marks like the writing on a real tyre
+    tyre.add(new THREE.TorusGeometry(R * 0.885, R * 0.012, 4, 40), 0x26262a, s * tw * 0.5, 0, 0, 0, flat);
+    for (let i = 0; i < 14; i++) {
+      if (i % 7 > 3) continue;
+      const a = (i / 14) * Math.PI * 2;
+      tyre.add(
+        new THREE.BoxGeometry(0.008, R * 0.07, R * 0.13),
+        0x3d3e42,
+        s * tw * 0.499,
+        Math.cos(a) * (rim + R * 0.92) * 0.5,
+        Math.sin(a) * (rim + R * 0.92) * 0.5,
+        a,
+      );
+    }
+  }
   if (wheels.tread)
     for (let i = 0; i < 22; i++)
       for (const s of [-1, 1]) {
         const a = ((i + (s > 0 ? 0.5 : 0)) / 22) * Math.PI * 2;
         tyre.add(
           new THREE.BoxGeometry(tw * 0.46, 0.09, 0.13),
-          0x1b1b1e,
+          0x1d1d20,
           s * tw * 0.25,
           Math.cos(a) * (R - 0.02),
           Math.sin(a) * (R - 0.02),
           a,
         );
       }
-  tyre.add(new THREE.CylinderGeometry(rim * 0.98, rim * 0.98, tw * 0.5, 24), 0x0e0e10, 0, 0, 0, 0, 0, Math.PI / 2);
-  hub
-    .add(new THREE.TorusGeometry(rim, 0.018 + R * 0.02, 8, 28), CHROME, tw * 0.42, 0, 0, 0, Math.PI / 2)
-    .add(new THREE.TorusGeometry(rim, 0.018 + R * 0.02, 8, 28), CHROME, -tw * 0.42, 0, 0, 0, Math.PI / 2);
+  // Behind the spokes: a dark well with the brake disc
+  tyre.add(new THREE.CylinderGeometry(rim * 0.98, rim * 0.98, tw * 0.4, 24), 0x0e0e10, 0, 0, 0, 0, 0, flat);
   for (const s of [-1, 1]) {
-    hub.add(
-      new THREE.CylinderGeometry(rim * 0.24, rim * 0.28, 0.05, 16),
-      CHROME,
-      s * tw * 0.36,
-      0,
-      0,
-      0,
-      0,
-      Math.PI / 2,
-    );
-    for (let i = 0; i < wheels.spokes; i++) {
-      const a = (i / wheels.spokes) * Math.PI * 2;
+    const face = rimFace(rim, wheels.spokes, wheels.spokeWidth);
+    hub
+      .add(new THREE.CylinderGeometry(rim * 0.66, rim * 0.66, 0.012, 28), 0x8d9298, s * tw * 0.21, 0, 0, 0, 0, flat)
+      .add(new THREE.TorusGeometry(rim * 0.99, 0.012 + R * 0.018, 8, 36), CHROME, s * tw * 0.43, 0, 0, 0, flat)
+      .add(face, wheels.spokeColor, s * tw * 0.36, 0, 0, 0, s * flat)
+      .add(
+        new THREE.CylinderGeometry(rim * 0.1, rim * 0.13, 0.03, 16),
+        CHROME,
+        s * (tw * 0.36 + rim * 0.0),
+        0,
+        0,
+        0,
+        0,
+        -s * flat,
+      );
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
       hub.add(
-        new THREE.BoxGeometry(0.035, rim * 0.82, rim * wheels.spokeWidth),
-        wheels.spokeColor,
-        s * tw * 0.33,
-        Math.cos(a) * rim * 0.56,
-        Math.sin(a) * rim * 0.56,
-        a,
+        new THREE.CylinderGeometry(rim * 0.03, rim * 0.03, 0.02, 6),
+        0x6d7278,
+        s * tw * 0.36,
+        Math.cos(a) * rim * 0.2,
+        Math.sin(a) * rim * 0.2,
+        0,
+        0,
+        flat,
       );
     }
   }
@@ -225,6 +324,7 @@ export function carParts(spec: CarSpec): CarParts {
     drawing = drawCar(spec),
     { top } = drawing;
   const eyeY = cabin ? top(0) + (cabin.high.y - top(0)) * eyeLevel : 0;
+  const place = seat ?? seatIn(cabin!, eyeY, top);
   const all: CarParts = {
     shell: drawing.shell,
     cabin: drawing.cabin,
@@ -236,7 +336,8 @@ export function carParts(spec: CarSpec): CarParts {
     plates: drawing.plates.geometry()!,
     ...drawWheel(spec),
     windows: drawing.windows.geometry(),
-    seat: seat ?? seatIn(cabin!, eyeY, top),
+    interior: interiorGeometry(spec, place),
+    seat: place,
   };
   cache.set(spec.id, all);
   return all;

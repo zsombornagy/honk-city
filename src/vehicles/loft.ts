@@ -110,43 +110,16 @@ export interface BodyShape {
   window?: [number, number, number, number];
 }
 
-/** The lower body: sections across the car, joined from tail to nose. */
-export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
-  const skin = new Skin(),
-    top = curve(s.top),
-    width = curve(s.width);
-  const z0 = s.top[0][0],
+const TOP = 7,
+  CORNER = 5,
+  SIDE = 11;
+/** Half of the outline of the body at one place along the car: x, y and the number of the point, from the middle of the top to the sill. */
+export function bodySection(s: BodyShape): (z: number) => [number, number, number][] {
+  const top = curve(s.top),
+    width = curve(s.width),
+    z0 = s.top[0][0],
     z1 = s.top.at(-1)![0];
-  const stations = new Set<number>();
-  for (let i = 0; i <= 44; i++) stations.add(z0 + ((z1 - z0) * i) / 44);
-  for (let i = 1; i < 8; i++) {
-    const t = s.nose * (1 - Math.cos(((i / 8) * Math.PI) / 2));
-    stations.add(z0 + t);
-    stations.add(z1 - t);
-  }
-  for (const w of s.wheels) {
-    for (let a = 0; a <= 16; a++) stations.add(w + Math.cos((a / 16) * Math.PI) * s.arch);
-    stations.add(w - s.arch - 0.004);
-    stations.add(w + s.arch + 0.004);
-  }
-  for (const g of s.gaps) {
-    stations.add(g - 0.011);
-    stations.add(g + 0.011);
-  }
-  if (s.window) {
-    stations.add(s.window[0]);
-    stations.add(s.window[1]);
-  }
-  const zs = [...stations]
-    .filter((z) => z >= z0 && z <= z1)
-    .sort((a, b) => a - b)
-    .filter((z, i, all) => i === 0 || z - all[i - 1] > 0.0015);
-
-  const rows: number[][] = [],
-    TOP = 7,
-    CORNER = 5,
-    SIDE = 11;
-  const half = (z: number): [number, number, number][] => {
+  return (z) => {
     const t = Math.max(0, Math.min(z - z0, z1 - z)),
       k = t >= s.nose ? 1 : Math.sqrt(1 - (1 - t / s.nose) ** 2);
     const w = width(z) - (1 - k) * s.nose * 0.75,
@@ -181,6 +154,41 @@ export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
     out.push([last[0] - 0.09, last[1] + 0.005, 99]);
     return out;
   };
+}
+
+/** The lower body: sections across the car, joined from tail to nose. */
+export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
+  const skin = new Skin(),
+    top = curve(s.top);
+  const z0 = s.top[0][0],
+    z1 = s.top.at(-1)![0];
+  const stations = new Set<number>();
+  for (let i = 0; i <= 44; i++) stations.add(z0 + ((z1 - z0) * i) / 44);
+  for (let i = 1; i < 8; i++) {
+    const t = s.nose * (1 - Math.cos(((i / 8) * Math.PI) / 2));
+    stations.add(z0 + t);
+    stations.add(z1 - t);
+  }
+  for (const w of s.wheels) {
+    for (let a = 0; a <= 16; a++) stations.add(w + Math.cos((a / 16) * Math.PI) * s.arch);
+    stations.add(w - s.arch - 0.004);
+    stations.add(w + s.arch + 0.004);
+  }
+  for (const g of s.gaps) {
+    stations.add(g - 0.011);
+    stations.add(g + 0.011);
+  }
+  if (s.window) {
+    stations.add(s.window[0]);
+    stations.add(s.window[1]);
+  }
+  const zs = [...stations]
+    .filter((z) => z >= z0 && z <= z1)
+    .sort((a, b) => a - b)
+    .filter((z, i, all) => i === 0 || z - all[i - 1] > 0.0015);
+
+  const rows: number[][] = [];
+  const half = bodySection(s);
   for (const z of zs) {
     const right = half(z);
     rows.push([
@@ -352,8 +360,15 @@ export function tyreProfile(r: number, w: number, rim: number): THREE.Vector2[] 
     [r * 0.86, -h],
     [r * 0.95, -h * 0.93],
     [r * 0.99, -h * 0.75],
-    [r, -h * 0.4],
-    [r, h * 0.4],
+    [r, -h * 0.42],
+    // Two grooves around the tyre
+    [r * 0.965, -h * 0.37],
+    [r * 0.965, -h * 0.27],
+    [r, -h * 0.22],
+    [r, h * 0.22],
+    [r * 0.965, h * 0.27],
+    [r * 0.965, h * 0.37],
+    [r, h * 0.42],
     [r * 0.99, h * 0.75],
     [r * 0.95, h * 0.93],
     [r * 0.86, h],
