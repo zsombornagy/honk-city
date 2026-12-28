@@ -1,5 +1,5 @@
 import { clamp, pick, type Rng } from '../core/math';
-import { LANE, PITCH, pathLength, roadAt, route, type Building, type Layout, type Point, type Spot } from '../world/layout';
+import { LANE, PITCH, pathLength, roadAt, route, type Building, type Layout, type Point, type Spot } from '../world/plan';
 
 export type JobKind = 'pizza' | 'taxi' | 'bus' | 'ambulance' | 'fire' | 'ducks' | 'thief' | 'race';
 export type Task = 'deliver' | 'pickup' | 'dropoff' | 'hose' | 'through' | 'bump';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeColliders } from '../src/world/colliders';
-import { makeGround, makeLayout, onRoad, pathLength, rampHeight, roadAt, route, shore, BLOCKS } from '../src/world/layout';
+import { makeGround, makeLayout, onRoad, pathLength, rampHeight, roadAt, route, shore, BLOCKS } from '../src/world/plan';
 
 const layout = makeLayout();
 const ground = makeGround(layout);

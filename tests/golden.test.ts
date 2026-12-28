@@ -8,7 +8,7 @@ import { Car } from '../src/vehicles/carPhysics';
 import type { GearMode } from '../src/vehicles/gearbox';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
-import { makeGround, makeLayout, pathLength, route, shore } from '../src/world/layout';
+import { makeGround, makeLayout, pathLength, route, shore } from '../src/world/plan';
 import oldSave from './fixtures/save-2026-12.json';
 
 /**
@@ -18,7 +18,7 @@ import oldSave from './fixtures/save-2026-12.json';
 const layout = makeLayout(), ground = makeGround(layout), solid = makeColliders(layout);
 const round = (v: number) => Math.round(v * 1000) / 1000 + 0;
 const hash = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
-const starts = { pizza: layout.pizzeria.stop, taxi: layout.taxiStand, bus: layout.school.stop, ambulance: layout.hospital.stop, fire: layout.fire.stop, ducks: layout.park, thief: layout.police.stop, race: layout.pizzeria.stop };
+const starts = { pizza: layout.pizzeria.stop, taxi: layout.taxiStand, bus: layout.school.stop, ambulance: layout.hospital.stop, fire: layout.fireStation.stop, ducks: layout.duckPark, thief: layout.policeStation.stop, race: layout.pizzeria.stop };
 
 describe('the city stays where it is', () => {
   it('has the same buildings, things, trees and stars', () => {

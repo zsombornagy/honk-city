@@ -3,7 +3,7 @@ import { makeRng } from '../src/core/math';
 import { claim, GOALS, suggestion } from '../src/rules/goals';
 import { Job, RACES, raceStart, type JobKind } from '../src/rules/jobs';
 import { newSave } from '../src/rules/save';
-import { makeLayout, pathLength, route } from '../src/world/layout';
+import { makeLayout, pathLength, route } from '../src/world/plan';
 
 const layout = makeLayout();
 
@@ -40,7 +40,7 @@ describe('jobs', () => {
 });
 
 describe('where jobs lead', () => {
-  const l = layout, from: Record<string, { x: number; z: number }> = { pizza: l.pizzeria.stop, taxi: l.taxiStand, bus: l.school.stop, ambulance: l.hospital.stop, fire: l.fire.stop, ducks: l.park };
+  const l = layout, from: Record<string, { x: number; z: number }> = { pizza: l.pizzeria.stop, taxi: l.taxiStand, bus: l.school.stop, ambulance: l.hospital.stop, fire: l.fireStation.stop, ducks: l.duckPark };
   it('is never just around the corner', () => {
     for (const [kind, start] of Object.entries(from)) for (let seed = 0; seed < 60; seed++) {
       let at = start;
@@ -55,7 +55,7 @@ describe('where jobs lead', () => {
     }
   });
   it('keeps the rings where jobs start apart from each other', () => {
-    const all = [...Object.values(from), l.garage.stop, l.police.stop, ...RACES.map(raceStart)];
+    const all = [...Object.values(from), l.garage.stop, l.policeStation.stop, ...RACES.map(raceStart)];
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(14)));
   });
 });

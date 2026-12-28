@@ -5,7 +5,7 @@ import './ui/style.css';
 import { Game } from './game/game';
 import { failed, loaded, progress } from './ui/loading';
 import { City } from './world/city';
-import { makeLayout } from './world/layout';
+import { makeLayout } from './world/plan';
 import { SURFACES, surface } from './graphics/textures';
 
 async function start() {

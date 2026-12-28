@@ -111,7 +111,7 @@ if (plans[part]) {
       const pizzeria = bench.layout.pizzeria;
       for (let k = 0; k < 3; k++) { bench.place(pizzeria.x - 5 + k * 3, pizzeria.z + pizzeria.d / 2 + 14, Math.PI, 20); await window.steps(1.5); }
       key('KeyH'); up('KeyH'); await window.steps(2);
-      const pins = bench.layout.alleys[n % 2], d = Math.sign(pins.z);
+      const pins = bench.layout.bowlingAlleys[n % 2], d = Math.sign(pins.z);
       bench.place(pins.x + 0.5, pins.z - d * 15, d > 0 ? 0 : Math.PI, 18); await window.steps(5);
     }
     bench.changeCar('rocket');

@@ -2,21 +2,23 @@ import { clamp, damp, makeRng, pick, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
 import { CAR_SPECS } from '../vehicles/catalog';
 import * as THREE from 'three';
-import { BLOCKS, LANE, roadAt } from './layout';
-import type { CarLike } from './people';
+import { BLOCKS, LANE, inCity, roadAt, type Crossing, type Point } from './plan';
+import type { Contact, MovingBody } from './motion';
 
 const COLORS = [0xf2f2f2, 0x4a7fb5, 0x59a96a, 0xe0a030, 0x9a6fb0, 0x707884, 0x3fb8b0];
 
-interface Driver {
+export interface Driver {
   mesh: CarMesh;
   x: number; z: number; yaw: number; speed: number;
   /** Crossing it comes from and the one it drives to. */
-  from: [number, number]; to: [number, number]; next: [number, number];
+  from: Crossing; to: Crossing; next: Crossing;
   /** Sliding away after a bump. */
   px: number; pz: number; spin: number; dizzy: number;
   waiting: number;
 }
-const inside = ([a, b]: [number, number]) => a >= 0 && b >= 0 && a <= BLOCKS && b <= BLOCKS;
+
+/** `vx`, `vz` is how fast the other car was; `push` sends it sliding away. */
+export interface TrafficContact extends Contact { vx: number; vz: number; push(vx: number, vz: number): void }
 
 /** Calm city drivers: they keep to the right lane, brake for others and forgive every bump. */
 export class Traffic {
@@ -30,7 +32,7 @@ export class Traffic {
       const spec = CAR_SPECS[[0, 1, 0, 2, 0, 1][i % 6]];
       const mesh = new CarMesh(spec, COLORS[i % COLORS.length]);
       this.group.add(mesh.root);
-      const from: [number, number] = [(i * 2 + 1) % BLOCKS, (i * 3 + 1) % (BLOCKS + 1)], to: [number, number] = [from[0] + 1, from[1]];
+      const from: Crossing = [(i * 2 + 1) % BLOCKS, (i * 3 + 1) % (BLOCKS + 1)], to: Crossing = [from[0] + 1, from[1]];
       const d: Driver = { mesh, x: 0, z: 0, yaw: 0, speed: 5, from, to, next: to, px: 0, pz: 0, spin: 0, dizzy: 0, waiting: 0 };
       d.next = this.choose(d);
       const p = this.lane(d, 25);
@@ -39,10 +41,10 @@ export class Traffic {
     }
   }
 
-  private choose(d: Driver): [number, number] {
+  private choose(d: Driver): Crossing {
     const [x, z] = d.to;
-    const options = ([[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]] as [number, number][])
-      .filter((n) => inside(n) && !(n[0] === d.from[0] && n[1] === d.from[1]));
+    const options = ([[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]] as Crossing[])
+      .filter((n) => inCity(n) && !(n[0] === d.from[0] && n[1] === d.from[1]));
     return pick(options, this.rng);
   }
   /** A point in the right lane, `back` metres before the crossing ahead. */
@@ -52,10 +54,13 @@ export class Traffic {
     return { x: roadAt(b[0]) - dx * back - dz * LANE, z: roadAt(b[1]) - dz * back + dx * LANE, dx, dz };
   }
 
-  get positions() { return this.list; }
+  get cars(): readonly Driver[] { return this.list; }
 
-  update(dt: number, time: number, car: CarLike, wild: { x: number; z: number }[] = []): { nx: number; nz: number; depth: number; vx: number; vz: number; push: (x: number, z: number) => void } | undefined {
-    let contact: ReturnType<Traffic['update']>;
+  /**
+   * `reckless` are cars that brake for nobody: police and thieves. Returns the car that the player touches.
+   */
+  update(dt: number, time: number, car: MovingBody, reckless: readonly Point[] = []): TrafficContact | undefined {
+    let contact: TrafficContact | undefined;
     for (const d of this.list) {
       const spec = d.mesh.spec;
       if (d.dizzy > 0) {
@@ -83,7 +88,7 @@ export class Traffic {
           if (ahead > 0 && ahead < room + d.speed && Math.abs(ax * fz - az * fx) < 2.3) want = Math.min(want, Math.max(0, (ahead - room) * 0.9));
         };
         look(car.x, car.z, 6.5);
-        for (const o of wild) look(o.x, o.z, 9);
+        for (const o of reckless) look(o.x, o.z, 9);
         // Two cars that wait for each other for too long simply squeeze past.
         if (d.waiting < 5) for (const o of this.list) if (o !== d) look(o.x, o.z, 6.5);
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
@@ -93,7 +98,7 @@ export class Traffic {
       }
 
       // Police and thieves do not brake: whoever is in their way is bumped aside.
-      for (const o of wild) {
+      for (const o of reckless) {
         const ox = d.x - o.x, oz = d.z - o.z, gap = Math.hypot(ox, oz) || 0.1;
         if (gap < 3.4 && d.dizzy < 1) { d.px = (ox / gap) * 7; d.pz = (oz / gap) * 7; d.spin = ox > 0 ? 2 : -2; d.dizzy = 1.6; this.onHonk(d.x, d.z); }
       }

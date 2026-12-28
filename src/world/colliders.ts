@@ -1,4 +1,4 @@
-import { dirOf, type Layout } from './layout';
+import { directionOf, type Layout } from './plan';
 
 export interface Collider { x: number; z: number; hw: number; hd: number; /** round when set */ r?: number }
 const CELL = 24;
@@ -47,11 +47,11 @@ export class Colliders {
 export function makeColliders(layout: Layout): Colliders {
   const all = new Colliders();
   for (const b of layout.buildings) {
-    const turned = dirOf(b.facing)[0] !== 0;
+    const turned = directionOf(b.facing)[0] !== 0;
     all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2 });
   }
   for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
-  const square = layout.blocks.find((b) => b.kind === 'F')!;
+  const square = layout.blocks.find((b) => b.kind === 'fountainSquare')!;
   all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
   return all;
 }

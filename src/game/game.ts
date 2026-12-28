@@ -10,7 +10,7 @@ import { CarMesh } from '../vehicles/carMesh';
 import { carSpec } from '../vehicles/catalog';
 import type { City } from '../world/city';
 import { makeColliders, type Colliders } from '../world/colliders';
-import { BLOCKS, CITY_HALF, LANE, PITCH, dirOf, makeGround, onRoad, roadAt, route, shore, pathLength, type Building, type Layout, type Point, type Spot } from '../world/layout';
+import { BLOCKS, CITY_HALF, LANE, PITCH, directionOf, makeGround, onRoad, roadAt, route, shore, pathLength, type Building, type Layout, type Point, type Spot } from '../world/plan';
 import { People, makePerson } from '../world/people';
 import { Props, duckMesh } from '../world/props';
 import { skyReflections } from '../graphics/sky';
@@ -134,7 +134,7 @@ export class Game {
     this.compass.add(this.arrow);
     this.camera.add(this.compass);
 
-    const s = this.save, { pizzeria, garage, taxiStand, hospital, school, fire, police, park } = this.layout;
+    const s = this.save, { pizzeria, garage, taxiStand, hospital, school, fireStation, policeStation, duckPark } = this.layout;
     this.car = new Car(carSpec(s.car), this.ground);
     this.mesh = this.makeMesh();
     this.car.place(pizzeria.stop.x - 24, pizzeria.stop.z, Math.PI / 2);
@@ -144,8 +144,8 @@ export class Game {
       ({ kind, race, icon, name, about, x: at.x, z: at.z, armed: true, marker: new Marker(icon, color).set(at.x, at.z) });
     const job = (kind: JobKind, at: Spot) => giver(kind, at, JOBS[kind].icon, JOBS[kind].name, JOBS[kind].about, JOBS[kind].color);
     this.givers = [
-      job('pizza', pizzeria.stop), job('taxi', taxiStand), job('fire', fire.stop), job('thief', police.stop),
-      job('bus', school.stop), job('ambulance', hospital.stop), job('ducks', park),
+      job('pizza', pizzeria.stop), job('taxi', taxiStand), job('fire', fireStation.stop), job('thief', policeStation.stop),
+      job('bus', school.stop), job('ambulance', hospital.stop), job('ducks', duckPark),
       ...RACES.map((race) => giver('race', raceStart(race), '🏁', race.name, JOBS.race.about, JOBS.race.color, race)),
       giver('garage', garage.stop, '🔧', 'Greasy Garage', 'New cars, paint and horns.', 0x4aa8ff),
     ];
@@ -749,7 +749,7 @@ export class Game {
 
   /** Somebody on the pavement next to a ring. */
   private person(spot: Point, b: Building, mode: Guest['mode'], aside = 0, size = 1): Guest {
-    const mesh = makePerson(Math.random), [dx, dz] = dirOf(b.facing);
+    const mesh = makePerson(Math.random), [dx, dz] = directionOf(b.facing);
     mesh.position.set(spot.x - dx * 5.6 + dz * aside, 0.15, spot.z - dz * 5.6 + dx * aside);
     mesh.userData.size = size;
     mesh.scale.setScalar(size);
@@ -762,7 +762,7 @@ export class Game {
 
   private arrive(job: Job) {
     const riders = job.riders, r = job.arrive(), st = this.save.stats, { building, spot } = r.stop, what = r.stop.do;
-    const [dx, dz] = building ? dirOf(building.facing) : [0, 0];
+    const [dx, dz] = building ? directionOf(building.facing) : [0, 0];
     if (r.say) this.hud.say(r.say, building ? new THREE.Vector3(spot.x - dx * 6, 3, spot.z - dz * 6) : new THREE.Vector3(spot.x, 3, spot.z), 3.5);
     if (what === 'pickup') {
       this.sound.door();

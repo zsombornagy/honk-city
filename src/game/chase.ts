@@ -4,7 +4,7 @@ import { CarMesh } from '../vehicles/carMesh';
 import { carSpec, type CarSpec } from '../vehicles/catalog';
 import { Batch } from '../graphics/batch';
 import type { Colliders } from '../world/colliders';
-import { BLOCKS, CITY_HALF, LANE, PITCH, onRoad, pathLength, roadAt, route, type Point } from '../world/layout';
+import { BLOCKS, CITY_HALF, LANE, PITCH, onRoad, pathLength, roadAt, route, type Point } from '../world/plan';
 
 /** The player, as far as other cars care. */
 export interface Target { x: number; y: number; z: number; vx: number; vz: number; yaw: number; r: number; mass: number }

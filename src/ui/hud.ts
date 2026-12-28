@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math';
-import { BLOCKS, BLOCK_HALF, CITY_HALF, ISLAND_CORNER, ISLAND_HALF, LAKE_RADIUS, ROAD_HALF, dirOf, roadAt, type Layout, type Point } from '../world/layout';
+import { BLOCKS, BLOCK_HALF, BLOCK_KINDS, CITY_HALF, ISLAND_CORNER, ISLAND_HALF, LAKE_RADIUS, ROAD_HALF, directionOf, roadAt, type Layout, type Point } from '../world/plan';
 import { coins, h } from './dom';
 
 const SCALE = 2, HALF = ISLAND_HALF + 20;
@@ -52,12 +52,12 @@ export class Hud {
     const len = (CITY_HALF + ROAD_HALF) * 2;
     for (let i = 0; i <= BLOCKS; i++) { g.fillRect(roadAt(i) - ROAD_HALF, -len / 2, ROAD_HALF * 2, len); g.fillRect(-len / 2, roadAt(i) - ROAD_HALF, len, ROAD_HALF * 2); }
     for (const b of layout.blocks) {
-      g.fillStyle = 'rpL'.includes(b.kind) ? '#a5d98a' : '#ddd5c6';
+      g.fillStyle = BLOCK_KINDS[b.kind].green ? '#a5d98a' : '#ddd5c6';
       g.fillRect(b.x - BLOCK_HALF, b.z - BLOCK_HALF, BLOCK_HALF * 2, BLOCK_HALF * 2);
-      if (b.kind === 'L') { g.fillStyle = '#55bfe0'; g.beginPath(); g.arc(b.x, b.z, LAKE_RADIUS, 0, 7); g.fill(); }
+      if (b.kind === 'lake') { g.fillStyle = '#55bfe0'; g.beginPath(); g.arc(b.x, b.z, LAKE_RADIUS, 0, 7); g.fill(); }
     }
     for (const b of layout.buildings) {
-      const turned = dirOf(b.facing)[0] !== 0, w = turned ? b.d : b.w, d = turned ? b.w : b.d;
+      const turned = directionOf(b.facing)[0] !== 0, w = turned ? b.d : b.w, d = turned ? b.w : b.d;
       g.fillStyle = `#${b.accent.toString(16).padStart(6, '0')}`;
       g.fillRect(b.x - w / 2, b.z - d / 2, w, d);
     }

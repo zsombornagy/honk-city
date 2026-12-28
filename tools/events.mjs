@@ -83,7 +83,7 @@ const pins = await page.evaluate(() => {
   // The same ten pins, hit in the middle and at the side, slowly and fast.
   for (const car of ['bean', 'pickup', 'monster']) for (const v of [12, 20, 30]) for (const off of [0, 0.6, 1.4, 2.6]) {
     if (bench.save.car !== car) { bench.changeCar(car); }
-    const a = bench.layout.alleys[0], before = bench.save.stats.pins;
+    const a = bench.layout.bowlingAlleys[0], before = bench.save.stats.pins;
     bench.resetPins();
     bench.car.place(a.x + off, a.z - 12, 0); bench.car.vz = v;
     window.bench.run(18 / v, () => ({ gas: 0.5 }), car === 'bean' && v === 20 && off === 0);

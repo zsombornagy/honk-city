@@ -21,7 +21,7 @@ export class TestBench {
   get job() { return this.g.job; }
   get police() { return this.g.police; }
   get thief() { return this.g.thief.car; }
-  get traffic() { return this.g.traffic.positions; }
+  get traffic() { return this.g.traffic.cars; }
   get path() { return this.g.path; }
   get time(): number { return this.g.time; }
   get playing(): boolean { return this.g.playing; }

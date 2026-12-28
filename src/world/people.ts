@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { damp, makeRng, pick, wrapAngle, type Rng } from '../core/math';
 import { Batch } from '../graphics/batch';
-import { BLOCK_HALF, KERB, type Block, type Layout } from './layout';
+import type { MovingBody } from './motion';
+import { BLOCK_HALF, KERB, type Block, type Layout } from './plan';
 
 const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];
 const SKIN = [0xffd9b8, 0xe8b088, 0xb97a50, 0x8a5636, 0xffcf5a, 0x9fd8a0];
@@ -37,8 +38,6 @@ interface Walker {
   state: State; time: number;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; spin: number;
 }
-export interface CarLike { x: number; y: number; z: number; vx: number; vz: number; r: number }
-
 const PATH = BLOCK_HALF - 1.7;
 function onPavement(b: Block, s: number): { x: number; z: number; yaw: number } {
   const side = PATH * 2, t = ((s % (side * 4)) + side * 4) % (side * 4), k = Math.floor(t / side), a = t - k * side - PATH;
@@ -67,7 +66,7 @@ export class People {
     for (const p of this.list) if (p.state === 'walk' && Math.hypot(p.x - x, p.z - z) < 18) { p.state = 'cheer'; p.time = 0; }
   }
 
-  update(dt: number, time: number, car: CarLike) {
+  update(dt: number, time: number, car: MovingBody) {
     const speed = Math.hypot(car.vx, car.vz);
     for (const p of this.list) {
       const dx = p.x - car.x, dz = p.z - car.z, d = Math.hypot(dx, dz);
