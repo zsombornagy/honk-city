@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { Batch } from '../graphics/batch';
-import { LAKE_RADIUS, type Block, type BlockKind } from './plan';
+import { type Block, type BlockKind, LAKE_RADIUS } from './plan';
 
 export const PAVING = 0xd9d2c5;
-const PLAZA = 0xe8d9bd, SAND = 0xf3dfa8, CONCRETE = 0xc9c3b8;
+const PLAZA = 0xe8d9bd,
+  SAND = 0xf3dfa8,
+  CONCRETE = 0xc9c3b8;
 
 export interface GroundTools {
   /** Flat coloured shapes, relative to the middle of the block. */
@@ -61,7 +63,10 @@ export const BLOCK_GROUNDS: Record<BlockKind, BlockGround> = {
     // A place for a helicopter to land.
     draw(_, { flat, top }) {
       flat.cylinder(0x8d929c, 8, 8, 0.03, 0, top, 18, 32);
-      flat.box(0xffffff, 1.3, 0.03, 7, -2, top + 0.02, 18).box(0xffffff, 1.3, 0.03, 7, 2, top + 0.02, 18).box(0xffffff, 3, 0.03, 1.3, 0, top + 0.02, 18);
+      flat
+        .box(0xffffff, 1.3, 0.03, 7, -2, top + 0.02, 18)
+        .box(0xffffff, 1.3, 0.03, 7, 2, top + 0.02, 18)
+        .box(0xffffff, 3, 0.03, 1.3, 0, top + 0.02, 18);
     },
   },
   school: {

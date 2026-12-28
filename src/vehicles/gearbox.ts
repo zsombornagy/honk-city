@@ -1,10 +1,12 @@
-import { clamp, damp, lerp } from '../core/math';
 import type { DriveInput } from '../core/controls';
+import { clamp, damp, lerp } from '../core/math';
 import type { CarSpec } from './catalog';
 
 export type GearMode = 'auto' | 'stick' | 'clutch';
 export const GEAR_MODES: Record<GearMode, string> = {
-  auto: 'Automatic', stick: 'Gear stick', clutch: 'Gear stick + clutch',
+  auto: 'Automatic',
+  stick: 'Gear stick',
+  clutch: 'Gear stick + clutch',
 };
 
 /** What the engine gives at a point of the rev range (0 standing, 1 red line). */
@@ -59,7 +61,7 @@ export class Gearbox {
     this.rev = damp(this.rev, clamp(target, 0, 1.15), 14, dt);
 
     if (this.gear === 0) return { accel: 0, brake };
-    const ratio = Math.pow(spec.gears[0] / top, 0.62);
+    const ratio = (spec.gears[0] / top) ** 0.62;
     let push = gas * spec.power * torque(wheelRev, this.gear) * ratio;
     if (this.cool > 0) push *= 0.35;
     // Engine braking, strong when a low gear is chosen at high speed.

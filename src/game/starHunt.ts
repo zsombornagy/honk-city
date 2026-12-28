@@ -10,7 +10,10 @@ export class StarHunt {
   /** By number, as in the save; empty when it was found. */
   private readonly stars: (THREE.Mesh | undefined)[];
 
-  constructor(private readonly game: GameContext, private readonly player: PlayerCar) {
+  constructor(
+    private readonly game: GameContext,
+    private readonly player: PlayerCar,
+  ) {
     this.stars = game.layout.stars.map((at, i) => {
       if (game.save.stars.includes(i)) return undefined;
       const star = starMesh();
@@ -21,7 +24,8 @@ export class StarHunt {
   }
 
   update() {
-    const c = this.player.physics, { save, sound, hud } = this.game;
+    const c = this.player.physics,
+      { save, sound, hud } = this.game;
     this.stars.forEach((star, i) => {
       if (!star || Math.hypot(star.position.x - c.x, star.position.y - c.y - 0.8, star.position.z - c.z) > 3) return;
       star.removeFromParent();
@@ -32,5 +36,7 @@ export class StarHunt {
       hud.toast(`⭐ Star ${save.stars.length} of ${this.stars.length}!`, `+${REWARD} coins`, true);
     });
   }
-  animate(time: number) { for (const star of this.stars) if (star) star.rotation.y = time * 2; }
+  animate(time: number) {
+    for (const star of this.stars) if (star) star.rotation.y = time * 2;
+  }
 }

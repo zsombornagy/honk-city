@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { TILE } from './textures';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TILE } from './textures';
 
 const color = new THREE.Color();
 const Z = new THREE.Matrix4();
@@ -46,24 +46,34 @@ export class Batch {
   }
   /** A box whose surface repeats: `cell` metres per picture, or whole pictures when `fit` is given. */
   wall(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, cell = TILE, fit?: number) {
-    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = g.attributes.normal;
+    const g = new THREE.BoxGeometry(w, h, d),
+      uv = g.attributes.uv,
+      n = g.attributes.normal;
     // Two windows and two floors per picture.
     const count = (v: number) => (fit ? Math.max(1, Math.round(v / fit)) / 2 : v / cell);
     for (let i = 0; i < uv.count; i++) {
-      const side = Math.abs(n.getX(i)) > 0.5, flat = Math.abs(n.getY(i)) > 0.5;
+      const side = Math.abs(n.getX(i)) > 0.5,
+        flat = Math.abs(n.getY(i)) > 0.5;
       uv.setXY(i, uv.getX(i) * count(side ? d : w), uv.getY(i) * (flat ? count(d) : count(h)));
     }
     return this.add(g, hex, x, y + h / 2, z);
   }
   /** A flat shape from its corners, counter-clockwise seen from outside. The first two are its lower edge. */
   poly(hex: number, points: [number, number, number][], cell = TILE) {
-    const v = points.map((p) => new THREE.Vector3(...p)), e = v[1].clone().sub(v[0]).normalize();
-    const normal = e.clone().cross(v[2].clone().sub(v[0])).normalize(), up = normal.clone().cross(e);
-    const pos: number[] = [], nor: number[] = [], uv: number[] = [];
-    for (let i = 1; i < v.length - 1; i++) for (const p of [v[0], v[i], v[i + 1]]) {
-      const d = p.clone().sub(v[0]);
-      pos.push(p.x, p.y, p.z); nor.push(normal.x, normal.y, normal.z); uv.push(d.dot(e) / cell, d.dot(up) / cell);
-    }
+    const v = points.map((p) => new THREE.Vector3(...p)),
+      e = v[1].clone().sub(v[0]).normalize();
+    const normal = e.clone().cross(v[2].clone().sub(v[0])).normalize(),
+      up = normal.clone().cross(e);
+    const pos: number[] = [],
+      nor: number[] = [],
+      uv: number[] = [];
+    for (let i = 1; i < v.length - 1; i++)
+      for (const p of [v[0], v[i], v[i + 1]]) {
+        const d = p.clone().sub(v[0]);
+        pos.push(p.x, p.y, p.z);
+        nor.push(normal.x, normal.y, normal.z);
+        uv.push(d.dot(e) / cell, d.dot(up) / cell);
+      }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -89,7 +99,8 @@ export class Batch {
 
 export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
+  canvas.width = w;
+  canvas.height = h;
   draw(canvas.getContext('2d')!);
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;

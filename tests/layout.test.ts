@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { makeColliders } from '../src/world/colliders';
-import { makeGround, makeLayout, onRoad, pathLength, rampHeight, roadAt, route, shore, BLOCKS } from '../src/world/plan';
+import {
+  BLOCKS,
+  makeGround,
+  makeLayout,
+  onRoad,
+  pathLength,
+  rampHeight,
+  roadAt,
+  route,
+  shore,
+} from '../src/world/plan';
 
 const layout = makeLayout();
 const ground = makeGround(layout);
@@ -44,7 +54,11 @@ describe('the city plan', () => {
 
 describe('the way there', () => {
   it('follows the roads from anywhere to every address', () => {
-    for (const from of [{ x: 3, z: 40 }, { x: -200, z: 215 }, { x: 240, z: 0 }]) {
+    for (const from of [
+      { x: 3, z: 40 },
+      { x: -200, z: 215 },
+      { x: 240, z: 0 },
+    ]) {
       for (const { stop } of layout.buildings) {
         const path = route(from, stop, { x: 0, z: 1 });
         expect(path.at(-1)).toEqual(stop);

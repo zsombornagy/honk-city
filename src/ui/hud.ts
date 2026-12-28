@@ -1,12 +1,31 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { clamp } from '../core/math';
-import { BLOCKS, BLOCK_HALF, BLOCK_KINDS, CITY_HALF, ISLAND_CORNER, ISLAND_HALF, LAKE_RADIUS, ROAD_HALF, directionOf, roadAt, type Layout, type Point } from '../world/plan';
+import {
+  BLOCK_HALF,
+  BLOCK_KINDS,
+  BLOCKS,
+  CITY_HALF,
+  directionOf,
+  ISLAND_CORNER,
+  ISLAND_HALF,
+  LAKE_RADIUS,
+  type Layout,
+  type Point,
+  ROAD_HALF,
+  roadAt,
+} from '../world/plan';
 import { coins, h } from './dom';
 
-const SCALE = 2, HALF = ISLAND_HALF + 20;
+const SCALE = 2,
+  HALF = ISLAND_HALF + 20;
 
 /** `far` pins stay on the edge of the map when they are out of it. */
-export interface MapPin { x: number; z: number; icon: string; far?: boolean }
+export interface MapPin {
+  x: number;
+  z: number;
+  icon: string;
+  far?: boolean;
+}
 
 export class Hud {
   readonly root = h('div', { class: 'hidden' });
@@ -37,33 +56,72 @@ export class Hud {
   constructor(ui: HTMLElement, layout: Layout) {
     this.bars.append(h('label', {}, '⏱️', this.timeBar), h('label', {}, this.careIcon, this.careBar));
     this.job.append(this.jobTitle, this.jobText, this.bars);
-    this.root.append(h('div', { class: 'purse' }, this.money, this.stars), this.job, this.map, h('div', { class: 'dash' }, this.dash), this.menuButton, this.chase, this.limit, this.fixButton);
+    this.root.append(
+      h('div', { class: 'purse' }, this.money, this.stars),
+      this.job,
+      this.map,
+      h('div', { class: 'dash' }, this.dash),
+      this.menuButton,
+      this.chase,
+      this.limit,
+      this.fixButton,
+    );
     this.chase.append(h('b', {}, '🚨 Police! Get away!'), h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
     this.paper = this.drawPaper(layout);
   }
 
   /** False behind the title, before the first drive. */
-  get visible() { return !this.root.classList.contains('hidden'); }
-  show() { this.root.classList.remove('hidden'); }
+  get visible() {
+    return !this.root.classList.contains('hidden');
+  }
+  show() {
+    this.root.classList.remove('hidden');
+  }
   /** The car has gauges of its own inside. */
-  sitInside(on: boolean) { this.root.classList.toggle('inside', on); }
+  sitInside(on: boolean) {
+    this.root.classList.toggle('inside', on);
+  }
 
   private drawPaper(layout: Layout): HTMLCanvasElement {
-    const c = h('canvas', { width: HALF * 2 * SCALE, height: HALF * 2 * SCALE }), g = c.getContext('2d')!;
-    g.scale(SCALE, SCALE); g.translate(HALF, HALF);
-    const island = (grow: number, color: string) => { g.fillStyle = color; g.beginPath(); g.roundRect(-ISLAND_HALF - grow, -ISLAND_HALF - grow, (ISLAND_HALF + grow) * 2, (ISLAND_HALF + grow) * 2, ISLAND_CORNER + grow); g.fill(); };
-    island(0, '#f3dfa8'); island(-12, '#a5d98a');
+    const c = h('canvas', { width: HALF * 2 * SCALE, height: HALF * 2 * SCALE }),
+      g = c.getContext('2d')!;
+    g.scale(SCALE, SCALE);
+    g.translate(HALF, HALF);
+    const island = (grow: number, color: string) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(
+        -ISLAND_HALF - grow,
+        -ISLAND_HALF - grow,
+        (ISLAND_HALF + grow) * 2,
+        (ISLAND_HALF + grow) * 2,
+        ISLAND_CORNER + grow,
+      );
+      g.fill();
+    };
+    island(0, '#f3dfa8');
+    island(-12, '#a5d98a');
     g.fillStyle = '#6d7280';
     const len = (CITY_HALF + ROAD_HALF) * 2;
-    for (let i = 0; i <= BLOCKS; i++) { g.fillRect(roadAt(i) - ROAD_HALF, -len / 2, ROAD_HALF * 2, len); g.fillRect(-len / 2, roadAt(i) - ROAD_HALF, len, ROAD_HALF * 2); }
+    for (let i = 0; i <= BLOCKS; i++) {
+      g.fillRect(roadAt(i) - ROAD_HALF, -len / 2, ROAD_HALF * 2, len);
+      g.fillRect(-len / 2, roadAt(i) - ROAD_HALF, len, ROAD_HALF * 2);
+    }
     for (const b of layout.blocks) {
       g.fillStyle = BLOCK_KINDS[b.kind].green ? '#a5d98a' : '#ddd5c6';
       g.fillRect(b.x - BLOCK_HALF, b.z - BLOCK_HALF, BLOCK_HALF * 2, BLOCK_HALF * 2);
-      if (b.kind === 'lake') { g.fillStyle = '#55bfe0'; g.beginPath(); g.arc(b.x, b.z, LAKE_RADIUS, 0, 7); g.fill(); }
+      if (b.kind === 'lake') {
+        g.fillStyle = '#55bfe0';
+        g.beginPath();
+        g.arc(b.x, b.z, LAKE_RADIUS, 0, 7);
+        g.fill();
+      }
     }
     for (const b of layout.buildings) {
-      const turned = directionOf(b.facing)[0] !== 0, w = turned ? b.d : b.w, d = turned ? b.w : b.d;
+      const turned = directionOf(b.facing)[0] !== 0,
+        w = turned ? b.d : b.w,
+        d = turned ? b.w : b.d;
       g.fillStyle = `#${b.accent.toString(16).padStart(6, '0')}`;
       g.fillRect(b.x - w / 2, b.z - d / 2, w, d);
     }
@@ -76,7 +134,11 @@ export class Hud {
     const set = (el: HTMLElement, key: 'money' | 'stars', v: number, content: Node | string) => {
       if (this.shown[key] === v) return;
       el.replaceChildren(content);
-      if (this.shown[key] >= 0 && v > this.shown[key]) { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); }
+      if (this.shown[key] >= 0 && v > this.shown[key]) {
+        el.classList.remove('up');
+        void el.offsetWidth;
+        el.classList.add('up');
+      }
       this.shown[key] = v;
     };
     set(this.money, 'money', money, coins(money));
@@ -107,8 +169,10 @@ export class Hud {
     if (!bars) return;
     this.careIcon.textContent = bars.icon ?? '';
     this.careBar.parentElement!.classList.toggle('hidden', !bars.icon);
-    this.timeFill.style.width = `${bars.time * 100}%`; this.timeBar.classList.toggle('low', bars.time < 0.25);
-    this.careFill.style.width = `${bars.care * 100}%`; this.careBar.classList.toggle('low', bars.care < 0.5);
+    this.timeFill.style.width = `${bars.time * 100}%`;
+    this.timeBar.classList.toggle('low', bars.time < 0.25);
+    this.careFill.style.width = `${bars.care * 100}%`;
+    this.careBar.classList.toggle('low', bars.care < 0.5);
   }
 
   toast(text: string, small = '', big = false, seconds = 3.2) {
@@ -131,7 +195,8 @@ export class Hud {
       const v = (b.follow ? b.follow() : b.at).clone().project(camera);
       const show = v.z < 1 && Math.abs(v.x) < 1.1;
       b.el.style.visibility = show ? 'visible' : 'hidden';
-      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - 90), y = clamp(((1 - v.y) / 2) * innerHeight, 150, innerHeight - 60);
+      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - 90),
+        y = clamp(((1 - v.y) / 2) * innerHeight, 150, innerHeight - 60);
       b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
       if (b.time <= 0) b.el.remove();
     }
@@ -146,52 +211,107 @@ export class Hud {
   }
 
   drawMap(x: number, z: number, yaw: number, path: Point[], pins: MapPin[]) {
-    const g = this.map.getContext('2d')!, S = 420, zoom = 2.1;
+    const g = this.map.getContext('2d')!,
+      S = 420,
+      zoom = 2.1;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = '#3fb4d8'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#3fb4d8';
+    g.fillRect(0, 0, S, S);
     g.translate(S / 2, S / 2 + 50);
-    g.rotate(yaw - Math.PI); g.scale(zoom, zoom); g.translate(-x, -z);
+    g.rotate(yaw - Math.PI);
+    g.scale(zoom, zoom);
+    g.translate(-x, -z);
     g.drawImage(this.paper, -HALF, -HALF, HALF * 2, HALF * 2);
     if (path.length > 1) {
       g.lineJoin = g.lineCap = 'round';
-      for (const [w, color] of [[8, '#fff'], [5, '#f2553d']] as const) {
-        g.lineWidth = w; g.strokeStyle = color;
-        g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z))); g.stroke();
+      for (const [w, color] of [
+        [8, '#fff'],
+        [5, '#f2553d'],
+      ] as const) {
+        g.lineWidth = w;
+        g.strokeStyle = color;
+        g.beginPath();
+        path.forEach((p, i) => (i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)));
+        g.stroke();
       }
     }
     g.setTransform(1, 0, 0, 1, S / 2, S / 2 + 50);
     const a = yaw - Math.PI;
-    g.font = '44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '44px system-ui';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
     for (const p of pins) {
-      const dx = (p.x - x) * zoom, dz = (p.z - z) * zoom;
-      let sx = dx * Math.cos(a) - dz * Math.sin(a), sy = dx * Math.sin(a) + dz * Math.cos(a) + 50;
+      const dx = (p.x - x) * zoom,
+        dz = (p.z - z) * zoom;
+      let sx = dx * Math.cos(a) - dz * Math.sin(a),
+        sy = dx * Math.sin(a) + dz * Math.cos(a) + 50;
       // Far pins stick to the edge of the map.
       const d = Math.hypot(sx, sy);
       if (d > 172 && !p.far) continue;
-      if (d > 172) { sx *= 172 / d; sy *= 172 / d; }
-      g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(sx, sy - 50, 29, 0, 7); g.fill();
+      if (d > 172) {
+        sx *= 172 / d;
+        sy *= 172 / d;
+      }
+      g.fillStyle = '#fffaf0';
+      g.beginPath();
+      g.arc(sx, sy - 50, 29, 0, 7);
+      g.fill();
       g.fillText(p.icon, sx, sy - 48);
     }
-    g.fillStyle = '#f2553d'; g.strokeStyle = '#fff'; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 15); g.lineTo(0, 7); g.lineTo(-14, 15); g.closePath(); g.stroke(); g.fill();
+    g.fillStyle = '#f2553d';
+    g.strokeStyle = '#fff';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(0, -20);
+    g.lineTo(14, 15);
+    g.lineTo(0, 7);
+    g.lineTo(-14, 15);
+    g.closePath();
+    g.stroke();
+    g.fill();
   }
 
   drawDash(kmh: number, rev: number, gear: number, manual: boolean, time: number) {
     const g = this.dash.getContext('2d')!;
-    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 214, 190);
-    const cx = 107, cy = 98, r = 80, from = Math.PI * 0.8, to = Math.PI * 2.2;
-    g.fillStyle = '#1f2a44'; g.beginPath(); g.arc(cx, cy, 92, 0, 7); g.fill();
-    g.lineCap = 'round'; g.lineWidth = 14;
-    g.strokeStyle = '#3c4a6b'; g.beginPath(); g.arc(cx, cy, r - 4, from, to); g.stroke();
-    g.strokeStyle = '#7a3a48'; g.beginPath(); g.arc(cx, cy, r - 4, from + (to - from) * 0.88, to); g.stroke();
+    g.setTransform(2, 0, 0, 2, 0, 0);
+    g.clearRect(0, 0, 214, 190);
+    const cx = 107,
+      cy = 98,
+      r = 80,
+      from = Math.PI * 0.8,
+      to = Math.PI * 2.2;
+    g.fillStyle = '#1f2a44';
+    g.beginPath();
+    g.arc(cx, cy, 92, 0, 7);
+    g.fill();
+    g.lineCap = 'round';
+    g.lineWidth = 14;
+    g.strokeStyle = '#3c4a6b';
+    g.beginPath();
+    g.arc(cx, cy, r - 4, from, to);
+    g.stroke();
+    g.strokeStyle = '#7a3a48';
+    g.beginPath();
+    g.arc(cx, cy, r - 4, from + (to - from) * 0.88, to);
+    g.stroke();
     const v = clamp(rev, 0.02, 1.05) / 1.05;
-    g.strokeStyle = rev > 0.92 ? '#f2553d' : '#ffc93c'; g.beginPath(); g.arc(cx, cy, r - 4, from, from + (to - from) * v); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center';
-    g.font = '700 58px Fredoka, sans-serif'; g.fillText(String(Math.round(kmh)), cx, cy + 14);
-    g.font = '600 16px Fredoka, sans-serif'; g.fillText('km/h', cx, cy + 33);
+    g.strokeStyle = rev > 0.92 ? '#f2553d' : '#ffc93c';
+    g.beginPath();
+    g.arc(cx, cy, r - 4, from, from + (to - from) * v);
+    g.stroke();
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.font = '700 58px Fredoka, sans-serif';
+    g.fillText(String(Math.round(kmh)), cx, cy + 14);
+    g.font = '600 16px Fredoka, sans-serif';
+    g.fillText('km/h', cx, cy + 33);
     const flash = manual && gear > 0 && rev > 0.92 && Math.sin(time * 18) > 0;
-    g.fillStyle = flash ? '#f2553d' : '#ffc93c'; g.beginPath(); g.roundRect(cx - 27, cy + 44, 54, 42, 12); g.fill();
-    g.fillStyle = '#1f2a44'; g.font = '700 32px Fredoka, sans-serif';
+    g.fillStyle = flash ? '#f2553d' : '#ffc93c';
+    g.beginPath();
+    g.roundRect(cx - 27, cy + 44, 54, 42, 12);
+    g.fill();
+    g.fillStyle = '#1f2a44';
+    g.font = '700 32px Fredoka, sans-serif';
     g.fillText(gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), cx, cy + 76);
   }
 }

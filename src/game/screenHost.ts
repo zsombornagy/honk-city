@@ -9,9 +9,12 @@ import type { StartPoint } from './jobDirector';
 export function makeScreenHost(game: Game): ScreenHost {
   const { save, sound, jobs, player, navigator } = game;
   const task = (point: StartPoint): Task => {
-    const course = point.job?.course, medal = course && MEDAL_ICONS[save.medals[course.id] ?? 0], best = course && save.times[course.id];
+    const course = point.job?.course,
+      medal = course && MEDAL_ICONS[save.medals[course.id] ?? 0],
+      best = course && save.times[course.id];
     return {
-      icon: medal || point.icon, name: point.name,
+      icon: medal || point.icon,
+      name: point.name,
       about: best ? `${point.about} Your best time: ${clockText(best)}` : point.about,
       metres: Math.round(pathLength(route(player.physics, point)) / 10) * 10,
       go() {
@@ -25,8 +28,14 @@ export function makeScreenHost(game: Game): ScreenHost {
   return {
     save,
     tasks: () => jobs.startPoints.map(task),
-    changed() { game.applySettings(); game.store(); },
-    changeCar() { player.change(); game.loop.drawStill(); },
+    changed() {
+      game.applySettings();
+      game.store();
+    },
+    changeCar() {
+      player.change();
+      game.loop.drawStill();
+    },
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
     play: () => game.play(),

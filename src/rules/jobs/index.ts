@@ -10,13 +10,22 @@ import { taxi } from './taxi';
 import type { JobDefinition } from './types';
 
 /** Every job in town, in the order of the list of things to do. */
-export const JOBS: JobDefinition[] = [pizza, taxi, fireBrigade, catchThief, schoolBus, ambulance, duckRescue, ...COURSES.map(race)];
+export const JOBS: JobDefinition[] = [
+  pizza,
+  taxi,
+  fireBrigade,
+  catchThief,
+  schoolBus,
+  ambulance,
+  duckRescue,
+  ...COURSES.map(race),
+];
 export const jobById = (id: string): JobDefinition => {
   const job = JOBS.find((j) => j.id === id);
   if (!job) throw new Error(`There is no job "${id}"`);
   return job;
 };
 
-export { COURSES, MEDAL_ICONS, courseStart, medalFor, medalTime, type Course, type Medal } from './courses';
-export { Job, type Arrival } from './job';
+export { COURSES, type Course, courseStart, MEDAL_ICONS, type Medal, medalFor, medalTime } from './courses';
+export { type Arrival, Job } from './job';
 export type { JobDefinition, MarkerLook, Stop, Task, Visit } from './types';

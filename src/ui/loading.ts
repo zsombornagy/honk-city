@@ -9,7 +9,10 @@ export async function progress(part: number, message?: string) {
   screen.setAttribute('aria-valuenow', String(Math.round(part * 100)));
   if (message) text.textContent = message;
   // Pages in the background get no frames, so do not wait for one there.
-  await new Promise<void>((done) => { if (document.hidden) setTimeout(done); else requestAnimationFrame(() => setTimeout(done)); });
+  await new Promise<void>((done) => {
+    if (document.hidden) setTimeout(done);
+    else requestAnimationFrame(() => setTimeout(done));
+  });
 }
 export function loaded() {
   screen.classList.add('done');
@@ -18,7 +21,11 @@ export function loaded() {
 export function failed(error: unknown) {
   console.error(error);
   const gl = document.createElement('canvas').getContext('webgl2');
-  text.textContent = gl ? 'Something broke down. Please reload the page.' : 'This browser cannot draw 3D (WebGL is off). Try the newest Chrome or Edge.';
+  text.textContent = gl
+    ? 'Something broke down. Please reload the page.'
+    : 'This browser cannot draw 3D (WebGL is off). Try the newest Chrome or Edge.';
   screen.setAttribute('role', 'alert');
-  screen.querySelectorAll<HTMLElement>('.car, .car i').forEach((e) => { e.style.animation = 'none'; });
+  screen.querySelectorAll<HTMLElement>('.car, .car i').forEach((e) => {
+    e.style.animation = 'none';
+  });
 }

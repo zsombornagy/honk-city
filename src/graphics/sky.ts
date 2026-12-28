@@ -3,10 +3,13 @@ import * as THREE from 'three';
 /** A small painted sky that paint and glass reflect: bright above, a hazy horizon with rooftops, street below. */
 export function skyReflections(renderer: THREE.WebGLRenderer): THREE.Texture {
   const scene = new THREE.Scene();
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 p;
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(50, 32, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader:
+        'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 p;
       void main(){
         float y = p.y, a = atan(p.x, p.z);
         vec3 sky = mix(vec3(0.95, 0.98, 1.0), vec3(0.22, 0.5, 0.92), smoothstep(0.0, 0.75, y));
@@ -18,9 +21,11 @@ export function skyReflections(renderer: THREE.WebGLRenderer): THREE.Texture {
         c += vec3(14.0, 12.5, 10.0) * smoothstep(0.985, 0.995, dot(p, normalize(vec3(0.5, 0.82, 0.32))));
         gl_FragColor = vec4(c, 1.0);
       }`,
-  }));
+    }),
+  );
   scene.add(dome);
-  const pmrem = new THREE.PMREMGenerator(renderer), texture = pmrem.fromScene(scene, 0.015).texture;
+  const pmrem = new THREE.PMREMGenerator(renderer),
+    texture = pmrem.fromScene(scene, 0.015).texture;
   pmrem.dispose();
   dome.geometry.dispose();
   dome.material.dispose();

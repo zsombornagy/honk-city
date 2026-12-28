@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ButtonDetector, PedalDetector, SteerDetector, readPedal, readSteer, readStick, type PadFrame,
+  ButtonDetector,
+  type PadFrame,
+  PedalDetector,
+  readPedal,
+  readSteer,
+  readStick,
+  SteerDetector,
 } from '../src/input/bindings';
 
-const wheel = (axes: number[], buttons: number[] = []): PadFrame => ({ id: 'T248', n: 0, standard: false, axes, buttons });
+const wheel = (axes: number[], buttons: number[] = []): PadFrame => ({
+  id: 'T248',
+  n: 0,
+  standard: false,
+  axes,
+  buttons,
+});
 const stick = (buttons: number[]): PadFrame => ({ id: 'Shifter', n: 0, standard: false, axes: [], buttons });
 
 describe('learning the wheel', () => {

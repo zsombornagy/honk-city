@@ -1,5 +1,5 @@
 import type { DrawBuilding } from './architect';
-import { WHITE, css } from './colors';
+import { css, WHITE } from './colors';
 
 /** The hospital. */
 export const hospital: DrawBuilding = (a, b) => {

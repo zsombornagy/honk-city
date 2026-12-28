@@ -2,23 +2,53 @@ import * as THREE from 'three';
 import { clamp } from '../core/math';
 
 /** Reused in every frame, so that no memory is wasted. */
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+const M = new THREE.Matrix4(),
+  Q = new THREE.Quaternion(),
+  E = new THREE.Euler(),
+  P = new THREE.Vector3(),
+  S = new THREE.Vector3(),
+  C = new THREE.Color();
 
 /** Bits of paint, glass and metal that fly off in a crash. */
 export class Debris {
   readonly mesh: THREE.InstancedMesh;
-  private list = Array.from({ length: 60 }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, t: 9, size: 1 }));
+  private list = Array.from({ length: 60 }, () => ({
+    x: 0,
+    y: -50,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    spin: 0,
+    t: 9,
+    size: 1,
+  }));
   private next = 0;
   constructor() {
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.05, 0.17), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), this.list.length);
+    this.mesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.26, 0.05, 0.17),
+      new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }),
+      this.list.length,
+    );
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
     this.list.forEach((_, i) => this.mesh.setColorAt(i, C.set(0xffffff)));
   }
   burst(x: number, y: number, z: number, vx: number, vz: number, count: number, paint: number) {
     for (let k = 0; k < count; k++) {
-      const a = Math.random() * 6.28, r = 1 + Math.random() * 4;
-      Object.assign(this.list[this.next], { x, y, z, vx: vx * 0.4 + Math.cos(a) * r, vy: 2 + Math.random() * 5, vz: vz * 0.4 + Math.sin(a) * r, spin: 5 + Math.random() * 14, t: 0, size: 0.5 + Math.random() });
+      const a = Math.random() * 6.28,
+        r = 1 + Math.random() * 4;
+      Object.assign(this.list[this.next], {
+        x,
+        y,
+        z,
+        vx: vx * 0.4 + Math.cos(a) * r,
+        vy: 2 + Math.random() * 5,
+        vz: vz * 0.4 + Math.sin(a) * r,
+        spin: 5 + Math.random() * 14,
+        t: 0,
+        size: 0.5 + Math.random(),
+      });
       this.mesh.setColorAt(this.next, C.set(k % 3 ? paint : k % 2 ? 0xdfe9f2 : 0x2a2c31));
       this.next = (this.next + 1) % this.list.length;
     }
@@ -29,11 +59,22 @@ export class Debris {
       p.t += dt;
       if (p.t < 5) {
         p.vy -= 16 * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        if (p.y < 0.1) { p.y = 0.1; p.vy = Math.abs(p.vy) > 1 ? Math.abs(p.vy) * 0.35 : 0; p.vx *= 0.6; p.vz *= 0.6; if (!p.vy) p.spin = 0; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        if (p.y < 0.1) {
+          p.y = 0.1;
+          p.vy = Math.abs(p.vy) > 1 ? Math.abs(p.vy) * 0.35 : 0;
+          p.vx *= 0.6;
+          p.vz *= 0.6;
+          if (!p.vy) p.spin = 0;
+        }
       }
       const s = p.size * clamp(5 - p.t, 0, 1);
-      this.mesh.setMatrixAt(i, M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.t * p.spin, i, p.t * p.spin * 0.7)), S.setScalar(s)));
+      this.mesh.setMatrixAt(
+        i,
+        M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.t * p.spin, i, p.t * p.spin * 0.7)), S.setScalar(s)),
+      );
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }

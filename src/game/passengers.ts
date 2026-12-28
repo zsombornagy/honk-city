@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math';
-import { directionOf, type Facing, type Layout, type Point, type Spot } from '../world/plan';
 import { makePerson } from '../world/people';
+import { directionOf, type Facing, type Layout, type Point, type Spot } from '../world/plan';
 
-interface Passenger { mesh: THREE.Mesh; mode: 'wait' | 'enter' | 'leave'; time: number; size: number }
+interface Passenger {
+  mesh: THREE.Mesh;
+  mode: 'wait' | 'enter' | 'leave';
+  time: number;
+  size: number;
+}
 /** Middle of the pavement, seen from the lane where cars stop. */
 const TO_PAVEMENT = 5.6;
 
@@ -14,25 +19,39 @@ export class Passengers {
   /** Whoever waits at the taxi sign. */
   private atTaxiSign?: Passenger;
 
-  constructor(private readonly layout: Layout) { this.fillTaxiSign(); }
+  constructor(private readonly layout: Layout) {
+    this.fillTaxiSign();
+  }
 
   /** Somebody on the pavement next to a ring. */
   private stand(spot: Point, facing: Facing, mode: Passenger['mode'], size: number, aside = 0): Passenger {
-    const mesh = makePerson(Math.random), [dx, dz] = directionOf(facing);
+    const mesh = makePerson(Math.random),
+      [dx, dz] = directionOf(facing);
     mesh.position.set(spot.x - dx * TO_PAVEMENT + dz * aside, 0.15, spot.z - dz * TO_PAVEMENT + dx * aside);
     mesh.scale.setScalar(size);
     this.group.add(mesh);
     return { mesh, mode, time: 0, size };
   }
 
-  wait(spot: Spot, facing: Facing, size = 1) { this.list.push(this.stand(spot, facing, 'wait', size)); }
+  wait(spot: Spot, facing: Facing, size = 1) {
+    this.list.push(this.stand(spot, facing, 'wait', size));
+  }
   /** Everybody who waits at a stop jumps into the car. */
-  enter() { for (const p of this.list) if (p.mode === 'wait') { p.mode = 'enter'; p.time = 0; } }
+  enter() {
+    for (const p of this.list)
+      if (p.mode === 'wait') {
+        p.mode = 'enter';
+        p.time = 0;
+      }
+  }
   leave(count: number, spot: Spot, facing: Facing, size = 1) {
-    for (let i = 0; i < count; i++) this.list.push(this.stand(spot, facing, 'leave', size, (i - (count - 1) / 2) * 1.4));
+    for (let i = 0; i < count; i++)
+      this.list.push(this.stand(spot, facing, 'leave', size, (i - (count - 1) / 2) * 1.4));
   }
   /** The next one for a taxi, if nobody is there yet. */
-  fillTaxiSign() { this.atTaxiSign ??= this.stand(this.layout.taxiStand, 0, 'wait', 1); }
+  fillTaxiSign() {
+    this.atTaxiSign ??= this.stand(this.layout.taxiStand, 0, 'wait', 1);
+  }
   /** The one at the taxi sign gets in, and brings friends. */
   enterFromTaxiSign(count: number) {
     const first = this.atTaxiSign;
@@ -54,7 +73,8 @@ export class Passengers {
   update(dt: number, time: number, car: Point) {
     for (const p of this.atTaxiSign ? [...this.list, this.atTaxiSign] : this.list) {
       p.time += dt;
-      const { mesh } = p, at = mesh.position;
+      const { mesh } = p,
+        at = mesh.position;
       if (p.mode === 'enter') {
         // A jump into the car, getting smaller on the way.
         const k = clamp(p.time / 0.6, 0, 1);

@@ -1,18 +1,63 @@
 // Shared by the tools: a dev server, a headless browser and the game under manual control.
+import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-export async function open({ width = 1280, height = 720, init } = {}) {
-  const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
+/** Starts a dev server. It does not watch the files, so an edit during a test cannot reload the game. */
+export async function serve() {
+  const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
-  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  return { url: server.resolvedUrls.local[0], close: () => server.close() };
+}
+/**
+ * Runs parts of a tool in processes of their own, with one server for all of them: several servers that
+ * start together would rebuild the same cache at the same time. Returns true when every part went well.
+ */
+export async function runParts(script, parts, { atOnce = 4, args = (part) => [part] } = {}) {
+  const server = await serve(),
+    waiting = [...parts],
+    codes = [];
+  const worker = async () => {
+    while (waiting.length) {
+      const part = waiting.shift();
+      const run = spawn(process.execPath, [script, ...args(part)], { env: { ...process.env, GAME_URL: server.url } });
+      let text = '';
+      for (const s of [run.stdout, run.stderr])
+        s.on('data', (d) => {
+          text += d;
+        });
+      codes.push(await new Promise((done) => run.on('close', done)));
+      process.stdout.write(text);
+    }
+  };
+  await Promise.all(Array.from({ length: atOnce }, worker));
+  await server.close();
+  return codes.every((code) => code === 0);
+}
+
+export async function open({ width = 1280, height = 720, init } = {}) {
+  const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
+  const browser = await chromium.launch({
+    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+  });
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript(() => { window.holdTime = true; });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.addInitScript(() => {
+    window.holdTime = true;
+  });
   if (init) await page.addInitScript(init);
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.url);
   await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
-  return { page, errors, close: async () => { await browser.close(); await server.close(); } };
+  return {
+    page,
+    errors,
+    close: async () => {
+      await browser.close();
+      await server.close();
+    },
+  };
 }

@@ -13,14 +13,22 @@ const clean = () => page.evaluate(() => window.bench.clearToasts());
 await page.evaluate(() => window.bench.run(4));
 await shot('public/cover.jpg');
 
-await page.evaluate(() => { const bench = window.bench; bench.save.money = 85; bench.save.stars = [1, 2, 3]; bench.play(); bench.startJob('pizza'); window.bench.run(7, window.bench.autopilot); });
+await page.evaluate(() => {
+  const bench = window.bench;
+  bench.save.money = 85;
+  bench.save.stars = [1, 2, 3];
+  bench.play();
+  bench.startJob('pizza');
+  window.bench.run(7, window.bench.autopilot);
+});
 await clean();
 await shot('docs/images/pizza.jpg');
 
 const far = await page.evaluate(() => {
   const bench = window.bench;
   bench.changeCar('monster');
-  bench.endJob(); bench.save.stats.pizzas = 1;
+  bench.endJob();
+  bench.save.stats.pizzas = 1;
   bench.car.place(244, -100, 0);
   let t = 0;
   while (!(bench.car.airborne && bench.car.airTime > 0.45) && t++ < 1200) window.bench.run(1 / 60, () => ({ gas: 1 }));
@@ -42,37 +50,70 @@ await page.evaluate(() => {
 await clean();
 await shot('docs/images/taxi.jpg');
 
-await page.evaluate(() => { const bench = window.bench; bench.endJob(); bench.save.view = 'inside'; bench.changeCar('bean'); bench.car.place(-40, 72 + 3.4, Math.PI / 2); bench.startJob('pizza'); window.bench.run(3, () => ({ gas: 0.8 })); window.bench.run(0.35, () => ({ gas: 0.5, steer: 0.3 })); });
+await page.evaluate(() => {
+  const bench = window.bench;
+  bench.endJob();
+  bench.save.view = 'inside';
+  bench.changeCar('bean');
+  bench.car.place(-40, 72 + 3.4, Math.PI / 2);
+  bench.startJob('pizza');
+  window.bench.run(3, () => ({ gas: 0.8 }));
+  window.bench.run(0.35, () => ({ gas: 0.5, steer: 0.3 }));
+});
 await clean();
 await shot('docs/images/inside.jpg');
 
 await page.evaluate(() => {
   const bench = window.bench;
-  bench.endJob(); bench.save.view = 'behind'; bench.changeCar('rocket');
+  bench.endJob();
+  bench.save.view = 'behind';
+  bench.changeCar('rocket');
   bench.car.place(-219.4, -200, 0);
-  let t = 0; while (!bench.police.active && t++ < 60) window.bench.run(0.25, () => ({ gas: 1 }), false);
+  let t = 0;
+  while (!bench.police.active && t++ < 60) window.bench.run(0.25, () => ({ gas: 1 }), false);
   window.bench.run(5, () => ({ gas: bench.car.speed < 17 ? 0.6 : 0, brake: bench.car.speed > 20 ? 0.6 : 0 }), false);
   // Look back at them.
-  const p = bench.police.cars[0], c = bench.car;
-  p.place(c.x + 2.2, c.z - 9, c.yaw - 0.12); p.speed = 17;
+  const p = bench.police.cars[0],
+    c = bench.car;
+  p.place(c.x + 2.2, c.z - 9, c.yaw - 0.12);
+  p.speed = 17;
   bench.run(0.05);
-  bench.lookFrom([c.x + Math.sin(c.yaw + 0.75) * 6.5, 2.1, c.z + Math.cos(c.yaw + 0.75) * 6.5], [(c.x + p.x) / 2, 1, (c.z + p.z) / 2], 60);
+  bench.lookFrom(
+    [c.x + Math.sin(c.yaw + 0.75) * 6.5, 2.1, c.z + Math.cos(c.yaw + 0.75) * 6.5],
+    [(c.x + p.x) / 2, 1, (c.z + p.z) / 2],
+    60,
+  );
 });
 await clean();
 await shot('docs/images/police.jpg', true);
 await page.evaluate(() => window.bench.police.stop());
 
-await page.evaluate(() => { const bench = window.bench; bench.save.money = 450; bench.save.cars = ['bean', 'pickup', 'icecream']; bench.openGarage(); window.bench.run(0.1); });
+await page.evaluate(() => {
+  const bench = window.bench;
+  bench.save.money = 450;
+  bench.save.cars = ['bean', 'pickup', 'icecream'];
+  bench.openGarage();
+  window.bench.run(0.1);
+});
 await shot('docs/images/garage.jpg');
 // The portfolio site uses webp.
-for (const [name, from] of [['cover', 'public/cover.jpg'], ['pizza', 'docs/images/pizza.jpg'], ['jump', 'docs/images/jump.jpg'], ['taxi', 'docs/images/taxi.jpg'], ['garage', 'docs/images/garage.jpg'], ['inside', 'docs/images/inside.jpg'], ['police', 'docs/images/police.jpg']]) {
+for (const [name, from] of [
+  ['cover', 'public/cover.jpg'],
+  ['pizza', 'docs/images/pizza.jpg'],
+  ['jump', 'docs/images/jump.jpg'],
+  ['taxi', 'docs/images/taxi.jpg'],
+  ['garage', 'docs/images/garage.jpg'],
+  ['inside', 'docs/images/inside.jpg'],
+  ['police', 'docs/images/police.jpg'],
+]) {
   const jpeg = (await readFile(from)).toString('base64');
   const webp = await page.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/jpeg;base64,${data}`;
     await img.decode();
     const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
+    c.width = img.width;
+    c.height = img.height;
     c.getContext('2d').drawImage(img, 0, 0);
     return c.toDataURL('image/webp', 0.86).split(',')[1];
   }, jpeg);

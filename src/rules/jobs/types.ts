@@ -9,7 +9,11 @@ import type { Job } from './job';
  * is out, through means just driving through, and ram means bumping into a moving car.
  */
 export type Task = 'deliver' | 'pickup' | 'dropoff' | 'hose' | 'through' | 'ram';
-export interface Stop { spot: Spot; building?: Building; task: Task }
+export interface Stop {
+  spot: Spot;
+  building?: Building;
+  task: Task;
+}
 
 /** Helps a job to choose its stops. */
 export interface JobPlanner {
@@ -42,13 +46,26 @@ export interface Visit {
   comment(lines: RideLines): string;
   say(lines: readonly string[]): string;
 }
-export interface Reward { pay?: number; tip?: number; /** 1..5, worked out from the visit when it is left out. */ stars?: number; say?: string }
-export interface RideLines { good: string[]; late: string[]; shaken: string[] }
+export interface Reward {
+  pay?: number;
+  tip?: number /** 1..5, worked out from the visit when it is left out. */;
+  stars?: number;
+  say?: string;
+}
+export interface RideLines {
+  good: string[];
+  late: string[];
+  shaken: string[];
+}
 
 /** Warning of jobs with people on board. */
 export const DIZZY = '😵 Your passenger feels dizzy';
 
-export interface MarkerLook { icon: string; size?: number; /** The column of light. */ beam?: boolean }
+export interface MarkerLook {
+  icon: string;
+  size?: number /** The column of light. */;
+  beam?: boolean;
+}
 
 /** Everything about one kind of job. A new job is one file like this and one line in the list. */
 export interface JobDefinition {
@@ -66,7 +83,7 @@ export interface JobDefinition {
   timeLimit?(job: Job): number;
 
   /** What must not be shaken: the icon next to the bar. `cargo` is on board all the time, `riders` only when somebody is. */
-  fragile?: { icon: string; what: 'cargo' | 'riders'; /** After a bump. */ warning: string };
+  fragile?: { icon: string; what: 'cargo' | 'riders' /** After a bump. */; warning: string };
   /** People who are in the car from the start. */
   ridersAtStart?(level: number): number;
   /** Children are smaller. */

@@ -8,10 +8,23 @@ const LINES: RideLines = {
 
 /** Whoever waits at the taxi sign gets in at once. Later two people share the taxi. */
 export const taxi: JobDefinition = {
-  id: 'taxi', icon: '🚕', name: 'Taxi', about: 'Somebody is waiting at the taxi sign. Take them where they want to go.', color: 0xffd23e,
+  id: 'taxi',
+  icon: '🚕',
+  name: 'Taxi',
+  about: 'Somebody is waiting at the taxi sign. Take them where they want to go.',
+  color: 0xffd23e,
   fragile: { icon: '😀', what: 'riders', warning: DIZZY },
   alwaysOnMap: true,
-  chat: ['I forgot my trousers. Do not look.', 'Are we there yet?', 'My other car is a banana.', 'Can you honk? I love honking.', 'I am late for my nap!', 'I once ate 40 pancakes.', 'Is that seagull following us?', 'Nice car! Does it swim?'],
+  chat: [
+    'I forgot my trousers. Do not look.',
+    'Are we there yet?',
+    'My other car is a banana.',
+    'Can you honk? I love honking.',
+    'I am late for my nap!',
+    'I once ate 40 pancakes.',
+    'Is that seagull following us?',
+    'Nice car! Does it swim?',
+  ],
   startsAt: (layout) => layout.taxiStand,
   level: (stats) => stats.taxi,
   ridersAtStart: (level) => (level >= 3 ? 2 : 1),
@@ -28,6 +41,9 @@ export const taxi: JobDefinition = {
     visit.job.riders--;
     return { pay: Math.round(8 + visit.distance / 28), tip: visit.tip(), say: visit.comment(LINES) };
   },
-  count(stats, { perfect }) { stats.taxi++; if (perfect) stats.happyTaxi++; },
+  count(stats, { perfect }) {
+    stats.taxi++;
+    if (perfect) stats.happyTaxi++;
+  },
   finished: 'Taxi ride done!',
 };

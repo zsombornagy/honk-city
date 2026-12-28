@@ -1,7 +1,7 @@
-import { clamp, damp, lerp, wrapAngle } from '../core/math';
 import type { CarInput } from '../core/controls';
-import { Gearbox } from './gearbox';
+import { clamp, damp, lerp, wrapAngle } from '../core/math';
 import type { CarSpec } from './catalog';
+import { Gearbox } from './gearbox';
 
 /** What the car needs to know about the world. */
 export interface Ground {
@@ -17,8 +17,12 @@ const GRAVITY = 14;
  * falls away faster than gravity would pull.
  */
 export class CarPhysics {
-  x = 0; y = 0; z = 0;
-  vx = 0; vy = 0; vz = 0;
+  x = 0;
+  y = 0;
+  z = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
   yaw = 0;
   yawRate = 0;
   steer = 0;
@@ -34,12 +38,19 @@ export class CarPhysics {
   bumped = 0;
   readonly gearbox = new Gearbox();
 
-  constructor(public spec: CarSpec, private ground: Ground) {}
+  constructor(
+    public spec: CarSpec,
+    private ground: Ground,
+  ) {}
 
-  get speed() { return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw); }
+  get speed() {
+    return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw);
+  }
 
   place(x: number, z: number, yaw: number) {
-    this.x = x; this.z = z; this.yaw = yaw;
+    this.x = x;
+    this.z = z;
+    this.yaw = yaw;
     this.y = this.ground.height(x, z);
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = 0;
     this.airborne = false;
@@ -50,7 +61,8 @@ export class CarPhysics {
   step(input: CarInput, dt: number) {
     const spec = this.spec;
     this.steer = damp(this.steer, input.steer, 18, dt);
-    let fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    let fx = Math.sin(this.yaw),
+      fz = Math.cos(this.yaw);
     let forward = this.vx * fx + this.vz * fz;
     // Right of the car, seen from above.
     let side = -this.vx * fz + this.vz * fx;
@@ -62,7 +74,11 @@ export class CarPhysics {
 
       forward += drive.accel * dt;
       const drag = 0.25 + (grass && !spec.offroad ? 1.6 : 0) + 0.0015 * forward * forward;
-      const stop = drive.brake * 13 + (input.handbrake ? 5 : 0) + (drive.accel === 0 || forward * drive.accel < 0 ? 0.5 : 0) + drag;
+      const stop =
+        drive.brake * 13 +
+        (input.handbrake ? 5 : 0) +
+        (drive.accel === 0 || forward * drive.accel < 0 ? 0.5 : 0) +
+        drag;
       forward -= clamp(forward, -stop * dt, stop * dt);
 
       const sideGrip = (input.handbrake ? 0.3 : 1.25) * grip;
@@ -84,12 +100,20 @@ export class CarPhysics {
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
     this.move(dt);
 
-    fx = Math.sin(this.yaw); fz = Math.cos(this.yaw);
+    fx = Math.sin(this.yaw);
+    fz = Math.cos(this.yaw);
     if (!this.airborne) {
       const half = spec.length * 0.4;
-      const rise = this.ground.height(this.x + fx * half, this.z + fz * half) - this.ground.height(this.x - fx * half, this.z - fz * half);
+      const rise =
+        this.ground.height(this.x + fx * half, this.z + fz * half) -
+        this.ground.height(this.x - fx * half, this.z - fz * half);
       const slope = Math.abs(rise) < 1.6 ? Math.atan2(rise, half * 2) : 0;
-      this.pitch = damp(this.pitch, -slope - clamp(drive.accel * 0.006 - drive.brake * Math.sign(forward) * 0.045, -0.05, 0.06), 12, dt);
+      this.pitch = damp(
+        this.pitch,
+        -slope - clamp(drive.accel * 0.006 - drive.brake * Math.sign(forward) * 0.045, -0.05, 0.06),
+        12,
+        dt,
+      );
       this.roll = damp(this.roll, clamp(-this.yawRate * forward * 0.009, -0.12, 0.12), 8, dt);
     } else {
       this.pitch = damp(this.pitch, 0.12, 0.9, dt);
@@ -97,18 +121,21 @@ export class CarPhysics {
   }
 
   private move(dt: number) {
-    const nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
+    const nx = this.x + this.vx * dt,
+      nz = this.z + this.vz * dt;
     const v = Math.hypot(this.vx, this.vz);
     const before = this.ground.height(this.x, this.z);
     if (v > 0.1) {
       const reach = this.spec.length * 0.45;
       if (this.ground.height(nx + (this.vx / v) * reach, nz + (this.vz / v) * reach) - this.y > 1.1) {
         this.bumped = v;
-        this.vx *= -0.35; this.vz *= -0.35;
+        this.vx *= -0.35;
+        this.vz *= -0.35;
         return;
       }
     }
-    this.x = nx; this.z = nz;
+    this.x = nx;
+    this.z = nz;
     const ground = this.ground.height(nx, nz);
 
     if (this.airborne) {

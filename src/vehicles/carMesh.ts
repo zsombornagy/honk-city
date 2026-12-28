@@ -12,7 +12,12 @@ export class CarMesh {
   /** Leans and squats, the wheels stay on the road. */
   readonly body = new THREE.Group();
   private wheels: { hub: THREE.Group; spin: THREE.Group; front: boolean }[] = [];
-  private brakes = new THREE.MeshStandardMaterial({ color: 0xa01018, emissive: 0xff1808, emissiveIntensity: 0.15, roughness: 0.15 });
+  private brakes = new THREE.MeshStandardMaterial({
+    color: 0xa01018,
+    emissive: 0xff1808,
+    emissiveIntensity: 0.15,
+    roughness: 0.15,
+  });
   private paint: THREE.MeshPhysicalMaterial;
   private antenna?: THREE.Object3D;
   private lean = 0;
@@ -24,9 +29,19 @@ export class CarMesh {
   private readonly seat: Seat;
   private inside?: Cockpit;
 
-  constructor(readonly spec: CarSpec, color: number) {
-    this.paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06 });
-    const p = carParts(spec), skin = [this.paint, glass, dark];
+  constructor(
+    readonly spec: CarSpec,
+    color: number,
+  ) {
+    this.paint = new THREE.MeshPhysicalMaterial({
+      color,
+      roughness: 0.42,
+      metalness: 0.15,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+    });
+    const p = carParts(spec),
+      skin = [this.paint, glass, dark];
     const put = (g: THREE.BufferGeometry | undefined, m: THREE.Material | THREE.Material[], shadow = false) => {
       if (!g) return;
       const mesh = new THREE.Mesh(g, m);
@@ -34,28 +49,43 @@ export class CarMesh {
       mesh.receiveShadow = shadow;
       this.body.add(mesh);
     };
-    put(p.shell, skin, true); put(p.cabin, skin, true); put(p.painted, this.paint); put(p.detail, detail, true);
+    put(p.shell, skin, true);
+    put(p.cabin, skin, true);
+    put(p.painted, this.paint);
+    put(p.detail, detail, true);
     this.seat = p.seat;
     // The same shell seen from within: pillars, roof and doors. Glass is left out.
-    for (const g of [p.shell, p.cabin]) if (g) {
-      const m = new THREE.Mesh(g, [headliner, nothing, edges]);
-      m.visible = false;
-      this.lining.push(m);
+    for (const g of [p.shell, p.cabin])
+      if (g) {
+        const m = new THREE.Mesh(g, [headliner, nothing, edges]);
+        m.visible = false;
+        this.lining.push(m);
+        this.body.add(m);
+      }
+    if (p.windows) {
+      const m = new THREE.Mesh(p.windows, shiny);
+      this.outside.push(m);
       this.body.add(m);
     }
-    if (p.windows) { const m = new THREE.Mesh(p.windows, shiny); this.outside.push(m); this.body.add(m); }
-    put(p.shiny, shiny); put(p.lamps, lamps); put(p.brakes, this.brakes); put(p.plates, plateMaterial());
+    put(p.shiny, shiny);
+    put(p.lamps, lamps);
+    put(p.brakes, this.brakes);
+    put(p.plates, plateMaterial());
 
-    const { wheels, antenna } = CAR_CATALOG[spec.id], x = spec.width / 2 - wheels.inset;
-    for (const sx of [-1, 1]) for (const z of axlesOf(spec)) {
-      const hub = new THREE.Group(), spin = new THREE.Group(), tyre = new THREE.Mesh(p.wheel, detail);
-      tyre.castShadow = true;
-      spin.add(tyre, new THREE.Mesh(p.rim, shiny));
-      hub.position.set(sx * x, spec.wheelRadius, z);
-      hub.add(spin);
-      this.wheels.push({ hub, spin, front: z > 0 });
-      this.root.add(hub);
-    }
+    const { wheels, antenna } = CAR_CATALOG[spec.id],
+      x = spec.width / 2 - wheels.inset;
+    for (const sx of [-1, 1])
+      for (const z of axlesOf(spec)) {
+        const hub = new THREE.Group(),
+          spin = new THREE.Group(),
+          tyre = new THREE.Mesh(p.wheel, detail);
+        tyre.castShadow = true;
+        spin.add(tyre, new THREE.Mesh(p.rim, shiny));
+        hub.position.set(sx * x, spec.wheelRadius, z);
+        hub.add(spin);
+        this.wheels.push({ hub, spin, front: z > 0 });
+        this.root.add(hub);
+      }
     if (antenna) {
       // With a ball at the top; it swings while driving.
       const a = new Batch();
@@ -83,14 +113,18 @@ export class CarMesh {
     if (this.antenna) this.antenna.visible = !on;
   }
 
-  setColor(hex: number) { this.paint.color.set(hex); }
+  setColor(hex: number) {
+    this.paint.color.set(hex);
+  }
 
   update(speed: number, steer: number, braking: boolean, dt: number, time: number) {
     for (const { hub, spin, front } of this.wheels) {
       spin.rotation.x += (speed / this.spec.wheelRadius) * dt;
       if (front) hub.rotation.y = -steer * 0.5;
     }
-    this.wheels[3].hub.rotation.z = this.broken ? 0.42 + Math.sin(time * 11) * Math.min(0.12, Math.abs(speed) * 0.03) : 0;
+    this.wheels[3].hub.rotation.z = this.broken
+      ? 0.42 + Math.sin(time * 11) * Math.min(0.12, Math.abs(speed) * 0.03)
+      : 0;
     this.brakes.emissiveIntensity = braking ? 2.2 : 0.15;
     if (this.antenna) {
       this.lean += (-speed * 0.02 - this.lean) * Math.min(1, dt * 5);

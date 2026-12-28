@@ -11,4 +11,14 @@ import { shop } from './shop';
 import { tower } from './tower';
 
 /** How each kind of building looks. */
-export const BUILDINGS: Record<BuildingKind, DrawBuilding> = { house, shop, tower, pizzeria, garage, hospital, school, fireStation, policeStation };
+export const BUILDINGS: Record<BuildingKind, DrawBuilding> = {
+  house,
+  shop,
+  tower,
+  pizzeria,
+  garage,
+  hospital,
+  school,
+  fireStation,
+  policeStation,
+};

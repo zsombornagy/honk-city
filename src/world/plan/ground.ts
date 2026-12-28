@@ -1,5 +1,5 @@
 import { BLOCK_KINDS } from './blocks';
-import { KERB, LAKE_RADIUS, directionOf, shore } from './grid';
+import { directionOf, KERB, LAKE_RADIUS, shore } from './grid';
 import { blockAt } from './map';
 import { onRoad } from './roads';
 import type { Layout, Ramp } from './types';
@@ -28,4 +28,3 @@ export function makeGround(layout: Layout) {
     },
   };
 }
-

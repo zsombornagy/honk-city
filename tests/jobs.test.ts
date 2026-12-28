@@ -28,10 +28,12 @@ describe('jobs', () => {
   it('pays more for fast and careful driving, but never nothing', () => {
     const play = (time: number, bump: number) => {
       const job = new Job(jobById('pizza'), { layout, from: layout.pizzeria.stop, rng: makeRng(3) });
-      job.update(time); job.bump(bump);
+      job.update(time);
+      job.bump(bump);
       return job.arrive();
     };
-    const good = play(2, 0), bad = play(500, 40);
+    const good = play(2, 0),
+      bad = play(500, 40);
     expect(good.tip).toBeGreaterThan(bad.tip);
     expect(good).toMatchObject({ stars: 5, perfect: true });
     expect(bad.pay).toBeGreaterThan(0);
@@ -42,21 +44,24 @@ describe('jobs', () => {
 describe('where jobs lead', () => {
   const jobs = ['pizza', 'taxi', 'bus', 'ambulance', 'fire', 'ducks'].map(jobById);
   it('is never just around the corner', () => {
-    for (const definition of jobs) for (let seed = 0; seed < 60; seed++) {
-      let at = definition.startsAt(layout);
-      for (const s of new Job(definition, { layout, from: at, level: seed % 9, rng: makeRng(seed) }).stops) {
-        // The school and the hospital are where they are; everything else is chosen far away.
-        if (s.task !== 'dropoff' || definition.id === 'taxi') {
-          expect(Math.hypot(s.spot.x - at.x, s.spot.z - at.z), `${definition.id} ${seed}`).toBeGreaterThan(85);
-          expect(pathLength(route(at, s.spot)), `${definition.id} ${seed}`).toBeGreaterThan(145);
+    for (const definition of jobs)
+      for (let seed = 0; seed < 60; seed++) {
+        let at = definition.startsAt(layout);
+        for (const s of new Job(definition, { layout, from: at, level: seed % 9, rng: makeRng(seed) }).stops) {
+          // The school and the hospital are where they are; everything else is chosen far away.
+          if (s.task !== 'dropoff' || definition.id === 'taxi') {
+            expect(Math.hypot(s.spot.x - at.x, s.spot.z - at.z), `${definition.id} ${seed}`).toBeGreaterThan(85);
+            expect(pathLength(route(at, s.spot)), `${definition.id} ${seed}`).toBeGreaterThan(145);
+          }
+          at = s.spot;
         }
-        at = s.spot;
       }
-    }
   });
   it('keeps the rings where jobs start apart from each other', () => {
     const all = [...JOBS.map((j) => j.startsAt(layout)), layout.garage.stop];
-    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(14)));
+    all.forEach((a, i) =>
+      all.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(14)),
+    );
   });
 });
 

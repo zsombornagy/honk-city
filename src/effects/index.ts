@@ -12,7 +12,9 @@ export class Effects {
   readonly fire = new HouseFire();
   readonly hose = new Hose();
 
-  constructor() { this.group.add(this.puffs.mesh, this.debris.mesh, this.fire.group, this.hose.mesh); }
+  constructor() {
+    this.group.add(this.puffs.mesh, this.debris.mesh, this.fire.group, this.hose.mesh);
+  }
 
   update(dt: number, time: number) {
     this.puffs.update(dt);

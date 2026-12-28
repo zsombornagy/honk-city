@@ -12,14 +12,19 @@ export class ThiefSystem {
   /** After a bump the thief is safe for a moment, so one crash does not count three times. */
   private pause = 0;
 
-  constructor(private readonly game: GameContext, private readonly player: PlayerCar, private readonly jobs: JobDirector) {
+  constructor(
+    private readonly game: GameContext,
+    private readonly player: PlayerCar,
+    private readonly jobs: JobDirector,
+  ) {
     game.stage.scene.add(this.thief.car.mesh.root);
     this.thief.car.visible = false;
   }
 
   /** A job began, moved on or ended. */
   jobChanged(job: Job | undefined) {
-    const { car } = this.thief, wanted = !!job?.definition.chasesThief;
+    const { car } = this.thief,
+      wanted = !!job?.definition.chasesThief;
     if (wanted && !car.visible) this.thief.start(this.player.physics);
     car.visible = wanted;
     if (wanted) Object.assign(job.stop.spot, { x: car.x, z: car.z });
@@ -29,7 +34,9 @@ export class ThiefSystem {
     this.pause -= dt;
     const job = this.jobs.current;
     if (!job?.definition.chasesThief) return;
-    const { car } = this.thief, { effects, hud, obstacles, time } = this.game, body = this.player.chaseBody;
+    const { car } = this.thief,
+      { effects, hud, obstacles, time } = this.game,
+      body = this.player.chaseBody;
     this.thief.update(dt, time, body, obstacles);
     Object.assign(job.stop.spot, { x: car.x, z: car.z });
     const hard = this.player.hitChaser(car.touch(body), 0.3);

@@ -3,7 +3,13 @@ import { canvasTexture } from '../graphics/batch';
 
 export const MARKER_RADIUS = 4.6;
 
-const picture = (emoji: string) => canvasTexture(128, 128, (c) => { c.font = '96px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(emoji, 64, 70); });
+const picture = (emoji: string) =>
+  canvasTexture(128, 128, (c) => {
+    c.font = '96px system-ui';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(emoji, 64, 70);
+  });
 
 /** A glowing ring on the road with a beam and a bobbing picture: "stop here". */
 export class Marker {
@@ -13,10 +19,22 @@ export class Marker {
   private beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(emoji: string, color: number) {
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(MARKER_RADIUS - 0.7, MARKER_RADIUS, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(MARKER_RADIUS - 0.7, MARKER_RADIUS, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false }),
+    );
     this.ring.position.y = 0.22;
-    const fade = canvasTexture(4, 64, (c) => { const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.75)'); c.fillStyle = g; c.fillRect(0, 0, 4, 64); });
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(MARKER_RADIUS, MARKER_RADIUS, 9, 32, 1, true).translate(0, 4.6, 0), new THREE.MeshBasicMaterial({ color, map: fade, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const fade = canvasTexture(4, 64, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, 'rgba(255,255,255,.75)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 4, 64);
+    });
+    this.beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(MARKER_RADIUS, MARKER_RADIUS, 9, 32, 1, true).translate(0, 4.6, 0),
+      new THREE.MeshBasicMaterial({ color, map: fade, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+    );
     const tex = picture(emoji);
     this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     this.icon.scale.setScalar(3.4);
@@ -33,7 +51,10 @@ export class Marker {
     if (!this.pictures.has(emoji)) this.pictures.set(emoji, picture(emoji));
     this.icon.material.map = this.pictures.get(emoji)!;
   }
-  set(x: number, z: number) { this.group.position.set(x, 0, z); return this; }
+  set(x: number, z: number) {
+    this.group.position.set(x, 0, z);
+    return this;
+  }
   /** `fill` is how long the car has been standing inside, 0..1. */
   update(time: number, fill: number) {
     this.icon.position.y = 6.4 + Math.sin(time * 2.5) * 0.4;

@@ -8,6 +8,8 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "check": "biome check .",
+    "format": "biome check --write .",
     "test": "vitest run",
     "playtest": "node tools/playtest.mjs",
     "events": "node tools/events.mjs",
@@ -21,6 +23,8 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",

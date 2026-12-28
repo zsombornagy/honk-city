@@ -2,7 +2,11 @@ type Child = Node | string | false | undefined;
 type Props = Record<string, unknown> & { class?: string };
 
 /** A few lines instead of a framework: h('button', { class: 'btn', onclick }, 'Play') */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+export function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Props = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined || v === false) continue;
@@ -17,4 +21,5 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 }
 /** The coin emoji is a grey moon on some systems, so the coin is drawn with CSS. */
 export const coins = (n: number) => h('span', {}, h('span', { class: 'coin' }), String(n));
-export const button = (text: string, onclick: () => void, cls = '') => h('button', { class: `btn ${cls}`, onclick }, text);
+export const button = (text: string, onclick: () => void, cls = '') =>
+  h('button', { class: `btn ${cls}`, onclick }, text);

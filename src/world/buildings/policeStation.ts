@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DrawBuilding } from './architect';
-import { WHITE, css } from './colors';
+import { css, WHITE } from './colors';
 
 /** The police station. */
 export const policeStation: DrawBuilding = (a, b) => {
@@ -14,10 +14,17 @@ export const policeStation: DrawBuilding = (a, b) => {
     for (const x of [-1.05, 1.05]) a.door(x, b.accent, 1.7, 2.8);
     a.sign(b.sign!, 9.5, 1.5, css(b.accent), '#ffffff', 5.6, 0.16);
   });
-  for (const s of [1, 2, 3] as const) a.side(b, s, (len) => { for (const x of [-len * 0.28, len * 0.28]) a.window(x, 4.6, 2.2, 1.4, WHITE); });
+  for (const s of [1, 2, 3] as const)
+    a.side(b, s, (len) => {
+      for (const x of [-len * 0.28, len * 0.28]) a.window(x, 4.6, 2.2, 1.4, WHITE);
+    });
   a.cornice(w, d, h, WHITE);
   a.flatRoof(w, d, h + 0.35, 0xd8dde1);
   // A giant blue light: it can be seen from far away.
-  a.plain.cylinder(0x33383f, 1.8, 2.1, 0.7, 0, h + 0.4, 0, 24).cylinder(0x2f7bff, 1.35, 1.35, 1.6, 0, h + 1.1, 0, 24).add(new THREE.SphereGeometry(1.35, 24, 10, 0, 6.3, 0, 1.6), 0x2f7bff, 0, h + 2.7, 0);
-  a.aircon(9, h + 0.45, -3); a.aircon(-9, h + 0.45, -3);
+  a.plain
+    .cylinder(0x33383f, 1.8, 2.1, 0.7, 0, h + 0.4, 0, 24)
+    .cylinder(0x2f7bff, 1.35, 1.35, 1.6, 0, h + 1.1, 0, 24)
+    .add(new THREE.SphereGeometry(1.35, 24, 10, 0, 6.3, 0, 1.6), 0x2f7bff, 0, h + 2.7, 0);
+  a.aircon(9, h + 0.45, -3);
+  a.aircon(-9, h + 0.45, -3);
 };

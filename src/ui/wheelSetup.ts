@@ -1,11 +1,27 @@
 import {
-  ButtonDetector, PedalDetector, SteerDetector, emptyBindings, readButton, readPedal, readStick, readSteer,
-  type Action, type Bindings, type ButtonBinding, type PadFrame,
+  type Action,
+  type Bindings,
+  type ButtonBinding,
+  ButtonDetector,
+  emptyBindings,
+  type PadFrame,
+  PedalDetector,
+  readButton,
+  readPedal,
+  readSteer,
+  readStick,
+  SteerDetector,
 } from '../input/bindings';
 import { button, h } from './dom';
 
 type StepResult = 'waiting' | 'done';
-interface Step { ask: string; hint: string; skip?: string; feed: (pads: PadFrame[]) => StepResult; progress?: () => number }
+interface Step {
+  ask: string;
+  hint: string;
+  skip?: string;
+  feed: (pads: PadFrame[]) => StepResult;
+  progress?: () => number;
+}
 
 /**
  * Asks for one movement at a time and watches which number changes. Below the questions it shows
@@ -21,10 +37,28 @@ export class WheelSetup {
   private pads: PadFrame[] = [];
   private view = '';
 
-  constructor(private current: Bindings | undefined, private range: () => number, private finish: (b: Bindings | undefined) => void) {
-    this.root = h('div', { class: 'screen' }, h('div', { class: 'panel' },
-      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, 'Steering wheel'), button('Close', () => this.finish(undefined))),
-      this.ask, h('h3', {}, 'What the browser sees'), this.live));
+  constructor(
+    private current: Bindings | undefined,
+    private range: () => number,
+    private finish: (b: Bindings | undefined) => void,
+  ) {
+    this.root = h(
+      'div',
+      { class: 'screen' },
+      h(
+        'div',
+        { class: 'panel' },
+        h(
+          'div',
+          { class: 'row', style: 'justify-content:space-between' },
+          h('h2', {}, 'Steering wheel'),
+          button('Close', () => this.finish(undefined)),
+        ),
+        this.ask,
+        h('h3', {}, 'What the browser sees'),
+        this.live,
+      ),
+    );
     this.intro();
   }
 
@@ -36,7 +70,9 @@ export class WheelSetup {
   private pedal(name: 'gas' | 'brake' | 'clutch', ask: string, skip?: string): Step {
     let d: PedalDetector | undefined;
     return {
-      ask, hint: 'All the way down, then let go.', skip,
+      ask,
+      hint: 'All the way down, then let go.',
+      skip,
       progress: () => d?.progress ?? 0,
       feed: (pads) => {
         d ??= new PedalDetector(this.taken());
@@ -49,39 +85,78 @@ export class WheelSetup {
   }
   private press(ask: string, hint: string, set: (b: ButtonBinding) => void, skip = 'Skip'): Step {
     const d = new ButtonDetector();
-    return { ask, hint, skip, feed: (pads) => { const hit = d.feed(pads); if (!hit) return 'waiting'; set(hit); return 'done'; } };
+    return {
+      ask,
+      hint,
+      skip,
+      feed: (pads) => {
+        const hit = d.feed(pads);
+        if (!hit) return 'waiting';
+        set(hit);
+        return 'done';
+      },
+    };
   }
-  private action = (a: Action, ask: string, hint = 'Press any free button.') => this.press(ask, hint, (b) => { this.bindings.actions[a] = b; });
+  private action = (a: Action, ask: string, hint = 'Press any free button.') =>
+    this.press(ask, hint, (b) => {
+      this.bindings.actions[a] = b;
+    });
 
   private intro() {
     this.at = -1;
     this.ask.replaceChildren(
-      h('p', {}, 'Plug in the wheel and the gear stick, then press a button on each so the browser notices them. They appear below.'),
-      h('div', { class: 'row' },
+      h(
+        'p',
+        {},
+        'Plug in the wheel and the gear stick, then press a button on each so the browser notices them. They appear below.',
+      ),
+      h(
+        'div',
+        { class: 'row' },
         button('Start setup', () => this.start(), 'main'),
         !!this.current && button('Test what I have', () => this.test(this.current!)),
-        button('Copy details', () => void this.copy())));
+        button('Copy details', () => void this.copy()),
+      ),
+    );
   }
 
   private start() {
     this.bindings = emptyBindings();
     const steer = new SteerDetector();
     this.steps = [
-      { ask: '', hint: '', feed: (pads) => {
-        const hit = steer.feed(pads);
-        const text = steer.phase === 'left' ? '⬅️ Turn the wheel left' : '➡️ Now turn it right';
-        if (this.steps[0].ask !== text) { this.steps[0].ask = text; this.steps[0].hint = 'About half a turn is enough.'; this.draw(); }
-        if (!hit) return 'waiting';
-        this.bindings.steer = hit;
-        return 'done';
-      } },
+      {
+        ask: '',
+        hint: '',
+        feed: (pads) => {
+          const hit = steer.feed(pads);
+          const text = steer.phase === 'left' ? '⬅️ Turn the wheel left' : '➡️ Now turn it right';
+          if (this.steps[0].ask !== text) {
+            this.steps[0].ask = text;
+            this.steps[0].hint = 'About half a turn is enough.';
+            this.draw();
+          }
+          if (!hit) return 'waiting';
+          this.bindings.steer = hit;
+          return 'done';
+        },
+      },
       this.pedal('gas', '🟢 Press the gas pedal'),
       this.pedal('brake', '🔴 Press the brake pedal'),
       this.pedal('clutch', '🟡 Press the clutch pedal (on the left)', 'I have no clutch'),
-      ...[1, 2, 3, 4, 5, 6, 'R'].map((g) => this.press(
-        g === 'R' ? '🕹️ Put the stick in reverse' : `🕹️ Put the gear stick in gear ${g}`,
-        g === 1 ? 'Skip this if the stick only moves forwards and backwards.' : g === 'R' ? 'On some sticks you push it down first.' : 'Go through neutral.',
-        (b) => { this.bindings.gears[String(g)] = b; }, g === 1 ? 'No gear stick' : 'Skip')),
+      ...[1, 2, 3, 4, 5, 6, 'R'].map((g) =>
+        this.press(
+          g === 'R' ? '🕹️ Put the stick in reverse' : `🕹️ Put the gear stick in gear ${g}`,
+          g === 1
+            ? 'Skip this if the stick only moves forwards and backwards.'
+            : g === 'R'
+              ? 'On some sticks you push it down first.'
+              : 'Go through neutral.',
+          (b) => {
+            this.bindings.gears[String(g)] = b;
+          },
+          g === 1 ? 'No gear stick' : 'Skip',
+        ),
+      ),
       this.action('shiftUp', '⬆️ Gear up', 'Pull the right paddle behind the wheel.'),
       this.action('shiftDown', '⬇️ Gear down', 'Pull the left paddle behind the wheel.'),
       this.action('horn', '📯 Choose a button for the horn', 'It also chooses things in menus.'),
@@ -107,10 +182,21 @@ export class WheelSetup {
     const s = this.steps[this.at];
     const fill = h('i', { style: 'width:0' });
     this.ask.replaceChildren(
-      h('div', { class: 'steps' }, ...this.steps.map((_, i) => h('i', { class: i < this.at ? 'ok' : i === this.at ? 'now' : '' }))),
-      h('div', { class: 'ask' }, s.ask), h('p', {}, s.hint),
+      h(
+        'div',
+        { class: 'steps' },
+        ...this.steps.map((_, i) => h('i', { class: i < this.at ? 'ok' : i === this.at ? 'now' : '' })),
+      ),
+      h('div', { class: 'ask' }, s.ask),
+      h('p', {}, s.hint),
       s.progress ? h('div', { class: 'bar', id: 'pedal-progress' }, fill) : '',
-      h('div', { class: 'row', style: 'margin-top:12px' }, !!s.skip && button(s.skip, () => this.next(true)), button('Start again', () => this.intro())));
+      h(
+        'div',
+        { class: 'row', style: 'margin-top:12px' },
+        !!s.skip && button(s.skip, () => this.next(true)),
+        button('Start again', () => this.intro()),
+      ),
+    );
   }
 
   private test(b: Bindings) {
@@ -119,12 +205,27 @@ export class WheelSetup {
     this.ask.replaceChildren(
       h('div', { class: 'ask' }, '🎉 Try it!'),
       h('p', { id: 'try' }, ''),
-      h('div', { class: 'row' }, button('It works, save it', () => this.finish(b), 'main'), button('Start again', () => this.start()), button('Copy details', () => void this.copy())));
+      h(
+        'div',
+        { class: 'row' },
+        button('It works, save it', () => this.finish(b), 'main'),
+        button('Start again', () => this.start()),
+        button('Copy details', () => void this.copy()),
+      ),
+    );
   }
 
   private async copy() {
-    const text = JSON.stringify({ browser: navigator.userAgent, pads: this.pads, bindings: this.at === -2 ? this.bindings : this.current }, null, 1);
-    try { await navigator.clipboard.writeText(text); } catch { prompt('Copy this text:', text); }
+    const text = JSON.stringify(
+      { browser: navigator.userAgent, pads: this.pads, bindings: this.at === -2 ? this.bindings : this.current },
+      null,
+      1,
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      prompt('Copy this text:', text);
+    }
   }
 
   update(pads: PadFrame[]) {
@@ -134,13 +235,21 @@ export class WheelSetup {
     if (bar && this.at >= 0) bar.style.width = `${(this.steps[this.at].progress?.() ?? 0) * 100}%`;
     const text = this.ask.querySelector('#try');
     if (text) {
-      const b = this.bindings, pct = (v: number) => `${Math.round(v * 100)}%`, stick = readStick(pads, b.gears), steer = readSteer(pads, b.steer, this.range());
+      const b = this.bindings,
+        pct = (v: number) => `${Math.round(v * 100)}%`,
+        stick = readStick(pads, b.gears),
+        steer = readSteer(pads, b.steer, this.range());
       const actions = (Object.keys(b.actions) as Action[]).filter((a) => readButton(pads, b.actions[a]));
       text.textContent = [
         `Steering ${steer < 0 ? 'left' : steer > 0 ? 'right' : 'middle'} ${pct(Math.abs(steer))}`,
-        `gas ${pct(readPedal(pads, b.gas))}`, `brake ${pct(readPedal(pads, b.brake))}`, b.clutch && `clutch ${pct(readPedal(pads, b.clutch))}`,
-        stick !== undefined && `gear ${stick < 0 ? 'R' : stick || 'N'}`, ...actions,
-      ].filter(Boolean).join(' · ');
+        `gas ${pct(readPedal(pads, b.gas))}`,
+        `brake ${pct(readPedal(pads, b.brake))}`,
+        b.clutch && `clutch ${pct(readPedal(pads, b.clutch))}`,
+        stick !== undefined && `gear ${stick < 0 ? 'R' : stick || 'N'}`,
+        ...actions,
+      ]
+        .filter(Boolean)
+        .join(' · ');
     }
     this.drawLive();
   }
@@ -150,13 +259,29 @@ export class WheelSetup {
     const view = this.pads.map((p) => `${p.id}${p.axes.length}/${p.buttons.length}`).join('|') || 'none';
     if (view !== this.view) {
       this.view = view;
-      this.live.replaceChildren(...(this.pads.length ? this.pads.map((p) => h('div', { class: 'pad' }, h('b', {}, p.id),
-        h('div', { class: 'axes' }, ...p.axes.map((_, i) => h('div', { class: 'axis' }, String(i), h('div', {}, h('i'))))),
-        h('div', { class: 'dots' }, ...p.buttons.map((_, i) => h('i', {}, String(i)))))) : [h('p', {}, 'Nothing yet. Press a button on the wheel. On a PC, use Chrome or Edge.')]));
+      this.live.replaceChildren(
+        ...(this.pads.length
+          ? this.pads.map((p) =>
+              h(
+                'div',
+                { class: 'pad' },
+                h('b', {}, p.id),
+                h(
+                  'div',
+                  { class: 'axes' },
+                  ...p.axes.map((_, i) => h('div', { class: 'axis' }, String(i), h('div', {}, h('i')))),
+                ),
+                h('div', { class: 'dots' }, ...p.buttons.map((_, i) => h('i', {}, String(i)))),
+              ),
+            )
+          : [h('p', {}, 'Nothing yet. Press a button on the wheel. On a PC, use Chrome or Edge.')]),
+      );
     }
     this.live.querySelectorAll('.pad').forEach((el, i) => {
       const p = this.pads[i];
-      el.querySelectorAll<HTMLElement>('.axis i').forEach((m, j) => { m.style.left = `${Math.max(0, Math.min(100, (p.axes[j] + 1) * 50))}%`; });
+      el.querySelectorAll<HTMLElement>('.axis i').forEach((m, j) => {
+        m.style.left = `${Math.max(0, Math.min(100, (p.axes[j] + 1) * 50))}%`;
+      });
       el.querySelectorAll('.dots i').forEach((m, j) => m.classList.toggle('on', p.buttons[j] > 0.5));
     });
   }

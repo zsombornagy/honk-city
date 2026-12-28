@@ -13,10 +13,25 @@ export interface PadFrame {
   axes: number[];
   buttons: number[];
 }
-export interface PadRef { id: string; n: number }
-export interface AxisBinding extends PadRef { kind: 'axis'; index: number; rest: number; full: number }
-export interface ButtonBinding extends PadRef { kind: 'button'; index: number }
-export interface SteerBinding extends PadRef { index: number; left: number; right: number }
+export interface PadRef {
+  id: string;
+  n: number;
+}
+export interface AxisBinding extends PadRef {
+  kind: 'axis';
+  index: number;
+  rest: number;
+  full: number;
+}
+export interface ButtonBinding extends PadRef {
+  kind: 'button';
+  index: number;
+}
+export interface SteerBinding extends PadRef {
+  index: number;
+  left: number;
+  right: number;
+}
 export type PedalBinding = AxisBinding | ButtonBinding;
 
 export const ACTIONS = ['shiftUp', 'shiftDown', 'horn', 'handbrake', 'camera', 'reset', 'fix', 'menu'] as const;
@@ -84,8 +99,14 @@ export function standardBindings(pad: PadFrame): Bindings {
     brake: button(6),
     gears: {},
     actions: {
-      handbrake: button(0), shiftUp: button(5), shiftDown: button(4),
-      horn: button(2), camera: button(3), fix: button(1), reset: button(8), menu: button(9),
+      handbrake: button(0),
+      shiftUp: button(5),
+      shiftDown: button(4),
+      horn: button(2),
+      camera: button(3),
+      fix: button(1),
+      reset: button(8),
+      menu: button(9),
     },
   };
 }

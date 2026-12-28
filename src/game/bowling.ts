@@ -10,11 +10,16 @@ export class Bowling {
   private time = 0;
   constructor(private readonly game: GameContext) {}
 
-  pinFell() { if (this.pins++ === 0) this.time = ROLL_SECONDS; }
+  pinFell() {
+    if (this.pins++ === 0) this.time = ROLL_SECONDS;
+  }
 
   update(dt: number) {
-    if (!this.pins || (this.time -= dt) > 0) return;
-    const { save, sound, hud } = this.game, n = this.pins;
+    if (!this.pins) return;
+    this.time -= dt;
+    if (this.time > 0) return;
+    const { save, sound, hud } = this.game,
+      n = this.pins;
     this.pins = 0;
     if (n >= 10) {
       save.stats.strikes++;

@@ -16,7 +16,9 @@ export class Stage {
   private frameTime = 0;
 
   constructor(canvas: HTMLCanvasElement) {
-    const { scene, sun } = this, renderer = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    const { scene, sun } = this;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = renderer;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.NeutralToneMapping;

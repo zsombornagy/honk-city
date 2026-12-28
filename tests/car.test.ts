@@ -39,7 +39,8 @@ describe('driving', () => {
   it('jumps off a ramp and lands', () => {
     const ramp: Ground = { surface: () => 'road', height: (_x, z) => (z > 60 && z < 69 ? ((z - 60) / 9) * 2.4 : 0) };
     const car = new CarPhysics(CAR_SPECS[0], ramp);
-    let air = 0, top = 0;
+    let air = 0,
+      top = 0;
     for (let t = 0; t < 9; t += 1 / 120) {
       car.step({ ...idle, gas: 1 }, 1 / 120);
       air = Math.max(air, car.airTime);

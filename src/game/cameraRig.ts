@@ -5,8 +5,10 @@ import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
 /** How far the steering wheel of the car turns with the keyboard; a T248 turns 450 degrees to each side. */
-const KEYBOARD_TURN = 130, WHEEL_TURN = 450;
-const TURN = new THREE.Quaternion(), EULER = new THREE.Euler();
+const KEYBOARD_TURN = 130,
+  WHEEL_TURN = 450;
+const TURN = new THREE.Quaternion(),
+  EULER = new THREE.Euler();
 
 /** Where the player looks from: behind the car, inside, on the bonnet, or flying over the city before the start. */
 export class CameraRig {
@@ -18,10 +20,15 @@ export class CameraRig {
   /** The car whose mirror has a picture already. */
   private mirrorOf?: CarMesh;
 
-  constructor(private readonly game: GameContext, private readonly player: PlayerCar) {}
+  constructor(
+    private readonly game: GameContext,
+    private readonly player: PlayerCar,
+  ) {}
 
   /** Straight behind the car at once, after it was put somewhere else. */
-  snap() { this.yaw = this.player.physics.yaw; }
+  snap() {
+    this.yaw = this.player.physics.yaw;
+  }
   /** The way the player looks, for the arrow. */
   get heading() {
     const { view } = this.game.save;
@@ -29,7 +36,8 @@ export class CameraRig {
   }
 
   update(dt: number) {
-    const { player } = this, { hud, save } = this.game;
+    const { player } = this,
+      { hud, save } = this.game;
     player.shake = damp(player.shake, 0, 6, dt);
     if (!hud.visible) this.flyOverCity();
     else if (save.view === 'inside') this.sitInside(dt);
@@ -38,60 +46,95 @@ export class CameraRig {
   }
 
   private flyOverCity() {
-    const { stage, time } = this.game, a = time * 0.05 + 0.6;
+    const { stage, time } = this.game,
+      a = time * 0.05 + 0.6;
     stage.camera.position.set(Math.cos(a) * 120, 52, Math.sin(a) * 120);
     stage.camera.lookAt(0, 0, 0);
     stage.setFieldOfView(58);
   }
-  private get jolt() { return (Math.random() - 0.5) * this.player.shake * 0.5; }
+  private get jolt() {
+    return (Math.random() - 0.5) * this.player.shake * 0.5;
+  }
   /** From wide to wider: speed looks faster that way. */
   private widen(slow: number, fast: number, top: number) {
     this.game.stage.setFieldOfView(lerp(slow, fast, clamp(Math.abs(this.player.physics.speed) / top, 0, 1)));
   }
 
   private standOnBonnet() {
-    const c = this.player.physics, { camera } = this.game.stage, { height, forward } = this.player.spec.bonnetView;
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const c = this.player.physics,
+      { camera } = this.game.stage,
+      { height, forward } = this.player.spec.bonnetView;
+    const fx = Math.sin(c.yaw),
+      fz = Math.cos(c.yaw);
     camera.position.set(c.x + fx * forward, c.y + height + this.jolt * 0.4, c.z + fz * forward);
     camera.lookAt(c.x + fx * 12, c.y + height - 0.75 - c.pitch * 8, c.z + fz * 12);
     this.widen(68, 82, 45);
   }
   private follow(dt: number, far: boolean) {
-    const c = this.player.physics, { camera } = this.game.stage, size = this.player.spec.chaseDistance;
-    const back = (far ? 14 : 8) * size, up = (far ? 7.5 : 3.7) * size, jx = this.jolt, jy = this.jolt;
+    const c = this.player.physics,
+      { camera } = this.game.stage,
+      size = this.player.spec.chaseDistance;
+    const back = (far ? 14 : 8) * size,
+      up = (far ? 7.5 : 3.7) * size,
+      jx = this.jolt,
+      jy = this.jolt;
     // In a slide look a little to where the car really goes.
     const moving = c.speed < -1.5 ? c.yaw : Math.hypot(c.vx, c.vz) > 4 ? Math.atan2(c.vx, c.vz) : c.yaw;
     const want = c.yaw + clamp(wrapAngle(moving - c.yaw), -0.5, 0.5) * 0.6;
     this.yaw = wrapAngle(this.yaw + wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)));
-    const cx = Math.sin(this.yaw), cz = Math.cos(this.yaw);
+    const cx = Math.sin(this.yaw),
+      cz = Math.cos(this.yaw);
     // Come closer instead of looking through a wall.
     let distance = back;
-    for (let k = 3; k <= back; k += 0.5) if (this.game.obstacles.hit(c.x - cx * k, c.z - cz * k, 0.6)) { distance = Math.max(3, k - 0.7); break; }
-    camera.position.set(c.x - cx * distance + jx, c.y + up * (0.6 + (0.4 * distance) / back) + jy, c.z - cz * distance + jx);
+    for (let k = 3; k <= back; k += 0.5)
+      if (this.game.obstacles.hit(c.x - cx * k, c.z - cz * k, 0.6)) {
+        distance = Math.max(3, k - 0.7);
+        break;
+      }
+    camera.position.set(
+      c.x - cx * distance + jx,
+      c.y + up * (0.6 + (0.4 * distance) / back) + jy,
+      c.z - cz * distance + jx,
+    );
     camera.lookAt(c.x + cx * 5, c.y + 1.5, c.z + cz * 5);
     this.widen(58, 76, 50);
   }
   /** Eyes of the driver: fixed to the seat, with a small glance into corners. */
   private sitInside(dt: number) {
-    const { player } = this, { input, save, stage, time } = this.game, { camera } = stage, c = player.physics, inside = player.mesh.cockpit;
+    const { player } = this,
+      { input, save, stage, time } = this.game,
+      { camera } = stage,
+      c = player.physics,
+      inside = player.mesh.cockpit;
     // The wheel on the screen turns exactly as far as the real one.
     const turn = input.wheelConnected ? save.steerRange * WHEEL_TURN : KEYBOARD_TURN;
-    inside.update({
-      angle: (c.steer * turn * Math.PI) / 180, kmh: Math.abs(c.speed) * 3.6, top: c.spec.gears.at(-1)! * 3.6,
-      rev: c.gearbox.rev, gear: c.gearbox.gear, sway: c.yawRate * c.speed, time,
-    }, dt);
+    inside.update(
+      {
+        angle: (c.steer * turn * Math.PI) / 180,
+        kmh: Math.abs(c.speed) * 3.6,
+        top: c.spec.gears.at(-1)! * 3.6,
+        rev: c.gearbox.rev,
+        gear: c.gearbox.gear,
+        sway: c.yawRate * c.speed,
+        time,
+      },
+      dt,
+    );
     this.glance = damp(this.glance, clamp(c.yawRate * 0.16, -0.2, 0.2), 4, dt);
     inside.group.updateWorldMatrix(true, false);
     camera.position.copy(inside.eye).applyMatrix4(inside.group.matrixWorld);
     camera.position.y += Math.sin(time * 37) * player.shake * 0.03;
     // The car looks along +z and a camera along -z: half a turn.
-    camera.quaternion.setFromRotationMatrix(inside.group.matrixWorld).multiply(TURN.setFromEuler(EULER.set(-0.075, Math.PI + this.glance, 0, 'YXZ')));
+    camera.quaternion
+      .setFromRotationMatrix(inside.group.matrixWorld)
+      .multiply(TURN.setFromEuler(EULER.set(-0.075, Math.PI + this.glance, 0, 'YXZ')));
     this.widen(62, 68, 45);
   }
 
   /** Draws what the player sees. The mirror is a second picture, so it only gets a new one every other frame. */
   draw() {
-    const { mesh } = this.player, { stage } = this.game;
+    const { mesh } = this.player,
+      { stage } = this.game;
     this.frames++;
     if (mesh.cockpit.group.visible) {
       if (this.mirrorOf !== mesh || this.frames % (stage.pixelRatio < 0.9 ? 4 : 2) === 0) this.drawMirror();
@@ -100,7 +143,8 @@ export class CameraRig {
     stage.renderer.render(stage.scene, stage.camera);
   }
   drawMirror() {
-    const { mirror, mirrorCamera, group } = this.player.mesh.cockpit, { renderer, scene } = this.game.stage;
+    const { mirror, mirrorCamera, group } = this.player.mesh.cockpit,
+      { renderer, scene } = this.game.stage;
     mirrorCamera.updateWorldMatrix(true, false);
     group.visible = false;
     renderer.shadowMap.autoUpdate = false;

@@ -1,6 +1,12 @@
 import { directionOf, type Layout } from './plan';
 
-export interface Collider { x: number; z: number; hw: number; hd: number; /** round when set */ r?: number }
+export interface Collider {
+  x: number;
+  z: number;
+  hw: number;
+  hd: number /** round when set */;
+  r?: number;
+}
 const CELL = 24;
 
 /** Everything solid, in a coarse grid so a car only looks at its neighbourhood. */
@@ -23,19 +29,35 @@ export class Colliders {
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
         for (const c of this.cells.get(this.key(cx, cz)) ?? []) {
-          let dx = x - c.x, dz = z - c.z, depth: number;
+          let dx = x - c.x,
+            dz = z - c.z,
+            depth: number;
           if (c.r !== undefined) {
             const d = Math.hypot(dx, dz) || 1e-6;
             depth = r + c.r - d;
-            dx /= d; dz /= d;
+            dx /= d;
+            dz /= d;
           } else {
-            const px = Math.max(-c.hw, Math.min(c.hw, dx)), pz = Math.max(-c.hd, Math.min(c.hd, dz));
-            const ox = dx - px, oz = dz - pz, d = Math.hypot(ox, oz);
-            if (d > 1e-6) { depth = r - d; dx = ox / d; dz = oz / d; }
-            else {
-              const ex = c.hw - Math.abs(dx), ez = c.hd - Math.abs(dz);
+            const px = Math.max(-c.hw, Math.min(c.hw, dx)),
+              pz = Math.max(-c.hd, Math.min(c.hd, dz));
+            const ox = dx - px,
+              oz = dz - pz,
+              d = Math.hypot(ox, oz);
+            if (d > 1e-6) {
+              depth = r - d;
+              dx = ox / d;
+              dz = oz / d;
+            } else {
+              const ex = c.hw - Math.abs(dx),
+                ez = c.hd - Math.abs(dz);
               depth = r + Math.min(ex, ez);
-              if (ex < ez) { dx = Math.sign(dx) || 1; dz = 0; } else { dz = Math.sign(dz) || 1; dx = 0; }
+              if (ex < ez) {
+                dx = Math.sign(dx) || 1;
+                dz = 0;
+              } else {
+                dz = Math.sign(dz) || 1;
+                dx = 0;
+              }
             }
           }
           if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };

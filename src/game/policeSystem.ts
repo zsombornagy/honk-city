@@ -5,15 +5,23 @@ import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 import { Police, SPEED_LIMIT } from './pursuit/police';
 
-const FINE = 10, ESCAPE_REWARD = 15;
+const FINE = 10,
+  ESCAPE_REWARD = 15;
 
 /** Brings the police into the game: signs, messages, the siren, fines and rewards. */
 export class PoliceSystem {
   readonly police = new Police();
-  constructor(private readonly game: GameContext, private readonly player: PlayerCar) { game.stage.scene.add(this.police.group); }
+  constructor(
+    private readonly game: GameContext,
+    private readonly player: PlayerCar,
+  ) {
+    game.stage.scene.add(this.police.group);
+  }
 
   update(dt: number, speed: number, job?: JobDefinition) {
-    const { police, player } = this, { hud, sound, obstacles, time } = this.game, body = player.chaseBody;
+    const { police, player } = this,
+      { hud, sound, obstacles, time } = this.game,
+      body = player.chaseBody;
     // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
     const limitApplies = !job?.mayDriveFast;
     if (!limitApplies && police.active) police.stop();
@@ -22,9 +30,14 @@ export class PoliceSystem {
         hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 4);
         sound.horn('beep', 0.4);
         break;
-      case 'escaped': this.reward('They cannot see you any more.'); break;
-      case 'bored': this.reward('They went to buy doughnuts.'); break;
-      case 'caught': this.fine();
+      case 'escaped':
+        this.reward('They cannot see you any more.');
+        break;
+      case 'bored':
+        this.reward('They went to buy doughnuts.');
+        break;
+      case 'caught':
+        this.fine();
     }
     hud.showChase(police.active ? police.escaped : undefined);
     const near = limitApplies && !police.active && onRoad(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
@@ -33,7 +46,11 @@ export class PoliceSystem {
   }
   soundSiren(dt: number, job?: JobDefinition) {
     const { police } = this;
-    this.game.sound.level('siren', police.active ? 0.3 * clamp(1.15 - police.nearest / 130, 0.1, 1) : job?.siren ? 0.05 : 0, dt);
+    this.game.sound.level(
+      'siren',
+      police.active ? 0.3 * clamp(1.15 - police.nearest / 130, 0.1, 1) : job?.siren ? 0.05 : 0,
+      dt,
+    );
   }
   /** Nobody finds a car in a garage. */
   hide() {
@@ -51,11 +68,17 @@ export class PoliceSystem {
     this.game.store();
   }
   private fine() {
-    const { save, sound, hud } = this.game, coins = Math.min(FINE, save.money);
+    const { save, sound, hud } = this.game,
+      coins = Math.min(FINE, save.money);
     save.stats.caught++;
     save.money -= coins;
     this.player.stop();
-    hud.toast('👮 Got you!', coins ? `That costs ${coins} coins. Drive slower, please!` : 'No coins? Then a handshake. Drive slower, please!', true, 4.5);
+    hud.toast(
+      '👮 Got you!',
+      coins ? `That costs ${coins} coins. Drive slower, please!` : 'No coins? Then a handshake. Drive slower, please!',
+      true,
+      4.5,
+    );
     sound.pop();
     this.game.store();
   }

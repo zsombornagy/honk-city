@@ -1,19 +1,29 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
-import { PROPS } from './propKinds';
-import { KERB, type Layout, type PropKind } from './plan';
 import type { MovingBody } from './motion';
+import { KERB, type Layout, type PropKind } from './plan';
+import { PROPS } from './propKinds';
 
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 
 const RETURNS = { after: 25, away: 70 };
 
 interface Item {
-  kind: PropKind; index: number; mesh: THREE.InstancedMesh;
+  kind: PropKind;
+  index: number;
+  mesh: THREE.InstancedMesh;
   home: { x: number; z: number; yaw: number };
-  x: number; y: number; z: number; vx: number; vy: number; vz: number;
-  q: THREE.Quaternion; axis: THREE.Vector3; spin: number;
-  state: 'home' | 'flying' | 'lying'; time: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  q: THREE.Quaternion;
+  axis: THREE.Vector3;
+  spin: number;
+  state: 'home' | 'flying' | 'lying';
+  time: number;
 }
 
 export function duckMesh(): THREE.Mesh {
@@ -32,29 +42,53 @@ export class Props {
 
   constructor(layout: Layout) {
     for (const kind of Object.keys(PROPS) as PropKind[]) {
-      const list = layout.props.filter((p) => p.kind === kind), b = new Batch();
+      const list = layout.props.filter((p) => p.kind === kind),
+        b = new Batch();
       PROPS[kind].draw(b);
       const mesh = new THREE.InstancedMesh(b.geometry()!, material, list.length);
       mesh.castShadow = true;
       mesh.frustumCulled = false;
       this.group.add(mesh);
       list.forEach((p, index) => {
-        const item: Item = { kind, index, mesh, home: p, x: p.x, y: KERB, z: p.z, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), spin: 0, state: 'home', time: 0 };
+        const item: Item = {
+          kind,
+          index,
+          mesh,
+          home: p,
+          x: p.x,
+          y: KERB,
+          z: p.z,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          q: new THREE.Quaternion(),
+          axis: new THREE.Vector3(1, 0, 0),
+          spin: 0,
+          state: 'home',
+          time: 0,
+        };
         this.putBack(item);
         this.items.push(item);
       });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
-    this.spray = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd8f3ff, size: 0.4, transparent: true, opacity: 0.8 }));
+    this.spray = new THREE.Points(
+      g,
+      new THREE.PointsMaterial({ color: 0xd8f3ff, size: 0.4, transparent: true, opacity: 0.8 }),
+    );
     this.spray.frustumCulled = false;
     this.group.add(this.spray);
   }
 
   /** Puts everything of one kind back in its place. */
-  reset(kind: PropKind) { for (const i of this.items) if (i.kind === kind) this.putBack(i); }
+  reset(kind: PropKind) {
+    for (const i of this.items) if (i.kind === kind) this.putBack(i);
+  }
   private putBack(i: Item) {
-    i.x = i.home.x; i.y = KERB + 0.06; i.z = i.home.z;
+    i.x = i.home.x;
+    i.y = KERB + 0.06;
+    i.z = i.home.z;
     i.vx = i.vy = i.vz = i.spin = 0;
     i.q.setFromAxisAngle(UP, i.home.yaw);
     i.state = 'home';
@@ -70,7 +104,10 @@ export class Props {
     let keep = 1;
     const speed = Math.hypot(car.vx, car.vz);
     for (const i of this.items) {
-      const dx = i.x - car.x, dz = i.z - car.z, d = Math.hypot(dx, dz), k = PROPS[i.kind];
+      const dx = i.x - car.x,
+        dz = i.z - car.z,
+        d = Math.hypot(dx, dz),
+        k = PROPS[i.kind];
       if (i.state !== 'flying' && d < k.radius + car.r && car.y < 1.6 && speed > 1) {
         if (i.state === 'home') {
           this.onKnock(i.kind, speed);
@@ -83,21 +120,29 @@ export class Props {
         i.vy = Math.min(9, 1.5 + speed * 0.28) * (k.lift ?? 1);
         i.axis.set(i.vz, (Math.random() - 0.5) * speed, -i.vx).normalize();
         i.spin = Math.min(14, 2 + speed * 0.5) * (k.spin ?? 1);
-        i.state = 'flying'; i.time = 0;
+        i.state = 'flying';
+        i.time = 0;
       }
       if (i.state === 'flying') {
         i.time += dt;
         if (k.topples && i.time < 1.5) this.tumble(i);
         i.vy -= 16 * dt;
-        i.x += i.vx * dt; i.y += i.vy * dt; i.z += i.vz * dt;
+        i.x += i.vx * dt;
+        i.y += i.vy * dt;
+        i.z += i.vz * dt;
         i.q.premultiply(Q.setFromAxisAngle(i.axis, i.spin * dt));
         if (i.y < 0.25) {
           i.y = 0.25;
           i.vy = Math.abs(i.vy) > 1.5 ? Math.abs(i.vy) * 0.4 : 0;
           const f = Math.exp(-4 * dt) * (i.vy ? 0.75 : 1);
-          i.vx *= f; i.vz *= f; i.spin *= f;
+          i.vx *= f;
+          i.vz *= f;
+          i.spin *= f;
         }
-        if (i.y === 0.25 && i.vy === 0 && Math.hypot(i.vx, i.vz) < 0.3) { i.state = 'lying'; i.time = 0; }
+        if (i.y === 0.25 && i.vy === 0 && Math.hypot(i.vx, i.vz) < 0.3) {
+          i.state = 'lying';
+          i.time = 0;
+        }
         this.write(i);
       } else if (i.state === 'lying') {
         i.time += dt;
@@ -115,10 +160,19 @@ export class Props {
     if (v < 1.5) return;
     for (const o of this.items) {
       if (o.kind !== i.kind || o.state !== 'home') continue;
-      const dx = o.x - i.x, dz = o.z - i.z, d = Math.hypot(dx, dz) || 0.1;
+      const dx = o.x - i.x,
+        dz = o.z - i.z,
+        d = Math.hypot(dx, dz) || 0.1;
       if (d > 0.8 || i.y > 1.5) continue;
       this.onKnock(o.kind, v);
-      Object.assign(o, { vx: i.vx * 0.55 + (dx / d) * v * 0.45, vz: i.vz * 0.55 + (dz / d) * v * 0.45, vy: 1.5 + v * 0.15, spin: 3 + v * 0.4, state: 'flying', time: 0 });
+      Object.assign(o, {
+        vx: i.vx * 0.55 + (dx / d) * v * 0.45,
+        vz: i.vz * 0.55 + (dz / d) * v * 0.45,
+        vy: 1.5 + v * 0.15,
+        spin: 3 + v * 0.4,
+        state: 'flying',
+        time: 0,
+      });
       o.axis.set(o.vz, 0.2, -o.vx).normalize();
     }
   }
@@ -129,11 +183,25 @@ export class Props {
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const j = this.jets[i % 3];
-      if (!j) { p.setXYZ(i, 0, -50, 0); continue; }
-      const t = (j.t * 0.9 + i * 0.137) % 1.3, a = i * 2.4, strength = Math.min(1, (14 - j.t) / 3);
-      p.setXYZ(i, j.x + Math.cos(a) * t * 1.6, Math.max(0, (9 * t - 7.2 * t * t) * strength), j.z + Math.sin(a) * t * 1.6);
+      if (!j) {
+        p.setXYZ(i, 0, -50, 0);
+        continue;
+      }
+      const t = (j.t * 0.9 + i * 0.137) % 1.3,
+        a = i * 2.4,
+        strength = Math.min(1, (14 - j.t) / 3);
+      p.setXYZ(
+        i,
+        j.x + Math.cos(a) * t * 1.6,
+        Math.max(0, (9 * t - 7.2 * t * t) * strength),
+        j.z + Math.sin(a) * t * 1.6,
+      );
     }
     p.needsUpdate = true;
   }
 }
-const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+const M = new THREE.Matrix4(),
+  P = new THREE.Vector3(),
+  Q = new THREE.Quaternion(),
+  ONE = new THREE.Vector3(1, 1, 1),
+  UP = new THREE.Vector3(0, 1, 0);

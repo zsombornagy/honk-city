@@ -5,15 +5,15 @@ import { clamp, pick } from '../core/math';
 import { Effects } from '../effects';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
-import { VIEWS, load, store, type View } from '../rules/save';
+import { load, store, VIEWS, type View } from '../rules/save';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
 import type { City } from '../world/city';
-import { makeColliders, type Colliders } from '../world/colliders';
+import { type Colliders, makeColliders } from '../world/colliders';
 import { People } from '../world/people';
-import { BLOCKS, CITY_HALF, LANE, PITCH, makeGround, roadAt, shore, type Layout, type PropKind } from '../world/plan';
+import { BLOCKS, CITY_HALF, LANE, type Layout, makeGround, PITCH, type PropKind, roadAt, shore } from '../world/plan';
 import { PROPS } from '../world/propKinds';
 import { Props } from '../world/props';
 import { Traffic } from '../world/traffic';
@@ -74,7 +74,11 @@ export class Game implements GameContext {
   private titleUntil = TITLE_SECONDS;
   private hintPause = 0;
 
-  constructor(canvas: HTMLCanvasElement, private readonly ui: HTMLElement, private readonly city: City) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly ui: HTMLElement,
+    private readonly city: City,
+  ) {
     this.layout = city.layout;
     this.ground = makeGround(this.layout);
     this.obstacles = makeColliders(this.layout);
@@ -97,8 +101,15 @@ export class Game implements GameContext {
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
       frame: (seconds) => this.frame(seconds),
-      drawStill: () => { this.showWorld(0); this.camera.draw(); },
-      listen: () => { this.input.poll(0.1); this.useMenuKeys(); return this.input.pads.length > 0; },
+      drawStill: () => {
+        this.showWorld(0);
+        this.camera.draw();
+      },
+      listen: () => {
+        this.input.poll(0.1);
+        this.useMenuKeys();
+        return this.input.pads.length > 0;
+      },
     });
 
     const { stop } = this.layout.pizzeria;
@@ -123,7 +134,9 @@ export class Game implements GameContext {
     this.sound.load();
     this.loop.wake();
   }
-  store() { store(this.save); }
+  store() {
+    store(this.save);
+  }
   applySettings() {
     this.player.physics.gearbox.mode = this.save.gearMode;
     this.input.steerRange = this.save.steerRange;
@@ -137,37 +150,71 @@ export class Game implements GameContext {
     hud.menuButton.onclick = () => this.pause();
     hud.fixButton.onclick = () => this.player.repair();
     jobs.onGarage = () => this.openGarage();
-    jobs.onChange = (job) => { this.thief.jobChanged(job); if (job) navigator.refresh(); else navigator.clear(); };
+    jobs.onChange = (job) => {
+      this.thief.jobChanged(job);
+      if (job) navigator.refresh();
+      else navigator.clear();
+    };
     this.stunts.onSwim = () => this.rescue();
     this.people.onOuch = (x, y, z, hit) => {
-      if (hit) sound.boing(); else sound.pop();
+      if (hit) sound.boing();
+      else sound.pop();
       if (hit || Math.random() < 0.5) hud.say(pick(OUCH), new THREE.Vector3(x, y, z), 1.6);
     };
     this.props.onKnock = (kind) => this.knock(kind);
     this.traffic.onHonk = () => sound.horn('beep', 0.35);
   }
   private knock(kind: PropKind) {
-    const { sound, save: { stats } } = this, { sound: noise } = PROPS[kind];
+    const {
+        sound,
+        save: { stats },
+      } = this,
+      { sound: noise } = PROPS[kind];
     stats.knocked++;
-    if (kind === 'pin') { stats.pins++; this.bowling.pinFell(); }
-    if (kind === 'hydrant') { stats.hydrants++; sound.splash(); }
-    if (noise === 'quack') sound.horn('duck', 0.6); else sound.knock(noise === 'metal');
+    if (kind === 'pin') {
+      stats.pins++;
+      this.bowling.pinFell();
+    }
+    if (kind === 'hydrant') {
+      stats.hydrants++;
+      sound.splash();
+    }
+    if (noise === 'quack') sound.horn('duck', 0.6);
+    else sound.knock(noise === 'metal');
   }
   private listenToBrowser() {
     const { hud, input, loop, sound } = this;
-    addEventListener('resize', () => { this.stage.resize(); loop.drawStill(); });
-    addEventListener('keydown', () => { this.titleUntil = this.time + TITLE_SECONDS; loop.listen(); });
-    addEventListener('pointermove', () => { if (hud.visible) return; this.titleUntil = this.time + TITLE_SECONDS; loop.wake(); });
+    addEventListener('resize', () => {
+      this.stage.resize();
+      loop.drawStill();
+    });
+    addEventListener('keydown', () => {
+      this.titleUntil = this.time + TITLE_SECONDS;
+      loop.listen();
+    });
+    addEventListener('pointermove', () => {
+      if (hud.visible) return;
+      this.titleUntil = this.time + TITLE_SECONDS;
+      loop.wake();
+    });
     // Browsers only allow sound after a click or a key.
     input.onFirstKey = () => sound.start();
     addEventListener('pointerdown', () => sound.start());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.store(); } else loop.listen(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.pause();
+        this.store();
+      } else loop.listen();
+    });
     addEventListener('gamepadconnected', (e) => {
       loop.listen();
       hud.toast('🎮 Connected', e.gamepad.id.replace(/\(.*\)/, '').trim());
     });
     addEventListener('gamepaddisconnected', (e) => {
-      if (this.save.bindings?.steer?.id === e.gamepad.id) { this.pause(); hud.toast('🎮 The wheel is unplugged'); }
+      if (this.save.bindings?.steer?.id === e.gamepad.id) {
+        this.pause();
+        hud.toast('🎮 The wheel is unplugged');
+      }
     });
     addTouchControls(this.ui, hud.root, input.touch);
   }
@@ -175,7 +222,9 @@ export class Game implements GameContext {
   // ---- Playing and menus ------------------------------------------------------------------------
 
   /** In a menu nothing moves, so nothing is calculated or drawn. Only the title and the wheel set-up go on. */
-  private get mayRest() { return !this.playing && !this.wheelSetup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil); }
+  private get mayRest() {
+    return !this.playing && !this.wheelSetup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
+  }
 
   play() {
     this.screens.close();
@@ -184,7 +233,8 @@ export class Game implements GameContext {
     this.hud.show();
     this.sound.start();
     this.sound.pause(false);
-    if (this.save.stats.pizzas === 0 && !this.jobs.current) this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
+    if (this.save.stats.pizzas === 0 && !this.jobs.current)
+      this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
   }
   pause() {
     if (!this.playing) return;
@@ -206,16 +256,21 @@ export class Game implements GameContext {
   }
   openWheelSetup() {
     this.loop.wake();
-    this.wheelSetup = new WheelSetup(this.save.bindings, () => this.save.steerRange, (bindings) => {
-      this.wheelSetup = undefined;
-      if (bindings) {
-        this.save.bindings = this.input.bindings = bindings;
-        if (Object.keys(bindings.gears).length) this.save.gearMode = 'stick';
-        this.applySettings();
-        this.store();
-      }
-      if (this.hud.visible) this.screens.pause(); else this.screens.title(!!this.save.bindings);
-    });
+    this.wheelSetup = new WheelSetup(
+      this.save.bindings,
+      () => this.save.steerRange,
+      (bindings) => {
+        this.wheelSetup = undefined;
+        if (bindings) {
+          this.save.bindings = this.input.bindings = bindings;
+          if (Object.keys(bindings.gears).length) this.save.gearMode = 'stick';
+          this.applySettings();
+          this.store();
+        }
+        if (this.hud.visible) this.screens.pause();
+        else this.screens.title(!!this.save.bindings);
+      },
+    );
     this.screens.show(this.wheelSetup.root);
   }
   /** Puts the car back on the nearest road. */
@@ -223,8 +278,11 @@ export class Game implements GameContext {
     if (this.rescuing) return;
     this.rescuing = true;
     void this.hud.blink(() => {
-      const c = this.player.physics, nearest = (v: number) => roadAt(clamp(Math.round((v + CITY_HALF) / PITCH), 0, BLOCKS));
-      const roadX = nearest(c.x), roadZ = nearest(c.z), limit = CITY_HALF - 14;
+      const c = this.player.physics,
+        nearest = (v: number) => roadAt(clamp(Math.round((v + CITY_HALF) / PITCH), 0, BLOCKS));
+      const roadX = nearest(c.x),
+        roadZ = nearest(c.z),
+        limit = CITY_HALF - 14;
       if (Math.abs(c.x - roadX) < Math.abs(c.z - roadZ)) c.place(roadX - LANE, clamp(c.z, -limit, limit), 0);
       else c.place(clamp(c.x, -limit, limit), roadZ + LANE, Math.PI / 2);
       this.camera.snap();
@@ -233,10 +291,14 @@ export class Game implements GameContext {
     });
   }
   private useMenuKeys() {
-    for (const key of this.input.menuKeys) { this.screens.key(key); if (!this.screens.open) break; }
+    for (const key of this.input.menuKeys) {
+      this.screens.key(key);
+      if (!this.screens.open) break;
+    }
   }
   private useButtons() {
-    const { pressed } = this.input, { player, save } = this;
+    const { pressed } = this.input,
+      { player, save } = this;
     if (pressed.has('menu')) this.pause();
     if (pressed.has('camera')) {
       const all = Object.keys(VIEWS) as View[];
@@ -257,7 +319,11 @@ export class Game implements GameContext {
   // ---- One frame --------------------------------------------------------------------------------
 
   private frame(seconds: number) {
-    if (this.wheelSetup) { this.input.poll(seconds); this.wheelSetup.update(this.input.pads); return; }
+    if (this.wheelSetup) {
+      this.input.poll(seconds);
+      this.wheelSetup.update(this.input.pads);
+      return;
+    }
     this.stage.adapt(seconds, this.time);
     this.advance(Math.min(seconds, 0.05));
     this.camera.draw();
@@ -279,7 +345,8 @@ export class Game implements GameContext {
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
     player.drive(controls, dt);
-    const speed = player.velocity, job = jobs.current?.definition;
+    const speed = player.velocity,
+      job = jobs.current?.definition;
 
     const contact = this.traffic.update(dt, this.time, player.body(player.spec.width * 0.6), this.recklessCars);
     if (contact) player.hitTraffic(contact);
@@ -305,19 +372,27 @@ export class Game implements GameContext {
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
   }
   /** Cars that do not stop for anybody. */
-  private get recklessCars() { return [...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible); }
+  private get recklessCars() {
+    return [...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible);
+  }
 
   private knockThingsOver(dt: number) {
-    const { player } = this, c = player.physics, body = player.body(player.spec.length * 0.36);
+    const { player } = this,
+      c = player.physics,
+      body = player.body(player.spec.length * 0.36);
     const keep = this.props.update(dt, body);
-    c.vx *= keep; c.vz *= keep;
+    c.vx *= keep;
+    c.vz *= keep;
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
     this.people.update(dt, this.time, body);
   }
   private claimGoals() {
     const goals = claim(this.save);
     if (!goals.length) return;
-    for (const g of goals) { this.sound.fanfare(); this.hud.toast(`${g.icon} ${g.title}!`, `Goal reached: +${g.reward} coins`, true, 4.5); }
+    for (const g of goals) {
+      this.sound.fanfare();
+      this.hud.toast(`${g.icon} ${g.title}!`, `Goal reached: +${g.reward} coins`, true, 4.5);
+    }
     this.sound.cheer();
     this.store();
   }
@@ -326,12 +401,18 @@ export class Game implements GameContext {
     this.hintPause -= dt;
     if (gearbox.mode === 'auto' || gearbox.gear !== 0 || gas <= 0.4 || speed >= 1 || this.hintPause >= 0) return;
     this.hintPause = 5;
-    this.hud.toast('🕹️ The car is in neutral', this.input.hasStick ? 'Put the stick in 1st gear.' : 'Gear up: right paddle or the E key.', false, 3);
+    this.hud.toast(
+      '🕹️ The car is in neutral',
+      this.input.hasStick ? 'Put the stick in 1st gear.' : 'Gear up: right paddle or the E key.',
+      false,
+      3,
+    );
   }
 
   /** Everything that moves by itself, and the camera. Also behind the title and in the still picture of a menu. */
   private showWorld(dt: number) {
-    const { player, stage, time } = this, c = player.physics;
+    const { player, stage, time } = this,
+      c = player.physics;
     if (!this.playing) {
       const parked = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, r: 1 };
       this.people.update(dt, time, parked);

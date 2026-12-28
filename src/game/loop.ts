@@ -21,10 +21,15 @@ export class GameLoop {
   wake() {
     if (this.awake) return;
     this.awake = true;
-    requestAnimationFrame((t) => { this.last = t; this.frame(t); });
+    requestAnimationFrame((t) => {
+      this.last = t;
+      this.frame(t);
+    });
   }
   /** For something that changes while the game rests: a menu that opens, a car in another colour. */
-  drawStill() { if (!this.awake) this.game.drawStill(); }
+  drawStill() {
+    if (!this.awake) this.game.drawStill();
+  }
   /** Keys wake the game at once; a wheel sends no events, so it is asked ten times a second. */
   listen = () => {
     clearTimeout(this.timer);
@@ -36,7 +41,12 @@ export class GameLoop {
 
   private frame(now: number) {
     if (this.held) return;
-    if (this.game.mayRest()) { this.awake = false; this.drawStill(); this.listen(); return; }
+    if (this.game.mayRest()) {
+      this.awake = false;
+      this.drawStill();
+      this.listen();
+      return;
+    }
     requestAnimationFrame((t) => this.frame(t));
     const seconds = Math.max(0, (now - this.last) / 1000);
     this.last = now;

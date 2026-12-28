@@ -1,11 +1,16 @@
 import { clamp, pick, type Rng } from '../../core/math';
-import { pathLength, route, type Building, type Layout, type Point } from '../../world/plan';
+import { type Building, type Layout, type Point, pathLength, route } from '../../world/plan';
 import type { JobDefinition, Reward, Stop, Task, Visit } from './types';
 
 /** Seconds that a stop allows for each metre, and to spare. */
-const STOP_SPEED = 8, STOP_SPARE = 16;
+const STOP_SPEED = 8,
+  STOP_SPARE = 16;
 
-export interface Arrival extends Required<Reward> { perfect: boolean; stop: Stop; done: boolean }
+export interface Arrival extends Required<Reward> {
+  perfect: boolean;
+  stop: Stop;
+  done: boolean;
+}
 export interface JobSetup {
   layout: Layout;
   from: Point;
@@ -34,7 +39,10 @@ export class Job {
   private from: Point;
   private readonly rng: Rng;
 
-  constructor(readonly definition: JobDefinition, { layout, from, level = 0, rng = Math.random }: JobSetup) {
+  constructor(
+    readonly definition: JobDefinition,
+    { layout, from, level = 0, rng = Math.random }: JobSetup,
+  ) {
     this.from = from;
     this.rng = rng;
     this.riders = definition.ridersAtStart?.(level) ?? 0;
@@ -43,9 +51,15 @@ export class Job {
     this.startClock();
   }
 
-  get stop() { return this.stops[this.index]; }
-  get left() { return Math.max(0, this.limit - this.time); }
-  get done() { return this.index >= this.stops.length; }
+  get stop() {
+    return this.stops[this.index];
+  }
+  get left() {
+    return Math.max(0, this.limit - this.time);
+  }
+  get done() {
+    return this.index >= this.stops.length;
+  }
   /** True while something on board minds every bump. */
   get fragile() {
     const { fragile } = this.definition;
@@ -54,22 +68,42 @@ export class Job {
 
   private plan(layout: Layout, level: number) {
     let at = this.from;
-    const add = (task: Task, building: Building) => { this.stops.push({ spot: building.stop, building, task }); at = building.stop; };
+    const add = (task: Task, building: Building) => {
+      this.stops.push({ spot: building.stop, building, task });
+      at = building.stop;
+    };
     this.definition.plan({
-      layout, level,
+      layout,
+      level,
       addHouse: (task, min, max) => {
-        const free = layout.buildings.filter((b) => (b.kind === 'house' || b.kind === 'shop' || b.kind === 'tower') && !this.stops.some((s) => s.building === b))
-          .map((b) => ({ b, way: pathLength(route(at, b.stop)), direct: Math.hypot(b.stop.x - at.x, b.stop.z - at.z) }));
+        const free = layout.buildings
+          .filter(
+            (b) =>
+              (b.kind === 'house' || b.kind === 'shop' || b.kind === 'tower') &&
+              !this.stops.some((s) => s.building === b),
+          )
+          .map((b) => ({
+            b,
+            way: pathLength(route(at, b.stop)),
+            direct: Math.hypot(b.stop.x - at.x, b.stop.z - at.z),
+          }));
         const good = free.filter((f) => f.way >= min && f.way <= max && f.direct > min * 0.6);
         add(task, (good.length ? pick(good, this.rng) : free.reduce((a, c) => (c.way > a.way ? c : a))).b);
       },
       addBuilding: (building) => add('dropoff', building),
-      addSpot: (task, spot) => { this.stops.push({ spot, task }); at = spot; },
+      addSpot: (task, spot) => {
+        this.stops.push({ spot, task });
+        at = spot;
+      },
     });
   }
   private measure() {
-    let at = this.from, sum = 0;
-    for (const s of this.stops) { sum += pathLength(route(at, s.spot)); at = s.spot; }
+    let at = this.from,
+      sum = 0;
+    for (const s of this.stops) {
+      sum += pathLength(route(at, s.spot));
+      at = s.spot;
+    }
     return sum;
   }
   private startClock() {
@@ -78,7 +112,9 @@ export class Job {
     else if (this.stop) this.limit = Math.round(pathLength(route(this.from, this.stop.spot)) / STOP_SPEED + STOP_SPARE);
   }
 
-  update(dt: number) { this.time += dt; }
+  update(dt: number) {
+    this.time += dt;
+  }
   /** Small bumps are forgiven. */
   bump(speed: number) {
     if (speed > 3 && this.fragile) this.care = clamp(this.care - (speed - 2) * 0.03, 0, 1);
@@ -86,11 +122,21 @@ export class Job {
 
   /** Does what there is to do at the current stop, and moves on to the next one. */
   arrive(): Arrival {
-    const { definition, stop, care } = this, inTime = this.left > 0, timeLeft = this.left / this.limit;
+    const { definition, stop, care } = this,
+      inTime = this.left > 0,
+      timeLeft = this.left / this.limit;
     const careful = definition.fragile ? care > 0.95 : true;
-    const distance = pathLength(route(this.from, stop.spot)), last = this.index === this.stops.length - 1;
+    const distance = pathLength(route(this.from, stop.spot)),
+      last = this.index === this.stops.length - 1;
     const visit: Visit = {
-      job: this, stop, inTime, timeLeft, care, careful, distance, last,
+      job: this,
+      stop,
+      inTime,
+      timeLeft,
+      care,
+      careful,
+      distance,
+      last,
       tip: () => Math.round((inTime ? 3 + timeLeft * 9 : 0) + (careful ? 5 : care * 3)),
       comment: (lines) => pick(care < 0.5 ? lines.shaken : inTime ? lines.good : lines.late, this.rng),
       say: (lines) => pick(lines, this.rng),
@@ -103,7 +149,12 @@ export class Job {
     if (stop.task !== 'pickup') this.care = 1;
     if (!definition.timeLimit) this.startClock();
     return {
-      pay, tip, say, stop, done: this.done, perfect: careful && inTime,
+      pay,
+      tip,
+      say,
+      stop,
+      done: this.done,
+      perfect: careful && inTime,
       stars: stars ?? 1 + Number(inTime) + Number(care > 0.6) + Number(careful) + Number(timeLeft > 0.3),
     };
   }

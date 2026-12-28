@@ -15,64 +15,131 @@ export class TestBench {
   constructor(private readonly game: Game) {}
 
   // ---- What there is ----------------------------------------------------------------------------
-  get save() { return this.game.save; }
-  get layout() { return this.game.layout; }
-  get car() { return this.game.player.physics; }
-  get job() { return this.game.jobs.current; }
+  get save() {
+    return this.game.save;
+  }
+  get layout() {
+    return this.game.layout;
+  }
+  get car() {
+    return this.game.player.physics;
+  }
+  get job() {
+    return this.game.jobs.current;
+  }
   /** Without the number of the course. */
-  get jobKind() { return this.job?.definition.id.split(':')[0]; }
-  get police() { return this.game.police.police; }
-  get thief() { return this.game.thief.thief.car; }
-  get traffic() { return this.game.traffic.cars; }
-  get path() { return this.game.navigator.path; }
-  get time() { return this.game.time; }
-  get playing() { return this.game.playing; }
+  get jobKind() {
+    return this.job?.definition.id.split(':')[0];
+  }
+  get police() {
+    return this.game.police.police;
+  }
+  get thief() {
+    return this.game.thief.thief.car;
+  }
+  get traffic() {
+    return this.game.traffic.cars;
+  }
+  get path() {
+    return this.game.navigator.path;
+  }
+  get time() {
+    return this.game.time;
+  }
+  get playing() {
+    return this.game.playing;
+  }
   /** Seconds the car has been standing in a ring. */
-  get standing() { return this.game.jobs.standing; }
-  get damage() { return this.game.player.damage; }
-  get fixing() { return this.game.player.repairing; }
-  get dented() { return this.game.player.mesh.dents.any; }
-  get loopAwake() { return this.game.loop.awake; }
-  get sounds() { return this.game.sound.ready; }
-  get audioState() { return this.game.sound.state; }
+  get standing() {
+    return this.game.jobs.standing;
+  }
+  get damage() {
+    return this.game.player.damage;
+  }
+  get fixing() {
+    return this.game.player.repairing;
+  }
+  get dented() {
+    return this.game.player.mesh.dents.any;
+  }
+  get loopAwake() {
+    return this.game.loop.awake;
+  }
+  get sounds() {
+    return this.game.sound.ready;
+  }
+  get audioState() {
+    return this.game.sound.state;
+  }
   /** How loud and how high everything that goes on sounds at the moment. */
-  get levels() { return this.game.sound.levels; }
+  get levels() {
+    return this.game.sound.levels;
+  }
   get render() {
     const { render, memory } = this.game.stage.renderer.info;
     return { frames: render.frame, calls: render.calls, triangles: render.triangles, textures: memory.textures };
   }
 
   // ---- Doing things -----------------------------------------------------------------------------
-  play() { this.game.play(); }
-  pause() { this.game.pause(); }
-  openGarage() { this.game.openGarage(); }
-  openWheelSetup() { this.game.openWheelSetup(); }
+  play() {
+    this.game.play();
+  }
+  pause() {
+    this.game.pause();
+  }
+  openGarage() {
+    this.game.openGarage();
+  }
+  openWheelSetup() {
+    this.game.openWheelSetup();
+  }
   /** A race needs the name of its course: `race:block`. */
-  startJob(id: string) { this.game.jobs.start(jobById(id)); }
-  endJob() { this.game.jobs.end(''); }
-  fix() { this.game.player.repair(); }
-  changeCar(id: CarId) { this.save.car = id; this.game.player.change(); }
-  setGearMode(mode: GearMode) { this.save.gearMode = mode; this.game.applySettings(); }
+  startJob(id: string) {
+    this.game.jobs.start(jobById(id));
+  }
+  endJob() {
+    this.game.jobs.end('');
+  }
+  fix() {
+    this.game.player.repair();
+  }
+  changeCar(id: CarId) {
+    this.save.car = id;
+    this.game.player.change();
+  }
+  setGearMode(mode: GearMode) {
+    this.save.gearMode = mode;
+    this.game.applySettings();
+  }
   place(x: number, z: number, yaw: number, speed = 0) {
     this.car.place(x, z, yaw);
     this.car.vx = Math.sin(yaw) * speed;
     this.car.vz = Math.cos(yaw) * speed;
   }
-  resetPins() { this.game.props.reset('pin'); }
+  resetPins() {
+    this.game.props.reset('pin');
+  }
 
   // ---- Time -------------------------------------------------------------------------------------
   /** From now on time only passes in `run`. */
-  freeze() { this.game.loop.held = true; }
+  freeze() {
+    this.game.loop.held = true;
+  }
   /** Back to the real clock. */
   unfreeze() {
     const { loop } = this.game;
     loop.held = loop.awake = false;
     loop.wake();
   }
-  tick(dt = 1 / 60) { this.game.advance(dt); }
-  draw() { this.game.camera.draw(); }
+  tick(dt = 1 / 60) {
+    this.game.advance(dt);
+  }
+  draw() {
+    this.game.camera.draw();
+  }
   run(seconds: number, control?: Control, draw = true) {
-    const { input } = this.game, poll = input.poll.bind(input);
+    const { input } = this.game,
+      poll = input.poll.bind(input);
     if (control) input.poll = (dt) => ({ ...poll(dt), ...control(this) });
     for (let t = 0; t < seconds; t += 1 / 60) this.tick();
     input.poll = poll;
@@ -80,7 +147,9 @@ export class TestBench {
   }
 
   // ---- Pictures ---------------------------------------------------------------------------------
-  clearToasts() { document.querySelectorAll('.toast').forEach((t) => t.remove()); }
+  clearToasts() {
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
+  }
   hideUi() {
     this.game.hud.root.style.display = 'none';
     document.querySelector<HTMLElement>('.toasts')!.style.display = 'none';
@@ -98,7 +167,9 @@ export class TestBench {
   }
   /** Everything in the picture as numbers: how many corners, where, and how big. */
   shapes() {
-    const out: string[] = [], n = (v: number) => Math.round(v * 100) / 100, { scene } = this.game.stage;
+    const out: string[] = [],
+      n = (v: number) => Math.round(v * 100) / 100,
+      { scene } = this.game.stage;
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
       const p = (o as THREE.Mesh).geometry?.attributes?.position as THREE.BufferAttribute | undefined;
