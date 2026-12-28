@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { makeRng } from '../core/math';
-import { Batch, FONT, canvasTexture } from './batch';
+import { Architect, plain } from './architecture';
+import { Batch, canvasTexture } from './batch';
+import { TILE, surface } from './textures';
 import {
   BLOCKS, BLOCK_HALF, CITY_HALF, ISLAND_CORNER, ISLAND_HALF, KERB, LAKE_RADIUS, PITCH, ROAD_HALF, roadAt,
-  type Block, type Building, type Layout,
+  type Block, type Layout,
 } from './layout';
 
 const GRASS = 0x7cc25a, PAVING = 0xd9d2c5, PLAZA = 0xe8d9bd, SAND = 0xf3dfa8;
@@ -18,43 +19,21 @@ function islandShape(grow: number): THREE.Shape {
   return s;
 }
 
-const windows = () => canvasTexture(128, 128, (c) => {
-  c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 128);
-  c.fillStyle = '#e4e0dc'; c.fillRect(0, 118, 128, 10);
-  c.fillStyle = '#f8f8f8'; c.fillRect(26, 22, 76, 82);
-  const g = c.createLinearGradient(0, 28, 0, 98);
-  g.addColorStop(0, '#5f86a8'); g.addColorStop(1, '#9cc6dc');
-  c.fillStyle = g; c.fillRect(32, 28, 64, 70);
-  c.fillStyle = '#f8f8f8'; c.fillRect(61, 28, 5, 70);
-  c.fillStyle = 'rgba(255,255,255,.35)';
-  c.beginPath(); c.moveTo(36, 60); c.lineTo(58, 32); c.lineTo(58, 44); c.lineTo(36, 74); c.fill();
-});
-
-function sign(text: string, w: number, h: number, back: string, front = '#fff') {
-  const tex = canvasTexture(512, Math.round((512 * h) / w), (c) => {
-    const H = c.canvas.height;
-    c.fillStyle = back; c.fillRect(0, 0, 512, H);
-    c.strokeStyle = front; c.lineWidth = 6; c.strokeRect(9, 9, 494, H - 18);
-    let size = H * 0.66;
-    c.font = `700 ${size}px ${FONT}`;
-    size *= Math.min(1, 460 / c.measureText(text).width);
-    c.font = `700 ${size}px ${FONT}`;
-    c.fillStyle = front; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(text, 256, H / 2 + size * 0.05);
-  });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+/** Beach and meadow: the shape's own coordinates are metres, so the picture is scaled instead. */
+function slabMaterial(hex: number) {
+  const grass = surface('grass'), map = grass.map!.clone(), normalMap = grass.normalMap!.clone();
+  map.repeat.set(1 / TILE, 1 / TILE); normalMap.repeat.copy(map.repeat);
+  return new THREE.MeshStandardMaterial({ color: hex, roughness: 1, map, normalMap });
 }
-const css = (hex: number) => `#${hex.toString(16).padStart(6, '0')}`;
 
 export class City {
   readonly group = new THREE.Group();
-  private readonly plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  private readonly glass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, map: windows() });
+  private readonly plain = plain;
   private readonly water = new THREE.MeshStandardMaterial({ color: 0x3fb4d8, roughness: 0.18, metalness: 0.1 });
   private spray!: THREE.Points;
+  private readonly fine: { mesh: THREE.Object3D; x: number; z: number }[] = [];
 
   constructor(private layout: Layout) {
-    this.glass.map!.wrapS = this.glass.map!.wrapT = THREE.RepeatWrapping;
     this.terrain();
     this.roads();
     for (const b of layout.blocks) this.block(b);
@@ -68,7 +47,7 @@ export class City {
     this.group.add(mesh);
   }
   private slab(shape: THREE.Shape, y: number, hex: number) {
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), new THREE.MeshStandardMaterial({ color: hex, roughness: 1 }));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), slabMaterial(hex));
     m.rotation.x = -Math.PI / 2;
     m.position.y = y;
     m.receiveShadow = true;
@@ -89,8 +68,8 @@ export class City {
     const road = new Batch(), lines = new Batch();
     const len = CITY_HALF * 2 + ROAD_HALF * 2;
     for (let i = 0; i <= BLOCKS; i++) {
-      road.box(0x5b5f6b, ROAD_HALF * 2, 0.1, len, roadAt(i), 0, 0);
-      road.box(0x5b5f6b, len, 0.1, ROAD_HALF * 2, 0, 0.002, roadAt(i));
+      road.wall(0x5f6168, ROAD_HALF * 2, 0.1, len, roadAt(i), 0, 0);
+      road.wall(0x5f6168, len, 0.1, ROAD_HALF * 2, 0, 0.004, roadAt(i));
       for (let j = 0; j < BLOCKS; j++) {
         const mid = roadAt(j) + PITCH / 2;
         for (let k = -4; k <= 4; k++) {
@@ -104,21 +83,23 @@ export class City {
         }
       }
     }
-    for (const b of [road, lines]) {
-      const m = b.mesh(this.plain, false)!;
+    for (const [b, material] of [[road, surface('asphalt')], [lines, this.plain]] as const) {
+      const m = b.mesh(material, false)!;
       m.position.y = -0.02;
       this.group.add(m);
     }
   }
 
   private block(b: Block) {
-    const flat = new Batch(), walls = new Batch();
+    const flat = new Batch(), ground = new Batch(), lawn = new Batch();
     const S = BLOCK_HALF * 2, top = KERB + 0.08;
     const inner = b.kind === 'r' || b.kind === 'p' || b.kind === 'L' ? GRASS : b.kind === 'Y' ? 0xd2a673 : b.kind === 'F' ? PLAZA : 0xc9c3b8;
-    flat.origin(b.x, 0, b.z);
-    flat.box(0xb8b2a6, S, top - 0.02, S);
-    flat.box(PAVING, S - 0.5, top - 0.01, S - 0.5);
-    flat.box(inner, S - 7, top, S - 7);
+    flat.origin(b.x, 0, b.z); ground.origin(b.x, 0, b.z); lawn.origin(b.x, 0, b.z);
+    flat.box(0xa9a49a, S, top - 0.02, S);
+    ground.wall(PAVING, S - 0.5, top - 0.01, S - 0.5);
+    if (inner === GRASS) lawn.wall(inner, S - 7, top, S - 7); else ground.wall(inner, S - 7, top, S - 7);
+    this.put(ground.mesh(surface('paving')), false);
+    this.put(lawn.mesh(surface('grass')), false);
 
     if (b.kind === 'p') {
       flat.box(PLAZA, 3.4, 0.01, S - 7, 0, top).box(PLAZA, S - 7, 0.012, 3.4, 0, top);
@@ -142,92 +123,14 @@ export class City {
     }
     this.put(flat.mesh(this.plain, false), false);
 
-    const solid = new Batch();
+    const architect = new Architect();
     for (const building of this.layout.buildings) {
-      if (Math.abs(building.x - b.x) < BLOCK_HALF && Math.abs(building.z - b.z) < BLOCK_HALF) this.building(building, walls, solid);
+      if (Math.abs(building.x - b.x) < BLOCK_HALF && Math.abs(building.z - b.z) < BLOCK_HALF) architect.build(building);
     }
-    this.put(walls.mesh(this.glass));
-    this.put(solid.mesh(this.plain));
-  }
-
-  private building(b: Building, walls: Batch, solid: Batch) {
-    const yaw = [0, Math.PI / 2, Math.PI, -Math.PI / 2][b.facing];
-    walls.origin(b.x, KERB, b.z, yaw);
-    solid.origin(b.x, KERB, b.z, yaw);
-    const { w, d, h } = b, front = d / 2;
-    const put = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
-      mesh.position.set(x, y, z).applyMatrix4(solid.at);
-      mesh.rotation.y = yaw;
+    for (const mesh of architect.meshes()) {
       this.group.add(mesh);
-    };
-
-    switch (b.kind) {
-      case 'house':
-        walls.facade(b.color, w, h, d, 0, 0, 0, 3);
-        solid.roof(b.accent, w + 1, 2.8, d + 1.2, h);
-        solid.box(b.accent, 1.5, 2.3, 0.2, 0, 0, front).ball(0xffd75a, 0.1, 0.5, 1.1, front + 0.13, 6);
-        solid.box(0xb9b2a5, 2, 0.16, 1.4, 0, 0, front + 0.7).box(0x9a5a48, 0.8, 2, 0.8, w * 0.28, h + 0.9, -d * 0.18);
-        break;
-      case 'shop': {
-        solid.box(b.color, w, 3.6, d);
-        solid.box(0x35506a, w - 2.4, 2.3, 0.1, 0, 0.6, front).box(b.accent, 1.5, 2.6, 0.18, 0, 0, front);
-        if (h > 5) walls.facade(b.color, w, h - 3.6, d, 0, 3.6);
-        solid.box(b.accent, w + 0.4, 0.5, d + 0.4, 0, h);
-        for (let i = 0; i < 8; i++) {
-          solid.add(new THREE.BoxGeometry((w - 0.4) / 8, 0.12, 1.9), i % 2 ? 0xffffff : b.accent, -w / 2 + 0.2 + ((i + 0.5) * (w - 0.4)) / 8, 2.95, front + 0.85, 0.35);
-        }
-        put(sign(b.sign!, w - 3, 1.3, css(b.accent)), 0, 4.15, front + 0.08);
-        break;
-      }
-      case 'tower': {
-        solid.box(0x8b8378, w + 0.5, 3.2, d + 0.5).box(0x35506a, w - 3, 2.2, d + 0.7, 0, 0.4);
-        walls.facade(b.color, w, h, d, 0, 3.2);
-        solid.box(b.accent, w + 0.6, 0.9, d + 0.6, 0, h + 3.2);
-        solid.box(0xc9c3b8, 4, 2, 3, -w * 0.2, h + 4.1, 0);
-        if (h > 30) solid.cylinder(0xeeeeee, 0.1, 0.16, 7, w * 0.25, h + 4.1, 0, 6).ball(0xff4b3e, 0.4, w * 0.25, h + 11.2, 0, 8);
-        else solid.cylinder(0xa8714a, 1.5, 1.5, 2.6, w * 0.22, h + 5.1, 0).add(new THREE.ConeGeometry(1.8, 1.2, 12), 0x7a4b33, w * 0.22, h + 8.3, 0);
-        break;
-      }
-      case 'pizzeria': {
-        solid.box(b.color, w, h, d).box(0x35506a, w - 8, 2.4, 0.1, 0, 0.8, front).box(b.accent, 2.2, 2.9, 0.2, 0, 0, front);
-        for (let i = 0; i < 12; i++) solid.add(new THREE.BoxGeometry(w / 12, 0.12, 2.6), i % 2 ? 0xffffff : 0x3c9a52, -w / 2 + ((i + 0.5) * w) / 12, 3.5, front + 1.1, 0.35);
-        put(sign(b.sign!, 13, 1.5, css(b.accent)), 0, 4.9, front + 0.08);
-        solid.box(b.accent, w + 0.6, 0.6, d + 0.6, 0, h);
-        // The pizza on the roof can be seen from far away.
-        const y = h + 5.4;
-        solid.cylinder(0x8b8378, 0.3, 0.3, 3, 0, h, 0);
-        solid.add(new THREE.CylinderGeometry(4.6, 4.6, 0.6, 28), 0xd89a4a, 0, y, 0, Math.PI / 2 - 0.25);
-        solid.add(new THREE.CylinderGeometry(4, 4, 0.7, 28), 0xffd25a, 0, y, 0.05, Math.PI / 2 - 0.25);
-        const rng = makeRng(5);
-        for (let i = 0; i < 9; i++) {
-          const a = i * 2.4, r = 0.6 + rng() * 2.7;
-          solid.add(new THREE.CylinderGeometry(0.62, 0.62, 0.85, 12), 0xc93a2b, Math.cos(a) * r, y + Math.sin(a) * r * 0.97, 0.05 - Math.sin(a) * r * 0.25, Math.PI / 2 - 0.25);
-        }
-        break;
-      }
-      case 'garage':
-        solid.box(b.color, w, h, d).box(b.accent, w + 0.6, 0.8, d + 0.6, 0, h);
-        for (const x of [-8.5, 0, 8.5]) {
-          solid.box(0xeef2f5, 7, 4.2, 0.15, x, 0, front);
-          for (let i = 1; i < 5; i++) solid.box(0xb9c4cc, 7, 0.1, 0.2, x, i * 0.84, front);
-        }
-        put(sign(b.sign!, 15, 1.6, '#2c3e57', css(b.accent)), 0, 5.7, front + 0.08);
-        for (let i = 0; i < 3; i++) solid.add(new THREE.TorusGeometry(1.5, 0.6, 10, 18), 0x2d2d33, -9 + i * 0.3, h + 1.4 + i * 1.1, 0, Math.PI / 2);
-        break;
-      case 'hospital':
-        walls.facade(b.color, w, h, d);
-        solid.box(b.accent, w + 0.5, 0.7, d + 0.5, 0, h).box(0x35506a, 6, 3, 0.2, 0, 0, front).box(b.accent, 9, 0.4, 4, 0, 3.4, front + 1.5);
-        solid.box(b.accent, 1.6, 5, 1.6, 0, h + 0.7, 0).box(b.accent, 5, 1.6, 1.6, 0, h + 2.4, 0);
-        put(sign(b.sign!, 11, 1.6, '#ffffff', css(b.accent)), 0, 5, front + 0.08);
-        break;
-      case 'school':
-        walls.facade(b.color, w, h, d);
-        solid.roof(b.accent, w + 1, 3.4, d + 1.2, h).box(b.accent, 3, 2.8, 0.2, 0, 0, front);
-        solid.box(b.color, 4.4, 6, 4.4, 0, h, 0).add(new THREE.ConeGeometry(3.7, 3, 4), b.accent, 0, h + 7.5, 0, 0, Math.PI / 4);
-        solid.add(new THREE.CylinderGeometry(1.3, 1.3, 0.1, 20), 0xffffff, 0, h + 4.2, 2.25, Math.PI / 2);
-        solid.box(0x222222, 0.14, 0.9, 0.05, 0, h + 4.2, 2.32).box(0x222222, 0.6, 0.14, 0.05, 0.25, h + 4.15, 2.32);
-        put(sign(b.sign!, 9, 1.5, css(b.accent)), 0, 3.6, front + 0.08);
-        break;
+      // Railings and gutters are thinner than a pixel from far away.
+      if (mesh.userData.fine) this.fine.push({ mesh, x: b.x, z: b.z });
     }
   }
 
@@ -284,7 +187,8 @@ export class City {
     this.group.add(this.spray);
   }
 
-  update(time: number) {
+  update(time: number, camera: THREE.Vector3) {
+    for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const t = (time * 0.7 + i / p.count) % 1.25, a = i * 2.39996, out = 1.1 + (i % 7) * 0.28;

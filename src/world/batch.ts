@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TILE } from './textures';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const color = new THREE.Color();
@@ -43,22 +44,31 @@ export class Batch {
   ball(hex: number, r: number, x = 0, y = 0, z = 0, detail = 12) {
     return this.add(new THREE.SphereGeometry(r, detail, Math.ceil(detail * 0.7)), hex, x, y, z);
   }
-  /** Facades: a box whose windows repeat every `cell` metres instead of stretching. */
-  facade(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, cell = 3.2) {
-    const g = new THREE.BoxGeometry(w, h, d);
-    const uv = g.attributes.uv, n = g.attributes.normal;
+  /** A box whose surface repeats: `cell` metres per picture, or whole pictures when `fit` is given. */
+  wall(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, cell = TILE, fit?: number) {
+    const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = g.attributes.normal;
+    // Two windows and two floors per picture.
+    const count = (v: number) => (fit ? Math.max(1, Math.round(v / fit)) / 2 : v / cell);
     for (let i = 0; i < uv.count; i++) {
-      const across = Math.abs(n.getX(i)) > 0.5 ? d : w;
-      if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, 0.02, 0.02);
-      else uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(across / cell)), uv.getY(i) * Math.max(1, Math.round(h / cell)));
+      const side = Math.abs(n.getX(i)) > 0.5, flat = Math.abs(n.getY(i)) > 0.5;
+      uv.setXY(i, uv.getX(i) * count(side ? d : w), uv.getY(i) * (flat ? count(d) : count(h)));
     }
     return this.add(g, hex, x, y + h / 2, z);
   }
-  /** A gable roof with its ridge along x. */
-  roof(hex: number, w: number, h: number, d: number, y: number) {
-    const s = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, h)]);
-    const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2);
-    return this.add(g, hex, 0, y, 0, 0, Math.PI / 2);
+  /** A flat shape from its corners, counter-clockwise seen from outside. The first two are its lower edge. */
+  poly(hex: number, points: [number, number, number][], cell = TILE) {
+    const v = points.map((p) => new THREE.Vector3(...p)), e = v[1].clone().sub(v[0]).normalize();
+    const normal = e.clone().cross(v[2].clone().sub(v[0])).normalize(), up = normal.clone().cross(e);
+    const pos: number[] = [], nor: number[] = [], uv: number[] = [];
+    for (let i = 1; i < v.length - 1; i++) for (const p of [v[0], v[i], v[i + 1]]) {
+      const d = p.clone().sub(v[0]);
+      pos.push(p.x, p.y, p.z); nor.push(normal.x, normal.y, normal.z); uv.push(d.dot(e) / cell, d.dot(up) / cell);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return this.add(g, hex);
   }
   geometry(): THREE.BufferGeometry | undefined {
     if (!this.parts.length) return undefined;

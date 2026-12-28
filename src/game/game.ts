@@ -13,6 +13,7 @@ import { makeColliders } from '../world/colliders';
 import { BLOCKS, CITY_HALF, LANE, PITCH, makeGround, makeLayout, roadAt, route, shore, pathLength, type Point } from '../world/layout';
 import { People, makePerson } from '../world/people';
 import { Props } from '../world/props';
+import { skyReflections } from '../world/sky';
 import { Traffic } from '../world/traffic';
 import { claim, suggestion } from './goals';
 import { Job, TAXI_CHAT, type JobKind } from './jobs';
@@ -79,8 +80,10 @@ export class Game {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.scene.background = new THREE.Color(0x9ed8f5);
+    this.scene.environment = skyReflections(this.renderer);
+    this.scene.environmentIntensity = 0.55;
     this.scene.fog = new THREE.Fog(0xb8e2f5, 160, 620);
-    this.scene.add(new THREE.HemisphereLight(0xd8efff, 0xa9ad8a, 2.4), this.sun, this.sun.target);
+    this.scene.add(new THREE.HemisphereLight(0xd8efff, 0xa9ad8a, 1.35), this.sun, this.sun.target);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
@@ -556,7 +559,7 @@ export class Game {
       this.people.update(dt, t, still);
       this.traffic.update(dt, t, still);
     }
-    this.city.update(t);
+    this.city.update(t, this.camera.position);
     this.puffs.update(dt);
     this.stars.forEach((m) => { if (m) { m.rotation.y = t * 2; } });
     for (const g of this.givers) g.marker.update(t, this.standing);
@@ -604,7 +607,7 @@ export class Game {
     }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), size = c.spec.id === 'monster' ? 1.35 : 1;
     if (this.view === 1) {
-      const y = { bean: 1.75, pickup: 1.95, icecream: 2.0, rocket: 1.35, monster: 2.85 }[c.spec.id];
+      const y = { bean: 1.75, pickup: 2.1, icecream: 2.35, rocket: 1.35, monster: 3.4 }[c.spec.id];
       const at = c.spec.id === 'icecream' ? 1.3 : 0.35;
       cam.position.set(c.x + fx * at, c.y + y + jy * 0.4, c.z + fz * at);
       cam.lookAt(c.x + fx * 12, c.y + y - 0.75 - c.pitch * 8, c.z + fz * 12);
