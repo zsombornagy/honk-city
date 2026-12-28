@@ -8,9 +8,9 @@ import { WheelSetup } from '../ui/wheelSetup';
 import { Car } from '../vehicle/car';
 import { CarMesh } from '../vehicle/carMesh';
 import { carById } from '../vehicle/specs';
-import { City } from '../world/city';
-import { makeColliders } from '../world/colliders';
-import { BLOCKS, CITY_HALF, LANE, PITCH, makeGround, makeLayout, roadAt, route, shore, pathLength, type Point } from '../world/layout';
+import type { City } from '../world/city';
+import { makeColliders, type Colliders } from '../world/colliders';
+import { BLOCKS, CITY_HALF, LANE, PITCH, makeGround, roadAt, route, shore, pathLength, type Layout, type Point } from '../world/layout';
 import { People, makePerson } from '../world/people';
 import { Props } from '../world/props';
 import { skyReflections } from '../world/sky';
@@ -29,12 +29,11 @@ export class Game {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
   private readonly sun = new THREE.DirectionalLight(0xfff1d6, 3);
-  private readonly layout = makeLayout();
-  private readonly ground = makeGround(this.layout);
-  private readonly solid = makeColliders(this.layout);
-  private readonly city = new City(this.layout);
-  private readonly people = new People(this.layout, 60);
-  private readonly props = new Props(this.layout);
+  private readonly layout: Layout;
+  private readonly ground: ReturnType<typeof makeGround>;
+  private readonly solid: Colliders;
+  private readonly people: People;
+  private readonly props: Props;
   private readonly traffic = new Traffic(16);
   private readonly sound = new Sound();
   private readonly input = new Input();
@@ -73,7 +72,12 @@ export class Game {
   private slow = 0;
   private ratio = Math.min(devicePixelRatio, 2);
 
-  constructor(canvas: HTMLCanvasElement, private ui: HTMLElement) {
+  constructor(canvas: HTMLCanvasElement, private ui: HTMLElement, private readonly city: City) {
+    const layout = (this.layout = city.layout);
+    this.ground = makeGround(layout);
+    this.solid = makeColliders(layout);
+    this.people = new People(layout, 60);
+    this.props = new Props(layout);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -138,6 +142,13 @@ export class Game {
     this.screens.title(!!s.bindings);
     addEventListener('resize', () => this.resize());
     this.resize();
+  }
+
+  /** Prepares the graphics card, draws the first picture and lets the game run. */
+  async start() {
+    this.advance(1 / 60);
+    await this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera);
     requestAnimationFrame((t) => { this.last = t; this.frame(t); });
   }
 

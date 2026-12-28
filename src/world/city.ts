@@ -33,10 +33,16 @@ export class City {
   private spray!: THREE.Points;
   private readonly fine: { mesh: THREE.Object3D; x: number; z: number }[] = [];
 
-  constructor(private layout: Layout) {
+  constructor(readonly layout: Layout) {}
+
+  /** Builds the city bit by bit and reports how far it is, so that the loading screen can move. */
+  *build(): Generator<number> {
     this.terrain();
     this.roads();
-    for (const b of layout.blocks) this.block(b);
+    for (const [i, b] of this.layout.blocks.entries()) {
+      this.block(b);
+      if (i % 3 === 2) yield (i + 1) / this.layout.blocks.length;
+    }
     this.trees();
     this.ramps();
   }

@@ -12,10 +12,42 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#2f8fd0">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚕</text></svg>">
+  <!-- In the page itself, so it shows before any script or style has arrived. Only transforms move:
+       those keep running while the city is being built. -->
+  <style>
+    #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 26px; overflow: hidden;
+      background: linear-gradient(#58b4ea, #bfe6f8 72%, #7cc25a 72.2%, #62ab45); color: #1f2a44; font: 600 22px "Fredoka", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; transition: opacity .45s; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading h1 { margin: 0; color: #fff; font-size: clamp(56px, 11vw, 124px); font-weight: 700; line-height: .86; letter-spacing: -.02em; text-align: center; text-shadow: 0 7px 0 #1f2a44; }
+    #loading h1 span { color: #ffc93c; }
+    #loading .road { position: relative; width: min(620px, 82vw); height: 26px; margin-top: 74px; background: #5b5f68; border: 4px solid #1f2a44; border-radius: 16px; }
+    #loading .road::before { content: ""; position: absolute; left: 16px; right: 16px; top: 7px; height: 4px; background: repeating-linear-gradient(90deg, #fff 0 22px, transparent 22px 40px); }
+    #loading .track { position: absolute; left: 0; right: 92px; bottom: 8px; transform: translateX(0); transition: transform .5s ease-out; }
+    #loading .car { width: 92px; height: 62px; position: relative; animation: bounce .34s infinite alternate ease-in-out; }
+    #loading .car svg { position: absolute; inset: 0; }
+    #loading .car i { position: absolute; bottom: 0; width: 22px; height: 22px; border-radius: 50%; border: 5px solid #1f2a44; background: conic-gradient(#dfe4ea 0 12%, #8b929c 12% 25%, #dfe4ea 25% 37%, #8b929c 37% 50%, #dfe4ea 50% 62%, #8b929c 62% 75%, #dfe4ea 75% 87%, #8b929c 87%); animation: roll .5s infinite linear; box-sizing: border-box; }
+    #loading .flag { position: absolute; right: 8px; bottom: 14px; font-size: 38px; }
+    #loading p { margin: 0; min-height: 1.4em; max-width: 86vw; text-align: center; }
+    @keyframes bounce { to { transform: translateY(-3px) rotate(-1deg); } }
+    @keyframes roll { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { #loading .car, #loading .car i { animation: none; } }
+  </style>
 </head>
 <body>
   <canvas id="view"></canvas>
   <div id="ui"></div>
+  <div id="loading" role="progressbar" aria-label="Loading Honk City" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <h1>Honk <span>City</span></h1>
+    <div class="road">
+      <div class="flag" aria-hidden="true">🏁</div>
+      <div class="track"><div class="car">
+        <svg viewBox="0 0 92 62" aria-hidden="true"><path d="M4 48V34q1-7 9-9l10-17q2-3 6-3h23q5 0 8 4l12 16 12 4q5 2 5 8v11z" fill="#ffc93c" stroke="#1f2a44" stroke-width="4" stroke-linejoin="round"/><path d="M21 24l7-12h10v12zM44 24V12h8q3 0 5 3l7 9z" fill="#24384a"/><circle cx="83" cy="35" r="4" fill="#fff"/><path d="M4 33h6v7H4z" fill="#d8301f"/></svg>
+        <i style="left:12px"></i><i style="right:12px"></i>
+      </div></div>
+    </div>
+    <p>Starting the engine…</p>
+    <noscript>Honk City needs JavaScript to run.</noscript>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

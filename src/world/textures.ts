@@ -185,6 +185,7 @@ const DRAW: Record<SurfaceKind, { size: number; depth: number; draw: (p: Painter
   } },
 };
 
+export const SURFACES = Object.keys(DRAW) as SurfaceKind[];
 const made = new Map<SurfaceKind, THREE.MeshStandardMaterial>();
 export function surface(kind: SurfaceKind): THREE.MeshStandardMaterial {
   const known = made.get(kind);
