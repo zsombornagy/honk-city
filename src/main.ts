@@ -21,9 +21,9 @@ async function start() {
   await progress(0.88, 'Teaching people to jump out of the way…');
   const game = new Game(document.querySelector('canvas')!, document.querySelector('#ui')!, city);
   await progress(0.95, 'Polishing the cars…');
+  if (import.meta.env.DEV) (await import('./dev')).openTestBench(game);
   await game.start();
   await progress(1, 'Honk honk!');
-  if (import.meta.env.DEV) Object.assign(window, { game });
   loaded();
 }
 start().catch(failed);

@@ -1,0 +1,180 @@
+{
+ "money": 137,
+ "stars": [
+  1,
+  4,
+  7
+ ],
+ "cars": [
+  "bean",
+  "rocket"
+ ],
+ "car": "rocket",
+ "colors": {
+  "bean": 4892671,
+  "rocket": 1776421
+ },
+ "horns": [
+  "beep",
+  "cow"
+ ],
+ "horn": "cow",
+ "stats": {
+  "pizzas": 7,
+  "perfectPizzas": 3,
+  "pizzaRounds": 3,
+  "taxi": 4,
+  "happyTaxi": 2,
+  "knocked": 41,
+  "bestJump": 18.4,
+  "topSpeed": 131.2,
+  "splashes": 2,
+  "honks": 63,
+  "drift": 12.5,
+  "hydrants": 3,
+  "sixth": 1,
+  "kids": 4,
+  "patients": 2,
+  "fires": 3,
+  "ducks": 6
+ },
+ "medals": {
+  "block": 3,
+  "tour": 1
+ },
+ "times": {
+  "block": 31.25,
+  "tour": 118.5
+ },
+ "goals": [
+  "pizza1",
+  "taxi1",
+  "fire1",
+  "honk"
+ ],
+ "gearMode": "clutch",
+ "steerRange": 0.45,
+ "volume": 0.4,
+ "bindings": {
+  "gears": {
+   "1": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 0
+   },
+   "2": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 1
+   },
+   "3": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 2
+   },
+   "4": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 3
+   },
+   "5": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 4
+   },
+   "6": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 5
+   },
+   "R": {
+    "id": "Gear stick (Vendor: 1a34 Product: 0c01)",
+    "n": 0,
+    "kind": "button",
+    "index": 7
+   }
+  },
+  "actions": {
+   "shiftUp": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 1
+   },
+   "shiftDown": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 0
+   },
+   "horn": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 3
+   },
+   "handbrake": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 4
+   },
+   "camera": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 5
+   },
+   "reset": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 6
+   },
+   "menu": {
+    "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+    "n": 0,
+    "kind": "button",
+    "index": 9
+   }
+  },
+  "steer": {
+   "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+   "n": 0,
+   "index": 0,
+   "left": -1,
+   "right": 1
+  },
+  "gas": {
+   "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+   "n": 0,
+   "kind": "axis",
+   "index": 5,
+   "rest": 1,
+   "full": -0.9999999999999998
+  },
+  "brake": {
+   "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+   "n": 0,
+   "kind": "axis",
+   "index": 1,
+   "rest": 1,
+   "full": -0.9999999999999998
+  },
+  "clutch": {
+   "id": "Thrustmaster T248 (Vendor: 044f Product: b696)",
+   "n": 0,
+   "kind": "axis",
+   "index": 4,
+   "rest": 1,
+   "full": -0.9999999999999998
+  }
+ },
+ "view": "inside"
+}

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "playtest": "node tools/playtest.mjs",
     "events": "node tools/events.mjs",
+    "record": "node tools/record.mjs",
     "pictures": "node tools/pictures.mjs",
     "speed": "node tools/speed.mjs",
     "loading": "node tools/loading.mjs"
