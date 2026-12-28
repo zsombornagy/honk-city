@@ -11,7 +11,8 @@
     "test": "vitest run",
     "playtest": "node tools/playtest.mjs",
     "pictures": "node tools/pictures.mjs",
-    "speed": "node tools/speed.mjs"
+    "speed": "node tools/speed.mjs",
+    "loading": "node tools/loading.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",

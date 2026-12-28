@@ -61,6 +61,7 @@ npm test           # physics, gearbox, city plan, jobs and wheel detection
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/
+npm run loading    # the loading screen: fast, on a slow connection, and without 3D
 npm run speed      # frame rate and loading time of the built game
 ```
 

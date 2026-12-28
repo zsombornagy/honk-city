@@ -12,7 +12,7 @@ export async function open({ width = 1280, height = 720, init } = {}) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (init) await page.addInitScript(init);
   await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForFunction(() => window.game);
+  await page.waitForFunction(() => window.game && !document.querySelector('#loading'));
   await page.evaluate(() => {
     const g = window.game;
     g.adapt = () => {};
