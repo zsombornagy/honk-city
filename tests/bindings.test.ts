@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ButtonDetector, PedalDetector, SteerDetector, readPedal, readSteer, readStick, type PadFrame,
+} from '../src/input/bindings';
+
+const wheel = (axes: number[], buttons: number[] = []): PadFrame => ({ id: 'T248', n: 0, standard: false, axes, buttons });
+const stick = (buttons: number[]): PadFrame => ({ id: 'Shifter', n: 0, standard: false, axes: [], buttons });
+
+describe('learning the wheel', () => {
+  it('finds the steering axis and its direction', () => {
+    const d = new SteerDetector();
+    expect(d.feed([wheel([0, 1])])).toBeUndefined();
+    expect(d.feed([wheel([-0.3, 1])])).toBeUndefined();
+    expect(d.phase).toBe('right');
+    const b = d.feed([wheel([0.4, 1])])!;
+    expect(b).toMatchObject({ index: 0, left: -1, right: 1 });
+    expect(readSteer([wheel([-1])], b)).toBe(-1);
+    expect(readSteer([wheel([0.5])], b, 0.4)).toBe(1);
+  });
+
+  it('is not fooled by a pedal reporting for the first time', () => {
+    const d = new SteerDetector();
+    d.feed([wheel([0, 0])]);
+    d.feed([wheel([0, 0.99])]);
+    expect(d.phase).toBe('left');
+  });
+});
+
+describe('learning a pedal', () => {
+  it('only accepts it after it is released', () => {
+    const d = new PedalDetector();
+    for (const v of [0, 0.98, 0.2, -1, -1]) expect(d.feed([wheel([0, v])])).toBeUndefined();
+    const b = d.feed([wheel([0, 0.99])])!;
+    expect(b).toMatchObject({ index: 1, rest: 1, full: -1 });
+    expect(readPedal([wheel([0, 1])], b)).toBe(0);
+    expect(readPedal([wheel([0, -1])], b)).toBe(1);
+  });
+
+  it('does not press the gas by itself before the first event', () => {
+    const b = { id: 'T248', n: 0, kind: 'axis' as const, index: 1, rest: 1, full: -1 };
+    expect(readPedal([wheel([0, 0])], b)).toBe(0);
+  });
+
+  it('skips axes that already have a job', () => {
+    const d = new PedalDetector([{ id: 'T248', n: 0, index: 0 }]);
+    for (const v of [-1, 1, -1]) expect(d.feed([wheel([v])])).toBeUndefined();
+  });
+});
+
+describe('the gear stick', () => {
+  it('ignores a gear that was already in when the question came', () => {
+    const d = new ButtonDetector();
+    expect(d.feed([stick([1, 0])])).toBeUndefined();
+    expect(d.feed([stick([0, 0])])).toBeUndefined();
+    expect(d.feed([stick([0, 1])])).toMatchObject({ id: 'Shifter', index: 1 });
+  });
+
+  it('reads gears from a second device, neutral between them', () => {
+    const b = (index: number) => ({ id: 'Shifter', n: 0, kind: 'button' as const, index });
+    const gears = { 1: b(0), 2: b(1), R: b(2) };
+    expect(readStick([stick([0, 1, 0])], gears)).toBe(2);
+    expect(readStick([stick([0, 0, 1])], gears)).toBe(-1);
+    expect(readStick([stick([0, 0, 0])], gears)).toBe(0);
+    expect(readStick([wheel([0])], gears)).toBeUndefined();
+  });
+});
