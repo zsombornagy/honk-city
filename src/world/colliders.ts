@@ -1,0 +1,57 @@
+import { dirOf, type Layout } from './layout';
+
+export interface Collider { x: number; z: number; hw: number; hd: number; /** round when set */ r?: number }
+const CELL = 24;
+
+/** Everything solid, in a coarse grid so a car only looks at its neighbourhood. */
+export class Colliders {
+  private cells = new Map<number, Collider[]>();
+  private key = (cx: number, cz: number) => (cx + 100) * 1000 + cz + 100;
+
+  add(c: Collider) {
+    for (let cx = Math.floor((c.x - c.hw) / CELL); cx <= Math.floor((c.x + c.hw) / CELL); cx++)
+      for (let cz = Math.floor((c.z - c.hd) / CELL); cz <= Math.floor((c.z + c.hd) / CELL); cz++) {
+        const k = this.key(cx, cz);
+        if (!this.cells.has(k)) this.cells.set(k, []);
+        this.cells.get(k)!.push(c);
+      }
+  }
+
+  /** Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. */
+  hit(x: number, z: number, r: number): { nx: number; nz: number; depth: number } | undefined {
+    let best: { nx: number; nz: number; depth: number } | undefined;
+    for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
+      for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
+        for (const c of this.cells.get(this.key(cx, cz)) ?? []) {
+          let dx = x - c.x, dz = z - c.z, depth: number;
+          if (c.r !== undefined) {
+            const d = Math.hypot(dx, dz) || 1e-6;
+            depth = r + c.r - d;
+            dx /= d; dz /= d;
+          } else {
+            const px = Math.max(-c.hw, Math.min(c.hw, dx)), pz = Math.max(-c.hd, Math.min(c.hd, dz));
+            const ox = dx - px, oz = dz - pz, d = Math.hypot(ox, oz);
+            if (d > 1e-6) { depth = r - d; dx = ox / d; dz = oz / d; }
+            else {
+              const ex = c.hw - Math.abs(dx), ez = c.hd - Math.abs(dz);
+              depth = r + Math.min(ex, ez);
+              if (ex < ez) { dx = Math.sign(dx) || 1; dz = 0; } else { dz = Math.sign(dz) || 1; dx = 0; }
+            }
+          }
+          if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };
+        }
+    return best;
+  }
+}
+
+export function makeColliders(layout: Layout): Colliders {
+  const all = new Colliders();
+  for (const b of layout.buildings) {
+    const turned = dirOf(b.facing)[0] !== 0;
+    all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2 });
+  }
+  for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
+  const square = layout.blocks.find((b) => b.kind === 'F')!;
+  all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
+  return all;
+}

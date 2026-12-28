@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { makeColliders } from '../src/world/colliders';
+import { makeGround, makeLayout, onRoad, pathLength, rampHeight, roadAt, route, shore, BLOCKS } from '../src/world/layout';
+
+const layout = makeLayout();
+const ground = makeGround(layout);
+const solid = makeColliders(layout);
+
+describe('the city plan', () => {
+  it('keeps the roads free', () => {
+    for (let i = 0; i <= BLOCKS; i++)
+      for (let a = -216; a <= 216; a += 2)
+        for (const off of [-4, 0, 4]) {
+          expect(solid.hit(roadAt(i) + off, a, 1.5), `road ${i} at ${a}`).toBeUndefined();
+          expect(solid.hit(a, roadAt(i) + off, 1.5), `road ${i} at ${a}`).toBeUndefined();
+        }
+  });
+
+  it('gives every building an address on a road', () => {
+    for (const b of layout.buildings) {
+      expect(onRoad(b.stop.x, b.stop.z), b.stop.label).toBe(true);
+      expect(b.stop.label).not.toContain('undefined');
+    }
+    const labels = layout.buildings.map((b) => b.stop.label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('has 20 stars a car can reach', () => {
+    expect(layout.stars).toHaveLength(20);
+    for (const s of layout.stars) {
+      expect(solid.hit(s.x, s.z, 1.2), `star ${s.x} ${s.z}`).toBeUndefined();
+      expect(ground.surface(s.x, s.z), `star ${s.x} ${s.z}`).not.toBe('water');
+    }
+  });
+
+  it('keeps ramps and their runways free and dry', () => {
+    for (const r of layout.ramps) {
+      expect(solid.hit(r.x, r.z, r.w / 2), `ramp ${r.x} ${r.z}`).toBeUndefined();
+      expect(shore(r.x, r.z)).toBeLessThan(-5);
+      expect(rampHeight(r, r.x, r.z)).toBeCloseTo(r.h / 2);
+    }
+  });
+});
+
+describe('the way there', () => {
+  it('follows the roads from anywhere to every address', () => {
+    for (const from of [{ x: 3, z: 40 }, { x: -200, z: 215 }, { x: 240, z: 0 }]) {
+      for (const { stop } of layout.buildings) {
+        const path = route(from, stop, { x: 0, z: 1 });
+        expect(path.at(-1)).toEqual(stop);
+        expect(pathLength(path)).toBeLessThan(1100);
+        for (const p of path.slice(1)) expect(onRoad(p.x, p.z)).toBe(true);
+      }
+    }
+  });
+});
