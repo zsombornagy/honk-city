@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { makeRng, pick, type Rng } from '../core/math';
-import { Batch, FONT, canvasTexture } from './batch';
+import { Batch, FONT, canvasTexture } from '../graphics/batch';
 import { KERB, type Building } from './layout';
-import { surface, type SurfaceKind } from './textures';
+import { surface, type SurfaceKind } from '../graphics/textures';
 
 const STONE = 0xe6dfd2, WHITE = 0xf5f3ee, METAL = 0x4a4f57, DARK = 0x24262b, WOOD = 0x8a5a38, CONCRETE = 0xb9b4aa, CHROME = 0xd5dade;
 const YAW = [0, Math.PI / 2, Math.PI, -Math.PI / 2];

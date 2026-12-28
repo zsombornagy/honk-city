@@ -1,7 +1,7 @@
-import type { HornId } from '../core/audio';
+import type { HornId } from '../audio/sound';
 import type { Bindings } from '../input/bindings';
-import type { GearMode } from '../vehicle/gearbox';
-import type { BodyKind } from '../vehicle/specs';
+import type { GearMode } from '../vehicles/gearbox';
+import type { CarId } from '../vehicles/catalog';
 
 export interface Stats {
   pizzas: number; perfectPizzas: number; pizzaRounds: number; taxi: number; happyTaxi: number;
@@ -11,8 +11,8 @@ export interface Stats {
 export interface Save {
   money: number;
   stars: number[];
-  cars: BodyKind[]; car: BodyKind;
-  colors: Partial<Record<BodyKind, number>>;
+  cars: CarId[]; car: CarId;
+  colors: Partial<Record<CarId, number>>;
   horns: HornId[]; horn: HornId;
   stats: Stats;
   /** Best medal and best time of each race. */

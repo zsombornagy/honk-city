@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { damp, makeRng, pick, wrapAngle, type Rng } from '../core/math';
-import { Batch } from './batch';
+import { Batch } from '../graphics/batch';
 import { BLOCK_HALF, KERB, type Block, type Layout } from './layout';
 
 const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];

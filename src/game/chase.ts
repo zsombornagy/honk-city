@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math';
-import { CarMesh } from '../vehicle/carMesh';
-import { carById, type CarSpec } from '../vehicle/specs';
-import { Batch } from '../world/batch';
+import { CarMesh } from '../vehicles/carMesh';
+import { carSpec, type CarSpec } from '../vehicles/catalog';
+import { Batch } from '../graphics/batch';
 import type { Colliders } from '../world/colliders';
 import { BLOCKS, CITY_HALF, LANE, PITCH, onRoad, pathLength, roadAt, route, type Point } from '../world/layout';
 
@@ -24,7 +24,7 @@ export class RoadCar {
   private px = 0; private pz = 0; private spin = 0;
 
   constructor(id: string, color: number) {
-    this.spec = carById(id);
+    this.spec = carSpec(id);
     this.mesh = new CarMesh(this.spec, color);
   }
   place(x: number, z: number, yaw: number) { Object.assign(this, { x, z, yaw, speed: 0, dizzy: 0 }); }

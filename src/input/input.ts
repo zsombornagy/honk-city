@@ -1,5 +1,5 @@
 import { clamp, damp } from '../core/math';
-import type { CarInput } from '../vehicle/car';
+import type { CarInput } from '../core/controls';
 import {
   ACTIONS, findPad, readButton, readPedal, readStick, readSteer, standardBindings,
   type Action, type Bindings, type PadFrame,

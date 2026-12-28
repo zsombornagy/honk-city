@@ -1,4 +1,4 @@
-import { clamp, damp } from './math';
+import { clamp, damp } from '../core/math';
 
 export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 

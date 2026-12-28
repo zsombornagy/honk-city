@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/math';
-import { claim, GOALS, suggestion } from '../src/game/goals';
-import { Job, RACES, raceStart, type JobKind } from '../src/game/jobs';
-import { newSave } from '../src/game/save';
+import { claim, GOALS, suggestion } from '../src/rules/goals';
+import { Job, RACES, raceStart, type JobKind } from '../src/rules/jobs';
+import { newSave } from '../src/rules/save';
 import { makeLayout, pathLength, route } from '../src/world/layout';
 
 const layout = makeLayout();

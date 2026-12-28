@@ -1,4 +1,4 @@
-import type { CarInput } from '../vehicle/car';
+import type { CarInput } from '../core/controls';
 import type { TestBench } from './testBench';
 
 type Drive = Partial<CarInput>;

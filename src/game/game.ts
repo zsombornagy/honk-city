@@ -1,26 +1,26 @@
 import * as THREE from 'three';
-import { Sound } from '../core/audio';
+import { Sound } from '../audio/sound';
 import { clamp, damp, lerp, makeRng, pick, wrapAngle } from '../core/math';
 import { Input } from '../input/input';
 import { Hud, type MapPin } from '../ui/hud';
 import { DEFAULT_PAINT, Screens, type ScreenHost } from '../ui/screens';
 import { WheelSetup } from '../ui/wheelSetup';
-import { Car } from '../vehicle/car';
-import { CarMesh } from '../vehicle/carMesh';
-import { carById } from '../vehicle/specs';
+import { Car } from '../vehicles/carPhysics';
+import { CarMesh } from '../vehicles/carMesh';
+import { carSpec } from '../vehicles/catalog';
 import type { City } from '../world/city';
 import { makeColliders, type Colliders } from '../world/colliders';
 import { BLOCKS, CITY_HALF, LANE, PITCH, dirOf, makeGround, onRoad, roadAt, route, shore, pathLength, type Building, type Layout, type Point, type Spot } from '../world/layout';
 import { People, makePerson } from '../world/people';
 import { Props, duckMesh } from '../world/props';
-import { skyReflections } from '../world/sky';
+import { skyReflections } from '../graphics/sky';
 import { Traffic } from '../world/traffic';
 import { Police, SPEED_LIMIT, Thief, type Target } from './chase';
-import { Debris, Fire, Hose } from './effects';
-import { claim, suggestion } from './goals';
-import { CHAT, JOBS, Job, MEDALS, RACES, raceStart, type JobKind, type Race } from './jobs';
-import { MARKER_RADIUS, Marker, Puffs, SMOKE, arrowMesh, starMesh } from './markers';
-import { VIEWS, load, store, type View } from './save';
+import { Debris, Fire, Hose } from '../effects/effects';
+import { claim, suggestion } from '../rules/goals';
+import { CHAT, JOBS, Job, MEDALS, RACES, raceStart, type JobKind, type Race } from '../rules/jobs';
+import { MARKER_RADIUS, Marker, Puffs, SMOKE, arrowMesh, starMesh } from '../effects/markers';
+import { VIEWS, load, store, type View } from '../rules/save';
 
 const STEP = 1 / 120;
 const TURN = new THREE.Quaternion(), EULER = new THREE.Euler();
@@ -135,7 +135,7 @@ export class Game {
     this.camera.add(this.compass);
 
     const s = this.save, { pizzeria, garage, taxiStand, hospital, school, fire, police, park } = this.layout;
-    this.car = new Car(carById(s.car), this.ground);
+    this.car = new Car(carSpec(s.car), this.ground);
     this.mesh = this.makeMesh();
     this.car.place(pizzeria.stop.x - 24, pizzeria.stop.z, Math.PI / 2);
     this.camYaw = this.car.yaw;
@@ -171,7 +171,7 @@ export class Game {
         go: () => { if (this.job) this.endJob('Job cancelled'); this.goal = g; g.armed = true; this.pathAge = 9; },
       })),
       changed: () => { this.settings(); store(s); },
-      changeCar: () => { this.damage = this.fixing = 0; this.car.spec = carById(s.car); this.mesh.dispose(); this.mesh = this.makeMesh(); this.wasInside = false; this.still(); },
+      changeCar: () => { this.damage = this.fixing = 0; this.car.spec = carSpec(s.car); this.mesh.dispose(); this.mesh = this.makeMesh(); this.wasInside = false; this.still(); },
       honk: (id) => this.sound.horn(id),
       coin: () => this.sound.coin(3),
       play: () => this.play(),
@@ -203,7 +203,7 @@ export class Game {
   // ---- Setting up -------------------------------------------------------------------------------
 
   private makeMesh() {
-    const s = this.save, m = new CarMesh(carById(s.car), s.colors[s.car] ?? DEFAULT_PAINT[s.car]);
+    const s = this.save, m = new CarMesh(carSpec(s.car), s.colors[s.car] ?? DEFAULT_PAINT[s.car]);
     this.scene.add(m.root);
     return m;
   }

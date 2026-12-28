@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeRng } from '../src/core/math';
-import { GOALS, claim, suggestion } from '../src/game/goals';
-import { Job, RACES, raceStart, type JobKind } from '../src/game/jobs';
-import { load, newSave, store } from '../src/game/save';
-import { Car, type CarInput } from '../src/vehicle/car';
-import type { GearMode } from '../src/vehicle/gearbox';
-import { CARS } from '../src/vehicle/specs';
+import { GOALS, claim, suggestion } from '../src/rules/goals';
+import { Job, RACES, raceStart, type JobKind } from '../src/rules/jobs';
+import { load, newSave, store } from '../src/rules/save';
+import type { CarInput } from '../src/core/controls';
+import { Car } from '../src/vehicles/carPhysics';
+import type { GearMode } from '../src/vehicles/gearbox';
+import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
 import { makeGround, makeLayout, pathLength, route, shore } from '../src/world/layout';
 import oldSave from './fixtures/save-2026-12.json';
@@ -38,8 +39,8 @@ describe('the city stays where it is', () => {
 
 describe('cars drive the same', () => {
   const modes: GearMode[] = ['auto', 'stick', 'clutch'];
-  it.each(CARS.flatMap((c) => modes.map((m) => [c.id, m] as const)))('%s, %s', (id, mode) => {
-    const car = new Car(CARS.find((c) => c.id === id)!, ground), trace: unknown[] = [];
+  it.each(CAR_SPECS.flatMap((c) => modes.map((m) => [c.id, m] as const)))('%s, %s', (id, mode) => {
+    const car = new Car(CAR_SPECS.find((c) => c.id === id)!, ground), trace: unknown[] = [];
     car.box.mode = mode;
     car.place(-219.4, -200, 0);
     for (let i = 0; i < 40 * 120; i++) {

@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../core/math';
-import { Batch, FONT, canvasTexture } from '../world/batch';
-import type { Seat } from './carMesh';
+import { Batch, FONT, canvasTexture } from '../graphics/batch';
 import { pebble } from './loft';
-import type { CarSpec } from './specs';
+import type { CarSpec, Seat } from './catalog';
 
 const SOFT = 0x23252b, LIGHT = 0x3a3d45, CHROME = 0xcfd5db;
 const matt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.35 });

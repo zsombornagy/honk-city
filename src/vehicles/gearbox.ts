@@ -1,20 +1,11 @@
 import { clamp, damp, lerp } from '../core/math';
-import type { CarSpec } from './specs';
+import type { DriveInput } from '../core/controls';
+import type { CarSpec } from './catalog';
 
 export type GearMode = 'auto' | 'stick' | 'clutch';
 export const GEAR_MODES: Record<GearMode, string> = {
   auto: 'Automatic', stick: 'Gear stick', clutch: 'Gear stick + clutch',
 };
-
-export interface DriveInput {
-  gas: number;
-  brake: number;
-  clutch: number;
-  /** Position of an H-pattern stick: -1 reverse, 0 neutral; undefined without one. */
-  stick?: number;
-  shiftUp: boolean;
-  shiftDown: boolean;
-}
 
 /** What the engine gives at a point of the rev range (0 standing, 1 red line). */
 function torque(rev: number, gear: number): number {

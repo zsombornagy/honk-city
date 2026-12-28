@@ -1,6 +1,6 @@
 import { clamp, damp, makeRng, pick, wrapAngle } from '../core/math';
-import { CarMesh } from '../vehicle/carMesh';
-import { CARS } from '../vehicle/specs';
+import { CarMesh } from '../vehicles/carMesh';
+import { CAR_SPECS } from '../vehicles/catalog';
 import * as THREE from 'three';
 import { BLOCKS, LANE, roadAt } from './layout';
 import type { CarLike } from './people';
@@ -27,7 +27,7 @@ export class Traffic {
 
   constructor(count: number) {
     for (let i = 0; i < count; i++) {
-      const spec = CARS[[0, 1, 0, 2, 0, 1][i % 6]];
+      const spec = CAR_SPECS[[0, 1, 0, 2, 0, 1][i % 6]];
       const mesh = new CarMesh(spec, COLORS[i % COLORS.length]);
       this.group.add(mesh.root);
       const from: [number, number] = [(i * 2 + 1) % BLOCKS, (i * 3 + 1) % (BLOCKS + 1)], to: [number, number] = [from[0] + 1, from[1]];

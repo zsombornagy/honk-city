@@ -1,12 +1,7 @@
 import { clamp, damp, lerp, wrapAngle } from '../core/math';
-import { Gearbox, type DriveInput } from './gearbox';
-import type { CarSpec } from './specs';
-
-export interface CarInput extends DriveInput {
-  /** -1 left .. 1 right */
-  steer: number;
-  handbrake: boolean;
-}
+import type { CarInput } from '../core/controls';
+import { Gearbox } from './gearbox';
+import type { CarSpec } from './catalog';
 
 /** What the car needs to know about the world. */
 export interface Ground {
@@ -63,11 +58,10 @@ export class Car {
 
     if (!this.airborne) {
       const grass = this.ground.surface(this.x, this.z) === 'grass';
-      const offroad = spec.id === 'pickup' || spec.id === 'monster';
-      const grip = spec.grip * (grass && !offroad ? 0.72 : 1);
+      const grip = spec.grip * (grass && !spec.offroad ? 0.72 : 1);
 
       forward += drive.accel * dt;
-      const drag = 0.25 + (grass && !offroad ? 1.6 : 0) + 0.0015 * forward * forward;
+      const drag = 0.25 + (grass && !spec.offroad ? 1.6 : 0) + 0.0015 * forward * forward;
       const stop = drive.brake * 13 + (input.handbrake ? 5 : 0) + (drive.accel === 0 || forward * drive.accel < 0 ? 0.5 : 0) + drag;
       forward -= clamp(forward, -stop * dt, stop * dt);
 

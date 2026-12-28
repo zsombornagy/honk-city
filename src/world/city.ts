@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Architect, plain } from './architecture';
-import { Batch, canvasTexture } from './batch';
-import { TILE, surface } from './textures';
+import { Batch, canvasTexture } from '../graphics/batch';
+import { TILE, surface } from '../graphics/textures';
 import {
   BLOCKS, BLOCK_HALF, CITY_HALF, ISLAND_CORNER, ISLAND_HALF, KERB, LAKE_RADIUS, PITCH, ROAD_HALF, roadAt,
   type Block, type Layout,

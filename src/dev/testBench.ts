@@ -1,6 +1,6 @@
 import type { Game } from '../game/game';
-import type { CarInput } from '../vehicle/car';
-import type { BodyKind } from '../vehicle/specs';
+import type { CarInput } from '../core/controls';
+import type { CarId } from '../vehicles/catalog';
 
 export type Control = (bench: TestBench) => Partial<CarInput>;
 
@@ -50,7 +50,7 @@ export class TestBench {
   startJob(kind: string, raceId?: string) { this.g.startJob(kind, this.g.givers.find((x: { race?: { id: string } }) => x.race && x.race.id === raceId)?.race); }
   endJob() { this.g.endJob(''); }
   fix() { this.g.fix(); }
-  changeCar(id: BodyKind) { this.g.save.car = id; this.g.host.changeCar(); }
+  changeCar(id: CarId) { this.g.save.car = id; this.g.host.changeCar(); }
   setGearMode(mode: string) { this.g.save.gearMode = mode; this.g.settings(); }
   place(x: number, z: number, yaw: number, speed = 0) {
     this.car.place(x, z, yaw);

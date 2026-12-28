@@ -6,7 +6,7 @@ import { Game } from './game/game';
 import { failed, loaded, progress } from './ui/loading';
 import { City } from './world/city';
 import { makeLayout } from './world/layout';
-import { SURFACES, surface } from './world/textures';
+import { SURFACES, surface } from './graphics/textures';
 
 async function start() {
   await progress(0.05, 'Unpacking the traffic lights…');

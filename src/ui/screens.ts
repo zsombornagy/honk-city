@@ -1,13 +1,13 @@
-import type { HornId } from '../core/audio';
+import type { HornId } from '../audio/sound';
 import type { MenuKey } from '../input/input';
-import { GOALS, isDone } from '../game/goals';
-import { VIEWS, type Save, type View } from '../game/save';
-import { GEAR_MODES, type GearMode } from '../vehicle/gearbox';
-import { CARS, type BodyKind } from '../vehicle/specs';
+import { GOALS, isDone } from '../rules/goals';
+import { VIEWS, type Save, type View } from '../rules/save';
+import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
+import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import { button, coins, h } from './dom';
 
 export const PAINTS = [0xffc93c, 0xf2553d, 0x2f8fd0, 0x37b36b, 0xff8fc4, 0x8d5bd6, 0xffffff, 0x2b2f3a, 0xff8a2b, 0x3fd0c9];
-export const DEFAULT_PAINT: Record<BodyKind, number> = { bean: 0xffc93c, pickup: 0x37b36b, icecream: 0xffffff, rocket: 0xf2553d, monster: 0x8d5bd6 };
+export const DEFAULT_PAINT: Record<CarId, number> = { bean: 0xffc93c, pickup: 0x37b36b, icecream: 0xffffff, rocket: 0xf2553d, monster: 0x8d5bd6 };
 const HORNS: { id: HornId; name: string; price: number }[] = [
   { id: 'beep', name: '🚗 Beep', price: 0 }, { id: 'duck', name: '🦆 Duck', price: 15 }, { id: 'cow', name: '🐄 Cow', price: 25 },
   { id: 'ooga', name: '🤡 Ooga', price: 30 }, { id: 'truck', name: '🚛 Truck', price: 40 }, { id: 'trumpet', name: '🎺 Trumpet', price: 60 },
@@ -137,7 +137,7 @@ export class Screens {
     this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, 'Greasy Garage · ', coins(s.money)), button('Drive out', back, 'main')),
       h('h3', {}, 'Cars'),
-      h('div', { class: 'cards' }, ...CARS.map((c) => {
+      h('div', { class: 'cards' }, ...CAR_SPECS.map((c) => {
         const own = s.cars.includes(c.id), using = s.car === c.id;
         return h('button', {
           class: `btn card ${using ? 'on' : ''}`, disabled: !own && s.money < c.price,

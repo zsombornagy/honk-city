@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { canvasTexture } from '../world/batch';
+import { canvasTexture } from '../graphics/batch';
 
 export const MARKER_RADIUS = 4.6;
 

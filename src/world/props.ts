@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Batch } from './batch';
+import { Batch } from '../graphics/batch';
 import { KERB, type Layout, type PropKind } from './layout';
 import type { CarLike } from './people';
 
