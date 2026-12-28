@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { makeRng, pick, type Rng } from '../../core/math';
+import { makeRng, type Rng } from '../../core/math';
 import { Batch } from '../../graphics/batch';
+import { roomMaterial, roomPane } from '../../graphics/rooms';
 import { type SurfaceKind, surface } from '../../graphics/textures';
 import { glass, metal, plain } from '../materials';
 import { type Building, KERB } from '../plan';
@@ -24,7 +25,7 @@ export class Architect {
   rng: Rng = Math.random;
 
   /** Parts of one material, placed where the architect works at the moment. */
-  get(name: SurfaceKind | 'plain' | 'metal' | 'glass'): Batch {
+  get(name: SurfaceKind | 'plain' | 'metal' | 'glass' | 'rooms'): Batch {
     let b = this.batches.get(name);
     if (!b) {
       b = new Batch();
@@ -47,8 +48,16 @@ export class Architect {
     const out: THREE.Object3D[] = [...this.signs];
     for (const [name, b] of this.batches) {
       const material =
-        name === 'plain' ? plain : name === 'metal' ? metal : name === 'glass' ? glass : surface(name as SurfaceKind);
-      const mesh = b.mesh(material, name !== 'glass');
+        name === 'plain'
+          ? plain
+          : name === 'metal'
+            ? metal
+            : name === 'glass'
+              ? glass
+              : name === 'rooms'
+                ? roomMaterial()
+                : surface(name as SurfaceKind);
+      const mesh = b.mesh(material, name !== 'glass' && name !== 'rooms');
       if (!mesh) continue;
       mesh.userData.fine = name === 'metal';
       out.push(mesh);
@@ -88,7 +97,7 @@ export class Architect {
   window(x: number, y: number, w: number, h: number, frame = WHITE, shutters?: number, sill = STONE) {
     const f = 0.09,
       p = this.plain;
-    this.glass.box(pick([0x39566b, 0x2f4a5e, 0x46667a], this.rng), w, h, 0.05, x, y, 0.01);
+    this.within(0, 0, 0.035, () => this.get('rooms').shape(roomPane(w, h, x, y, 0.8, this.rng(), false)));
     p.box(frame, f, h, 0.14, x - w / 2 + f / 2, y, 0.03).box(frame, f, h, 0.14, x + w / 2 - f / 2, y, 0.03);
     p.box(frame, w, f, 0.14, x, y, 0.03).box(frame, w, f, 0.14, x, y + h - f, 0.03);
     p.box(frame, 0.05, h, 0.09, x, y, 0.03);
@@ -201,21 +210,12 @@ export class Architect {
         this.door(x, doorColor, 1.25, 2.35);
         continue;
       }
-      this.glass.box(0x2a3d4b, bay - 0.34, h - 1, 0.05, x, 0.6, 0.04);
+      this.within(0, 0, 0.065, () =>
+        this.get('rooms').shape(roomPane(bay - 0.34, h - 1, x, 0.6, 0.55, this.rng(), true)),
+      );
       p.box(mix(frame, 0, 0.1), bay - 0.34, 0.6, 0.16, x, 0, 0.06)
         .box(frame, 0.06, h - 1, 0.1, x, 0.6, 0.06)
         .box(frame, bay - 0.34, 0.06, 0.1, x, h - 1.15, 0.06);
-      // Something to look at behind the glass
-      for (let k = 0; k < 3; k++)
-        p.box(
-          pick([0xf2b134, 0xe05a4e, 0x57a773, 0x4f8fc0, 0xe7dfd0], this.rng),
-          0.34,
-          0.2 + this.rng() * 0.6,
-          0.04,
-          x - bay * 0.28 + k * bay * 0.28,
-          0.66,
-          0.05,
-        );
     }
   }
   flatRoof(w: number, d: number, y: number, color: number) {

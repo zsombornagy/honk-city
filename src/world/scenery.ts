@@ -1,43 +1,55 @@
 import * as THREE from 'three';
+import { makeRng } from '../core/math';
 import { Batch, canvasTexture } from '../graphics/batch';
-import { plain } from './materials';
-import type { Layout } from './plan';
+import { surface } from '../graphics/textures';
+import { ISLAND_HALF, type Layout, shore } from './plan';
 
-/** Two kinds of trees, each drawn in one go no matter how many there are. */
-export function makeTrees(layout: Layout): THREE.Object3D[] {
-  const all: THREE.Object3D[] = [];
-  const round = new Batch(),
-    pine = new Batch();
-  round.cylinder(0x8a5a3a, 0.22, 0.34, 2.4, 0, 0, 0, 7).add(new THREE.IcosahedronGeometry(1.9, 1), 0x4f9e48, 0, 3.6, 0);
-  round
-    .add(new THREE.IcosahedronGeometry(1.3, 1), 0x66b552, 0.9, 4.5, 0.4)
-    .add(new THREE.IcosahedronGeometry(1.2, 1), 0x5cab4e, -0.9, 4.2, -0.5);
-  pine.cylinder(0x7a4d33, 0.2, 0.3, 1.4, 0, 0, 0, 7);
-  for (let i = 0; i < 3; i++)
-    pine.add(new THREE.ConeGeometry(2 - i * 0.45, 2.3, 9), [0x2f7d4f, 0x388a57, 0x429660][i], 0, 2.2 + i * 1.35, 0);
-  const m = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    up = new THREE.Vector3(0, 1, 0);
-  for (const [batch, isPine] of [
-    [round, false],
-    [pine, true],
-  ] as const) {
-    const list = layout.trees.filter((t) => t.pine === isPine);
-    const mesh = new THREE.InstancedMesh(batch.geometry()!, plain, list.length);
-    list.forEach((t, i) =>
-      mesh.setMatrixAt(
-        i,
-        m.compose(
-          new THREE.Vector3(t.x, 0.1, t.z),
-          q.setFromAxisAngle(up, t.x * 7 + t.z),
-          new THREE.Vector3(t.size, t.size, t.size),
-        ),
-      ),
-    );
-    mesh.castShadow = mesh.receiveShadow = true;
-    all.push(mesh);
+/** Rocks where the beach meets the sea. */
+export function makeRocks(): THREE.Object3D {
+  const rng = makeRng(17),
+    g = new THREE.IcosahedronGeometry(1, 3),
+    at = g.attributes.position,
+    v = new THREE.Vector3();
+  // Flat faces, like split stone: everything outside of a few planes is pressed onto them.
+  const planes = Array.from({ length: 11 }, () =>
+    new THREE.Vector3(rng() - 0.5, rng() - 0.4, rng() - 0.5).normalize().multiplyScalar(0.62 + rng() * 0.3),
+  );
+  for (let i = 0; i < at.count; i++) {
+    v.fromBufferAttribute(at, i);
+    for (const p of planes) {
+      const l = p.length(),
+        over = v.dot(p) / l - l;
+      if (over > 0) v.addScaledVector(p, -over / l);
+    }
+    at.setXYZ(i, v.x, v.y, v.z);
   }
-  return all;
+  g.computeVertexNormals();
+  const b = new Batch().add(g, 0xffffff).geometry()!,
+    count = 110,
+    mesh = new THREE.InstancedMesh(b, surface('stucco'), count),
+    m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    color = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    // In groups, always outside of the beach
+    const group = Math.floor(i / 5),
+      a = group * 2.39996 + (rng() - 0.5) * 0.05,
+      out = ISLAND_HALF + 3.5 + rng() * 5,
+      side = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+    let x = (Math.cos(a) / side) * out,
+      z = (Math.sin(a) / side) * out;
+    // The corners of the island are round.
+    const push = shore(x, z) - (out - ISLAND_HALF),
+      l = Math.hypot(x, z);
+    x -= (x / l) * push;
+    z -= (z / l) * push;
+    const s = 0.5 + rng() * rng() * 2.4;
+    q.setFromEuler(new THREE.Euler(rng() * 6.28, rng() * 6.28, rng() * 6.28));
+    mesh.setMatrixAt(i, m.compose(v.set(x, -0.75, z), q, new THREE.Vector3(s, s * (0.7 + rng() * 0.4), s)));
+    mesh.setColorAt(i, color.setHSL(0.09, 0.08, 0.3 + rng() * 0.18));
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
 }
 
 /** Wedges with arrows on top, to jump off. */

@@ -58,6 +58,18 @@ export class Batch {
     }
     return this.add(g, hex, x, y + h / 2, z);
   }
+  /** Lies on the ground: the picture is laid over it from above. */
+  ground(hex: number, geo: THREE.BufferGeometry, x = 0, y = 0, z = 0, cell = TILE) {
+    const at = geo.attributes.position,
+      uv = geo.attributes.uv;
+    for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + x) / cell, (at.getZ(i) + z) / cell);
+    return this.add(geo, hex, x, y, z);
+  }
+  /** A finished shape that brings its own colours. */
+  shape(geo: THREE.BufferGeometry) {
+    this.parts.push((geo.index ? geo.toNonIndexed() : geo).applyMatrix4(this.at));
+    return this;
+  }
   /** A flat shape from its corners, counter-clockwise seen from outside. The first two are its lower edge. */
   poly(hex: number, points: [number, number, number][], cell = TILE) {
     const v = points.map((p) => new THREE.Vector3(...p)),

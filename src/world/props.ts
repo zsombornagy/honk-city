@@ -3,6 +3,7 @@ import { Batch } from '../graphics/batch';
 import type { MovingBody } from './motion';
 import { KERB, type Layout, type PropKind } from './plan';
 import { PROPS } from './propKinds';
+import { dropMaterial } from './water';
 
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 
@@ -73,10 +74,7 @@ export class Props {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
-    this.spray = new THREE.Points(
-      g,
-      new THREE.PointsMaterial({ color: 0xd8f3ff, size: 0.4, transparent: true, opacity: 0.8 }),
-    );
+    this.spray = new THREE.Points(g, dropMaterial(0.32));
     this.spray.frustumCulled = false;
     this.group.add(this.spray);
   }

@@ -138,7 +138,7 @@ export class Game implements GameContext {
     for (const spec of CAR_SPECS) wreckParts(spec);
     const samples = wreckSamples();
     this.stage.scene.add(samples);
-    await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera);
+    await this.stage.prepare();
     samples.removeFromParent();
     // Somebody may switch to the view from inside: draw it once now, so that it does not stutter then.
     this.camera.drawMirror();

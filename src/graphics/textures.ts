@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { makeRng, type Rng } from '../core/math';
+import { addRooms, PANE_SHINE } from './rooms';
+import { addWorldPosition, noiseTexture, patch, swap } from './shaders';
 
 /**
  * Surfaces painted in code. Every surface is drawn three times at once: its colour, its height (which
@@ -7,7 +9,20 @@ import { makeRng, type Rng } from '../core/math';
  * metallic it is, and where the colour of the house shows through.
  */
 export type SurfaceKind =
-  'brick' | 'plaster' | 'panel' | 'office' | 'siding' | 'stucco' | 'bricks' | 'tiles' | 'paving' | 'asphalt' | 'grass';
+  | 'brick'
+  | 'plaster'
+  | 'panel'
+  | 'office'
+  | 'siding'
+  | 'stucco'
+  | 'bricks'
+  | 'tiles'
+  | 'paving'
+  | 'asphalt'
+  | 'grass'
+  | 'sand'
+  | 'bark'
+  | 'markings';
 /** One picture covers this many metres. */
 export const TILE = 6.4;
 
@@ -135,12 +150,19 @@ function pane(
   p.c.fillStyle = g;
   p.c.fillRect(x + f, y + f, w - f * 2, h - f * 2);
   const kind = rng();
-  p.c.fillStyle = rng() < 0.5 ? 'rgba(240,232,214,.75)' : 'rgba(214,200,190,.7)';
-  if (kind < 0.35) {
-    const cw = (w - f * 2) * 0.24;
-    p.c.fillRect(x + f, y + f, cw, h - f * 2);
-    p.c.fillRect(x + w - f - cw, y + f, cw, h - f * 2);
-  } else if (kind < 0.6) p.c.fillRect(x + f, y + f, w - f * 2, (h - f * 2) * (0.25 + rng() * 0.4));
+  const cloth: Look = { color: rng() < 0.5 ? '#cfc6b4' : '#b9aca2', rough: 0.25 };
+  if (kind < 0.4) {
+    const cw = (w - f * 2) * 0.2;
+    for (const cx of [x + f, x + w - f - cw]) {
+      p.rect(cx, y + f, cw, h - f * 2, cloth);
+      // Folds
+      for (let k = 0; k < 4; k++) p.shade(cx + (k * cw) / 4, y + f, cw / 4, h - f * 2, 0.3, false);
+    }
+  } else if (kind < 0.65) {
+    const bh = (h - f * 2) * (0.2 + rng() * 0.4);
+    p.rect(x + f, y + f, w - f * 2, bh, cloth);
+    for (let k = 0; k < bh; k += 7) p.shade(x + f, y + f + k, w - f * 2, 5, 0.28);
+  }
   p.shade(x + f, y + f, w - f * 2, h * 0.2, 0.55);
   p.shade(x + f, y + f, w * 0.14, h - f * 2, 0.35, false);
   for (let i = 1; i <= bars.v; i++)
@@ -316,8 +338,8 @@ const DRAW: Record<SurfaceKind, { size: number; depth: number; draw: (p: Painter
     },
   },
   paving: {
-    size: 512,
-    depth: 1.6,
+    size: 1024,
+    depth: 1.8,
     draw: (p, rng) => {
       p.rect(0, 0, p.size, p.size, { color: '#9d968a', height: 0.25, rough: 0.95, tint: 1 });
       const n = 8,
@@ -333,30 +355,144 @@ const DRAW: Record<SurfaceKind, { size: number; depth: number; draw: (p: Painter
           });
         }
       p.noise(rng, 5000, 4, 0.09, 0.05);
-    },
-  },
-  asphalt: {
-    size: 512,
-    depth: 1.3,
-    draw: (p, rng) => {
-      p.rect(0, 0, p.size, p.size, { color: '#e4e4e6', height: 0.5, rough: 0.93, tint: 1 });
-      p.noise(rng, 40000, 1.8, 0.16, 0.25);
-      p.noise(rng, 40, 90, 0.03);
-    },
-  },
-  grass: {
-    size: 512,
-    depth: 1.2,
-    draw: (p, rng) => {
-      p.rect(0, 0, p.size, p.size, { color: '#ececec', height: 0.5, rough: 1, tint: 1 });
-      p.noise(rng, 300, 60, 0.03);
-      for (let i = 0; i < 16000; i++) {
-        const v = 200 + rng() * 55;
-        p.c.fillStyle = `rgba(${v},${v},${v * 0.8},.5)`;
-        p.c.fillRect(rng() * p.size, rng() * p.size, 1.4, 3 + rng() * 5);
+      // Chipped corners and moss in the joints
+      for (let i = 0; i < 260; i++) {
+        const x = Math.round(rng() * n * 2) * (s / 2),
+          y = Math.round(rng() * n) * s;
+        p.rect(x - 2 + rng() * 4, y - 2 + rng() * 4, 2 + rng() * 7, 2 + rng() * 4, {
+          color: rng() < 0.5 ? '#8f9a72' : '#8f8a80',
+          height: 0.2,
+          tint: 0.6,
+        });
       }
     },
   },
+  asphalt: {
+    size: 1024,
+    depth: 1.5,
+    draw: (p, rng) => {
+      p.rect(0, 0, p.size, p.size, { color: '#d6d6d8', height: 0.45, rough: 0.93, tint: 1 });
+      // Small stones in tar
+      for (let i = 0; i < 52000; i++) {
+        const x = rng() * p.size,
+          y = rng() * p.size,
+          s = 1.2 + rng() * 2.6,
+          v = 150 + rng() * 105;
+        p.c.fillStyle = `rgba(${v},${v},${v + 4},.75)`;
+        p.c.fillRect(x, y, s, s);
+        p.h.fillStyle = `rgba(255,255,255,${0.15 + rng() * 0.4})`;
+        p.h.fillRect(x, y, s, s);
+      }
+      p.noise(rng, 9000, 2.4, 0.4, 0.3);
+      p.noise(rng, 40, 120, 0.03);
+    },
+  },
+  markings: {
+    size: 512,
+    depth: 1,
+    draw: (p, rng) => {
+      p.rect(0, 0, p.size, p.size, { color: '#ffffff', height: 0.5, rough: 0.6, tint: 1 });
+      p.noise(rng, 9000, 2.5, 0.12, 0.3);
+    },
+  },
+  sand: {
+    size: 512,
+    depth: 1.5,
+    draw: (p, rng) => {
+      p.rect(0, 0, p.size, p.size, { color: '#f0f0f0', height: 0.5, rough: 1, tint: 1 });
+      // Ripples that close at the edges of the picture
+      for (let y = 0; y < p.size; y += 2)
+        for (let x = 0; x < p.size; x += 4) {
+          const t = Math.PI * 2,
+            v = Math.sin(
+              (y / p.size) * t * 14 + Math.sin((x / p.size) * t * 2) * 1.6 + Math.sin((x / p.size) * t * 5) * 0.5,
+            );
+          p.h.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${Math.abs(v) * 0.16})`;
+          p.h.fillRect(x, y, 4, 2);
+        }
+      p.noise(rng, 16000, 1.8, 0.14, 0.2);
+      for (let i = 0; i < 60; i++) {
+        const v = 160 + rng() * 95;
+        p.rect(rng() * p.size, rng() * p.size, 3 + rng() * 4, 2 + rng() * 3, {
+          color: grey(v),
+          height: 0.8,
+          tint: 0.5,
+        });
+      }
+    },
+  },
+  bark: {
+    size: 256,
+    depth: 3,
+    draw: (p, rng) => {
+      p.rect(0, 0, p.size, p.size, { color: '#cfcac4', height: 0.5, rough: 0.95, tint: 1 });
+      for (let i = 0; i < 900; i++) {
+        const x = rng() * p.size,
+          y = rng() * p.size,
+          w = 2 + rng() * 5,
+          h = 14 + rng() * 40;
+        p.rect(x, y, w, h, { color: grey(120 + rng() * 120), height: 0.25 + rng() * 0.6, tint: 1 });
+      }
+    },
+  },
+  grass: {
+    size: 1024,
+    depth: 1.6,
+    draw: (p, rng) => {
+      p.rect(0, 0, p.size, p.size, { color: '#ececec', height: 0.5, rough: 1, tint: 1 });
+      p.noise(rng, 300, 60, 0.03);
+      p.c.lineWidth = p.h.lineWidth = 1.7;
+      for (let i = 0; i < 26000; i++) {
+        const v = 135 + rng() * 120,
+          x = rng() * p.size,
+          y = rng() * p.size,
+          dx = (rng() - 0.5) * 9,
+          dy = -4 - rng() * 9;
+        p.c.strokeStyle = `rgba(${v},${v},${v * 0.72},.55)`;
+        p.h.strokeStyle = `rgba(${v},${v},${v},.5)`;
+        for (const c of [p.c, p.h]) {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + dx, y + dy);
+          c.stroke();
+        }
+      }
+    },
+  },
+};
+
+/** These have windows painted on them. */
+const WITH_WINDOWS: SurfaceKind[] = ['brick', 'plaster', 'panel', 'office'];
+/** Walls get darker near the ground, and rain leaves streaks: no two houses look the same. */
+const WALL = `
+      vec2 along = vec2(vWorld.x + vWorld.z, vWorld.y);
+      float age = texture2D(noise, along * 0.017).g;
+      float streaks = texture2D(noise, along * vec2(0.13, 0.009)).b;
+      float dirt = smoothstep(2.4, 0.1, vWorld.y + age * 1.2) * 0.3 + smoothstep(0.5, 0.95, streaks) * 0.16;
+      diffuseColor.rgb *= (0.9 + 0.2 * age) * (1.0 - dirt * step(0.05, tint));`;
+/** Seen from far away the ground must not look like a repeated picture. */
+const WEATHER: Partial<Record<SurfaceKind, string>> = {
+  grass: `
+      vec4 patches = texture2D(noise, vWorld.xz * 0.011), small = texture2D(noise, vWorld.xz * 0.05);
+      diffuseColor.rgb *= mix(vec3(0.78, 0.88, 0.72), vec3(1.16, 1.06, 0.86), smoothstep(0.25, 0.75, patches.r * 0.6 + small.g * 0.4));
+      diffuseColor.rgb *= 0.86 + 0.28 * small.b;`,
+  sand: `
+      vec4 patches = texture2D(noise, vWorld.xz * 0.013);
+      diffuseColor.rgb *= 0.86 + 0.24 * patches.r;`,
+  asphalt: `
+      vec4 patches = texture2D(noise, vWorld.xz * 0.009), small = texture2D(noise, vWorld.xz * 0.043);
+      diffuseColor.rgb *= 0.78 + 0.26 * patches.g + 0.2 * small.g;`,
+  markings: `
+      vec4 worn = texture2D(noise, vWorld.xz * 0.21), patches = texture2D(noise, vWorld.xz * 0.017);
+      float gone = smoothstep(0.62, 0.8, worn.b * 0.6 + worn.a * 0.4 + (patches.g - 0.5) * 0.35);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.135, 0.15), gone * 0.8);`,
+  paving: `
+      vec4 patches = texture2D(noise, vWorld.xz * 0.013), small = texture2D(noise, vWorld.xz * 0.09);
+      diffuseColor.rgb *= 0.8 + 0.22 * patches.r + 0.16 * small.g;`,
+  bark: '',
+  tiles: `
+      vec4 patches = texture2D(noise, vec2(vWorld.x + vWorld.y * 0.7, vWorld.z + vWorld.y) * 0.03);
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.82 + 0.36 * patches.r), vec3(0.2, 0.23, 0.12), smoothstep(0.62, 0.9, patches.g) * 0.4);`,
 };
 
 export const SURFACES = Object.keys(DRAW) as SurfaceKind[];
@@ -377,14 +513,42 @@ export function surface(kind: SurfaceKind): THREE.MeshStandardMaterial {
     metalness: 1,
     vertexColors: true,
   });
-  if (kind === 'stucco' || kind === 'asphalt') m.normalScale.setScalar(0.45);
-  // Vertex colours tint only what the red channel marks, so window glass and frames keep their own colour.
-  m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+  if (kind === 'stucco' || kind === 'asphalt') m.normalScale.setScalar(0.6);
+  patch(m, `surface-${kind}`, (shader) => {
+    addWorldPosition(shader);
+    shader.uniforms.noise = { value: noiseTexture() };
+    let f = swap(shader.fragmentShader, '#include <common>', '#include <common>\nuniform sampler2D noise;');
+    // Vertex colours tint only what the red channel marks, so window glass and frames keep their own colour.
+    f = swap(
+      f,
       '#include <color_fragment>',
-      'diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, texture2D(roughnessMap, vRoughnessMapUv).r);',
+      `float tint = texture2D(roughnessMap, vRoughnessMapUv).r;
+      diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, tint);
+      ${WEATHER[kind] ?? WALL}`,
     );
-  };
+    shader.fragmentShader = f;
+    if (WITH_WINDOWS.includes(kind)) {
+      addRooms(shader);
+      f = swap(
+        shader.fragmentShader,
+        '#include <emissivemap_fragment>',
+        `float pane = smoothstep(0.35, 0.5, metalnessFactor) * step(roughnessFactor, 0.2);
+        if (pane > 0.0) {
+          vec2 bay = vMapUv * 2.0, number = floor(bay);
+          vec3 room = roomBehind(fract(bay) * 3.2, vec2(3.2), chance(number + vColor.rg * 7.0 + floor(vFacing.xz * 2.0 + 0.5) * 3.0), 0.0);
+          float seen = pane * ${kind === 'office' ? '0.3' : '1.0'};
+          totalEmissiveRadiance += room * seen;
+          diffuseColor.rgb *= 1.0 - seen * 0.75;
+          metalnessFactor *= 1.0 - seen;
+        }`,
+      );
+      shader.fragmentShader = swap(
+        f,
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>\nif (pane > 0.5) { ${PANE_SHINE} }`,
+      );
+    }
+  });
   made.set(kind, m);
   return m;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { pick } from '../../core/math';
+import { doorOffset } from '../plan';
 import type { DrawBuilding } from './architect';
 import { CONCRETE, mix, STONE, WHITE, WOOD } from './colors';
 
@@ -13,7 +14,7 @@ export const house: DrawBuilding = (a, b) => {
   const color = style === 1 ? mix(0xb5654a, b.color, 0.35) : b.color,
     trim = style === 1 ? STONE : WHITE;
   const shutters = rng() < 0.55 ? b.accent : undefined,
-    doorAt = (rng() < 0.5 ? -1 : 1) * w * 0.1;
+    doorAt = doorOffset(b);
   a.plain.box(CONCRETE, w + 0.12, 0.45, d + 0.12);
   wall.wall(color, w, h, d, 0, 0, 0);
   const floors = two ? [0.95, 3.85] : [0.95];

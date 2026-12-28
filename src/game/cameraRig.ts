@@ -141,7 +141,7 @@ export class CameraRig {
       if (this.mirrorOf !== mesh || this.frames % (stage.pixelRatio < 0.9 ? 4 : 2) === 0) this.drawMirror();
       this.mirrorOf = mesh;
     } else this.mirrorOf = undefined;
-    stage.renderer.render(stage.scene, stage.camera);
+    stage.draw();
   }
   drawMirror() {
     const { mirror, mirrorCamera, group } = this.player.mesh.cockpit,
