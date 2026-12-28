@@ -1,0 +1,147 @@
+import type { HornId } from '../core/audio';
+import type { MenuKey } from '../input/input';
+import { GOALS, isDone } from '../game/goals';
+import type { Save } from '../game/save';
+import { GEAR_MODES, type GearMode } from '../vehicle/gearbox';
+import { CARS, type BodyKind } from '../vehicle/specs';
+import { button, coins, h } from './dom';
+
+export const PAINTS = [0xffc93c, 0xf2553d, 0x2f8fd0, 0x37b36b, 0xff8fc4, 0x8d5bd6, 0xffffff, 0x2b2f3a, 0xff8a2b, 0x3fd0c9];
+export const DEFAULT_PAINT: Record<BodyKind, number> = { bean: 0xffc93c, pickup: 0x37b36b, icecream: 0xffffff, rocket: 0xf2553d, monster: 0x8d5bd6 };
+const HORNS: { id: HornId; name: string; price: number }[] = [
+  { id: 'beep', name: '🚗 Beep', price: 0 }, { id: 'duck', name: '🦆 Duck', price: 15 }, { id: 'cow', name: '🐄 Cow', price: 25 },
+  { id: 'ooga', name: '🤡 Ooga', price: 30 }, { id: 'truck', name: '🚛 Truck', price: 40 }, { id: 'trumpet', name: '🎺 Trumpet', price: 60 },
+];
+
+export interface ScreenHost {
+  save: Save;
+  changed(): void;
+  changeCar(): void;
+  honk(id: HornId): void;
+  coin(): void;
+  play(): void;
+  wheelSetup(): void;
+  cancelJob?: () => void;
+  backToRoad(): void;
+  setVolume(v: number): void;
+}
+
+/** One screen at a time over the game. Works with a mouse, the arrow keys and the buttons of the wheel. */
+export class Screens {
+  private el?: HTMLElement;
+  private focus = 0;
+  private onBack?: () => void;
+  constructor(private ui: HTMLElement, private host: ScreenHost) {}
+
+  get open() { return !!this.el; }
+
+  show(el: HTMLElement, onBack?: () => void, focus = 0) {
+    this.close();
+    this.el = el;
+    this.onBack = onBack;
+    this.ui.append(el);
+    this.focus = focus;
+    this.mark(false);
+  }
+  close() {
+    this.el?.remove();
+    this.el = undefined;
+  }
+
+  private items() { return [...(this.el?.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=range]') ?? [])]; }
+  private mark(scroll = true) {
+    const items = this.items();
+    this.focus = Math.max(0, Math.min(items.length - 1, this.focus));
+    items.forEach((e, i) => e.classList.toggle('focus', i === this.focus));
+    if (scroll) items[this.focus]?.scrollIntoView({ block: 'nearest' });
+  }
+  key(k: MenuKey) {
+    const items = this.items();
+    if (k === 'back') this.onBack?.();
+    else if (k === 'ok') items[this.focus]?.click();
+    else if (items.length) {
+      this.focus = (this.focus + (k === 'next' ? 1 : items.length - 1)) % items.length;
+      this.mark();
+    }
+  }
+
+  title(wheel: boolean) {
+    const again = this.host.save.stats.pizzas + this.host.save.stats.taxi > 0;
+    this.show(h('div', { class: 'screen title' }, h('div', {},
+      h('h1', {}, 'Honk', h('span', {}, 'City')),
+      h('div', { class: 'lead' }, 'Deliver pizza, drive a taxi, find the stars and jump off everything. Best with a steering wheel.'),
+      h('div', { class: 'stack' },
+        button(again ? 'Keep driving' : 'Drive!', () => this.host.play(), 'main large'),
+        h('div', { class: 'row' },
+          button(wheel ? '✅ Steering wheel ready' : '🎮 Set up steering wheel', () => this.host.wheelSetup()),
+          button('🏆 Goals', () => this.goals(() => this.title(wheel))))),
+      h('div', { class: 'credit' }, 'Built with AI by ', h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'), ' and Claude Code'),
+    )));
+  }
+
+  pause() {
+    const s = this.host.save, back = () => this.host.play();
+    const modes = h('div', { class: 'row' });
+    const draw = () => modes.replaceChildren(...(Object.keys(GEAR_MODES) as GearMode[]).map((m) =>
+      button(GEAR_MODES[m], () => { s.gearMode = m; this.host.changed(); draw(); this.mark(); }, s.gearMode === m ? 'on' : '')));
+    draw();
+    const range = (value: number, min: number, max: number, set: (v: number) => void) =>
+      h('input', { type: 'range', min: String(min), max: String(max), step: '0.01', value: String(value), oninput: (e: Event) => { set(Number((e.target as HTMLInputElement).value)); this.host.changed(); } });
+    this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
+      h('h2', {}, 'Break time'),
+      h('div', { class: 'row' }, button('Keep driving', back, 'main'), button('🏆 Goals', () => this.goals(() => this.pause())), button('🎮 Steering wheel', () => this.host.wheelSetup()),
+        button('🛟 Back to the road', () => { this.host.backToRoad(); back(); }),
+        this.host.cancelJob && button('Stop this job', () => { this.host.cancelJob!(); back(); })),
+      h('div', { class: 'setting' }, 'Gears', modes),
+      h('div', { class: 'setting' }, 'Wheel: less turning', range(0.8 - s.steerRange, 0, 0.65, (v) => { s.steerRange = 0.8 - v; })),
+      h('div', { class: 'setting' }, 'Sound', range(s.volume, 0, 1, (v) => { s.volume = v; this.host.setVolume(v); })),
+      h('p', {}, 'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, R back to the road, Q and E gears, Shift clutch.'),
+    )), back);
+  }
+
+  goals(back: () => void) {
+    const s = this.host.save;
+    const list = [...GOALS].sort((a, b) => Number(isDone(a, s)) - Number(isDone(b, s)));
+    this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, `Goals ${s.goals.length}/${GOALS.length}`), button('Back', back, 'main')),
+      ...list.map((g) => {
+        const [n, max] = g.progress(s), done = isDone(g, s);
+        return h('div', { class: `goal ${done ? 'done' : ''}` }, h('span', { class: 'icon' }, done ? '✅' : g.icon),
+          h('div', {}, g.title, !done && h('div', { class: 'bar' }, h('i', { style: `width:${(100 * n) / max}%` }))),
+          h('b', {}, done ? 'Done!' : `${Math.min(n, max)}/${max} · `, !done && coins(g.reward)));
+      }))), back);
+  }
+
+  garage() {
+    const s = this.host.save, back = () => this.host.play(), focus = this.focus;
+    const again = (f: () => void) => () => { f(); this.host.changed(); this.garage(); };
+    const buy = (price: number, f: () => void) => { s.money -= price; this.host.coin(); f(); };
+    this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, 'Greasy Garage · ', coins(s.money)), button('Drive out', back, 'main')),
+      h('h3', {}, 'Cars'),
+      h('div', { class: 'cards' }, ...CARS.map((c) => {
+        const own = s.cars.includes(c.id), using = s.car === c.id;
+        return h('button', {
+          class: `btn card ${using ? 'on' : ''}`, disabled: !own && s.money < c.price,
+          onclick: again(() => {
+            const take = () => { s.car = c.id; this.host.changeCar(); };
+            if (own) take(); else buy(c.price, () => { s.cars.push(c.id); take(); });
+          }),
+        }, h('b', {}, c.name), h('small', {}, c.blurb), h('em', {}, using ? 'You drive this one' : own ? 'Take this one' : coins(c.price)));
+      })),
+      h('h3', {}, 'Paint (free!)'),
+      h('div', { class: 'row' }, ...PAINTS.map((p) => h('button', {
+        class: `btn swatch`, 'aria-label': 'Paint', style: `background:#${p.toString(16).padStart(6, '0')}`,
+        onclick: again(() => { s.colors[s.car] = p; this.host.changeCar(); }),
+      }))),
+      h('h3', {}, 'Horns'),
+      h('div', { class: 'row' }, ...HORNS.map((o) => {
+        const own = s.horns.includes(o.id);
+        return h('button', {
+          class: `btn ${s.horn === o.id ? 'on' : ''}`, disabled: !own && s.money < o.price,
+          onclick: again(() => { if (!own) buy(o.price, () => s.horns.push(o.id)); s.horn = o.id; this.host.honk(o.id); }),
+        }, own ? o.name : `${o.name} · `, !own && coins(o.price));
+      })),
+    )), back, focus);
+  }
+}
