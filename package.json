@@ -8,7 +8,9 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "playtest": "node tools/playtest.mjs",
+    "pictures": "node tools/pictures.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",
