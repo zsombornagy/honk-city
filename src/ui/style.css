@@ -278,11 +278,12 @@ button {
   pointer-events: auto;
 }
 .fix.broken {
+  /* At the bottom, so that everybody can see what is left of the car. */
   right: 50%;
-  bottom: 34%;
+  bottom: 26px;
   transform: translateX(50%);
-  font-size: 32px;
-  padding: 16px 34px;
+  font-size: 28px;
+  padding: 12px 30px;
   background: var(--sun);
   animation: glow 0.6s infinite alternate;
 }
@@ -309,6 +310,9 @@ button {
   height: 120px;
   bottom: auto;
   top: 78px;
+}
+.is-touch .fix.broken {
+  bottom: 124px;
 }
 .is-touch .dash {
   bottom: 120px;
@@ -619,6 +623,10 @@ h3 {
   }
 }
 @media (max-width: 760px) {
+  .fix.broken {
+    bottom: 226px;
+    font-size: 22px;
+  }
   .job {
     min-width: 0;
     top: 74px;

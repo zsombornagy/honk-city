@@ -13,6 +13,7 @@ export interface PlayerBody extends MovingBody {
 /** `into` is how fast the two cars hit each other. */
 export interface ChaseContact extends Contact {
   into: number;
+  car: RoadCar;
 }
 
 /** A car that is driven by the game and goes where it is told, around corners and off walls. */
@@ -42,6 +43,7 @@ export class RoadCar {
 
   place(x: number, z: number, yaw: number) {
     Object.assign(this, { x, z, yaw, speed: 0, dizzy: 0 });
+    this.mesh.repair();
   }
 
   drive(to: Point, want: number, dt: number, obstacles: Colliders, time: number) {
@@ -71,7 +73,7 @@ export class RoadCar {
     }
     this.mesh.root.position.set(this.x, 0.08, this.z);
     this.mesh.root.rotation.y = this.yaw;
-    this.mesh.update(this.speed, 0, false, dt, time);
+    this.mesh.update({ speed: this.speed, steer: 0, braking: false }, dt, time);
   }
 
   /** Pushes both cars apart when they touch. */
@@ -85,7 +87,7 @@ export class RoadCar {
       const d = Math.hypot(ox, oz) || 0.01,
         depth = car.r + this.spec.width * 0.6 - d;
       if (depth > 0 && (!best || depth > best.depth)) {
-        best = { nx: ox / d, nz: oz / d, depth, into: 0 };
+        best = { nx: ox / d, nz: oz / d, depth, into: 0, car: this };
         end = s;
       }
     }

@@ -3,10 +3,20 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
-import { Dents } from './dents';
-import { dark, detail, edges, glass, headliner, lamps, nothing, plateMaterial, shiny } from './materials';
+import type { Surroundings } from './looseMotion';
+import { dark, detail, edges, glass, headliner, lamps, nothing, PAINT_FINISH, plateMaterial, shiny } from './materials';
+import { type Crash, type Ride, Wreck } from './wreck';
 
-/** One car on the road: shared shapes, its own paint, wheels that turn, dents, and an inside when it is needed. */
+export interface CarMotion {
+  speed: number;
+  steer: number;
+  braking: boolean;
+  yawRate?: number;
+}
+
+const MOTION = new THREE.Vector3();
+
+/** One car on the road: shared shapes, its own paint, wheels that turn, a wreck after a crash, and an inside when it is needed. */
 export class CarMesh {
   readonly root = new THREE.Group();
   /** Leans and squats, the wheels stay on the road. */
@@ -20,10 +30,18 @@ export class CarMesh {
   });
   private paint: THREE.MeshPhysicalMaterial;
   private antenna?: THREE.Object3D;
+  /** Of the antenna. */
+  private bend = 0;
+  /** The side of the lost wheel. */
   private lean = 0;
-  readonly dents = new Dents(this.body, (o) => o === this.antenna);
-  /** A broken car has a crooked wheel. */
-  broken = false;
+  /** Everything that a crash replaces with shapes that can break. */
+  private readonly whole: THREE.Object3D[] = [];
+  /** Only there from the first crash until the repair. */
+  wreck?: Wreck;
+  /** The wheel that fell off, and how far the car leans to that corner. */
+  private lost?: THREE.Group;
+  private sag = 0;
+  private sitting = false;
   private readonly lining: THREE.Object3D[] = [];
   private readonly outside: THREE.Object3D[] = [];
   private readonly seat: Seat;
@@ -33,13 +51,7 @@ export class CarMesh {
     readonly spec: CarSpec,
     color: number,
   ) {
-    this.paint = new THREE.MeshPhysicalMaterial({
-      color,
-      roughness: 0.42,
-      metalness: 0.15,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
-    });
+    this.paint = new THREE.MeshPhysicalMaterial({ color, ...PAINT_FINISH });
     const p = carParts(spec),
       skin = [this.paint, glass, dark];
     const put = (g: THREE.BufferGeometry | undefined, m: THREE.Material | THREE.Material[], shadow = false) => {
@@ -47,6 +59,7 @@ export class CarMesh {
       const mesh = new THREE.Mesh(g, m);
       mesh.castShadow = shadow;
       mesh.receiveShadow = shadow;
+      this.whole.push(mesh);
       this.body.add(mesh);
     };
     put(p.shell, skin, true);
@@ -107,36 +120,98 @@ export class CarMesh {
     return this.inside;
   }
   sitInside(on: boolean) {
+    this.sitting = on;
     if (on || this.inside) this.cockpit.group.visible = on;
-    for (const m of this.lining) m.visible = on;
-    for (const m of this.outside) m.visible = !on;
+    this.showParts();
     if (this.antenna) this.antenna.visible = !on;
+  }
+  private showParts() {
+    const { sitting, wreck } = this;
+    for (const m of this.whole) m.visible = !wreck;
+    for (const m of this.lining) m.visible = sitting && !wreck;
+    for (const m of this.outside) m.visible = !sitting && !wreck;
+    wreck?.sitInside(sitting);
   }
 
   setColor(hex: number) {
     this.paint.color.set(hex);
+    this.wreck?.setColor(this.paint.color);
   }
 
-  update(speed: number, steer: number, braking: boolean, dt: number, time: number) {
-    for (const { hub, spin, front } of this.wheels) {
+  // ---- Crashes ----------------------------------------------------------------------------------
+
+  get broken() {
+    return this.wreck?.broken ?? false;
+  }
+  /** `vx`, `vz` is how fast the car was: what falls off flies on. */
+  crash(crash: Crash, vx: number, vz: number, around: Surroundings) {
+    if (!this.wreck) {
+      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around);
+      this.body.add(this.wreck.group);
+      this.showParts();
+    }
+    this.wreck.hit(crash, MOTION.set(vx, 0, vz));
+  }
+  /** Now it does not go any more: doors, bonnet and boot fly open, and a back wheel rolls away. */
+  breakDown(left: number, vx: number, vz: number) {
+    const { wreck, spec } = this;
+    if (!wreck || wreck.broken) return;
+    const side = left < 0 ? -1 : 1,
+      { hub, spin } = this.wheels.find((w) => !w.front && Math.sign(w.hub.position.x) === side)!;
+    wreck.breakDown(side, MOTION.set(vx, 0, vz));
+    this.root.updateWorldMatrix(true, true);
+    const loose = new THREE.Group();
+    spin.matrixWorld.decompose(loose.position, loose.quaternion, loose.scale);
+    loose.add(...spin.children.map((c) => c.clone()));
+    hub.visible = false;
+    this.lost = hub;
+    wreck.wheelHome = spin.matrixWorld;
+    wreck.loseWheel(loose, side, spec.wheelRadius, CAR_CATALOG[spec.id].wheels.width, MOTION);
+  }
+  /** As good as new. */
+  repair() {
+    this.wreck?.dispose();
+    this.wreck = undefined;
+    if (this.lost) this.lost.visible = true;
+    this.lost = undefined;
+    this.showParts();
+  }
+
+  update({ speed, steer, braking, yawRate = 0 }: CarMotion, dt: number, time: number) {
+    const broken = this.broken;
+    this.wheels.forEach(({ hub, spin, front }, i) => {
       spin.rotation.x += (speed / this.spec.wheelRadius) * dt;
       if (front) hub.rotation.y = -steer * 0.5;
-    }
-    this.wheels[3].hub.rotation.z = this.broken
-      ? 0.42 + Math.sin(time * 11) * Math.min(0.12, Math.abs(speed) * 0.03)
-      : 0;
-    this.brakes.emissiveIntensity = braking ? 2.2 : 0.15;
+      // The wheels of a wreck point in all directions.
+      const side = Math.sign(hub.position.x);
+      hub.rotation.z = broken
+        ? side * (front ? 0.42 : 0.24) + Math.sin(time * 11 + i) * Math.min(0.1, speed * 0.03)
+        : 0;
+      if (broken && front) hub.rotation.y = side * 0.35;
+    });
+    // Without a wheel the car rests on its corner.
+    const corner = this.lost && Math.sign(this.lost.position.x);
+    if (corner) this.lean = corner;
+    this.sag += ((corner ? 1 : 0) - this.sag) * Math.min(1, dt * 9);
+    const drop = this.sag * this.spec.wheelRadius;
+    this.tilt.set(-drop * 0.13, -this.lean * drop * 0.36, -drop * 0.22);
+    this.wreck?.update(dt, { speed, yawRate, time } satisfies Ride);
+    // A wreck warns the others.
+    const blink = broken && Math.sin(time * 9) > 0;
+    this.brakes.emissiveIntensity = braking && !broken ? 2.2 : blink ? 3 : 0.15;
     if (this.antenna) {
-      this.lean += (-speed * 0.02 - this.lean) * Math.min(1, dt * 5);
-      this.antenna.rotation.x = this.lean + Math.sin(time * 17) * Math.min(0.12, Math.abs(speed) * 0.02);
-      this.antenna.rotation.z = Math.sin(time * 13) * 0.05;
+      this.bend += (-speed * 0.02 - this.bend) * Math.min(1, dt * 5);
+      this.antenna.rotation.x = this.bend + Math.sin(time * 17) * Math.min(0.12, Math.abs(speed) * 0.02);
+      this.antenna.rotation.z = Math.sin(time * 13) * 0.05 + (broken ? 0.9 : 0);
     }
   }
+  /** How a wreck hangs on its corner: turn around x and z, and height. */
+  readonly tilt = new THREE.Vector3();
 
   /** The shapes are shared with other cars, only the paint belongs to this one. */
   dispose() {
     this.root.removeFromParent();
-    this.dents.repair();
+    this.wreck?.dispose();
     this.inside?.dispose();
     this.paint.dispose();
     this.brakes.dispose();

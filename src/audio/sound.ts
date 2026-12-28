@@ -1,9 +1,13 @@
 import { clamp, damp } from '../core/math';
+import type { EngineVoice } from './engineModel';
+import { type EngineDrive, EngineSound } from './engineSound';
+
+export type { EngineVoice } from './engineModel';
 
 export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 
 /** Recorded sounds in public/sounds; CREDITS.txt there says who made them. */
-const LOOPS = ['engine', 'rumble', 'skid', 'siren', 'hose', 'fire', 'city', 'waves'] as const;
+const LOOPS = ['skid', 'siren', 'hose', 'fire', 'city', 'waves'] as const;
 const SHOTS = [
   'start',
   'door',
@@ -30,30 +34,49 @@ const SHOTS = [
 type Loop = (typeof LOOPS)[number];
 type Shot = (typeof SHOTS)[number];
 
+/** Everything about the player's car that goes on making noise. */
+export interface DrivingNoise {
+  engine: EngineDrive;
+  /** Sideways speed of the tyres. */
+  slip: number;
+  speed: number;
+  /** Metal that scratches along the road, 0..1. */
+  scrape: number;
+}
+
 /**
- * Real recordings, mixed with sounds made here. The files arrive while the game already runs; until
- * then, and when one is missing, the sound made in code is heard instead.
+ * Real recordings, mixed with sounds made here, and an engine that is calculated. The files arrive while
+ * the game already runs; until then, and when one is missing, the sound made in code is heard instead.
  */
 export class Sound {
   private ctx?: AudioContext;
   private out!: GainNode;
-  private engine!: { a: OscillatorNode; b: OscillatorNode; filter: BiquadFilterNode; gain: GainNode };
+  private engine?: EngineSound;
   private tyres!: GainNode;
   private wind!: GainNode;
+  private scrape!: GainNode;
   private noise!: AudioBuffer;
-  private rev = 0;
   private files = new Map<string, Promise<ArrayBuffer | undefined>>();
   private shots = new Map<string, AudioBuffer>();
   private loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
   private gullIn = 6;
   volume = 0.7;
 
+  /** `voice` is the engine of the car that waits for the player. */
+  constructor(private voice: EngineVoice) {}
+
+  /** Another car, another engine. */
+  setEngine(voice: EngineVoice) {
+    this.voice = voice;
+    this.engine?.setVoice(voice);
+  }
+
   /** Fetches the recordings. Nothing waits for them. */
   load() {
     for (const n of [...LOOPS, ...SHOTS]) {
       this.files.set(
         n,
-        fetch(`${import.meta.env.BASE_URL}sounds/${n}.${n === 'engine' ? 'wav' : 'mp3'}`)
+        fetch(`${import.meta.env.BASE_URL}sounds/${n}.mp3`)
           .then((r) => (r.ok ? r.arrayBuffer() : undefined))
           .catch(() => undefined),
       );
@@ -75,7 +98,7 @@ export class Sound {
         }
         const source = c.createBufferSource(),
           gain = c.createGain();
-        source.buffer = n === 'engine' ? b : seamless(c, b);
+        source.buffer = seamless(c, b);
         source.loop = true;
         gain.gain.value = 0;
         source.connect(gain).connect(this.out);
@@ -87,19 +110,18 @@ export class Sound {
   }
   // For the tests: which recordings are ready, whether sound is running, and how loud everything is.
   get ready() {
-    return [...this.shots.keys(), ...this.loops.keys()];
+    return [...this.shots.keys(), ...this.loops.keys(), ...(this.engine?.ready ? ['engine'] : [])];
   }
   get state() {
     return this.ctx?.state;
   }
   get levels() {
     if (!this.ctx) return [];
-    const { a, gain } = this.engine;
     return [
-      a.frequency.value,
-      gain.gain.value,
+      ...(this.engine?.levels ?? []),
       this.tyres.gain.value,
       this.wind.gain.value,
+      this.scrape.gain.value,
       this.out.gain.value,
       ...LOOPS.map((name) => this.loops.get(name)?.gain.gain.value ?? -1),
     ];
@@ -151,22 +173,10 @@ export class Sound {
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
-    const a = c.createOscillator(),
-      b = c.createOscillator(),
-      filter = c.createBiquadFilter(),
-      gain = c.createGain();
-    a.type = 'sawtooth';
-    b.type = 'square';
-    filter.type = 'lowpass';
-    gain.gain.value = 0;
-    a.connect(filter);
-    b.connect(filter);
-    filter.connect(gain).connect(this.out);
-    a.start();
-    b.start();
-    this.engine = { a, b, filter, gain };
+    this.engine = new EngineSound(c, this.out, this.voice);
     this.tyres = this.loop('bandpass', 950, 2.5);
     this.wind = this.loop('lowpass', 420, 0.5);
+    this.scrape = this.loop('bandpass', 2900, 4);
     void this.unpack(c);
   }
   private loop(type: BiquadFilterType, freq: number, q: number): GainNode {
@@ -192,7 +202,8 @@ export class Sound {
   /** Stops everything that goes on; single sounds such as a horn can still be tried. */
   hush() {
     for (const l of this.loops.values()) l.gain.gain.value = 0;
-    if (this.ctx) this.engine.gain.gain.value = this.tyres.gain.value = this.wind.gain.value = 0;
+    this.engine?.hush();
+    if (this.ctx) this.tyres.gain.value = this.wind.gain.value = this.scrape.gain.value = 0;
   }
   pause(on: boolean) {
     this.paused = on;
@@ -200,24 +211,14 @@ export class Sound {
     else void this.ctx?.resume();
   }
 
-  drive(rev: number, gas: number, slip: number, speed: number, deep: number, dt: number) {
+  drive({ engine, slip, speed, scrape }: DrivingNoise, dt: number) {
     if (!this.ctx) return;
-    this.rev = damp(this.rev, rev, 16, dt);
-    const { a, b, filter, gain } = this.engine,
-      f = (42 + this.rev * 135) * deep;
-    a.frequency.value = f * 2;
-    b.frequency.value = f;
-    filter.frequency.value = 260 + this.rev * 900 + gas * 700;
-    // The recording gives the character, the oscillators below it a clear note.
-    const real = this.loops.has('engine') ? 0.3 : 1,
-      loud = rev > 0 ? 1 : 0;
-    gain.gain.value = (0.045 + gas * 0.05 + this.rev * 0.03) * real * loud;
-    this.level('engine', (0.1 + gas * 0.13 + this.rev * 0.05) * loud, dt, (0.75 + this.rev * 2.3) * deep);
-    this.level('rumble', (0.05 + gas * 0.05) * loud, dt, (0.8 + this.rev * 0.7) * deep);
+    this.engine?.update(engine, dt);
     const squeal = clamp((slip - 1.6) * 0.05, 0, 0.28);
     this.level('skid', squeal * 1.1, dt, 0.9 + clamp(speed / 60, 0, 0.35));
     this.tyres.gain.value = damp(this.tyres.gain.value, squeal * (this.loops.has('skid') ? 0.25 : 1), 12, dt);
     this.wind.gain.value = clamp(speed / 45, 0, 1) ** 2 * 0.22;
+    this.scrape.gain.value = damp(this.scrape.gain.value, scrape * (0.1 + Math.random() * 0.22), 25, dt);
   }
 
   private tone(type: OscillatorType, from: number, to: number, time: number, volume: number, delay = 0) {
@@ -261,9 +262,16 @@ export class Sound {
     this.tone('triangle', 130, 45, 0.2, clamp(hard * 0.03, 0.08, 0.4));
     if (hard > 9) this.play('glass', clamp(hard * 0.025, 0.2, 0.6), 1, 0.05);
   }
-  knock(metal = false) {
+  /** The car is done for: glass, steam, and a wheel that says goodbye. */
+  breakDown() {
+    this.play('crash', 0.9, 0.75);
+    this.play('glass', 0.7, 0.85, 0.12);
+    this.play('spring', 0.45, 0.8, 0.5);
+    this.burst(5200, 2.6, 0.16, 'highpass');
+  }
+  knock(metal = false, volume = 1) {
     const rate = 0.85 + Math.random() * 0.35;
-    if (!this.play(metal ? 'clank' : 'wood', metal ? 0.35 : 0.5, rate)) {
+    if (!this.play(metal ? 'clank' : 'wood', (metal ? 0.35 : 0.5) * volume, rate)) {
       this.burst(2200, 0.12, 0.3, 'bandpass');
       this.tone('triangle', 420, 160, 0.12, 0.2);
     }

@@ -1,71 +1,73 @@
 import * as THREE from 'three';
+import { clamp } from '../core/math';
 
 const ease = (t: number) => t * t * (3 - 2 * t);
+/** Nothing is pushed further than this, however often the car crashes. */
+const DEEPEST = 0.75;
 const V = new THREE.Vector3(),
-  I = new THREE.Matrix4();
+  MOVED = new THREE.Vector3();
+
+export interface DentedShape {
+  geometry: THREE.BufferGeometry;
+  /** Sheet metal gets real folds; small round parts only lean. */
+  sheet: boolean;
+  /** 1 goes all the way with the dent; a bonnet springs open instead of being crushed. */
+  give: number;
+}
 
 /**
- * Real dents: every corner of the car near the crash is pushed along with it and the metal around it
- * crumples. Cars share their shapes, so a dented car first gets copies of its own.
+ * Real dents: every corner of the car near the crash is pushed along with it, and the metal around it
+ * folds and gets dirty. The shapes have to belong to this one car.
  */
 export class Dents {
-  private copies = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
-  constructor(
-    private body: THREE.Object3D,
-    private skip: (o: THREE.Object3D) => boolean,
-  ) {}
+  private readonly originals: Float32Array[];
+  constructor(private readonly shapes: DentedShape[]) {
+    this.originals = shapes.map((s) => (s.geometry.attributes.position.array as Float32Array).slice());
+  }
 
-  get any() {
-    return this.copies.size > 0;
-  }
-  private meshes() {
-    const out: THREE.Mesh[] = [];
-    for (const o of this.body.children) if (o instanceof THREE.Mesh && !this.skip(o)) out.push(o);
-    return out;
-  }
   /** `at` and `push` are in the space of the car; `size` is the reach of the dent in metres. */
   hit(at: THREE.Vector3, push: THREE.Vector3, size: number) {
-    const done = new Set<THREE.BufferGeometry>();
-    for (const m of this.meshes()) {
-      if (![...this.copies.values()].includes(m.geometry)) {
-        let own = this.copies.get(m.geometry);
-        if (!own) {
-          own = m.geometry.clone();
-          this.copies.set(m.geometry, own);
-        }
-        m.geometry = own;
-      }
-      const g = m.geometry;
-      if (done.has(g)) continue;
-      done.add(g);
-      const p = g.attributes.position as THREE.BufferAttribute,
-        n = g.attributes.normal as THREE.BufferAttribute;
-      I.copy(m.matrix);
+    this.shapes.forEach(({ geometry, sheet, give }, s) => {
+      const p = geometry.attributes.position as THREE.BufferAttribute,
+        n = geometry.attributes.normal as THREE.BufferAttribute,
+        c = geometry.attributes.color as THREE.BufferAttribute | undefined,
+        old = this.originals[s];
+      let touched = false;
       for (let i = 0; i < p.count; i++) {
-        V.fromBufferAttribute(p, i).applyMatrix4(I);
-        const d = V.distanceTo(at) / size;
+        // Measured where the corner was when the car was new, so neighbours always stay together.
+        const x = old[i * 3],
+          y = old[i * 3 + 1],
+          z = old[i * 3 + 2],
+          d = V.set(x, y, z).distanceTo(at) / size;
         if (d >= 1) continue;
-        // The same place always crumples the same way, so neighbouring corners stay together.
-        const k = ease(1 - d),
-          a = Math.sin(V.x * 9.1 + V.y * 5.3) * Math.cos(V.z * 7.7 + V.y * 3.1),
-          b = Math.sin(V.z * 8.3 - V.x * 6.1 + 1);
-        const w = k * (0.8 + a * 0.35);
-        p.setXYZ(
-          i,
-          p.getX(i) + push.x * w + b * 0.05 * k,
-          p.getY(i) + push.y * w + a * 0.05 * k,
-          p.getZ(i) + push.z * w + a * 0.05 * k,
-        );
-        V.set(n.getX(i) + a * k * 0.8, n.getY(i) + b * k * 0.8, n.getZ(i) - a * b * k * 0.8).normalize();
-        n.setXYZ(i, V.x, V.y, V.z);
+        touched = true;
+        const k = ease(1 - d) * give,
+          a = Math.sin(x * 9.1 + y * 5.3) * Math.cos(z * 7.7 + y * 3.1),
+          b = Math.sin(z * 8.3 - x * 6.1 + 1),
+          fold = Math.sin(x * 23 + z * 17) * Math.cos(y * 19 - z * 11);
+        const w = k * (0.8 + a * 0.4),
+          crumple = 0.07 * k,
+          sharp = sheet ? 0.045 * k * fold : 0;
+        MOVED.set(
+          p.getX(i) - x + push.x * w + b * crumple + sharp,
+          p.getY(i) - y + push.y * w + a * crumple + sharp,
+          p.getZ(i) - z + push.z * w + a * crumple - sharp,
+        ).clampLength(0, DEEPEST);
+        p.setXYZ(i, x + MOVED.x, y + MOVED.y, z + MOVED.z);
+        if (!sheet) {
+          V.set(n.getX(i) + a * k * 0.8, n.getY(i) + b * k * 0.8, n.getZ(i) - a * b * k * 0.8).normalize();
+          n.setXYZ(i, V.x, V.y, V.z);
+        } else if (c) {
+          // Paint comes off where it hurts most.
+          const dirt = 1 - clamp((k - 0.25) * 1.5, 0, 1) * (0.45 + 0.4 * Math.abs(fold + a * 0.5));
+          c.setXYZ(i, c.getX(i) * dirt, c.getY(i) * dirt, c.getZ(i) * dirt);
+        }
       }
+      if (!touched) return;
       p.needsUpdate = n.needsUpdate = true;
-    }
-  }
-  /** As good as new. */
-  repair() {
-    for (const m of this.meshes()) for (const [old, own] of this.copies) if (m.geometry === own) m.geometry = old;
-    for (const own of this.copies.values()) own.dispose();
-    this.copies.clear();
+      if (sheet) geometry.computeVertexNormals();
+      if (c) c.needsUpdate = true;
+      geometry.computeBoundingSphere();
+    });
   }
 }

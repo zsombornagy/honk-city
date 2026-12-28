@@ -42,7 +42,7 @@ const reopen = () =>
   });
 
 await check('sounds arrive although somebody clicked while loading', () =>
-  page.waitForFunction(() => window.bench.sounds.length >= 29, undefined, { timeout: 4000 }),
+  page.waitForFunction(() => window.bench.sounds.length >= 28, undefined, { timeout: 4000 }),
 );
 
 await check('a finished job does not start again by itself', async () => {
@@ -107,8 +107,8 @@ await check('the engine is silent in the garage', async () => {
     bench.run(1, () => ({ gas: 1 }), false);
     bench.place(x, z, 0);
     bench.run(1.5, undefined, false);
-    const [, engine, tyres, wind, , ...loops] = bench.levels;
-    return [bench.playing, engine, tyres, wind, ...loops].map(Number);
+    const [, engine, tyres, wind, scrape, , ...loops] = bench.levels;
+    return [bench.playing, engine, tyres, wind, scrape, ...loops].map(Number);
   });
   assert(
     loud.every((v) => v === 0),

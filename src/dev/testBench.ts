@@ -60,7 +60,11 @@ export class TestBench {
     return this.game.player.repairing;
   }
   get dented() {
-    return this.game.player.mesh.dents.any;
+    return this.game.player.mesh.wreck !== undefined;
+  }
+  /** What hangs loose, what is gone, and which glass is broken. */
+  get wreck() {
+    return this.game.player.mesh.wreck?.state;
   }
   get loopAwake() {
     return this.game.loop.awake;

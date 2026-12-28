@@ -22,6 +22,26 @@ export interface CarParts {
 }
 const cache = new Map<CarId, CarParts>();
 
+/** A car as separate shapes, before they are merged. */
+export interface CarDrawing {
+  shell: THREE.BufferGeometry;
+  cabin?: THREE.BufferGeometry;
+  /** Painted, plastic and so on: every batch has one material. */
+  painted: Batch;
+  detail: Batch;
+  shiny: Batch;
+  lamps: Batch;
+  brakes: Batch;
+  plates: Batch;
+  windows: Batch;
+  /** Height of the body, and half of its width, along the car. */
+  top: (z: number) => number;
+  width: (z: number) => number;
+  /** Ends of the body along z. */
+  front: number;
+  back: number;
+}
+
 type Cabin = NonNullable<CarDefinition['cabin']>;
 /** The driver sits on the left, close to the windscreen, and looks over the bonnet. */
 function seatIn(cabin: Cabin, eyeY: number, top: (z: number) => number): Seat {
@@ -38,11 +58,9 @@ function seatIn(cabin: Cabin, eyeY: number, top: (z: number) => number): Seat {
   };
 }
 
-/** All cars of a kind share their shapes, only the paint differs. */
-export function carParts(spec: CarSpec): CarParts {
-  const known = cache.get(spec.id);
-  if (known) return known;
-  const { cabin, archGap, eyeLevel, mirrors, doorHandles, wheels, addDetails, ...design } = CAR_CATALOG[spec.id];
+/** Draws everything but the wheels. */
+export function drawCar(spec: CarSpec): CarDrawing {
+  const { cabin, archGap, mirrors, doorHandles, addDetails, ...design } = CAR_CATALOG[spec.id];
   const body: BodyShape = {
     ...design.body,
     wheels: axlesOf(spec),
@@ -126,6 +144,30 @@ export function carParts(spec: CarSpec): CarParts {
     numberPlate,
   });
 
+  return {
+    shell: bodyGeometry({
+      ...body,
+      open:
+        cabin && ((z, x) => z > cabin.low.back + 0.06 && z < cabin.low.front - 0.08 && Math.abs(x) < cabin.low.w - 0.1),
+    }),
+    cabin: cabin && cabinGeometry({ ...cabin, low: { ...cabin.low, y: (z) => top(z) - 0.02 } }),
+    painted,
+    detail: plain,
+    shiny: metal,
+    lamps: lamp,
+    brakes: brake,
+    plates,
+    windows: panes,
+    top,
+    width,
+    front,
+    back,
+  };
+}
+
+/** Tyre and rim. */
+function drawWheel(spec: CarSpec) {
+  const { wheels } = CAR_CATALOG[spec.id];
   const R = spec.wheelRadius,
     tw = wheels.width,
     rim = R * wheels.rim;
@@ -172,24 +214,29 @@ export function carParts(spec: CarSpec): CarParts {
       );
     }
   }
+  return { wheel: tyre.geometry()!, rim: hub.geometry()! };
+}
+
+/** All cars of a kind share their shapes, only the paint differs. */
+export function carParts(spec: CarSpec): CarParts {
+  const known = cache.get(spec.id);
+  if (known) return known;
+  const { cabin, eyeLevel, seat } = CAR_CATALOG[spec.id],
+    drawing = drawCar(spec),
+    { top } = drawing;
   const eyeY = cabin ? top(0) + (cabin.high.y - top(0)) * eyeLevel : 0;
   const all: CarParts = {
-    shell: bodyGeometry({
-      ...body,
-      open:
-        cabin && ((z, x) => z > cabin.low.back + 0.06 && z < cabin.low.front - 0.08 && Math.abs(x) < cabin.low.w - 0.1),
-    }),
-    cabin: cabin && cabinGeometry({ ...cabin, low: { ...cabin.low, y: (z) => top(z) - 0.02 } }),
-    painted: painted.geometry(),
-    detail: plain.geometry()!,
-    shiny: metal.geometry()!,
-    lamps: lamp.geometry()!,
-    brakes: brake.geometry()!,
-    plates: plates.geometry()!,
-    wheel: tyre.geometry()!,
-    rim: hub.geometry()!,
-    windows: panes.geometry(),
-    seat: design.seat ?? seatIn(cabin!, eyeY, top),
+    shell: drawing.shell,
+    cabin: drawing.cabin,
+    painted: drawing.painted.geometry(),
+    detail: drawing.detail.geometry()!,
+    shiny: drawing.shiny.geometry()!,
+    lamps: drawing.lamps.geometry()!,
+    brakes: drawing.brakes.geometry()!,
+    plates: drawing.plates.geometry()!,
+    ...drawWheel(spec),
+    windows: drawing.windows.geometry(),
+    seat: seat ?? seatIn(cabin!, eyeY, top),
   };
   cache.set(spec.id, all);
   return all;

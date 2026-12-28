@@ -1,12 +1,10 @@
 SOUNDS IN HONK CITY
 
 Real recordings and effects from OpenGameArt.org. They were cut, made mono and evened out in volume.
-The other sounds in the game (boings, the duck horn and so on) are made in code.
+The other sounds in the game (engines, boings, the duck horn and so on) are made in code.
 
 Free for everybody (CC0, public domain):
-  engine.wav                 "racing car engine sound loops" by domasx2
-                             https://opengameart.org/content/racing-car-engine-sound-loops
-  rumble, start, door, horn, bonnet, lever
+  start, door, horn, bonnet, lever
                              "Car Sound Effects Pack (Low Quality)" by GGBotNet
                              https://opengameart.org/content/car-sound-effects-pack-low-quality
   crash                      "Crash Collision" by qubodup

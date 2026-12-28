@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.5.0',
+    date: '2026-12-28',
+    title: 'Crash, bang, vroom',
+    news: [
+      { icon: '💥', text: 'Cars fall apart! Doors swing, bumpers drag along the road, and a wheel may roll away.' },
+      { icon: '🎈', text: 'From inside too: cracked glass, a wobbly mirror, warning lights and an airbag.' },
+      { icon: '🔧', text: 'Press the repair button and watch all the pieces fly back.' },
+      { icon: '🚙', text: 'The cars you bump into get dents as well. Sorry!' },
+      { icon: '🔊', text: 'New engines: every car has its own voice, and a hurt one coughs.' },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-28',
     title: 'Fresh news',

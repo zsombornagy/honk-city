@@ -52,6 +52,7 @@ export class Stunts {
       sound.crash(c.landed * 0.5);
       player.shake = Math.max(player.shake, 0.4);
       player.squash = Math.min(0.3, c.landed * 0.03);
+      player.mesh.wreck?.shake(c.landed * 0.6);
       for (let i = 0; i < 10; i++) effects.puffs.add(c.x + Math.cos(i) * 1.5, 0.3, c.z + Math.sin(i) * 1.5, 1.4);
     }
     if (far > REAL_JUMP) {

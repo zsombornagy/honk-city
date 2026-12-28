@@ -7,6 +7,9 @@ import { BLOCKS, type Crossing, inCity, LANE, type Point, roadAt } from './plan'
 
 const COLORS = [0xf2f2f2, 0x4a7fb5, 0x59a96a, 0xe0a030, 0x9a6fb0, 0x707884, 0x3fb8b0];
 
+/** Dented cars are whole again when they are this far away. */
+const MENDED = 110;
+
 export interface Driver {
   mesh: CarMesh;
   x: number;
@@ -30,6 +33,9 @@ export interface TrafficContact extends Contact {
   vx: number;
   vz: number;
   push(vx: number, vz: number): void;
+  /** The other car, which gets dents as well. */
+  mesh: CarMesh;
+  yaw: number;
 }
 
 /** Calm city drivers: they keep to the right lane, brake for others and forgive every bump. */
@@ -174,6 +180,8 @@ export class Traffic {
             contact = {
               nx: ox / o,
               nz: oz / o,
+              mesh: d.mesh,
+              yaw: d.yaw,
               depth,
               vx: d.dizzy > 0 ? d.px : Math.sin(d.yaw) * d.speed,
               vz: d.dizzy > 0 ? d.pz : Math.cos(d.yaw) * d.speed,
@@ -190,7 +198,9 @@ export class Traffic {
       d.mesh.root.visible = dist < 260;
       d.mesh.root.position.set(d.x, 0.08, d.z);
       d.mesh.root.rotation.y = d.yaw;
-      d.mesh.update(d.speed, 0, d.speed < 0.5, dt, time);
+      d.mesh.update({ speed: d.speed, steer: 0, braking: d.speed < 0.5 }, dt, time);
+      // Nobody is looking: the garage was quick.
+      if (d.mesh.wreck && dist > MENDED) d.mesh.repair();
     }
     return contact;
   }

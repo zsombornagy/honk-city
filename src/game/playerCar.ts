@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import type { CarInput } from '../core/controls';
 import { clamp, damp } from '../core/math';
 import { Signal } from '../core/signal';
-import { SMOKE } from '../effects';
+import { SMOKE, STEAM } from '../effects';
 import { CarMesh } from '../vehicles/carMesh';
 import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
+import type { Surroundings } from '../vehicles/looseMotion';
+import { crashAt } from '../vehicles/wreck';
+import { wreckParts } from '../vehicles/wreckParts';
 import type { MovingBody } from '../world/motion';
 import type { TrafficContact } from '../world/traffic';
 import type { GameContext } from './context';
@@ -15,7 +18,12 @@ import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 const STEP = 1 / 120;
 /** Crashes below this speed only make a noise. */
 const HARMLESS = 4.5;
-const REPAIR_SECONDS = 1.2;
+const REPAIR_SECONDS = 1.4,
+  /** The pieces are back on the car when this much of it is left. */
+  WHOLE_AGAIN = 0.45;
+/** Engine speed at full gas while the car hardly moves yet. */
+const SETTING_OFF = 0.4;
+const SCRATCH = new THREE.Vector3();
 
 /** Where the car was hit: (nx, nz) points from the obstacle to the car, `end` is 1 for the front, -1 for the back. */
 interface Hit {
@@ -46,7 +54,14 @@ export class PlayerCar {
   /** Gear changes that no step has seen yet: a fast screen has frames without one. */
   private shift = { up: false, down: false };
 
+  private readonly around: Surroundings;
+
   constructor(private readonly game: GameContext) {
+    this.around = {
+      scene: game.stage.scene,
+      ground: (x, z) => game.ground.height(x, z),
+      wall: (x, z, radius) => game.obstacles.hit(x, z, radius),
+    };
     this.physics = new CarPhysics(carSpec(game.save.car), game.ground);
     this.mesh = this.makeMesh();
   }
@@ -80,6 +95,8 @@ export class PlayerCar {
     const spec = carSpec(this.game.save.car),
       mesh = new CarMesh(spec, this.game.save.colors[spec.id] ?? spec.defaultPaint);
     this.game.stage.scene.add(mesh.root);
+    // Sawn now, because in the middle of a crash there is no time.
+    wreckParts(spec);
     return mesh;
   }
   /** Takes the car and the paint that are chosen in the save. */
@@ -88,6 +105,7 @@ export class PlayerCar {
     this.physics.spec = carSpec(this.game.save.car);
     this.mesh.dispose();
     this.mesh = this.makeMesh();
+    this.game.sound.setEngine(this.spec.engine);
   }
   stop() {
     this.physics.vx = this.physics.vz = 0;
@@ -97,8 +115,9 @@ export class PlayerCar {
 
   drive(controls: CarInput, dt: number) {
     if (this.broken || this.repairing) {
-      controls.gas = 0;
-      controls.brake = Math.max(controls.brake, 0.25);
+      // Not with the brake: in an automatic car that means "backwards please".
+      controls.gas = controls.brake = 0;
+      controls.handbrake = true;
     }
     this.shift.up ||= controls.shiftUp;
     this.shift.down ||= controls.shiftDown;
@@ -153,7 +172,7 @@ export class PlayerCar {
     }
   }
   /** Both cars are pushed away, the lighter one further. */
-  hitTraffic({ nx, nz, depth, vx, vz, push }: TrafficContact) {
+  hitTraffic({ nx, nz, depth, vx, vz, push, mesh, yaw }: TrafficContact) {
     const c = this.physics,
       into = -((c.vx - vx) * nx + (c.vz - vz) * nz);
     c.x += nx * depth;
@@ -164,6 +183,7 @@ export class PlayerCar {
     c.vz += nz * into * 1.3 * (1 - share);
     push(vx - nx * into * 1.3 * share, vz - nz * into * 1.3 * share);
     this.bump({ speed: into, nx, nz, harm: 0.7 });
+    this.dentOther(mesh, yaw, nx, nz, into, vx, vz);
     if (into > 3) this.game.sound.horn('beep', 0.4);
   }
   /** Police or thief; returns how fast they hit each other. */
@@ -177,6 +197,8 @@ export class PlayerCar {
       c.vx += hit.nx * hit.into * share;
       c.vz += hit.nz * hit.into * share;
       this.bump({ speed: hit.into, nx: hit.nx, nz: hit.nz, harm });
+      const { mesh, yaw } = hit.car;
+      this.dentOther(mesh, yaw, hit.nx, hit.nz, hit.into, 0, 0);
     }
     return hit.into;
   }
@@ -191,41 +213,39 @@ export class PlayerCar {
     this.crash(hit);
     this.bumped.emit(hit.speed, this.broken);
   }
-  /** Dents, flying bits and in the end a car that does not go any more. */
-  private crash({ speed, nx, nz, end = 0, harm = 1 }: Hit) {
+  /** Dents, pieces that come off, and in the end a car that does not go any more. */
+  private crash({ speed, nx, nz, end, harm = 1 }: Hit) {
     const force = (speed - HARMLESS) * harm;
     if (force <= 0 || this.repairing) return;
-    const { effects, hud } = this.game,
+    const { effects, hud, sound } = this.game,
       c = this.physics,
-      { width, length, crash } = this.spec;
-    const sin = Math.sin(c.yaw),
-      cos = Math.cos(c.yaw),
-      before = this.damage;
-    // Where it was hit, in the space of the car: x to its left, z to the front.
-    const left = -(nx * cos - nz * sin),
-      front = -(nx * sin + nz * cos),
-      side = end || Math.sign(front);
-    const at = new THREE.Vector3(left * width * 0.48, crash.height, side * length * 0.28 + front * length * 0.22),
-      depth = Math.min(0.5, 0.06 + force * 0.024);
-    this.mesh.dents.hit(
-      at,
-      new THREE.Vector3(-left * depth, -depth * 0.15, -front * depth),
-      Math.min(1.7, 0.75 + force * 0.045),
-    );
-    this.damage = Math.min(1, before + force * crash.damage);
+      before = this.damage,
+      crash = crashAt(this.spec, c.yaw, { nx, nz, end }, force);
+    this.mesh.crash(crash, c.vx, c.vz, this.around);
+    this.damage = Math.min(1, before + crash.harm);
+    this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
     effects.debris.burst(
-      c.x - nx * width * 0.5 + sin * at.z * 0.6,
-      c.y + at.y,
-      c.z - nz * width * 0.5 + cos * at.z * 0.6,
+      SCRATCH.x,
+      c.y + crash.at.y,
+      SCRATCH.z,
       c.vx,
       c.vz,
-      Math.min(22, 3 + Math.round(force)),
+      Math.min(26, 4 + Math.round(force * 1.3)),
       this.paint,
     );
     if (this.broken && before < 1) {
-      this.mesh.broken = true;
+      this.mesh.breakDown(crash.left, c.vx, c.vz);
+      sound.breakDown();
+      this.shake = 1;
+      for (let i = 0; i < 14; i++)
+        effects.puffs.add(SCRATCH.x, c.y + 0.4 + i * 0.06, SCRATCH.z, 1.6, i % 2 ? SMOKE : STEAM, 1.6);
       hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
     } else if (force > 7) hud.toast('💥 Crash!', '', false, 1.4);
+  }
+  /** The other car gets its share. It never breaks down, because its driver wants to go on. */
+  private dentOther(mesh: CarMesh, yaw: number, nx: number, nz: number, speed: number, vx: number, vz: number) {
+    const force = (speed - HARMLESS) * 0.8;
+    if (force > 0) mesh.crash(crashAt(mesh.spec, yaw, { nx: -nx, nz: -nz }, force), vx, vz, this.around);
   }
   /** One button mends everything, for free. */
   repair() {
@@ -237,49 +257,69 @@ export class PlayerCar {
   /** Without waiting: the garage does it. */
   repairAtOnce() {
     if (!this.damage) return;
-    this.mesh.dents.repair();
-    this.mesh.broken = false;
+    this.mesh.repair();
     this.damage = this.repairTime = 0;
   }
   updateDamage(dt: number) {
-    const c = this.physics,
-      { effects, hud, time } = this.game;
-    if (this.repairing) {
-      const before = this.repairTime;
-      this.repairTime -= dt;
-      this.squash = 0.12 + Math.sin(time * 40) * 0.06;
-      if (Math.random() < 0.5)
-        effects.puffs.add(
-          c.x + (Math.random() - 0.5) * 3,
-          c.y + 0.4 + Math.random(),
-          c.z + (Math.random() - 0.5) * 3,
-          1.3,
-        );
-      // The car is whole again while the dust still hides it.
-      if (before > 0.5 && this.repairTime <= 0.5) {
-        this.mesh.dents.repair();
-        this.mesh.broken = false;
-        this.damage = 0;
-      }
-      if (this.repairTime <= 0) {
-        this.repairTime = 0;
-        hud.toast('🔧 Good as new!', '', false, 1.8);
-      }
-    }
-    this.smokePause -= dt * this.damage;
-    if (this.damage > 0.45 && this.smokePause < 0) {
-      this.smokePause = 0.07;
-      const front = this.spec.length * 0.4;
-      effects.puffs.add(
-        c.x + Math.sin(c.yaw) * front,
-        c.y + this.spec.smokeHeight,
-        c.z + Math.cos(c.yaw) * front,
-        0.7 + this.damage * 0.7,
-        SMOKE,
-      );
-    }
+    if (this.repairing) this.mend(dt);
+    this.smoke(dt);
+    this.loosePieces();
     this.showRepairButton();
-    this.mesh.cockpit.crack.visible = this.damage > 0.5;
+  }
+  private mend(dt: number) {
+    const c = this.physics,
+      { effects, hud, time } = this.game,
+      before = this.repairTime;
+    this.repairTime -= dt;
+    this.squash = 0.12 + Math.sin(time * 40) * 0.06;
+    if (Math.random() < 0.5)
+      effects.puffs.add(
+        c.x + (Math.random() - 0.5) * 3,
+        c.y + 0.4 + Math.random(),
+        c.z + (Math.random() - 0.5) * 3,
+        1.3,
+      );
+    this.mesh.wreck?.mend(clamp((REPAIR_SECONDS - this.repairTime) / (REPAIR_SECONDS - WHOLE_AGAIN), 0, 1));
+    // The car is whole again while the dust still hides it.
+    if (before > WHOLE_AGAIN && this.repairTime <= WHOLE_AGAIN) {
+      this.mesh.repair();
+      this.damage = 0;
+    }
+    if (this.repairTime <= 0) {
+      this.repairTime = 0;
+      hud.toast('🔧 Good as new!', '', false, 1.8);
+    }
+  }
+  /** First steam, then dark smoke, and a thick cloud from a broken engine. */
+  private smoke(dt: number) {
+    this.smokePause -= dt * this.damage;
+    if (this.damage < 0.3 || this.smokePause > 0) return;
+    this.smokePause = 0.07;
+    const c = this.physics,
+      front = this.spec.length * 0.4,
+      dark = this.damage > 0.6 && Math.random() < 0.8;
+    this.game.effects.puffs.add(
+      c.x + Math.sin(c.yaw) * front,
+      c.y + this.spec.smokeHeight,
+      c.z + Math.cos(c.yaw) * front,
+      0.6 + this.damage * 0.8,
+      dark ? SMOKE : STEAM,
+      this.broken ? 2.6 : 1 + this.damage,
+    );
+  }
+  /** How loud a hanging bumper scratches along the road. */
+  private scrape = 0;
+  private loosePieces() {
+    const { wreck } = this.mesh,
+      { effects, sound } = this.game,
+      c = this.physics;
+    this.scrape = 0;
+    if (!wreck) return;
+    const knock = wreck.takeKnock();
+    if (knock > 1.5) sound.knock(true, Math.min(1, knock * 0.12));
+    if (this.velocity < 3 || c.airborne || !wreck.scratching(SCRATCH)) return;
+    this.scrape = Math.min(1, this.velocity / 15);
+    if (Math.random() < 0.6) effects.debris.spark(SCRATCH.x, c.y + 0.12, SCRATCH.z, c.vx, c.vz);
   }
   private showRepairButton() {
     const { input, hud } = this.game,
@@ -300,14 +340,22 @@ export class PlayerCar {
   // ---- What it looks and sounds like ------------------------------------------------------------
 
   sing(gas: number, speed: number, dt: number) {
-    const { gearbox, slip, airborne } = this.physics,
-      silent = this.broken || this.repairing;
+    const { gearbox, slip, airborne } = this.physics;
+    // The clutch slips when the car sets off, so the engine is faster than the wheels.
+    const free = Math.abs(gearbox.gear) === 1 ? gas * SETTING_OFF : 0;
     this.game.sound.drive(
-      silent ? 0 : Math.max(0.01, gearbox.rev),
-      silent ? 0 : gas,
-      airborne ? 0 : slip,
-      speed,
-      this.spec.engineTone,
+      {
+        engine: {
+          rev: Math.max(gearbox.rev, free),
+          load: gearbox.shifting ? gas * 0.15 : gas,
+          damage: this.damage,
+          running: !this.broken && !this.repairing,
+          inside: this.game.save.view === 'inside',
+        },
+        slip: airborne ? 0 : slip,
+        speed,
+        scrape: this.scrape,
+      },
       dt,
     );
   }
@@ -319,8 +367,10 @@ export class PlayerCar {
     this.squash = damp(this.squash, 0, 7, dt);
     root.position.set(c.x, c.y + 0.08, c.z);
     root.rotation.set(c.pitch, c.yaw, 0, 'YXZ');
-    body.rotation.z = c.roll;
-    body.position.y = -this.squash * Math.cos(time * 22) * 0.8 + Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
+    const { tilt } = this.mesh;
+    body.rotation.set(tilt.x, 0, c.roll + tilt.y);
+    body.position.y =
+      tilt.z - this.squash * Math.cos(time * 22) * 0.8 + Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
     this.mesh.sitInside(sitting);
   }
 }

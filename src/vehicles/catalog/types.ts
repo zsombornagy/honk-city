@@ -1,3 +1,4 @@
+import type { EngineVoice } from '../../audio/engineModel';
 import type { Batch } from '../../graphics/batch';
 import type { BodyShape, CabinShape } from '../loft';
 
@@ -22,8 +23,7 @@ export interface CarSpec {
   mass: number;
   /** Grass and sand do not slow it down. */
   offroad: boolean;
-  /** Pitch of the engine: 1 is normal, lower is deeper. */
-  engineTone: number;
+  engine: EngineVoice;
   /** Where the water of the fire hose comes out, in metres above the road. */
   hoseHeight: number;
   /** Where a damaged engine smokes. */
@@ -89,12 +89,21 @@ export interface DetailKit {
   numberPlate(y: number, z: number, turn: number): void;
 }
 
+/** The pieces that come loose in a crash: from and to along the car. */
+export interface Panels {
+  door: [number, number];
+  bonnet: [number, number];
+  /** What the back has: a hatch that opens upwards, a tailgate that falls down, or a wing on the body. */
+  boot: 'hatch' | 'tailgate' | 'wing';
+}
+
 /** Everything about one car. A new car is one file like this and one line in the catalog. */
 export interface CarDefinition {
   spec: CarSpec;
   /** The wheels are filled in from the numbers above. */
   body: Omit<BodyShape, 'wheels' | 'wheelY' | 'arch'>;
   cabin?: Omit<CabinShape, 'low'> & { low: { back: number; front: number; w: number } };
+  panels: Panels;
   /** Air between the tyre and the body. */
   archGap: number;
   /** Eyes of the driver, from the bottom (0) to the top (1) of the windows. */

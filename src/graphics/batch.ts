@@ -80,6 +80,19 @@ export class Batch {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     return this.add(g, hex);
   }
+  /** Moves the shapes whose middle passes the test into a batch of their own. */
+  take(test: (x: number, y: number, z: number) => boolean): Batch {
+    const taken = new Batch(),
+      middle = new THREE.Vector3();
+    this.parts = this.parts.filter((g) => {
+      g.computeBoundingBox();
+      g.boundingBox!.getCenter(middle);
+      if (!test(middle.x, middle.y, middle.z)) return true;
+      taken.parts.push(g);
+      return false;
+    });
+    return taken;
+  }
   geometry(): THREE.BufferGeometry | undefined {
     if (!this.parts.length) return undefined;
     const g = mergeGeometries(this.parts)!;

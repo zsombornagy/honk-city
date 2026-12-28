@@ -113,6 +113,7 @@ const crash = await page.evaluate(() => {
     log.hits.push(Number(bench.damage.toFixed(2)));
   }
   log.dented = bench.dented;
+  log.wreck = bench.wreck;
   log.button = document.querySelector('.fix').textContent;
   window.bench.run(1, () => ({ gas: 1 }));
   log.stands = Math.abs(c.speed) < 1.5;
@@ -142,7 +143,26 @@ Object.assign(
 );
 await shot('fixed');
 say('crash', crash);
+assert.deepEqual(crash.wreck.glass.sort(), ['back', 'front', 'left', 'right']);
+assert(crash.wreck.wheel && crash.wreck.gone.length >= 4 && crash.wreck.loose.length >= 3, 'the car falls apart');
 assert(crash.dented && crash.stands && crash.damage === 0 && crash.whole && crash.repairs === 1 && crash.drives);
+
+// The other car gets dents as well, and is whole again when nobody is near.
+const other = await page.evaluate(() => {
+  const bench = window.bench,
+    d = bench.traffic[0];
+  bench.place(d.x + Math.sin(d.yaw) * 15, d.z + Math.cos(d.yaw) * 15, d.yaw + Math.PI, 20);
+  bench.run(0.8, () => ({ gas: 1 }));
+  const log = { dented: d.mesh.wreck !== undefined, mine: bench.damage > 0 };
+  bench.place(-d.x, -d.z, 0);
+  bench.run(0.2, undefined, false);
+  log.whole = d.mesh.wreck === undefined;
+  bench.fix();
+  bench.run(1.6, undefined, false);
+  return log;
+});
+say('traffic', other);
+assert(other.dented && other.mine && other.whole);
 
 const pins = await page.evaluate(() => {
   const bench = window.bench,
@@ -173,10 +193,10 @@ assert(
 
 // Sounds need a real click first.
 await page.mouse.click(600, 300);
-await page.waitForFunction(() => window.bench.sounds.length >= 29, undefined, { timeout: 8000 }).catch(() => {});
+await page.waitForFunction(() => window.bench.sounds.length >= 28, undefined, { timeout: 8000 }).catch(() => {});
 const sounds = await page.evaluate(() => window.bench.sounds.length);
 say('sounds ready', sounds);
-assert.equal(sounds, 29);
+assert.equal(sounds, 28, '27 recordings and the engine');
 
 // In the menu nothing is calculated or drawn, until somebody drives on.
 const rest = await page.evaluate(async () => {
@@ -219,7 +239,7 @@ assert(
     rest.paused[0] === 0 &&
     rest.paused[1] === 0 &&
     rest.audio === 'suspended' &&
-    rest.saved === 1,
+    rest.saved === 2,
 );
 assert(
   rest.keys[0] === 'suspended' &&
@@ -252,7 +272,8 @@ await shot('news');
 await press('ArrowRight');
 await press('ArrowRight');
 await press('Enter');
-assert.equal(await page.locator('.screen .btn.on').textContent(), '1.3.0', 'older news with the keys only');
+const older = await page.evaluate(async () => (await import('/src/rules/releases.ts')).RELEASES[1].version);
+assert.equal(await page.locator('.screen .btn.on').textContent(), older, 'older news with the keys only');
 await press('Escape');
 assert.match(await page.locator('.screen h1').textContent(), /Honk/, 'the title comes after the news');
 await shot('news-title');

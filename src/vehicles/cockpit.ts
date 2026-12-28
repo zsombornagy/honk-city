@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp } from '../core/math';
 import { Batch, canvasTexture, FONT } from '../graphics/batch';
 import type { CarSpec, Seat } from './catalog';
+import { crackWeb } from './cracks';
 import { pebble } from './loft';
 
 const SOFT = 0x23252b,
@@ -23,6 +24,8 @@ export interface CockpitState {
   gear: number;
   sway: number;
   time: number;
+  /** 0 is new, 1 is broken. */
+  damage: number;
 }
 
 /**
@@ -45,8 +48,16 @@ export class Cockpit {
   private swingSpeed = 0;
   private lever = new THREE.Vector2();
   private drawn = '';
-  /** Cracks in the windscreen, shown after a hard crash. */
-  readonly crack: THREE.Mesh;
+  /** Cracks in the windscreen: a few after a crash, many when the car is broken. */
+  private crack: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private arm = new THREE.Group();
+  private visor = new THREE.Group();
+  /** Jumps out of the steering wheel when the car breaks, and gets limp after a moment. */
+  private airbag: THREE.Mesh;
+  private air = 0;
+  private airTime = 0;
+  /** 0 is in order, 1 hangs down. */
+  private droop = 0;
 
   constructor(spec: CarSpec, seat: Seat, paint: THREE.Material) {
     const eye = new THREE.Vector3(...seat.eye),
@@ -186,16 +197,24 @@ export class Cockpit {
     this.mirror.texture.repeat.x = -1;
     glass.position.copy(at);
     glass.lookAt(eye);
+    this.arm.position.copy(at);
     const frame = new THREE.Mesh(
       pebble(0.295, 0.1, 0.03, 6),
       new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.5 }),
     );
     frame.quaternion.copy(glass.quaternion);
     frame.position.copy(at).addScaledVector(eye.clone().sub(at).normalize(), -0.018);
+    // Glass and frame hang on one arm, which a crash knocks loose.
+    for (const o of [glass, frame]) o.position.sub(at);
+    this.arm.add(glass, frame);
     soft.box(0x141519, 0.015, 0.09, 0.015, 0, roof - 0.09, header + 0.05);
-    if (roof - eye.y > 0.17)
-      for (const x of [eye.x, -eye.x])
-        soft.add(pebble(half * 0.62, 0.02, 0.15, 6), 0xb9b4a8, x, roof - 0.035, header + 0.0, 0.25);
+    if (roof - eye.y > 0.17) {
+      soft.add(pebble(half * 0.62, 0.02, 0.15, 6), 0xb9b4a8, eye.x, roof - 0.035, header, 0.25);
+      const visor = new Batch();
+      visor.add(pebble(half * 0.62, 0.02, 0.15, 6), 0xb9b4a8, 0, 0, -0.075);
+      this.visor.add(visor.mesh(matt, false)!);
+      this.visor.position.set(-eye.x, roof - 0.035, header + 0.075);
+    }
     const dice = canvasTexture(64, 64, (c) => {
       c.fillStyle = '#f2553d';
       c.fillRect(0, 0, 64, 64);
@@ -243,12 +262,34 @@ export class Cockpit {
 
     const slope = Math.hypot(roof - cowlY, cowl - header);
     this.crack = new THREE.Mesh(
-      new THREE.PlaneGeometry(half * 1.5, slope * 0.9),
-      new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.PlaneGeometry(half * 1.8, slope * 0.95),
+      new THREE.MeshBasicMaterial({ map: cracks(1), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
     );
-    this.crack.position.set(-half * 0.1, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
+    this.crack.position.set(0, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
     this.crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);
     this.crack.visible = false;
+    this.airbag = new THREE.Mesh(
+      pebble(0.34, 0.3, 0.2, 2.4),
+      new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 }),
+    );
+    this.airbag.visible = false;
+    const oops = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.17, 0.085),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        map: canvasTexture(256, 128, (c) => {
+          c.fillStyle = '#8f8878';
+          c.font = `700 74px ${FONT}`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('OOPS!', 128, 68);
+        }),
+      }),
+    );
+    oops.position.set(0, 0.095, -0.083);
+    oops.rotation.set(-0.6, Math.PI, 0, 'YXZ');
+    this.airbag.add(oops);
+    column.add(this.airbag);
     this.group.add(
       this.crack,
       soft.mesh(matt, false)!,
@@ -258,8 +299,8 @@ export class Cockpit {
       dial,
       column,
       this.stick,
-      glass,
-      frame,
+      this.arm,
+      this.visor,
       this.charm,
       this.duck,
     );
@@ -269,11 +310,23 @@ export class Cockpit {
     this.mirrorCamera.position.set(0, roof - 0.02, -spec.length / 2 - 0.1);
     this.mirrorCamera.lookAt(0, roof - 0.35, -spec.length / 2 - 6);
     this.group.add(this.mirrorCamera);
-    this.draw({ angle: 0, kmh: 0, top: 140, rev: 0, gear: 1, sway: 0, time: 0 });
+    this.draw({ angle: 0, kmh: 0, top: 140, rev: 0, gear: 1, sway: 0, time: 0, damage: 0 });
   }
 
   update(s: CockpitState, dt: number) {
+    const broken = s.damage >= 1;
+    this.droop = damp(this.droop, s.damage > 0.45 ? 1 : 0, 6, dt);
     this.wheel.rotation.z = s.angle;
+    // A broken car has a steering wheel that points somewhere else.
+    this.wheel.rotation.x = broken ? 0.24 : 0;
+    this.wheel.rotation.y = broken ? -0.2 : 0;
+    // Mirror and sun visor come off their clips and swing.
+    this.arm.rotation.z = -this.droop * 0.42 + this.swing * this.droop * 0.35;
+    this.arm.rotation.x = this.droop * 0.12;
+    this.visor.rotation.x = -this.droop * 1.25 + this.swing * this.droop * 0.3;
+    this.crack.visible = s.damage > 0.22;
+    this.crack.material.map = cracks(broken ? 3 : s.damage > 0.5 ? 2 : 1);
+    this.inflate(broken, dt);
     // The stick goes where an H-pattern would have it: 1 3 5 in front, 2 4 6 behind, reverse on the right.
     const col = s.gear < 0 ? 2 : s.gear === 0 ? 0 : Math.floor((s.gear - 1) / 2) - 1,
       row = s.gear === 0 ? 0 : s.gear < 0 || s.gear % 2 === 0 ? -1 : 1;
@@ -292,8 +345,26 @@ export class Cockpit {
     this.draw(s);
   }
 
+  /** Bang, full, and then the air slowly goes out until it hangs over the wheel like an old sock. */
+  private inflate(on: boolean, dt: number) {
+    this.airTime = on ? this.airTime + dt : 0;
+    this.air = on
+      ? damp(this.air, this.airTime < 0.9 ? 1 : 0.2, this.airTime < 0.9 ? 22 : 2.5, dt)
+      : damp(this.air, 0, 9, dt);
+    const { airbag, air } = this;
+    airbag.visible = air > 0.03;
+    if (!airbag.visible) return;
+    const limp = this.airTime > 0.9 || !on ? 1 - air : 0;
+    airbag.scale.set(0.35 + air * 0.65, 0.3 + air * 0.7, 0.12 + air * 0.88);
+    airbag.position.set(0, -limp * 0.07, -0.04 - air * 0.07);
+    airbag.rotation.x = -limp * 0.35;
+  }
+
   private draw(s: CockpitState) {
-    const key = `${Math.round(s.kmh)}|${Math.round(s.rev * 60)}|${s.gear}`;
+    // The lights blink, so half of the time the gauges look different.
+    const warn = s.damage > 0.3 && Math.sin(s.time * 9) > (s.damage >= 1 ? -0.2 : 0.2),
+      cracked = s.damage > 0.5;
+    const key = `${Math.round(s.kmh)}|${Math.round(s.rev * 60)}|${s.gear}|${warn}|${cracked}`;
     if (key === this.drawn) return;
     this.drawn = key;
     const g = this.gauges.getContext('2d')!,
@@ -357,6 +428,24 @@ export class Cockpit {
     g.fillStyle = '#ffc93c';
     g.font = `700 92px ${FONT}`;
     g.fillText(s.gear < 0 ? 'R' : s.gear === 0 ? 'N' : String(s.gear), 320, 130);
+    if (warn) {
+      g.fillStyle = '#ff3020';
+      g.beginPath();
+      g.moveTo(320, 14);
+      g.lineTo(354, 72);
+      g.lineTo(286, 72);
+      g.fill();
+      g.fillStyle = '#0c0d11';
+      g.font = `700 40px ${FONT}`;
+      g.fillText('!', 320, 54);
+      g.font = `400 40px ${FONT}`;
+      g.fillText('🔧', 296, 214);
+      g.fillText('🌡️', 346, 214);
+    }
+    if (cracked) {
+      crackWeb(g, 470, 70, 0.6, 0.7);
+      crackWeb(g, 120, 190, 0.45, 0.6);
+    }
     this.gaugeMap.needsUpdate = true;
   }
 
@@ -370,39 +459,23 @@ export class Cockpit {
   }
 }
 
-let crackMap: THREE.CanvasTexture | undefined;
-const cracks = () =>
-  (crackMap ??= canvasTexture(1024, 512, (c) => {
-    const x = 330,
-      y = 190;
-    c.strokeStyle = 'rgba(245,250,255,.85)';
-    for (let i = 0; i < 17; i++) {
-      let a = (i / 17) * 6.28 + Math.sin(i * 5) * 0.15,
-        px = x,
-        py = y;
-      c.lineWidth = 1 + (i % 3);
-      c.beginPath();
-      c.moveTo(px, py);
-      for (let k = 0, n = 4 + ((i * 7) % 6); k < n; k++) {
-        a += Math.sin(i * 3.1 + k * 2.3) * 0.28;
-        px += Math.cos(a) * 38;
-        py += Math.sin(a) * 38;
-        c.lineTo(px, py);
-      }
-      c.stroke();
-    }
-    c.lineWidth = 1.5;
-    for (const r of [26, 62, 105]) {
-      c.beginPath();
-      for (let i = 0; i <= 17; i++) {
-        const a = (i / 17) * 6.28,
-          q = r * (0.85 + Math.sin(i * 7 + r) * 0.2);
-        c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-      }
-      c.stroke();
-    }
-    c.fillStyle = 'rgba(255,255,255,.55)';
-    c.beginPath();
-    c.arc(x, y, 9, 0, 7);
-    c.fill();
-  }));
+/** The windscreen after one crash, after some more, and when the car is broken: [x, y, size] of every hit. */
+const HITS: [number, number, number][] = [
+  [420, 170, 0.9],
+  [150, 330, 1.1],
+  [640, 400, 0.8],
+  [820, 230, 1.35],
+  [330, 60, 1],
+  [560, 230, 1.3],
+];
+const crackMaps = new Map<number, THREE.CanvasTexture>();
+function cracks(stage: 1 | 2 | 3): THREE.CanvasTexture {
+  let map = crackMaps.get(stage);
+  if (!map) {
+    map = canvasTexture(1024, 512, (c) => {
+      for (const [x, y, size] of HITS.slice(0, [1, 3, 6][stage - 1])) crackWeb(c, x, y, size);
+    });
+    crackMaps.set(stage, map);
+  }
+  return map;
+}

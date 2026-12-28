@@ -117,6 +117,7 @@ export class CameraRig {
         gear: c.gearbox.gear,
         sway: c.yawRate * c.speed,
         time,
+        damage: player.damage,
       },
       dt,
     );

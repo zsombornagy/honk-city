@@ -11,6 +11,8 @@ import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
+import { carSpec } from '../vehicles/catalog';
+import { wreckSamples } from '../vehicles/wreck';
 import type { City } from '../world/city';
 import { type Colliders, makeColliders } from '../world/colliders';
 import { People } from '../world/people';
@@ -46,7 +48,7 @@ export class Game implements GameContext {
   readonly ground: ReturnType<typeof makeGround>;
   readonly obstacles: Colliders;
   readonly stage: Stage;
-  readonly sound = new Sound();
+  readonly sound = new Sound(carSpec(this.save.car).engine);
   readonly input = new Input();
   readonly hud: Hud;
   readonly effects = new Effects();
@@ -131,7 +133,10 @@ export class Game implements GameContext {
   /** Prepares the graphics card, draws the first picture and lets the game run. */
   async start() {
     this.advance(1 / 60);
+    const samples = wreckSamples();
+    this.stage.scene.add(samples);
     await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera);
+    samples.removeFromParent();
     // Somebody may switch to the view from inside: draw it once now, so that it does not stutter then.
     this.camera.drawMirror();
     this.player.mesh.sitInside(false);
@@ -388,7 +393,11 @@ export class Game implements GameContext {
     const c = player.physics;
     sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt);
     player.sing(controls.gas, speed, dt);
-    player.mesh.update(c.speed, c.steer, controls.brake > 0.1, dt, this.time);
+    player.mesh.update(
+      { speed: c.speed, steer: c.steer, braking: controls.brake > 0.1, yawRate: c.yawRate },
+      dt,
+      this.time,
+    );
     hud.purse(save.money, save.stars.length);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
     if (this.atGarage) {

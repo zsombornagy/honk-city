@@ -12,7 +12,7 @@ const M = new THREE.Matrix4(),
 /** Bits of paint, glass and metal that fly off in a crash. */
 export class Debris {
   readonly mesh: THREE.InstancedMesh;
-  private list = Array.from({ length: 60 }, () => ({
+  private list = Array.from({ length: 90 }, () => ({
     x: 0,
     y: -50,
     z: 0,
@@ -53,6 +53,24 @@ export class Debris {
       this.next = (this.next + 1) % this.list.length;
     }
     this.mesh.instanceColor!.needsUpdate = true;
+  }
+  /** A glowing splinter where metal scratches along the road. */
+  spark(x: number, y: number, z: number, vx: number, vz: number) {
+    Object.assign(this.list[this.next], {
+      x,
+      y,
+      z,
+      vx: vx * 0.5 + (Math.random() - 0.5) * 4,
+      vy: 1 + Math.random() * 3,
+      vz: vz * 0.5 + (Math.random() - 0.5) * 4,
+      spin: 20,
+      // Short, so it starts late in the life of a splinter.
+      t: 4.4,
+      size: 0.55,
+    });
+    this.mesh.setColorAt(this.next, C.set(Math.random() < 0.5 ? 0xffd24a : 0xff8a20).multiplyScalar(4));
+    this.mesh.instanceColor!.needsUpdate = true;
+    this.next = (this.next + 1) % this.list.length;
   }
   update(dt: number) {
     this.list.forEach((p, i) => {

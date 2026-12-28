@@ -31,6 +31,11 @@ export class Gearbox {
 
   constructor(public mode: GearMode = 'auto') {}
 
+  /** Between two gears the engine is on its own for a moment. */
+  get shifting() {
+    return this.cool > 0;
+  }
+
   /** Returns the push along the car in m/s² and how hard to brake (0..1). */
   step(spec: CarSpec, speed: number, input: DriveInput, dt: number): { accel: number; brake: number } {
     this.grind = this.shifted = false;

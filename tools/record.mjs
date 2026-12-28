@@ -144,7 +144,7 @@ await page.evaluate(async () => {
 });
 // Real recordings have to be there, or the sounds made in code are heard instead.
 await page.mouse.click(700, 500);
-await page.waitForFunction(() => window.bench.sounds.length >= 29);
+await page.waitForFunction(() => window.bench.sounds.length >= 28);
 await page.evaluate(() => {
   window.log.length = 0;
 });

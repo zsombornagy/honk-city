@@ -25,6 +25,8 @@ export const lamps = new THREE.MeshStandardMaterial({
   emissive: 0xffffff,
   emissiveIntensity: 0.12,
 });
+/** Everything about the paint but its colour. */
+export const PAINT_FINISH = { roughness: 0.42, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06 };
 /** Roof and doors from inside. */
 export const headliner = new THREE.MeshStandardMaterial({
   color: 0x6d6a66,
