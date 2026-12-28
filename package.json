@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "playtest": "node tools/playtest.mjs",
-    "pictures": "node tools/pictures.mjs"
+    "pictures": "node tools/pictures.mjs",
+    "speed": "node tools/speed.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",
