@@ -72,7 +72,7 @@ function seatIn(cabin: Cabin, eyeY: number, top: (z: number) => number): Seat {
 }
 
 /** The dark tunnel around a wheel from `inner` to `outer`, closed towards the middle of the car. It ends at the sill. */
-function housing({ arch, sill, wheelY }: BodyShape, inner: number, outer: number, side: 1 | -1) {
+export function housing({ arch, sill, wheelY }: BodyShape, inner: number, outer: number, side: 1 | -1) {
   const n = 14,
     r = arch + 0.012,
     low = Math.asin(Math.max(0, Math.min(1, (sill - wheelY) / r))),
@@ -82,7 +82,7 @@ function housing({ arch, sill, wheelY }: BodyShape, inner: number, outer: number
     return [side * x, Math.max(sill - wheelY, Math.sin(a) * radius), Math.cos(a) * radius];
   };
   const face = (...corners: number[][]) => {
-    for (const c of side > 0 ? corners : corners.reverse()) pos.push(...c);
+    for (const c of side > 0 ? corners.reverse() : corners) pos.push(...c);
   };
   for (let i = 0; i < n; i++) {
     const [a, b, c, d] = [at(i, inner), at(i + 1, inner), at(i, outer), at(i + 1, outer)];

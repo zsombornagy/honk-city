@@ -33,7 +33,7 @@ export const shop: DrawBuilding = (a, b) => {
   if (h > 5) {
     a.plain.box(STONE, w + 0.3, 0.2, d + 0.3, 0, G);
     a.get(style).wall(color, w, h - G + 0.6, d, 0, G + 0.2, 0, 0, 3.2);
-    const floors = Math.round((h - G + 0.6) / 3.2);
+    const floors = Math.max(1, Math.round((h - G + 0.6) / 3.2));
     for (const s of [0, 2] as const)
       a.side(b, s, (len) =>
         a.windowLedges(
@@ -42,6 +42,7 @@ export const shop: DrawBuilding = (a, b) => {
           floors,
           style === 'brick' ? { sill: 0.7, wide: 1.35 } : { sill: 0.56, wide: 1.22, lintel: 2.62 },
           STONE,
+          (h - G + 0.6) / floors,
         ),
       );
     if (style === 'plaster' && rng() < 0.7) a.quoins(b, G + 0.25, h - G, WHITE);

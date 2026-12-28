@@ -6,8 +6,12 @@ import { surface } from '../graphics/textures';
 import type { Gardens, Layout } from './plan';
 
 const clock = { value: 0 };
-export const moveLeaves = (time: number) => {
+/** Where the car of the player is: x, z, and the direction it looks. Bushes bend away from it. */
+const visitor = { value: new THREE.Vector4(1e4, 1e4, 0, 1) };
+export const moveLeaves = (time: number, car: { x: number; y: number; z: number; yaw: number }) => {
   clock.value = time;
+  // Nobody touches a bush from the air.
+  visitor.value.set(car.x, car.y < 1 ? car.z : 1e4, Math.sin(car.yaw), Math.cos(car.yaw));
 };
 
 /** Small twigs with leaves; four different ones in one picture. */
@@ -79,14 +83,23 @@ function leafMaterial(needles: boolean) {
   });
   return patch(material, `leaves-${needles}`, (shader) => {
     shader.uniforms.clock = clock;
+    shader.uniforms.visitor = visitor;
     shader.vertexShader = swap(
-      swap(shader.vertexShader, '#include <common>', '#include <common>\nuniform float clock;'),
+      swap(shader.vertexShader, '#include <common>', '#include <common>\nuniform float clock;\nuniform vec4 visitor;'),
       '#include <begin_vertex>',
       `#include <begin_vertex>
       #ifdef USE_INSTANCING
         float gust = clock * 1.4 + instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.09;
         transformed += 0.022 * position.y * vec3(sin(gust), 0.0, cos(gust * 0.8))
           + 0.035 * vec3(sin(clock * 3.1 + position.x * 5.0), sin(clock * 2.7 + position.z * 4.0), 0.0);
+        // Out of the way of the car: a line from bumper to bumper that pushes leaves aside and down.
+        vec3 leaf = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+        vec2 off = leaf.xz - visitor.xy;
+        off -= visitor.zw * clamp(dot(off, visitor.zw), -1.3, 1.3);
+        float gap = length(off),
+          push = max(0.0, 1.25 - gap) * (1.0 - smoothstep(1.4, 2.2, leaf.y));
+        vec3 aside = vec3(off.x / max(gap, 0.05), -0.45, off.y / max(gap, 0.05)) * push;
+        transformed += aside * mat3(instanceMatrix) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
       #endif`,
     );
     // The leaves are lit like the round crown they belong to, not like loose sheets of paper; a little light

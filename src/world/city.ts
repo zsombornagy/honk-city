@@ -160,9 +160,9 @@ export class City {
     this.group.add(this.spray);
   }
 
-  update(time: number, camera: THREE.Vector3) {
+  update(time: number, camera: THREE.Vector3, car: { x: number; y: number; z: number; yaw: number }) {
     moveWater(time);
-    moveLeaves(time);
+    moveLeaves(time, car);
     this.grass.update(time, camera);
     for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;

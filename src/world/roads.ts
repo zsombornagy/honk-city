@@ -63,7 +63,7 @@ export function makeRoads(decals: Decals): THREE.Object3D[] {
             );
           if (rng() < 0.7)
             put('stain', lane * (0.8 + rng() * 0.4), mid + end * (stop - 1 - rng() * 3), 2.4, 2.8, rng() * 6);
-          if (rng() < 0.45) put('skid', lane, mid + end * (stop - 6 - rng() * 3), 2, 9, Math.PI / 2);
+          if (rng() < 0.45) put('skid', lane, mid + end * (stop - 6 - rng() * 3), 9, 2, Math.PI / 2);
           if (rng() < 0.6) put('crack', (rng() - 0.5) * 10, mid + end * rng() * 22, 5 + rng() * 4, 3, rng() * 6);
           if (rng() < 0.4) put('cracks', (rng() - 0.5) * 9, mid + end * rng() * 22, 3.4, 3.4, rng() * 6);
           if (rng() < 0.3)

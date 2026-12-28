@@ -22,8 +22,8 @@ export interface Gardens {
 }
 /** Half of the lawn inside the pavement of a block. */
 export const LAWN_HALF = 25.5;
-/** A car cannot come closer to a wall than this, so nobody drives through a bush. */
-export const BUSH_REACH = 0.85;
+/** The middle of a bush is never further from a wall than this. It is no obstacle: it bends away from a car. */
+export const BUSH_REACH = 0.45;
 
 /** Which side of the middle the door of a house is on. The house and its garden have to agree. */
 export const doorOffset = (b: { x: number; z: number; w: number }) =>

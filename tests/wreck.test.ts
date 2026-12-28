@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { carParts, drawCar } from '../src/vehicles/carParts';
-import { CAR_SPECS } from '../src/vehicles/catalog';
+import { carParts, drawCar, housing } from '../src/vehicles/carParts';
+import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
 import { Flight, type Surroundings } from '../src/vehicles/looseMotion';
 import { crashAt } from '../src/vehicles/wreck';
 import { type PieceId, wreckParts } from '../src/vehicles/wreckParts';
@@ -34,11 +34,35 @@ describe.each(CAR_SPECS.map((s) => [s.id, s] as const))('%s as a wreck', (_, spe
     const car = drawCar(spec);
     const skins = all.flatMap((p) => p.skins).concat(panes.map((p) => p.shape));
     expect(skins.reduce((sum, g) => sum + corners(g), 0)).toBe(corners(car.shell) + corners(car.cabin));
-    for (const k of ['painted', 'detail', 'shiny', 'plates', 'windows'] as const)
+    for (const k of ['painted', 'detail', 'shiny', 'plates', 'windows', 'lamps', 'brakes'] as const)
       expect(
         all.reduce((sum, p) => sum + corners(p[k]), 0),
         k,
       ).toBe(corners(car[k].geometry()));
+  });
+  it('leaves nothing in the air where a piece was', () => {
+    // Whatever is fixed to the bonnet, the bumpers and the back goes with them.
+    const lies = (g: THREE.BufferGeometry | undefined, test: (x: number, y: number, z: number) => boolean) => {
+      const p = g?.attributes.position;
+      let n = 0;
+      for (let i = 0; p && i < p.count; i++) if (test(p.getX(i), p.getY(i), p.getZ(i))) n++;
+      return n;
+    };
+    const { panels } = CAR_CATALOG[spec.id],
+      { top, front, back } = drawCar(spec),
+      [from, to] = panels.bonnet;
+    for (const k of ['detail', 'painted', 'shiny', 'lamps'] as const)
+      expect(
+        lies(rest[k], (x, y, z) => Math.abs(x) < 0.45 && z > from + 0.05 && z < to - 0.05 && y > top(z) + 0.02),
+        `${k} over the bonnet`,
+      ).toBe(0);
+    expect(corners(pieces.bonnet!.detail), 'the gap around the bonnet').toBeGreaterThan(50);
+    for (const k of ['lamps', 'shiny', 'plates'] as const)
+      expect(
+        lies(rest[k], (_x, _y, z) => z > front + 0.08),
+        `${k} in front of the car`,
+      ).toBe(0);
+    if (panels.boot !== 'wing') expect(lies(rest.brakes, (_x, _y, z) => z < back + 0.02)).toBe(0);
   });
   it('has left things on the left and front things in front', () => {
     expect(pieces.doorLeft!.middle.x).toBeGreaterThan(0.5);
@@ -122,3 +146,17 @@ describe.each(CAR_SPECS.map((s) => [s.id, s] as const))('%s from close by', (_, 
   });
 });
 const at = (g: THREE.BufferGeometry) => g.attributes.position as THREE.BufferAttribute;
+
+it('wheel housings are seen from the wheel', () => {
+  const shape = { ...CAR_CATALOG.bean.body, wheels: [0], wheelY: 0.33, arch: 0.4 };
+  for (const side of [1, -1] as const) {
+    const g = housing(shape, 0.5, 0.8, side),
+      p = at(g),
+      n = g.attributes.normal,
+      wheel = new THREE.Vector3(side * 0.65, 0.05, 0);
+    for (let i = 0; i < p.count; i++) {
+      const to = wheel.clone().sub(new THREE.Vector3().fromBufferAttribute(p, i));
+      expect(to.dot(new THREE.Vector3().fromBufferAttribute(n as THREE.BufferAttribute, i))).toBeGreaterThan(0);
+    }
+  }
+});

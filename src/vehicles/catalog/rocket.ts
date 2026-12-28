@@ -79,8 +79,8 @@ export const rocket: CarDefinition = {
   addDetails(kit) {
     const { plain, metal, painted, front, back, bothSides, numberPlate } = kit;
     bothSides((s) => {
-      plain.add(pebble(0.38, 0.05, 0.33), BLACK, s * 0.55, 0.614, front - 0.26, 0.5, s * 0.45);
-      headlamp(kit, pebble(0.34, 0.07, 0.3), 'slit', [s * 0.55, 0.632, front - 0.25], s * 0.45, 0.5);
+      plain.add(pebble(0.38, 0.05, 0.33), BLACK, s * 0.55, 0.592, front - 0.22, 0.5, s * 0.45);
+      headlamp(kit, pebble(0.34, 0.07, 0.3), 'slit', [s * 0.55, 0.61, front - 0.21], s * 0.45, 0.5);
       airIntake(kit, 0.22, 0.13, 0.27, front - 0.035, s * 0.54, s * 0.62);
       plain.add(pebble(0.54, 0.09, 0.05), BLACK, s * 0.44, 0.68, back + 0.012);
       tailLamp(kit, pebble(0.46, 0.05, 0.06), 'slit', [s * 0.42, 0.68, back]);

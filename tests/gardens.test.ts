@@ -26,7 +26,7 @@ describe('the gardens', () => {
     expect(planGardens(layout)).toEqual({ bushes, paths });
     expect(JSON.stringify(layout)).toBe(before);
   });
-  it('keep bushes so close to a wall that no car drives through them', () => {
+  it('keep bushes close to the walls', () => {
     for (const b of bushes) expect(toWall(b.x, b.z), `bush at ${b.x}, ${b.z}`).toBeLessThanOrEqual(BUSH_REACH);
   });
   it('leave the way to the door free', () => {

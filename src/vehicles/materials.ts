@@ -144,11 +144,14 @@ export const underneath = () =>
     polygonOffsetFactor: -4,
     polygonOffsetUnits: -8,
     map: canvasTexture(128, 128, (c) => {
-      c.filter = 'blur(11px)';
-      c.fillStyle = 'rgba(6,8,14,.85)';
-      c.beginPath();
-      c.roundRect(27, 25, 74, 78, 18);
-      c.fill();
+      // Many thin layers, each a little smaller: not every browser can blur a canvas.
+      c.fillStyle = 'rgba(6,8,14,.09)';
+      for (let i = 0; i < 20; i++) {
+        const o = 20 - i * 1.9;
+        c.beginPath();
+        c.roundRect(27 - o, 25 - o, 74 + o * 2, 78 + o * 2, 20 + o * 0.7);
+        c.fill();
+      }
     }),
   }));
 

@@ -221,7 +221,8 @@ export class Architect {
   }
   /**
    * What sticks out of a painted wall with windows, for the lowest floors: ledges, flowers, air conditioners.
-   * `lintel` and `sill` are heights above the floor; the walls paint two windows for every 6.4 metres.
+   * `lintel`, `sill` and `wide` belong to a painted floor of 3.2 by 3.2 metres. A wall squeezes a whole number of
+   * floors into its height, so `floor` says how high one really is.
    */
   windowLedges(
     w: number,
@@ -229,17 +230,19 @@ export class Architect {
     floors: number,
     style: { sill: number; wide: number; lintel?: number },
     color: number,
+    floor = 3.2,
   ) {
     const n = Math.max(1, Math.round(w / 3.2)),
+      wide = (style.wide * w) / n / 3.2,
       p = this.plain;
     for (let f = 0; f < floors; f++)
       for (let i = 0; i < n; i++) {
         const x = -w / 2 + ((i + 0.5) * w) / n,
-          y = from + f * 3.2 + style.sill,
+          y = from + (f + style.sill / 3.2) * floor,
           kind = this.rng();
-        p.box(color, style.wide + 0.3, 0.09, 0.2, x, y - 0.09, 0.08);
-        if (style.lintel) p.box(color, style.wide + 0.36, 0.14, 0.14, x, from + f * 3.2 + style.lintel, 0.05);
-        if (kind < 0.2) this.flowerBox(x, y, style.wide * 0.85);
+        p.box(color, wide + 0.3, 0.09, 0.2, x, y - 0.09, 0.08);
+        if (style.lintel) p.box(color, wide + 0.36, 0.14, 0.14, x, from + (f + style.lintel / 3.2) * floor, 0.05);
+        if (kind < 0.2) this.flowerBox(x, y, wide * 0.85);
         else if (kind < 0.27) this.coolingBox(x, y - 0.75);
       }
   }

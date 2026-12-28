@@ -91,7 +91,7 @@ hidden beyond 200 m.
 | `grassField.ts` | 15,000 tufts that always stand around the eye. The shader moves each to the nearest place in a repeating pattern, so none is ever made or removed. A mask keeps them off roads, sand and houses |
 | `greenery.ts` | Trees and bushes of cards with leaves that move in the wind |
 
-Bushes stand so close to a wall that a car cannot reach them: they have no obstacle. `tests/gardens.test.ts` checks it.
+Bushes are not in the way of a car: they hug the walls, and their shader bends the leaves aside when the player brushes past.
 
 ## Light and air
 

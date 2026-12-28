@@ -144,6 +144,8 @@ export function wreckParts(spec: CarSpec): WreckParts {
       shiny: car.shiny.take(batches).geometry(),
       plates: car.plates.take(batches).geometry(),
       windows: car.windows.take(batches).geometry(),
+      lamps: car.lamps.take(batches).geometry(),
+      brakes: car.brakes.take(batches).geometry(),
     };
     const box = new THREE.Box3();
     for (const g of [...skins, painted, shapes.detail, shapes.shiny])
@@ -230,7 +232,8 @@ export function wreckParts(spec: CarSpec): WreckParts {
       open: 1.05,
       thin: Y,
     },
-    () => false,
+    // Seams, stripes and vents. Lamps, grille and wipers are not in the bonnet.
+    (x, y, z) => z > bonnetBack && z < bonnetFront + 0.01 && Math.abs(x) < width(z) - body.radius && y > top(z) - 0.12,
     (x, y, z) => z > bonnetBack && z < bonnetFront && Math.abs(x) < (width(z) - body.radius) * 0.9 && y > top(z) - 0.06,
   );
   const cap: FaceTest = (_x, _y, z) => Math.abs(z - back) < 0.002;

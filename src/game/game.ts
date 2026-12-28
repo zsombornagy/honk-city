@@ -455,7 +455,7 @@ export class Game implements GameContext {
       this.people.update(dt, time, parked);
       this.traffic.update(dt, time, parked);
     }
-    this.city.update(time, stage.camera.position);
+    this.city.update(time, stage.camera.position, c);
     this.effects.update(dt, time);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
