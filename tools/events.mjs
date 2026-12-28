@@ -198,6 +198,80 @@ const sounds = await page.evaluate(() => window.bench.sounds.length);
 say('sounds ready', sounds);
 assert.equal(sounds, 28, '27 recordings and the engine');
 
+// What the review of the wrecks found. The sound has to run for some of it.
+const details = await page.evaluate(() => {
+  const bench = window.bench,
+    c = bench.car,
+    log = {},
+    road = (speed, id) => {
+      bench.endJob();
+      if (id) bench.changeCar(id);
+      bench.police.stop();
+      bench.place(-219.4, -200, 0, speed);
+    },
+    wall = bench.layout.buildings.find((b) => b.kind === 'shop' && b.facing === 0),
+    crash = (speed) => {
+      bench.place(wall.x, wall.z + wall.d / 2 + 7, Math.PI, speed);
+      bench.run(1.2, undefined, false);
+    };
+  // A car that is mended while it drives can still brake.
+  road(0, 'bean');
+  crash(13);
+  road(25);
+  bench.fix();
+  bench.run(1, () => ({ brake: 1 }), false);
+  log.brakes = c.speed;
+  // A light bump at the back leaves the windows of the doors alone; a broken car has no whole one.
+  bench.run(2, undefined, false);
+  bench.changeCar('icecream');
+  crash(10);
+  log.lightGlass = bench.wreck.glass;
+  for (let i = 0; i < 6 && bench.damage < 1; i++) crash(20);
+  log.brokenGlass = bench.wreck.glass;
+  // The brake does not drive a broken car backwards.
+  bench.run(2, () => ({ brake: 1 }), false);
+  log.creeps = Math.abs(c.speed);
+  // Only a bumper that reaches the road scratches along it.
+  for (const id of ['pickup', 'monster']) {
+    road(0, id);
+    for (let i = 0; i < 9 && !bench.wreck?.loose.includes('bumperFront'); i++) crash(id === 'monster' ? 16 : 12);
+    road(15);
+    bench.run(0.5, () => ({ gas: 0.5 }), false);
+    log[id] = [bench.wreck.loose.filter((p) => p.startsWith('bumper')).length, bench.scraping];
+  }
+  // Backwards the engine works as well.
+  road(0, 'bean');
+  bench.run(1.5, () => ({ brake: 1 }), false);
+  log.backwards = [c.speed, bench.engineRev];
+  // A piece of another car starts at that car, and is gone when the car is.
+  const before = bench.looseThings.length;
+  bench.place(100, -147, 1.57);
+  bench.startJob('thief');
+  bench.run(0.3, undefined, false);
+  const t = bench.thief,
+    known = bench.looseThings.length;
+  bench.place(t.x + Math.sin(t.yaw) * 6, t.z + Math.cos(t.yaw) * 6, t.yaw + Math.PI, 30);
+  for (let i = 0; i < 40 && bench.looseThings.length === known; i++) bench.tick();
+  const pieces = bench.looseThings.slice(known);
+  log.pieces = pieces.length;
+  log.farAway = pieces.filter(
+    (p) => Math.hypot(p.x - t.x, p.z - t.z) > 8 && Math.hypot(p.x - c.x, p.z - c.z) > 8,
+  ).length;
+  bench.endJob();
+  bench.changeCar('bean');
+  bench.tick();
+  log.left = bench.looseThings.length - before;
+  return log;
+});
+say('details', JSON.stringify(details));
+assert(details.brakes < 14, 'brakes while it is mended');
+assert.deepEqual(details.lightGlass.includes('left') || details.lightGlass.includes('right'), false);
+assert(['left', 'right', 'front'].every((s) => details.brokenGlass.includes(s)));
+assert(details.creeps < 0.5);
+assert(details.pickup[0] > 0 && details.pickup[1] > 0.02 && details.monster[0] > 0 && details.monster[1] < 0.01);
+assert(details.backwards[0] < -2 && details.backwards[1] > 0.3);
+assert(details.pieces > 0 && details.farAway === 0 && details.left === 0);
+
 // In the menu nothing is calculated or drawn, until somebody drives on.
 const rest = await page.evaluate(async () => {
   const bench = window.bench,
@@ -215,7 +289,8 @@ const rest = await page.evaluate(async () => {
   await wait(200);
   log.paused = await count(1500);
   log.audio = bench.audioState;
-  log.saved = JSON.parse(localStorage.getItem('honk-city')).stats.repairs;
+  const saved = JSON.parse(localStorage.getItem('honk-city')).stats.repairs;
+  log.saved = saved > 0 && saved === bench.save.stats.repairs;
   return log;
 });
 await page.keyboard.press('ArrowDown');
@@ -235,11 +310,7 @@ rest.again = await page.evaluate(async () => {
 });
 say('pause', JSON.stringify(rest));
 assert(
-  rest.driving[0] > 10 &&
-    rest.paused[0] === 0 &&
-    rest.paused[1] === 0 &&
-    rest.audio === 'suspended' &&
-    rest.saved === 2,
+  rest.driving[0] > 10 && rest.paused[0] === 0 && rest.paused[1] === 0 && rest.audio === 'suspended' && rest.saved,
 );
 assert(
   rest.keys[0] === 'suspended' &&

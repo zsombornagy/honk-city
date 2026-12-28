@@ -66,6 +66,18 @@ export class TestBench {
   get wreck() {
     return this.game.player.mesh.wreck?.state;
   }
+  /** How loud a hanging bumper scratches along the road. */
+  get scraping() {
+    return this.levels[4];
+  }
+  /** Speed of the engine that is heard: 0 idles, 1 is the red line. */
+  get engineRev() {
+    return this.levels[0];
+  }
+  /** Things that are in the city by themselves; pieces that fell off a car are among them. */
+  get looseThings() {
+    return this.game.stage.scene.children.map((o) => ({ x: o.position.x, z: o.position.z, pieces: o.children.length }));
+  }
   get loopAwake() {
     return this.game.loop.awake;
   }

@@ -8,7 +8,6 @@ import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import { crashAt } from '../vehicles/wreck';
-import { wreckParts } from '../vehicles/wreckParts';
 import type { MovingBody } from '../world/motion';
 import type { TrafficContact } from '../world/traffic';
 import type { GameContext } from './context';
@@ -95,8 +94,6 @@ export class PlayerCar {
     const spec = carSpec(this.game.save.car),
       mesh = new CarMesh(spec, this.game.save.colors[spec.id] ?? spec.defaultPaint);
     this.game.stage.scene.add(mesh.root);
-    // Sawn now, because in the middle of a crash there is no time.
-    wreckParts(spec);
     return mesh;
   }
   /** Takes the car and the paint that are chosen in the save. */
@@ -115,9 +112,13 @@ export class PlayerCar {
 
   drive(controls: CarInput, dt: number) {
     if (this.broken || this.repairing) {
-      // Not with the brake: in an automatic car that means "backwards please".
-      controls.gas = controls.brake = 0;
-      controls.handbrake = true;
+      controls.gas = 0;
+      if (this.physics.speed > 1 && this.physics.gearbox.gear >= 0) controls.brake = Math.max(controls.brake, 0.25);
+      else {
+        // An automatic car that stands takes the brake for "backwards please".
+        controls.brake = 0;
+        controls.handbrake = true;
+      }
     }
     this.shift.up ||= controls.shiftUp;
     this.shift.down ||= controls.shiftDown;
@@ -339,8 +340,9 @@ export class PlayerCar {
 
   // ---- What it looks and sounds like ------------------------------------------------------------
 
-  sing(gas: number, speed: number, dt: number) {
-    const { gearbox, slip, airborne } = this.physics;
+  sing(speed: number, dt: number) {
+    const { gearbox, slip, airborne } = this.physics,
+      gas = gearbox.throttle;
     // The clutch slips when the car sets off, so the engine is faster than the wheels.
     const free = Math.abs(gearbox.gear) === 1 ? gas * SETTING_OFF : 0;
     this.game.sound.drive(

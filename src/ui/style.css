@@ -623,8 +623,9 @@ h3 {
   }
 }
 @media (max-width: 760px) {
-  .fix.broken {
-    bottom: 226px;
+  .fix.broken,
+  .is-touch .fix.broken {
+    bottom: 256px;
     font-size: 22px;
   }
   .job {

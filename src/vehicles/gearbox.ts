@@ -25,6 +25,8 @@ export class Gearbox {
   /** Set for one step when a gear is changed without the clutch. */
   grind = false;
   shifted = false;
+  /** How far the pedal that drives the car is pressed: in an automatic car the brake drives it backwards. */
+  throttle = 0;
   private cool = 0;
   private still = 0;
   private lastStick?: number;
@@ -53,6 +55,7 @@ export class Gearbox {
     } else {
       this.manual(spec, input);
     }
+    this.throttle = gas;
     if (this.gear !== before) {
       this.shifted = true;
       this.cool = this.mode === 'auto' ? 0.35 : 0.12;

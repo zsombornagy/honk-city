@@ -5,7 +5,8 @@ import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
 import type { Surroundings } from './looseMotion';
 import { dark, detail, edges, glass, headliner, lamps, nothing, PAINT_FINISH, plateMaterial, shiny } from './materials';
-import { type Crash, type Ride, Wreck } from './wreck';
+import { type Crash, type Extra, type Ride, Wreck } from './wreck';
+import type { PieceId } from './wreckParts';
 
 export interface CarMotion {
   speed: number;
@@ -36,6 +37,7 @@ export class CarMesh {
   private lean = 0;
   /** Everything that a crash replaces with shapes that can break. */
   private readonly whole: THREE.Object3D[] = [];
+  private readonly extras: Extra[] = [];
   /** Only there from the first crash until the repair. */
   wreck?: Wreck;
   /** The wheel that fell off, and how far the car leans to that corner. */
@@ -133,6 +135,15 @@ export class CarMesh {
     wreck?.sitInside(sitting);
   }
 
+  /** Something extra on the body, such as the stripes of a police car. With `piece` it sits on a door and goes with it. */
+  decorate(shape: THREE.BufferGeometry, material: THREE.Material, piece?: PieceId) {
+    this.extras.push({ shape, material, piece });
+    const mesh = new THREE.Mesh(shape, material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.whole.push(mesh);
+    this.body.add(mesh);
+  }
+
   setColor(hex: number) {
     this.paint.color.set(hex);
     this.wreck?.setColor(this.paint.color);
@@ -146,7 +157,7 @@ export class CarMesh {
   /** `vx`, `vz` is how fast the car was: what falls off flies on. */
   crash(crash: Crash, vx: number, vz: number, around: Surroundings) {
     if (!this.wreck) {
-      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around);
+      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, this.extras);
       this.body.add(this.wreck.group);
       this.showParts();
     }
@@ -185,7 +196,7 @@ export class CarMesh {
       // The wheels of a wreck point in all directions.
       const side = Math.sign(hub.position.x);
       hub.rotation.z = broken
-        ? side * (front ? 0.42 : 0.24) + Math.sin(time * 11 + i) * Math.min(0.1, speed * 0.03)
+        ? side * (front ? 0.42 : 0.24) + Math.sin(time * 11 + i) * Math.min(0.1, Math.abs(speed) * 0.03)
         : 0;
       if (broken && front) hub.rotation.y = side * 0.35;
     });

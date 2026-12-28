@@ -43,6 +43,8 @@ export class Flight {
     object.updateWorldMatrix(true, false);
     object.matrixWorld.decompose(P, this.turn, S);
     this.at.copy(middle).applyMatrix4(object.matrixWorld);
+    // From now on it belongs to the scene, also in the picture that is drawn before it first moves.
+    this.show();
   }
 
   /** Returns how hard it hit the road in this moment, or 0. */

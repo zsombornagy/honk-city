@@ -39,6 +39,8 @@ export class RoadCar {
   }
   set visible(on: boolean) {
     this.mesh.root.visible = on;
+    // Whatever fell off goes with it.
+    if (!on) this.mesh.repair();
   }
 
   place(x: number, z: number, yaw: number) {

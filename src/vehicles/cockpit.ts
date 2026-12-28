@@ -286,8 +286,8 @@ export class Cockpit {
         }),
       }),
     );
-    oops.position.set(0, 0.095, -0.083);
-    oops.rotation.set(-0.6, Math.PI, 0, 'YXZ');
+    oops.position.set(0, 0.09, -0.098);
+    oops.rotation.set(-0.5, Math.PI, 0, 'YXZ');
     this.airbag.add(oops);
     column.add(this.airbag);
     this.group.add(

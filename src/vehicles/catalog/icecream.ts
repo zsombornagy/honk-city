@@ -99,12 +99,13 @@ export const icecream: CarDefinition = {
           0,
           -s * 0.32,
         );
+      // In two parts, so that the front one goes with the door.
       for (const [y, c] of [
         [0.98, 0xff6f9f],
         [0.9, 0xffd166],
         [0.82, 0x5cc8d8],
       ])
-        plain.box(c, 0.012, 0.06, 1.96, s * 1.018, y, -0.02);
+        plain.box(c, 0.012, 0.06, 1.42, s * 1.018, y, -0.29).box(c, 0.012, 0.06, 0.54, s * 1.018, y, 0.69);
       for (let i = 0; i < 3; i++)
         plain
           .add(new THREE.ConeGeometry(0.05, 0.16, 10), 0xd99a4e, s * 1.13, 1.24, -1.35 + i * 0.4, Math.PI)

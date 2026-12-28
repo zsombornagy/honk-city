@@ -35,7 +35,7 @@ export class Thief {
         z + 0.13,
         Math.PI / 2,
       );
-    this.car.mesh.body.add(b.mesh(trim)!);
+    this.car.mesh.decorate(b.geometry()!, trim);
   }
   /** Starts at a crossing about two blocks from the player. */
   start(p: Point) {

@@ -5,7 +5,7 @@ import type { CarSpec } from './catalog';
 import { crackWeb } from './cracks';
 import { type DentedShape, Dents } from './dents';
 import { Flight, type Surroundings } from './looseMotion';
-import { dark, detail, edges, glass, headliner, lamps, PAINT_FINISH, plateMaterial, shiny } from './materials';
+import { dark, detail, edges, glass, headliner, lamps, nothing, PAINT_FINISH, plateMaterial, shiny } from './materials';
 import { type PieceId, type PieceShapes, type Shapes, type Side, wreckParts } from './wreckParts';
 
 /** A crash in the space of the car: x to its left, z to the front. */
@@ -53,6 +53,13 @@ export interface Ride {
   speed: number;
   yawRate: number;
   time: number;
+}
+
+/** Something that only this car has, on the body or on one piece. */
+export interface Extra {
+  shape: THREE.BufferGeometry;
+  material: THREE.Material;
+  piece?: PieceId;
 }
 
 interface Piece {
@@ -152,7 +159,8 @@ export class Wreck {
   /** Roof and doors seen from inside; also seen through an open door. */
   private readonly lining: THREE.Object3D[] = [];
   private readonly windows: THREE.Object3D[] = [];
-  private readonly panes: { side: Side; meshes: THREE.Mesh[]; strain: number }[] = [];
+  /** The glass of one side: in the body, in a door, or both. `shatter` shows the cracks. */
+  private readonly panes = new Map<Side, { strain: number; broken: boolean; shatter: (() => void)[] }>();
   private readonly pieces: Piece[];
   private readonly paint: THREE.MeshPhysicalMaterial;
   private readonly own: THREE.BufferGeometry[] = [];
@@ -169,6 +177,7 @@ export class Wreck {
     paint: THREE.MeshPhysicalMaterial,
     brakes: THREE.Material,
     private readonly around: Surroundings,
+    extras: readonly Extra[] = [],
   ) {
     const parts = wreckParts(spec),
       dented: DentedShape[] = [];
@@ -179,7 +188,12 @@ export class Wreck {
       dented.push({ geometry: g, sheet, give });
       return g;
     };
-    const build = (shapes: Shapes, into: THREE.Object3D, piece: boolean, give = 1) => {
+    const onShatter = (side: Side, show: () => void) => {
+      const pane = this.panes.get(side) ?? { strain: 0, broken: false, shatter: [] };
+      pane.shatter.push(show);
+      this.panes.set(side, pane);
+    };
+    const build = (shapes: Shapes, into: THREE.Object3D, piece?: PieceId) => {
       const put = (
         g: THREE.BufferGeometry | undefined,
         m: THREE.Material | THREE.Material[],
@@ -191,12 +205,22 @@ export class Wreck {
         mesh.castShadow = mesh.receiveShadow = shadow;
         into.add(mesh);
         list?.push(mesh);
+        return mesh;
       };
       for (const s of shapes.skins) {
-        const g = take(s, true, give);
-        put(g, [this.paint, glass, dark], true);
-        if (piece) put(g, [lined, crackedPane(), lined]);
-        else put(g, [headliner, crackedPane(), edges], false, this.lining);
+        const g = take(s, true, piece === 'bonnet' ? 0.35 : 1);
+        const outside = put(g, [this.paint, glass, dark], true)!;
+        if (!piece) {
+          put(g, [headliner, nothing, edges], false, this.lining);
+          continue;
+        }
+        const within = put(g, [lined, nothing, lined])!;
+        // The window of a door breaks with the other windows on its side.
+        if (piece.startsWith('door'))
+          onShatter(piece === 'doorLeft' ? 'left' : 'right', () => {
+            outside.material = [this.paint, shatteredGlass(), dark];
+            within.material = [lined, crackedPane(), lined];
+          });
       }
       const small = (g?: THREE.BufferGeometry) => g && take(g, false);
       put(small(shapes.painted), this.paint);
@@ -206,18 +230,23 @@ export class Wreck {
       put(small(shapes.windows), shiny, false, this.windows);
       put(small(shapes.lamps), lamps);
       put(small(shapes.brakes), brakes);
+      for (const e of extras) if (e.piece === piece) put(take(e.shape, false), e.material, true);
     };
-    build(parts.rest, this.group, false);
+    build(parts.rest, this.group);
     for (const { side, shape } of parts.panes) {
       const g = take(shape, true),
-        meshes = [new THREE.Mesh(g, glass), new THREE.Mesh(g, crackedPane())];
-      meshes[1].visible = false;
-      this.group.add(...meshes);
-      this.panes.push({ side, meshes, strain: 0 });
+        outside = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(g, glass),
+        within = new THREE.Mesh(g, crackedPane());
+      within.visible = false;
+      this.group.add(outside, within);
+      onShatter(side, () => {
+        outside.material = shatteredGlass();
+        within.visible = true;
+      });
     }
     this.pieces = Object.entries(parts.pieces).map(([id, shapes]) => {
       const group = new THREE.Group();
-      build(shapes, group, true, id === 'bonnet' ? 0.35 : 1);
+      build(shapes, group, id as PieceId);
       this.group.add(group);
       return { id: id as PieceId, shapes, group, strain: 0, angle: 0, swing: 0 };
     });
@@ -237,9 +266,9 @@ export class Wreck {
       if (p.strain >= tear) this.tearOff(p, velocity);
       else if (p.strain >= 1) p.swing += 4 + harm * 6;
     }
-    for (const p of this.panes) {
-      p.strain += harm * (0.5 + near(...PANE[p.side]) * 1.8);
-      if (p.strain > 0.6) this.shatter(p);
+    for (const [side, p] of this.panes) {
+      p.strain += harm * (0.5 + near(...PANE[side]) * 1.8);
+      if (p.strain > 0.6) this.shatter(side);
     }
   }
   /** Everything at once: the car does not go any further. `side` is 1 when it was hit on the left. */
@@ -251,11 +280,13 @@ export class Wreck {
         this.tearOff(p, velocity);
       else p.swing += 9;
     }
-    for (const p of this.panes) this.shatter(p);
+    for (const side of this.panes.keys()) this.shatter(side);
   }
-  private shatter(p: { meshes: THREE.Mesh[] }) {
-    p.meshes[0].material = shatteredGlass();
-    p.meshes[1].visible = true;
+  private shatter(side: Side) {
+    const pane = this.panes.get(side)!;
+    if (pane.broken) return;
+    pane.broken = true;
+    for (const show of pane.shatter) show();
   }
   private tearOff(p: Piece, velocity: THREE.Vector3) {
     if (p.flight) return;
@@ -332,7 +363,8 @@ export class Wreck {
     const { hinge } = p.shapes;
     p.group.updateWorldMatrix(true, false);
     out.set(-hinge.x, hinge.y, hinge.z).applyMatrix4(p.group.matrixWorld);
-    return true;
+    // The one of a monster truck hangs high above the road.
+    return out.y - this.around.ground(out.x, out.z) < 0.4;
   }
   /** Everything flies back to where it belongs: `k` from 0 to 1. */
   mend(k: number) {
@@ -375,7 +407,7 @@ export class Wreck {
     return {
       loose: names((p) => p.strain >= 1 && !p.flight),
       gone: names((p) => p.flight !== undefined),
-      glass: this.panes.filter((p) => p.meshes[1].visible).map((p) => p.side),
+      glass: [...this.panes].filter(([, p]) => p.broken).map(([side]) => side),
       wheel: this.wheel !== undefined,
     };
   }

@@ -11,8 +11,9 @@ import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
-import { carSpec } from '../vehicles/catalog';
+import { CAR_SPECS, carSpec } from '../vehicles/catalog';
 import { wreckSamples } from '../vehicles/wreck';
+import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
 import { type Colliders, makeColliders } from '../world/colliders';
 import { People } from '../world/people';
@@ -133,6 +134,8 @@ export class Game implements GameContext {
   /** Prepares the graphics card, draws the first picture and lets the game run. */
   async start() {
     this.advance(1 / 60);
+    // Everything for the first crash, because in the middle of it there is no time.
+    for (const spec of CAR_SPECS) wreckParts(spec);
     const samples = wreckSamples();
     this.stage.scene.add(samples);
     await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera);
@@ -392,7 +395,7 @@ export class Game implements GameContext {
 
     const c = player.physics;
     sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt);
-    player.sing(controls.gas, speed, dt);
+    player.sing(speed, dt);
     player.mesh.update(
       { speed: c.speed, steer: c.steer, braking: controls.brake > 0.1, yawRate: c.yawRate },
       dt,
