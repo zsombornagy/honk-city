@@ -19,7 +19,7 @@ export async function open({ width = 1280, height = 720, init } = {}) {
     // Time only passes when a tool says so.
     window.live = g.frame.bind(g);
     g.frame = () => {};
-    window.draw = () => g.renderer.render(g.scene, g.camera);
+    window.draw = () => g.draw();
     window.run = (seconds, control) => {
       const poll = g.input.poll.bind(g.input);
       for (let t = 0; t < seconds; t += 1 / 60) {

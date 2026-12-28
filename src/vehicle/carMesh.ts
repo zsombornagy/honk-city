@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { Batch, FONT, canvasTexture } from '../world/batch';
-import { DARK, PAINT, bodyGeometry, cabinGeometry, curve, tyreProfile, type BodyShape, type CabinShape } from './loft';
+import { Cockpit } from './cockpit';
+import { DARK, PAINT, bodyGeometry, cabinGeometry, curve, pebble, tyreProfile, type BodyShape, type CabinShape } from './loft';
 import type { BodyKind, CarSpec } from './specs';
 
 const CHROME = 0xdfe4ea, BLACK = 0x15161a, PLASTIC = 0x2a2c31, LAMP = 0xf4f8ff, AMBER = 0xff9a2e;
 
 interface Shape { body: BodyShape; cabin?: Omit<CabinShape, 'low'> & { low: { back: number; front: number; w: number } } }
+/** Where the driver sits and what is around: used for the view from inside. */
+export interface Seat { eye: [number, number, number]; cowl: number; cowlY: number; half: number; roof: number; header: number; belt: number }
 const wheelsAt = (spec: CarSpec) => [-spec.length * 0.32, spec.length * 0.32];
 
 function shapeOf(spec: CarSpec): Shape {
@@ -15,33 +18,33 @@ function shapeOf(spec: CarSpec): Shape {
       body: { ...base, sill: 0.21, radius: 0.13, flare: 0.045, nose: 0.42, gaps: [-0.62, 0.62, 1.02],
         top: [[-1.75, 0.86], [-1.45, 0.97], [0.5, 0.98], [0.95, 0.94], [1.4, 0.83], [1.75, 0.66]],
         width: [[-1.75, 0.8], [-1.1, 0.87], [0, 0.85], [1.1, 0.87], [1.75, 0.76]] },
-      cabin: { low: { back: -1.62, front: 0.92, w: 0.78 }, high: { back: -1.22, front: 0.08, w: 0.6, y: 1.47 }, crown: 0.07, windows: [[0.1, 0.55], [0.6, 0.86]] },
+      cabin: { low: { back: -1.62, front: 0.92, w: 0.78 }, high: { back: -1.22, front: 0.08, w: 0.6, y: 1.47 }, crown: 0.07, windows: [[0.05, 0.55], [0.6, 0.86]] },
     };
     case 'pickup': return {
       body: { ...base, sill: 0.4, radius: 0.1, flare: 0.05, nose: 0.22, trim: true, gaps: [-0.78, 0.08, 1.05],
         top: [[-2.35, 1.12], [0.9, 1.13], [1.35, 1.12], [2.05, 1.06], [2.35, 0.95]],
         width: [[-2.35, 0.95], [-1.5, 0.98], [0, 0.97], [1.5, 0.98], [2.35, 0.92]],
         cover: (z, across) => (z < -0.84 && z > -2.22 && across < 0.98 ? DARK : PAINT) },
-      cabin: { low: { back: -0.74, front: 1.2, w: 0.9 }, high: { back: -0.6, front: 0.48, w: 0.74, y: 1.82 }, crown: 0.06, windows: [[0.1, 0.53], [0.58, 0.93]] },
+      cabin: { low: { back: -0.74, front: 1.2, w: 0.9 }, high: { back: -0.6, front: 0.48, w: 0.74, y: 1.82 }, crown: 0.06, windows: [[0.05, 0.53], [0.58, 0.93]] },
     };
     case 'icecream': return {
       body: { ...base, sill: 0.3, radius: 0.2, flare: 0.03, nose: 0.2, gaps: [0.42, 1.2],
         top: [[-2.3, 2.3], [-2.1, 2.36], [0.9, 2.38], [1.08, 2.3], [1.56, 1.3], [1.95, 1.14], [2.3, 0.94]],
         width: [[-2.3, 0.98], [0, 1], [1.4, 0.99], [2.3, 0.9]],
-        cover: (z, across) => (z > 1.14 && z < 1.5 && across < 0.95 ? 1 : PAINT) },
+        cover: (z, across) => (z > 1.14 && z < 1.5 && across < 0.95 ? 1 : PAINT), window: [0.6, 1.12, 1.4, 1.96] },
     };
     case 'rocket': return {
       body: { ...base, arch: r + 0.04, sill: 0.15, radius: 0.08, flare: 0.05, nose: 0.5, gaps: [-0.52, 0.62],
         top: [[-2.15, 0.8], [-1.7, 0.9], [-1, 0.87], [0.4, 0.83], [1.35, 0.84], [1.8, 0.68], [2.15, 0.46]],
         width: [[-2.15, 0.9], [-1.4, 0.98], [-0.2, 0.9], [1.35, 0.96], [2.15, 0.84]] },
-      cabin: { low: { back: -1.62, front: 1.0, w: 0.76 }, high: { back: -0.72, front: 0.02, w: 0.55, y: 1.12 }, crown: 0.05, windows: [[0.12, 0.6], [0.64, 0.8]] },
+      cabin: { low: { back: -1.62, front: 1.0, w: 0.76 }, high: { back: -0.72, front: 0.02, w: 0.55, y: 1.12 }, crown: 0.05, windows: [[0.06, 0.6], [0.64, 0.8]] },
     };
     case 'monster': return {
       body: { ...base, sill: 1.56, radius: 0.1, flare: 0.06, nose: 0.2, trim: true, arch: r + 0.1, gaps: [-0.45, 0.5],
         top: [[-2.3, 2.34], [0.7, 2.36], [1.3, 2.34], [2, 2.27], [2.3, 2.14]],
         width: [[-2.3, 0.95], [0, 0.99], [2.3, 0.92]],
         cover: (z, across) => (z < -1.05 && z > -2.18 && across < 0.98 ? DARK : PAINT) },
-      cabin: { low: { back: -0.98, front: 1.0, w: 0.9 }, high: { back: -0.8, front: 0.32, w: 0.74, y: 3.0 }, crown: 0.06, windows: [[0.1, 0.55], [0.6, 0.92]] },
+      cabin: { low: { back: -0.98, front: 1.0, w: 0.9 }, high: { back: -0.8, front: 0.32, w: 0.74, y: 3.0 }, crown: 0.06, windows: [[0.05, 0.55], [0.6, 0.92]] },
     };
   }
 }
@@ -51,6 +54,9 @@ const dark = new THREE.MeshStandardMaterial({ color: BLACK, roughness: 0.75 });
 const detail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
 const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.75, envMapIntensity: 1.3 });
 const lamps = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.12 });
+const headliner = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 0.95, side: THREE.BackSide, envMapIntensity: 0.4 });
+const edges = new THREE.MeshStandardMaterial({ color: 0x191a1e, roughness: 0.9, side: THREE.BackSide, envMapIntensity: 0.3 });
+const nothing = new THREE.MeshBasicMaterial({ visible: false });
 let plate: THREE.MeshStandardMaterial | undefined;
 const plateMaterial = () => (plate ??= new THREE.MeshStandardMaterial({
   roughness: 0.5,
@@ -61,18 +67,7 @@ const plateMaterial = () => (plate ??= new THREE.MeshStandardMaterial({
   }),
 }));
 
-/** Rounded block, for lamps, bumpers and mirrors. */
-function pebble(w: number, h: number, d: number, sharp = 3): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 / (Math.abs(x) ** sharp + Math.abs(y) ** sharp + Math.abs(z) ** sharp) ** (1 / sharp);
-    p.setXYZ(i, (x * k * w) / 2, (y * k * h) / 2, (z * k * d) / 2);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-interface Parts { shell: THREE.BufferGeometry; cabin?: THREE.BufferGeometry; painted?: THREE.BufferGeometry; detail: THREE.BufferGeometry; shiny: THREE.BufferGeometry; lamps: THREE.BufferGeometry; brakes: THREE.BufferGeometry; plates: THREE.BufferGeometry; wheel: THREE.BufferGeometry; rim: THREE.BufferGeometry }
+interface Parts { shell: THREE.BufferGeometry; cabin?: THREE.BufferGeometry; painted?: THREE.BufferGeometry; detail: THREE.BufferGeometry; shiny: THREE.BufferGeometry; lamps: THREE.BufferGeometry; brakes: THREE.BufferGeometry; plates: THREE.BufferGeometry; wheel: THREE.BufferGeometry; rim: THREE.BufferGeometry; windows?: THREE.BufferGeometry; seat: Seat }
 const cache = new Map<BodyKind, Parts>();
 
 /** All cars of a kind share their shapes, only the paint differs. */
@@ -80,7 +75,7 @@ function partsOf(spec: CarSpec): Parts {
   const known = cache.get(spec.id);
   if (known) return known;
   const { body, cabin } = shapeOf(spec), top = curve(body.top), width = curve(body.width);
-  const plain = new Batch(), metal = new Batch(), lamp = new Batch(), brake = new Batch(), painted = new Batch(), plates = new Batch();
+  const plain = new Batch(), metal = new Batch(), lamp = new Batch(), brake = new Batch(), painted = new Batch(), plates = new Batch(), panes = new Batch();
   const front = body.top.at(-1)![0], back = -front, id = spec.id;
   const tall = id === 'monster', w = width(0);
   const both = (f: (s: 1 | -1) => void) => { f(1); f(-1); };
@@ -88,7 +83,7 @@ function partsOf(spec: CarSpec): Parts {
   // Underside and the dark inside of the wheel arches.
   for (let i = 0, n = 12, l = (spec.length * 0.94) / n; i < n; i++) {
     const z = (i + 0.5 - n / 2) * l, low = Math.min(top(z - l), top(z), top(z + l));
-    plain.box(BLACK, w * 1.3, low - body.sill - 0.14, l, 0, body.sill + 0.02, z);
+    plain.box(BLACK, w * 1.3, Math.min(low - 0.14, spec.wheelRadius + body.wheelY + 0.18) - body.sill, l, 0, body.sill + 0.02, z);
   }
 
   const noseY = (body.sill + top(front)) / 2;
@@ -170,7 +165,7 @@ function partsOf(spec: CarSpec): Parts {
         lamp.add(new THREE.SphereGeometry(0.135, 18, 10, 0, 6.3, 0, 1.5).rotateX(Math.PI / 2).scale(1, 1, 0.4), LAMP, s * 0.6, 0.72, front - 0.01).add(pebble(0.12, 0.06, 0.05), AMBER, s * 0.6, 0.52, front);
         brake.add(pebble(0.1, 0.34, 0.05, 5), 0xffffff, s * 0.76, 0.86, back - 0.005);
         // Cab window, serving hatch with counter and awning, coloured stripes
-        plain.add(pebble(0.03, 0.66, 0.6, 7), BLACK, s * 1.022, 1.68, 0.86); metal.add(pebble(0.035, 0.6, 0.54, 7), 0x1b2c3a, s * 1.026, 1.68, 0.86);
+        panes.add(pebble(0.03, 0.66, 0.6, 7), BLACK, s * 1.022, 1.68, 0.86).add(pebble(0.035, 0.6, 0.54, 7), 0x1b2c3a, s * 1.026, 1.68, 0.86);
         plain.add(pebble(0.03, 0.86, 1.66, 9), 0xf6f6f2, s * 1.022, 1.62, -0.85); metal.add(pebble(0.035, 0.74, 1.54, 9), 0x20303c, s * 1.027, 1.62, -0.85);
         metal.box(CHROME, 0.26, 0.035, 1.66, s * 1.12, 1.16, -0.85);
         for (let i = 0; i < 8; i++) plain.add(new THREE.BoxGeometry(0.46, 0.025, 0.215), i % 2 ? 0xffffff : 0xff6f9f, s * 1.2, 2.04, -1.6 + i * 0.215, 0, 0, -s * 0.32);
@@ -209,11 +204,15 @@ function partsOf(spec: CarSpec): Parts {
       hub.add(new THREE.BoxGeometry(0.035, rim * 0.82, rim * (id === 'rocket' ? 0.11 : 0.22)), id === 'pickup' || tall ? 0x9aa1aa : CHROME, s * tw * 0.33, Math.cos(a) * rim * 0.56, Math.sin(a) * rim * 0.56, a);
     }
   }
+  const eyeY = cabin ? top(0) + (cabin.high.y - top(0)) * (id === 'rocket' ? 0.68 : 0.6) : 0;
   const all: Parts = {
-    shell: bodyGeometry(body),
+    shell: bodyGeometry({ ...body, open: cabin && ((z, x) => z > cabin.low.back + 0.06 && z < cabin.low.front - 0.08 && Math.abs(x) < cabin.low.w - 0.1) }),
     cabin: cabin && cabinGeometry({ ...cabin, low: { ...cabin.low, y: (z) => top(z) - 0.02 } }),
     painted: painted.geometry(), detail: plain.geometry()!, shiny: metal.geometry()!, lamps: lamp.geometry()!, brakes: brake.geometry()!, plates: plates.geometry()!,
-    wheel: tyre.geometry()!, rim: hub.geometry()!,
+    wheel: tyre.geometry()!, rim: hub.geometry()!, windows: panes.geometry(),
+    seat: cabin
+      ? { eye: [cabin.low.w * 0.4, eyeY, cabin.high.front - 0.4], cowl: cabin.low.front, cowlY: Math.min(top(cabin.low.front) + 0.02, eyeY - 0.27), half: cabin.low.w - 0.03, roof: cabin.high.y, header: cabin.high.front, belt: top(cabin.low.front) }
+      : { eye: [0.42, 1.84, 0.62], cowl: 1.56, cowlY: 1.36, half: 0.95, roof: 2.3, header: 1.1, belt: 1.3 },
   };
   cache.set(spec.id, all);
   return all;
@@ -228,6 +227,10 @@ export class CarMesh {
   private paint: THREE.MeshPhysicalMaterial;
   private antenna?: THREE.Object3D;
   private lean = 0;
+  private readonly lining: THREE.Object3D[] = [];
+  private readonly outside: THREE.Object3D[] = [];
+  private readonly seat: Seat;
+  private inside?: Cockpit;
 
   constructor(readonly spec: CarSpec, color: number) {
     this.paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06 });
@@ -240,6 +243,15 @@ export class CarMesh {
       this.body.add(mesh);
     };
     put(p.shell, skin, true); put(p.cabin, skin, true); put(p.painted, this.paint); put(p.detail, detail, true);
+    this.seat = p.seat;
+    // The same shell seen from within: pillars, roof and doors. Glass is left out.
+    for (const g of [p.shell, p.cabin]) if (g) {
+      const m = new THREE.Mesh(g, [headliner, nothing, edges]);
+      m.visible = false;
+      this.lining.push(m);
+      this.body.add(m);
+    }
+    if (p.windows) { const m = new THREE.Mesh(p.windows, shiny); this.outside.push(m); this.body.add(m); }
     put(p.shiny, shiny); put(p.lamps, lamps); put(p.brakes, this.brakes); put(p.plates, plateMaterial());
 
     const tall = spec.id === 'monster', x = spec.width / 2 - (tall ? 0.12 : 0.17);
@@ -263,6 +275,22 @@ export class CarMesh {
     this.root.add(this.body);
   }
 
+  /** The inside is only built when somebody wants to sit there. */
+  get cockpit(): Cockpit {
+    if (!this.inside) {
+      this.inside = new Cockpit(this.spec, this.seat, this.paint);
+      this.inside.group.visible = false;
+      this.body.add(this.inside.group);
+    }
+    return this.inside;
+  }
+  sitInside(on: boolean) {
+    if (on || this.inside) this.cockpit.group.visible = on;
+    for (const m of this.lining) m.visible = on;
+    for (const m of this.outside) m.visible = !on;
+    if (this.antenna) this.antenna.visible = !on;
+  }
+
   setColor(hex: number) { this.paint.color.set(hex); }
 
   update(speed: number, steer: number, braking: boolean, dt: number, time: number) {
@@ -281,6 +309,7 @@ export class CarMesh {
   /** The shapes are shared with other cars, only the paint belongs to this one. */
   dispose() {
     this.root.removeFromParent();
+    this.inside?.dispose();
     this.paint.dispose();
     this.brakes.dispose();
   }

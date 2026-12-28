@@ -28,6 +28,8 @@ class Skin {
   private pos: number[] = [];
   private faces: number[][] = [[], [], []];
   point(x: number, y: number, z: number) { this.pos.push(x, y, z); return this.pos.length / 3 - 1; }
+  x(i: number) { return this.pos[i * 3]; }
+  y(i: number) { return this.pos[i * 3 + 1]; }
   quad(mat: number, a: number, b: number, c: number, d: number) { this.faces[mat].push(a, b, c, a, c, d); }
   tri(mat: number, a: number, b: number, c: number) { this.faces[mat].push(a, b, c); }
   build(): THREE.BufferGeometry {
@@ -70,6 +72,10 @@ export interface BodyShape {
   trim?: boolean;
   /** Part of the top that is not painted, for example a cargo cover. */
   cover?: (z: number, across: number) => number;
+  /** Where the cabin sits there is no top, so that the driver can look down at the dashboard. */
+  open?: (z: number, x: number) => boolean;
+  /** Windows in the side, for a car without a separate cabin: [back, front, low, high]. */
+  window?: [number, number, number, number];
 }
 
 /** The lower body: sections across the car, joined from tail to nose. */
@@ -84,6 +90,7 @@ export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
     stations.add(w - s.arch - 0.004); stations.add(w + s.arch + 0.004);
   }
   for (const g of s.gaps) { stations.add(g - 0.011); stations.add(g + 0.011); }
+  if (s.window) { stations.add(s.window[0]); stations.add(s.window[1]); }
   const zs = [...stations].filter((z) => z >= z0 && z <= z1).sort((a, b) => a - b).filter((z, i, all) => i === 0 || z - all[i - 1] > 0.0015);
 
   const rows: number[][] = [], TOP = 7, CORNER = 5, SIDE = 11;
@@ -120,10 +127,13 @@ export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
     const inArch = s.wheels.some((w) => Math.abs(w - z) < s.arch + 0.05);
     for (let j = 0; j < N - 1; j++) {
       const k = Math.abs(j + 0.5 - mid);
+      const p = rows[i][j];
+      if (k < TOP && s.open?.(z, skin.x(p))) continue;
       let mat = k < TOP + CORNER ? s.cover?.(z, k / TOP) ?? PAINT : PAINT;
       if (gap && k > TOP + 1 && !inArch) mat = DARK;
       if (k > TOP + CORNER + SIDE || (s.trim && k > TOP + CORNER + SIDE - 2)) mat = DARK;
-      skin.quad(mat, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
+      if (s.window && k > TOP + CORNER && z > s.window[0] && z < s.window[1] && skin.y(p) > s.window[2] && skin.y(p) < s.window[3]) mat = GLASS;
+      skin.quad(mat, p, rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
     }
   }
   // Nose and tail are closed with their own points, so that the edge stays crisp.
@@ -156,7 +166,7 @@ export function cabinGeometry(s: CabinShape): THREE.BufferGeometry {
     [...all].sort((a, b) => a - b).filter((v, i, l) => i === 0 || v - l[i - 1] > 0.004).forEach((f) => ring.push({ side, f }));
   };
   const cuts = s.windows.flatMap(([a, b]) => [a, a + E, b - E, b]);
-  line(0, [0.035, 0.06, 0.94, 0.965]);
+  line(0, [0.02, 0.04, 0.96, 0.98]);
   line(1, cuts);
   line(2, [0.07, 0.1, 0.9, 0.93]);
   line(3, cuts.map((c) => 1 - c));
@@ -188,7 +198,7 @@ export function cabinGeometry(s: CabinShape): THREE.BufferGeometry {
     let mat = PAINT;
     if (a.side === b.side && h > 0.05 && h < 0.92) {
       const f = a.side === 3 ? 1 - (a.f + b.f) / 2 : (a.f + b.f) / 2;
-      const spans: [number, number, number][] = a.side === 0 ? [[0.035, 0.965, 0.025]] : a.side === 2 ? [[0.07, 0.93, 0.03]] : s.windows.map(([p, q]) => [p, q, E]);
+      const spans: [number, number, number][] = a.side === 0 ? [[0.02, 0.98, 0.02]] : a.side === 2 ? [[0.07, 0.93, 0.03]] : s.windows.map(([p, q]) => [p, q, E]);
       for (const [p, q, e] of spans) if (f > p && f < q) mat = f < p + e || f > q - e || h < 0.09 || h > 0.88 ? DARK : GLASS;
     }
     skin.quad(mat, rows[i][j], rows[i][n], rows[i + 1][n], rows[i + 1][j]);
@@ -202,4 +212,15 @@ export function cabinGeometry(s: CabinShape): THREE.BufferGeometry {
 export function tyreProfile(r: number, w: number, rim: number): THREE.Vector2[] {
   const h = w / 2;
   return [[rim, -h * 0.8], [rim + 0.02, -h * 0.95], [r * 0.86, -h], [r * 0.95, -h * 0.93], [r * 0.99, -h * 0.75], [r, -h * 0.4], [r, h * 0.4], [r * 0.99, h * 0.75], [r * 0.95, h * 0.93], [r * 0.86, h], [rim + 0.02, h * 0.95], [rim, h * 0.8]].map(([x, y]) => new THREE.Vector2(x, y));
+}
+
+/** Rounded block, for lamps, bumpers and mirrors. */
+export function pebble(w: number, h: number, d: number, sharp = 3): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 / (Math.abs(x) ** sharp + Math.abs(y) ** sharp + Math.abs(z) ** sharp) ** (1 / sharp);
+    p.setXYZ(i, (x * k * w) / 2, (y * k * h) / 2, (z * k * d) / 2);
+  }
+  g.computeVertexNormals();
+  return g;
 }

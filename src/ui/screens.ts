@@ -1,7 +1,7 @@
 import type { HornId } from '../core/audio';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../game/goals';
-import type { Save } from '../game/save';
+import { VIEWS, type Save, type View } from '../game/save';
 import { GEAR_MODES, type GearMode } from '../vehicle/gearbox';
 import { CARS, type BodyKind } from '../vehicle/specs';
 import { button, coins, h } from './dom';
@@ -85,6 +85,10 @@ export class Screens {
     const draw = () => modes.replaceChildren(...(Object.keys(GEAR_MODES) as GearMode[]).map((m) =>
       button(GEAR_MODES[m], () => { s.gearMode = m; this.host.changed(); draw(); this.mark(); }, s.gearMode === m ? 'on' : '')));
     draw();
+    const views = h('div', { class: 'row' });
+    const drawViews = () => views.replaceChildren(...(Object.keys(VIEWS) as View[]).map((v) =>
+      button(VIEWS[v], () => { s.view = v; this.host.changed(); drawViews(); this.mark(); }, s.view === v ? 'on' : '')));
+    drawViews();
     const range = (value: number, min: number, max: number, set: (v: number) => void) =>
       h('input', { type: 'range', min: String(min), max: String(max), step: '0.01', value: String(value), oninput: (e: Event) => { set(Number((e.target as HTMLInputElement).value)); this.host.changed(); } });
     this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
@@ -92,6 +96,7 @@ export class Screens {
       h('div', { class: 'row' }, button('Keep driving', back, 'main'), button('🏆 Goals', () => this.goals(() => this.pause())), button('🎮 Steering wheel', () => this.host.wheelSetup()),
         button('🛟 Back to the road', () => { this.host.backToRoad(); back(); }),
         this.host.cancelJob && button('Stop this job', () => { this.host.cancelJob!(); back(); })),
+      h('div', { class: 'setting' }, 'View', views),
       h('div', { class: 'setting' }, 'Gears', modes),
       h('div', { class: 'setting' }, 'Wheel: less turning', range(0.8 - s.steerRange, 0, 0.65, (v) => { s.steerRange = 0.8 - v; })),
       h('div', { class: 'setting' }, 'Sound', range(s.volume, 0, 1, (v) => { s.volume = v; this.host.setVolume(v); })),

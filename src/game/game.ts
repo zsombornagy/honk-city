@@ -18,9 +18,10 @@ import { Traffic } from '../world/traffic';
 import { claim, suggestion } from './goals';
 import { Job, TAXI_CHAT, type JobKind } from './jobs';
 import { MARKER_RADIUS, Marker, Puffs, arrowMesh, starMesh } from './markers';
-import { load, store } from './save';
+import { VIEWS, load, store, type View } from './save';
 
 const STEP = 1 / 120;
+const TURN = new THREE.Quaternion(), EULER = new THREE.Euler();
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 export class Game {
@@ -62,8 +63,9 @@ export class Game {
   private time = 0;
   private last = 0;
   private rest = 0;
-  private view = 0;
+  private frames = 0;
   private camYaw = 0;
+  private glance = 0;
   private shake = 0;
   private squash = 0;
   private bumpPause = 0;
@@ -148,7 +150,9 @@ export class Game {
   async start() {
     this.advance(1 / 60);
     await this.renderer.compileAsync(this.scene, this.camera);
-    this.renderer.render(this.scene, this.camera);
+    this.drawMirror();
+    this.mesh.sitInside(false);
+    this.draw();
     requestAnimationFrame((t) => { this.last = t; this.frame(t); });
   }
 
@@ -259,7 +263,7 @@ export class Game {
     this.last = now;
     this.adapt(real);
     this.advance(Math.min(real, 0.05));
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
   }
   /** Slow graphics card: draw fewer pixels rather than fewer frames. */
   private adapt(real: number) {
@@ -280,7 +284,12 @@ export class Game {
     else if (this.screens.open) for (const k of this.input.menuKeys) { this.screens.key(k); if (!this.screens.open) break; }
     else if (this.playing) {
       if (this.input.pressed.has('menu')) this.pause();
-      if (this.input.pressed.has('camera')) this.view = (this.view + 1) % 3;
+      if (this.input.pressed.has('camera')) {
+        const all = Object.keys(VIEWS) as View[];
+        this.save.view = all[(all.indexOf(this.save.view) + 1) % all.length];
+        this.hud.toast(`🎥 ${VIEWS[this.save.view]}`, '', false, 1.2);
+        store(this.save);
+      }
       if (this.input.pressed.has('reset')) this.rescue();
       if (this.input.pressed.has('horn')) {
         this.sound.horn(this.save.horn);
@@ -451,7 +460,7 @@ export class Game {
       }
       if (this.guest?.mode === 'ride' && (this.chat -= dt) < 0) {
         this.chat = 11 + Math.random() * 8;
-        this.hud.say(pick(TAXI_CHAT), new THREE.Vector3(), 3.4, () => new THREE.Vector3(c.x, c.y + 3, c.z));
+        this.hud.say(pick(TAXI_CHAT), new THREE.Vector3(), 3.4, () => (this.save.view === 'inside' ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(this.camera.matrixWorld) : new THREE.Vector3(c.x, c.y + 3, c.z)));
       }
     } else {
       const g = suggestion(this.save);
@@ -536,7 +545,7 @@ export class Game {
       const next = this.path.find((p, i) => i > 0 && Math.hypot(p.x - c.x, p.z - c.z) > 13) ?? this.path.at(-1)!;
       const want = Math.atan2(next.x - c.x, next.z - c.z);
       // The camera looks along -z, so straight ahead is half a turn.
-      const turn = want - (this.view === 1 ? c.yaw : this.camYaw) + Math.PI;
+      const turn = want - (this.save.view === 'inside' || this.save.view === 'bonnet' ? c.yaw : this.camYaw) + Math.PI;
       this.arrow.rotation.y += wrapAngle(turn - this.arrow.rotation.y) * Math.min(1, dt * 8);
       this.compass.position.set(0, Math.tan((this.camera.fov * Math.PI) / 360) * 8 * 0.45 + Math.sin(this.time * 4) * 0.05, -8);
     }
@@ -599,6 +608,9 @@ export class Game {
     this.mesh.body.rotation.z = c.roll;
     this.mesh.body.position.y = -this.squash * Math.cos(t * 22) * 0.8 + Math.sin(t * 40) * 0.004 * (1 + c.box.rev * 2);
 
+    const sitting = this.save.view === 'inside' && !this.hud.root.classList.contains('hidden');
+    this.mesh.sitInside(sitting);
+    this.hud.root.classList.toggle('inside', sitting);
     this.look(dt);
     this.sun.target.position.set(c.x, 0, c.z);
     this.sun.position.set(c.x + 70, 120, c.z + 45);
@@ -617,7 +629,8 @@ export class Game {
       return;
     }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), size = c.spec.id === 'monster' ? 1.35 : 1;
-    if (this.view === 1) {
+    if (this.save.view === 'inside') { this.driverSeat(dt, speed); return; }
+    if (this.save.view === 'bonnet') {
       const y = { bean: 1.75, pickup: 2.1, icecream: 2.35, rocket: 1.35, monster: 3.4 }[c.spec.id];
       const at = c.spec.id === 'icecream' ? 1.3 : 0.35;
       cam.position.set(c.x + fx * at, c.y + y + jy * 0.4, c.z + fz * at);
@@ -625,7 +638,7 @@ export class Game {
       this.setFov(lerp(68, 82, clamp(speed / 45, 0, 1)));
       return;
     }
-    const back = (this.view === 2 ? 14 : 8) * size, up = (this.view === 2 ? 7.5 : 3.7) * size;
+    const wide = this.save.view === 'far', back = (wide ? 14 : 8) * size, up = (wide ? 7.5 : 3.7) * size;
     const moving = c.speed < -1.5 ? c.yaw : Math.hypot(c.vx, c.vz) > 4 ? Math.atan2(c.vx, c.vz) : c.yaw;
     const want = c.yaw + clamp(wrapAngle(moving - c.yaw), -0.5, 0.5) * 0.6;
     this.camYaw = wrapAngle(this.camYaw + wrapAngle(want - this.camYaw) * (1 - Math.exp(-5 * dt)));
@@ -636,6 +649,37 @@ export class Game {
     cam.position.set(c.x - cx * d + jx, c.y + up * (0.6 + (0.4 * d) / back) + jy, c.z - cz * d + jx);
     cam.lookAt(c.x + cx * 5, c.y + 1.5, c.z + cz * 5);
     this.setFov(lerp(58, 76, clamp(speed / 50, 0, 1)));
+  }
+  /** Eyes of the driver: fixed to the seat, with a small glance into corners. */
+  private driverSeat(dt: number, speed: number) {
+    const c = this.car, cam = this.camera, inside = this.mesh.cockpit;
+    // The wheel on the screen turns exactly as far as the real one: a T248 has 450 degrees to each side.
+    const travel = this.input.wheelConnected ? this.save.steerRange * 450 : 130;
+    inside.update({ angle: (c.steer * travel * Math.PI) / 180, kmh: Math.abs(c.speed) * 3.6, top: c.spec.gears.at(-1)! * 3.6, rev: c.box.rev, gear: c.box.gear, sway: c.yawRate * c.speed, time: this.time }, dt);
+    this.glance = damp(this.glance, clamp(c.yawRate * 0.16, -0.2, 0.2), 4, dt);
+    inside.group.updateWorldMatrix(true, false);
+    cam.position.copy(inside.eye).applyMatrix4(inside.group.matrixWorld);
+    cam.position.y += Math.sin(this.time * 37) * this.shake * 0.03;
+    cam.quaternion.setFromRotationMatrix(inside.group.matrixWorld).multiply(TURN.setFromEuler(EULER.set(-0.075, Math.PI + this.glance, 0, 'YXZ')));
+    this.setFov(lerp(62, 68, clamp(speed / 45, 0, 1)));
+  }
+  /** The mirror is a second, smaller picture of the city, drawn every other frame. */
+  private drawMirror() {
+    const { mirror, mirrorCamera, group } = this.mesh.cockpit, r = this.renderer;
+    mirrorCamera.updateWorldMatrix(true, false);
+    group.visible = false;
+    r.shadowMap.autoUpdate = false;
+    r.setRenderTarget(mirror);
+    r.render(this.scene, mirrorCamera);
+    r.setRenderTarget(null);
+    r.shadowMap.autoUpdate = true;
+    group.visible = true;
+  }
+  /** Draws what the player sees. */
+  draw() {
+    this.frames++;
+    if (this.mesh.cockpit.group.visible && this.frames % (this.ratio < 0.9 ? 4 : 2) === 0) this.drawMirror();
+    this.renderer.render(this.scene, this.camera);
   }
   private setFov(f: number) {
     if (Math.abs(this.camera.fov - f) < 0.05) return;
