@@ -419,6 +419,51 @@ export class Architect {
     for (let i = 0; i < 3; i++) this.p.add(new THREE.TorusGeometry(1.35, 0.5, 14, 32), DARK, -9 + i * 0.25, h + 0.95 + i * 0.95, 0, Math.PI / 2).add(new THREE.TorusGeometry(1.0, 0.12, 8, 28), CHROME, -9 + i * 0.25, h + 0.95 + i * 0.95, 0, Math.PI / 2);
   }
 
+  private fire(b: Building) {
+    const { w, d, h } = b;
+    this.get('bricks').wall(b.color, w, h, d);
+    this.p.box(STONE, w + 0.1, 0.5, d + 0.1).box(STONE, w + 0.14, 0.25, d + 0.14, 0, 4.9);
+    this.side(b, 0, () => {
+      for (const x of [-8.7, 0, 8.7]) {
+        this.p.box(WHITE, 7.5, 4.8, 0.12, x, 0, 0.01);
+        for (let i = 0; i < 4; i++) this.p.box(0xb5261c, 6.7, 1.02, 0.14, x, 0.1 + i * 1.1, 0.05);
+        for (let i = 0; i < 4; i++) this.m.box(0x2b3b48, 1.35, 0.7, 0.05, x - 2.4 + i * 1.6, 2.45, 0.11);
+        this.p.add(new THREE.CylinderGeometry(0.16, 0.16, 0.18, 14), 0xff5a3c, x, 5.05, 0.3, Math.PI / 2);
+      }
+      this.sign(b.sign!, 13, 1.35, '#ffffff', css(b.color), 6, 0.16);
+    });
+    for (const s of [1, 3] as const) this.side(b, s, (len) => { for (const x of [-len * 0.28, len * 0.28]) this.window(x, 2, 1.6, 2, WHITE); });
+    this.cornice(w, d, h, STONE);
+    this.flatRoof(w, d, h + 0.35, 0xd8dde1);
+    // The tower where the hoses hang to dry
+    this.within(-w / 2 + 3, h, -d / 2 + 3, () => {
+      this.get('bricks').wall(b.color, 4, 8, 4);
+      for (const s of [0, 1, 2, 3] as const) this.side({ w: 4, d: 4 }, s, () => { this.p.box(0x2b3b48, 1.2, 2.2, 0.06, 0, 4.6, 0.02); this.p.box(WHITE, 1.6, 0.2, 0.2, 0, 4.4, 0.06); });
+      this.cornice(4, 4, 8, STONE);
+      this.within(0, 8.3, 0, () => this.hipRoof(0x8c2f26, 4, 2.6, 4, 0.2, 0.3));
+    });
+    this.aircon(8, h + 0.45, -3);
+  }
+
+  private police(b: Building) {
+    const { w, d, h } = b;
+    this.get('stucco').wall(b.color, w, h, d);
+    this.p.box(b.accent, w + 0.06, 1, d + 0.06).box(b.accent, w + 0.08, 0.5, d + 0.08, 0, 3.6);
+    this.side(b, 0, () => {
+      for (const x of [-9.8, 9.8]) this.within(x, 0, 0.02, () => this.storefront(6.6, 3.2, 0x7d8791, 0x4a7396));
+      this.p.box(b.accent, 8, 0.4, 3, 0, 3.7, 1.5);
+      for (const x of [-3.4, 3.4]) this.m.cylinder(0xc9cdd1, 0.12, 0.12, 3.7, x, 0, 2.7, 12);
+      for (const x of [-1.05, 1.05]) this.door(x, b.accent, 1.7, 2.8);
+      this.sign(b.sign!, 9.5, 1.5, css(b.accent), '#ffffff', 5.6, 0.16);
+    });
+    for (const s of [1, 2, 3] as const) this.side(b, s, (len) => { for (const x of [-len * 0.28, len * 0.28]) this.window(x, 4.6, 2.2, 1.4, WHITE); });
+    this.cornice(w, d, h, WHITE);
+    this.flatRoof(w, d, h + 0.35, 0xd8dde1);
+    // A giant blue light: it can be seen from far away.
+    this.p.cylinder(0x33383f, 1.8, 2.1, 0.7, 0, h + 0.4, 0, 24).cylinder(0x2f7bff, 1.35, 1.35, 1.6, 0, h + 1.1, 0, 24).add(new THREE.SphereGeometry(1.35, 24, 10, 0, 6.3, 0, 1.6), 0x2f7bff, 0, h + 2.7, 0);
+    this.aircon(9, h + 0.45, -3); this.aircon(-9, h + 0.45, -3);
+  }
+
   private hospital(b: Building) {
     const { w, d, h } = b;
     this.p.box(0xdfe4e8, w, 3.4, d);

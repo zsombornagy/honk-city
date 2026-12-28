@@ -19,17 +19,17 @@ export const LANE = 3.4;
 export const roadAt = (i: number) => i * PITCH - CITY_HALF;
 
 // r houses, s shops, t towers, p park, L lake, Y stunt yard, F fountain square,
-// P pizzeria, G garage, H hospital, S school
+// P pizzeria, G garage, H hospital, S school, B fire brigade, C police
 const PLAN = [
-  'rrsrrp',
+  'rrsrCp',
   'rYstrS',
   'sttFtr',
   'rtPtsr',
   'pGstrL',
-  'rrHrrr',
+  'rrHrBr',
 ];
-export type BlockKind = 'r' | 's' | 't' | 'p' | 'L' | 'Y' | 'F' | 'P' | 'G' | 'H' | 'S';
-export type BuildingKind = 'house' | 'shop' | 'tower' | 'pizzeria' | 'garage' | 'hospital' | 'school';
+export type BlockKind = 'r' | 's' | 't' | 'p' | 'L' | 'Y' | 'F' | 'P' | 'G' | 'H' | 'S' | 'B' | 'C';
+export type BuildingKind = 'house' | 'shop' | 'tower' | 'pizzeria' | 'garage' | 'hospital' | 'school' | 'fire' | 'police';
 /** 0 faces +z (south), 1 +x (east), 2 -z (north), 3 -x (west) */
 export type Facing = 0 | 1 | 2 | 3;
 
@@ -47,7 +47,7 @@ export interface Building {
   stop: Spot;
 }
 export interface Ramp { x: number; z: number; facing: Facing; w: number; l: number; h: number }
-export type PropKind = 'cone' | 'bin' | 'hydrant' | 'lamp' | 'mailbox' | 'bench' | 'crate' | 'duck';
+export type PropKind = 'cone' | 'bin' | 'hydrant' | 'lamp' | 'mailbox' | 'bench' | 'crate' | 'duck' | 'pin';
 export interface Prop { kind: PropKind; x: number; z: number; yaw: number }
 export interface Tree { x: number; z: number; size: number; pine: boolean }
 export interface Block { kind: BlockKind; x: number; z: number; bx: number; bz: number }
@@ -77,6 +77,13 @@ export interface Layout {
   pizzeria: Building;
   garage: Building;
   taxiStand: Spot;
+  hospital: Building;
+  school: Building;
+  fire: Building;
+  police: Building;
+  park: Spot;
+  /** The middle of each set of ten pins. */
+  alleys: Point[];
 }
 
 function stopFor(bx: number, bz: number, facing: Facing, block: Block, name?: string): Spot {
@@ -112,7 +119,8 @@ export function makeLayout(): Layout {
   const prop = (kind: PropKind, x: number, z: number, yaw = rng() * 6.28) => props.push({ kind, x, z, yaw });
   const star = (x: number, z: number, y = 1.3) => stars.push({ x, y, z });
 
-  let pizzeria!: Building, garage!: Building;
+  let pizzeria!: Building, garage!: Building, hospital!: Building, school!: Building, fire!: Building, police!: Building, park!: Spot;
+  const alleys: Point[] = [];
 
   for (let bz = 0; bz < BLOCKS; bz++) {
     for (let bx = 0; bx < BLOCKS; bx++) {
@@ -148,6 +156,7 @@ export function makeLayout(): Layout {
           prop('hydrant', x + 26.5, z + 4); prop('bench', x, z + 26, 0);
           break;
         case 'p':
+          park = stopFor(x, z, bz > 2 ? 2 : 0, block, 'Duck park');
           for (let i = 0; i < 20; i++) {
             const a = (i / 20) * Math.PI * 2, r = 15 + rng() * 11;
             if (Math.abs(Math.cos(a)) > 0.12 && Math.abs(Math.sin(a)) > 0.12) tree(block, Math.cos(a) * r, Math.sin(a) * r);
@@ -184,12 +193,22 @@ export function makeLayout(): Layout {
           for (let i = 0; i < 8; i++) prop('cone', x - 21 + i * 6, z - 14);
           for (let i = 0; i < 6; i++) prop('crate', x + 17 + rng() * 6, z - 4 + rng() * 8);
           break;
+        case 'B':
+          fire = build(block, 'fire', 0, -14, 28, 16, 7, 2, 0xc8452f, 0xffd23e, 'FIRE STATION', 'Fire station');
+          for (const ox of [-20, 20]) { tree(block, ox, 18, 0.9, false); prop('hydrant', x + ox * 1.2, z - 24); }
+          for (let i = 0; i < 6; i++) prop('cone', x - 15 + i * 6, z + 10);
+          break;
+        case 'C':
+          police = build(block, 'police', 0, 14, 28, 16, 7, 0, 0xdfe7ef, 0x2456b0, 'POLICE', 'Police station');
+          for (const ox of [-20, 20]) tree(block, ox, -18, 0.9, false);
+          for (let i = 0; i < 6; i++) prop('cone', x - 15 + i * 6, z - 8);
+          break;
         case 'H':
-          build(block, 'hospital', 0, -8, 40, 20, 13, 2, 0xf4f7fa, 0xe04848, 'HOSPITAL', 'Hospital');
+          hospital = build(block, 'hospital', 0, -8, 40, 20, 13, 2, 0xf4f7fa, 0xe04848, 'HOSPITAL', 'Hospital');
           for (const ox of [-22, -11, 11, 22]) tree(block, ox, 20);
           break;
         case 'S':
-          build(block, 'school', -6, 0, 40, 18, 7.5, 3, 0xf0a860, 0x7c3f34, 'SCHOOL', 'School');
+          school = build(block, 'school', -6, 0, 40, 18, 7.5, 3, 0xf0a860, 0x7c3f34, 'SCHOOL', 'School');
           for (const oz of [-20, -7, 7, 20]) tree(block, 20, oz);
           for (let i = 0; i < 5; i++) prop('duck', x + 12 + rng() * 5, z - 8 + rng() * 16);
           break;
@@ -214,6 +233,13 @@ export function makeLayout(): Layout {
     star(r.x + dx * 17, r.z + dz * 17, 5.4);
   }
 
+  // Ten pins on two beaches, where a long jump ends.
+  for (const [side, dir] of [[1, 1], [-1, -1]]) {
+    const ax = side * beach, az = dir * 118;
+    alleys.push({ x: ax, z: az });
+    for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) prop('pin', ax + (i - row / 2) * 1.95, az + (row - 1.5) * 1.7 * dir, 0);
+  }
+
   // Trees around the coast, away from the runways.
   for (let i = 0; i < 90; i++) {
     const side = i % 4, along = (rng() * 2 - 1) * (CITY_HALF - 6);
@@ -229,7 +255,7 @@ export function makeLayout(): Layout {
   ];
   for (const [bx, bz, ox, oz] of hide) star(roadAt(bx) + PITCH / 2 + ox, roadAt(bz) + PITCH / 2 + oz);
 
-  return { blocks, buildings, ramps, props, trees, stars, pizzeria, garage, taxiStand };
+  return { blocks, buildings, ramps, props, trees, stars, pizzeria, garage, taxiStand, hospital, school, fire, police, park, alleys };
 }
 
 /** Distance to the shore: negative on land. */
