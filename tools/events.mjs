@@ -228,6 +228,44 @@ assert(
     rest.again[1] > 10 &&
     rest.again[2] === 'running',
 );
+// The news after an update: once for somebody who has played before, never for a new player.
+await page.addInitScript(() => {
+  const next = sessionStorage.getItem('save-before-loading');
+  if (next === null) return;
+  sessionStorage.removeItem('save-before-loading');
+  localStorage.clear();
+  if (next) localStorage.setItem('honk-city', next);
+});
+const visit = async (save) => {
+  if (save !== undefined) await page.evaluate((s) => sessionStorage.setItem('save-before-loading', s), save);
+  await page.reload();
+  await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  return page.locator('.screen h1, .screen h2').first().textContent();
+};
+const press = async (key) => {
+  await page.keyboard.press(key);
+  await page.evaluate(() => window.bench.tick());
+};
+assert.equal(await visit(''), 'HonkCity', 'a new player sees the title');
+assert.match(await visit('{"version":1,"money":12}'), /What’s new/, 'an old player sees the news');
+await shot('news');
+await press('ArrowRight');
+await press('ArrowRight');
+await press('Enter');
+assert.equal(await page.locator('.screen .btn.on').textContent(), '1.3.0', 'older news with the keys only');
+await press('Escape');
+assert.match(await page.locator('.screen h1').textContent(), /Honk/, 'the title comes after the news');
+await shot('news-title');
+assert.equal(await visit(), 'HonkCity', 'the news comes only once');
+await page.evaluate(() => {
+  window.bench.play();
+  window.bench.tick();
+  window.bench.pause();
+});
+await page.getByText('What’s new').click();
+assert.match(await page.locator('.screen h2').textContent(), /What’s new/, 'the menu has the news too');
+await shot('news-menu');
+say('news good');
 assert.deepEqual(errors, []);
 console.log('All good');
 await close();

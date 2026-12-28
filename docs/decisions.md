@@ -98,25 +98,32 @@ more than the player has.
 **Why.** Progress matters to players more than anything else in this repository. No account, no server and no personal data.
 **Costs.** Progress does not follow to another computer, and clearing the browser deletes it.
 
-## 15. Tools go through one test bench
+## 15. The news and the version are one list
+
+`RELEASES` in `src/rules/releases.ts` is what players read *and* the version of the game.
+**Why.** A separate changelog is forgotten. Here a release without news is not possible.
+**Instead of** a number from the build or from git, which means nothing to a player.
+**Costs.** Somebody has to write two friendly sentences. `package.json` repeats the number; a test compares them.
+
+## 16. Tools go through one test bench
 
 **Why.** The tools used to read private fields of the game. Every rename broke them, so nobody wanted to rename anything.
 **Costs.** A new thing to test may need a new line in `testBench.ts`.
 
-## 16. Recordings as the proof for a refactor
+## 17. Recordings as the proof for a refactor
 
 **Why.** Unit tests check what somebody thought of. The big refactor moved nearly every line, so it needed a net that notices
 *anything*. It paid off at once: a rewritten system showed distances
 that were a quarter of a second old, which no unit test looked at.
 **Costs.** Work to make the game repeatable, and recordings that are only valid on one computer.
 
-## 17. Browser tests run on the developer's computer
+## 18. Browser tests run on the developer's computer
 
 **Why.** The machines of GitHub Actions have no graphics card. Drawing in software makes these tests slow and unreliable, and
 an unreliable test is soon ignored.
 **Costs.** Somebody can forget them. The list "before a push" is in [testing.md](testing.md#before-a-push).
 
-## 18. Private code, public game
+## 19. Private code, public game
 
 GitHub Actions publishes only `dist/` to GitHub Pages.
 **Why.** The game can be shown and played by everybody while the code stays private.

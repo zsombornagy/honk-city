@@ -119,7 +119,7 @@ export class Game implements GameContext {
     this.applySettings();
     this.connectParts();
     this.listenToBrowser();
-    this.screens.title(!!this.save.bindings);
+    this.screens.welcome(!!this.save.bindings);
     this.stage.resize();
   }
 

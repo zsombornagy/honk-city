@@ -81,4 +81,7 @@ message, a reward or a fine.
 `tests/fixtures/save-2026-12.json` is a save from an older game, with a wheel that was set up in it. It has to load for
 as long as the game exists. Add a new file there when the format changes; do not edit the old one.
 
+`seenVersion` remembers the newest version whose news the player has seen (`src/rules/releases.ts`). A new game starts with
+the current one, so the news only greets people who come back. Step 1 → 2 of the migrations empties it for older saves.
+
 Saving happens after every arrival, reward and purchase, in the menu, and when the page goes to the background.

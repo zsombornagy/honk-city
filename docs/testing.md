@@ -8,7 +8,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm test` | Rules, physics, plan, bindings, saves, layers | 1 s | yes |
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
-| `npm run events` | Police, crashes, repairs, bowling, sounds, and that a pause costs nothing | 10 s | no |
+| `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run loading` | The loading screen: fast, slow, and without 3D (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build) | 20 s | no |
@@ -25,6 +25,7 @@ each one already uses several browsers.
 | `docs.test.ts` | Files, links and commands named in these documents exist |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken saves, a browser that refuses to store |
+| `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `car.test.ts`, `bindings.test.ts` | Gears, jumps, pedals that rest at 1, a stick with its own cable |
 

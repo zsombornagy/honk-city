@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RELEASES, releasesSince } from '../src/rules/releases';
 import { load, migrate, newSave, SAVE_VERSION, store } from '../src/rules/save';
 
 /** A browser that keeps one text. */
@@ -28,9 +29,15 @@ describe('saves', () => {
     const newer = { version: SAVE_VERSION + 3, money: 9, somethingNew: true };
     expect(migrate(newer)).toEqual(newer);
   });
-  it.each([null, '', 'not json', 'null', '{}'])('starts a new game with %j', (text) => {
+  it.each([null, '', 'not json', 'null'])('starts a new game with %j', (text) => {
     browserWith(text);
     expect(load()).toEqual(newSave());
+  });
+  it('shows the news to old players, not to new ones', () => {
+    browserWith(null);
+    expect(releasesSince(load().seenVersion)).toEqual([]);
+    browserWith('{"version":1,"money":12}');
+    expect(releasesSince(load().seenVersion)).toEqual([RELEASES[0]]);
   });
   it('gives back what was stored', () => {
     browserWith(null);

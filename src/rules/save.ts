@@ -2,6 +2,7 @@ import type { HornId } from '../audio/sound';
 import type { Bindings } from '../input/bindings';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
+import { VERSION } from './releases';
 
 /** Everything that is counted, for the goals. */
 export interface Stats {
@@ -49,6 +50,8 @@ export interface Save {
   volume: number;
   bindings?: Bindings;
   view: View;
+  /** The version whose news the player has seen. Empty in saves from before there was news. */
+  seenVersion: string;
 }
 export type View = 'behind' | 'inside' | 'bonnet' | 'far';
 export const VIEWS: Record<View, string> = {
@@ -99,16 +102,19 @@ export const newSave = (): Save => ({
   steerRange: 0.35,
   volume: 0.7,
   view: 'behind',
+  seenVersion: VERSION,
 });
 
 const KEY = 'honk-city';
 /** Rises when old saves have to be changed to fit. New fields do not need that: they start as in a new game. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 type AnySave = Record<string, unknown>;
 /** Step n turns a save of version n into one of version n + 1. Never change a step that players already have. */
 const MIGRATIONS: ((save: AnySave) => AnySave)[] = [
   // Saves from before there were versions already look like version 1.
   (save) => save,
+  // Without this the news would count as seen, as in a new game.
+  (save) => ({ ...save, seenVersion: '' }),
 ];
 export function migrate(save: AnySave): AnySave {
   let version = typeof save.version === 'number' ? save.version : 0;
@@ -120,7 +126,9 @@ export function migrate(save: AnySave): AnySave {
 export function load(): Save {
   const fresh = newSave();
   try {
-    const old = migrate(JSON.parse(localStorage.getItem(KEY) ?? '{}')) as Partial<Save>;
+    const text = localStorage.getItem(KEY);
+    if (!text) return fresh;
+    const old = migrate(JSON.parse(text)) as Partial<Save>;
     return { ...fresh, ...old, stats: { ...fresh.stats, ...old.stats } };
   } catch {
     return fresh;

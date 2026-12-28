@@ -1,6 +1,7 @@
 import type { HornId } from '../audio/sound';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
+import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
 import { type Save, VIEWS, type View } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS } from '../vehicles/catalog';
@@ -76,6 +77,57 @@ export class Screens {
     }
   }
 
+  /** The first screen. After an update the news comes before it, once. */
+  welcome(wheel: boolean) {
+    if (releasesSince(this.host.save.seenVersion).length) this.news(() => this.title(wheel));
+    else this.title(wheel);
+  }
+  /** What changed in a version, and buttons to look at the older ones. */
+  news(
+    back: () => void,
+    release: Release = RELEASES[0],
+    unseen = releasesSince(this.host.save.seenVersion),
+    focus = 0,
+  ) {
+    const s = this.host.save;
+    if (s.seenVersion !== VERSION) {
+      s.seenVersion = VERSION;
+      this.host.changed();
+    }
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h(
+            'div',
+            { class: 'row', style: 'justify-content:space-between' },
+            h('h2', {}, `🎁 What’s new in ${release.version}`),
+            button('Great!', back, 'main'),
+          ),
+          h('h3', {}, release.title),
+          ...release.news.map((n) => h('div', { class: 'news' }, h('span', { class: 'icon' }, n.icon), n.text)),
+          h('h3', {}, 'All versions'),
+          h(
+            'div',
+            { class: 'row' },
+            ...RELEASES.map((r, i) =>
+              button(
+                `${r.version}${unseen.includes(r) ? ' · new' : ''}`,
+                () => this.news(back, r, unseen, i + 1),
+                r === release ? 'on' : '',
+              ),
+            ),
+          ),
+        ),
+      ),
+      back,
+      focus,
+    );
+  }
+
   title(wheel: boolean) {
     const again = this.host.save.stats.pizzas + this.host.save.stats.taxi > 0;
     this.show(
@@ -100,6 +152,7 @@ export class Screens {
               { class: 'row' },
               button(wheel ? '✅ Steering wheel ready' : '🎮 Set up steering wheel', () => this.host.wheelSetup()),
               button('🏆 Goals', () => this.goals(() => this.title(wheel))),
+              button('🎁 What’s new', () => this.news(() => this.title(wheel))),
             ),
           ),
           h(
@@ -109,6 +162,7 @@ export class Screens {
             h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'),
             ' and Claude Code · ',
             h('a', { href: './sounds/CREDITS.txt', target: '_blank', rel: 'noopener' }, 'Sound credits'),
+            ` · Version ${VERSION}`,
           ),
         ),
       ),
@@ -180,6 +234,7 @@ export class Screens {
             button('🗺️ Things to do', () => this.tasks(() => this.pause())),
             button('🏆 Goals', () => this.goals(() => this.pause())),
             button('🎮 Steering wheel', () => this.host.wheelSetup()),
+            button('🎁 What’s new', () => this.news(() => this.pause())),
             button('🛟 Back to the road', () => {
               this.host.backToRoad();
               back();
@@ -214,6 +269,7 @@ export class Screens {
             {},
             'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch.',
           ),
+          h('small', {}, `Honk City ${VERSION}`),
         ),
       ),
       back,

@@ -1,0 +1,71 @@
+export interface Release {
+  /** Big change . new things . repairs */
+  version: string;
+  date: string;
+  title: string;
+  news: { icon: string; text: string }[];
+}
+
+/**
+ * Every version of the game, newest first, in words for players. The first one is the version of the game:
+ * a new release is a new entry here and the same number in package.json, and a test compares the two.
+ */
+export const RELEASES: [Release, ...Release[]] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-28',
+    title: 'Fresh news',
+    news: [
+      { icon: '🎁', text: 'This screen! After every update it tells you what is new.' },
+      { icon: '🚕', text: 'The first stop of a job now pays for the whole way. Taxi drivers cheer!' },
+      { icon: '⭐', text: 'A star you found is saved at once.' },
+    ],
+  },
+  {
+    version: '1.3.0',
+    date: '2026-12-28',
+    title: 'Police, crashes and many more jobs',
+    news: [
+      { icon: '🚓', text: 'New jobs: school bus, ambulance, fire brigade, ducks, the sock thief and three races.' },
+      { icon: '🚨', text: 'Drive too fast in town and the police come. Can you get away?' },
+      { icon: '🔧', text: 'Crashes leave dents. One button makes the car as good as new.' },
+      { icon: '🎳', text: 'Giant bowling pins at the beach.' },
+      { icon: '🔊', text: 'Real sounds: engines, horns, the sea, even seagulls.' },
+    ],
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-28',
+    title: 'Take a seat',
+    news: [
+      { icon: '🪑', text: 'Drive from inside the car, with a mirror and gauges that work.' },
+      { icon: '🚗', text: 'A little car shows how far the game has loaded.' },
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-28',
+    title: 'A prettier city',
+    news: [
+      { icon: '🏠', text: 'Houses with bricks, balconies, shop windows and tiled roofs.' },
+      { icon: '✨', text: 'Rounder, shinier cars.' },
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-28',
+    title: 'Honk City opens',
+    news: [
+      { icon: '🍕', text: 'Deliver pizza and drive a taxi.' },
+      { icon: '🎮', text: 'Works with a steering wheel, pedals and a separate gear stick.' },
+      { icon: '🛫', text: 'Ramps, hidden stars and five cars.' },
+    ],
+  },
+];
+export const VERSION = RELEASES[0].version;
+
+/** What came after the version somebody saw last. Saves from before there were versions only get the newest. */
+export function releasesSince(seen: string): Release[] {
+  const at = RELEASES.findIndex((r) => r.version === seen);
+  return at < 0 ? [RELEASES[0]] : RELEASES.slice(0, at);
+}

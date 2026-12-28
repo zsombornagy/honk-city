@@ -7,7 +7,7 @@ const server = await preview({ preview: { port: 0 }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 for (const view of ['behind', 'inside']) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.addInitScript((view) => localStorage.setItem('honk-city', JSON.stringify({ view })), view);
+  await page.addInitScript((view) => localStorage.setItem('honk-city', JSON.stringify({ view, version: 2 })), view);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const start = Date.now();
