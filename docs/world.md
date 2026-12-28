@@ -1,0 +1,91 @@
+# The city
+
+The city exists twice: as a **plan**, which is plain data, and as a **drawing** of that plan. Everything that decides
+something (jobs, traffic, physics, the map in the corner) reads the plan. The drawing is only looked at.
+
+```mermaid
+flowchart LR
+  MAP["map.ts<br>36 letters"] --> LAY
+  KINDS["blocks.ts<br>what stands on each kind of block"] --> LAY
+  LAY["makeLayout()<br>Layout"] --> CITY["City: meshes"]
+  LAY --> COL["obstacles"]
+  LAY --> GROUND["height and surface"]
+  LAY --> JOBS["jobs, traffic, people"]
+  LAY --> HUD["map in the corner"]
+```
+
+## The plan (`src/world/plan`)
+
+| File | Holds |
+|---|---|
+| `grid.ts` | Measures: 6 × 6 blocks, 72 m from road to road, 14 m wide roads, the shape of the island |
+| `map.ts` | The map, one letter for each block |
+| `blocks.ts` | `BLOCK_KINDS`: what stands on each kind of block, and whether it is grass |
+| `layout.ts` | `makeLayout()`: puts blocks, beaches, trees and stars together |
+| `roads.ts` | `onRoad`, `nearestCrossing`, `route`, `pathLength` |
+| `ground.ts` | `makeGround()`: how high and how slippery it is at any point |
+
+### The map
+
+```ts
+const MAP = ['rrsrCp', 'rYstrS', 'sttFtr', 'rtPtsr', 'pGstrL', 'rrHrBr'];
+```
+
+Each letter is explained in the `LEGEND` below it. Swap two letters and the houses, the jobs, the ground, the small
+map and the police station move with them. A map without a place that jobs need fails at start-up with a clear message
+(`complete` in `layout.ts`), not in the middle of a job.
+
+### Always the same city
+
+All chance in the plan comes from `makeRng(42)`. Everybody gets the same city, stars keep their numbers in saved games,
+and tests can compare the plan with a stored fingerprint.
+
+The price: **the order of the calls is part of the result.** One more `rng()` in the plan of the first block changes
+every block after it. That is allowed, but it is a change of the city: the snapshot test will report it.
+
+### Finding the way
+
+`route(from, to, heading)` has no search algorithm. The road grid has no gaps, so the shortest way between two crossings
+has at most one corner: it is enough to compare the ends of both streets. `heading` makes turning around more expensive.
+A city with missing roads would need a real search here; the signature could stay.
+
+## The drawing
+
+`City.build()` goes through the plan block by block. Two ideas keep it fast.
+
+**Batches.** The graphics card is slow at switching between objects, not at drawing triangles. `Batch` collects
+hundreds of small shapes, paints each in its own colour (stored in the corners), and joins them to one mesh per material
+and block. A window with a frame, a sill and shutters costs nothing extra.
+
+**Painted surfaces.** There are no picture files. `src/graphics/textures.ts` paints bricks, tiles and grass on three
+canvases at the same time: colour, height, and material (roughness, metal, and where the colour of the house shows
+through). The height becomes a normal map, so light catches every joint. One set of surfaces serves all houses.
+
+### Buildings
+
+`src/world/buildings/index.ts` maps each kind to a function, one file each:
+
+```ts
+export type DrawBuilding = (architect: Architect, building: Building) => void;
+```
+
+`Architect` is the toolbox: walls, windows, doors, roofs, signs, and `side()`, which turns the drawing around so that
+every wall can be drawn as if it were the front. Each building gets its own random numbers from its position, so
+changing one house never changes its neighbour.
+
+Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which is
+hidden beyond 200 m.
+
+## What moves in the city
+
+| File | How it works |
+|---|---|
+| `traffic.ts` | 16 cars that keep to the right lane, brake for what is ahead, choose a street at each crossing, and slide away when hit |
+| `people.ts` | People walk around their block, jump out of the way and cheer when you honk. Nobody gets hurt: they bounce |
+| `props.ts` | Cones, bins, pins… Shapes of one kind are drawn together (`InstancedMesh`). They fly, lie down, and return when nobody looks |
+| `propKinds.ts` | Properties of each kind: how much it slows a car, how it sounds, whether it topples others |
+| `colliders.ts` | Houses and trees as boxes and circles, sorted into squares of 24 m, so a car only checks its neighbourhood |
+
+They all see the player as a `MovingBody`: a circle with a speed. None of them knows the car, the jobs or the score.
+What happened comes back as a return value (`TrafficContact`, the speed that is kept) or a callback (`onKnock`,
+`onOuch`, `onHonk`).

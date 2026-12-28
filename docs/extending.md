@@ -1,0 +1,108 @@
+# Recipes
+
+Each recipe lists **every** place that has to change. If you need more than that, the design has a gap: better to add a
+property to the definition than an `if (id === …)` somewhere else.
+
+## A new job
+
+1. Copy `src/rules/jobs/pizza.ts` to a new file and change it. The types in `src/rules/jobs/types.ts` explain every field.
+2. Add it to `JOBS` in `src/rules/jobs/index.ts`.
+
+It now has a glowing ring, a pin on the map, a place in the list of things to do, a clock, pay, and tests: `golden.test.ts`
+goes through all jobs. Run `npx vitest run -u` once to store its numbers.
+
+```ts
+export const mail: JobDefinition = {
+  id: 'mail',
+  icon: '✉️',
+  name: 'Post round',
+  about: 'Three letters, three doors.',
+  color: 0x4a7fb5,
+  startsAt: (layout) => layout.school.stop,
+  plan({ addHouse }) {
+    for (let i = 0; i < 3; i++) addHouse('deliver', 150, 300);
+  },
+  announce: () => ({ title: '✉️ Three letters!', text: 'Right in front of each door.' }),
+  title: (job) => `✉️ Letter ${job.index + 1} of ${job.stops.length}`,
+  marker: () => ({ icon: '📬' }),
+  arrive: (visit) => ({ pay: 8, tip: visit.tip() }),
+  finished: 'All letters delivered!',
+};
+```
+
+To count something for a goal, add a field to `Stats` and `newSave()` in `src/rules/save.ts` and raise it in `count`.
+
+A new kind of **task** is a bigger step: add it to `Task` in `types.ts`, and say in `JobDirector.update` when it counts as
+done.
+
+## A new race
+
+One entry in `COURSES` in `src/rules/jobs/courses.ts`. Gates are crossings, `[0, 0]` is the north-west corner. The
+arrow finds the way between gates, and medal times follow from the length and the speeds.
+
+## A new goal
+
+One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: choose it once.
+
+## A new car
+
+1. Add its id to `CarId` in `src/vehicles/catalog/types.ts`.
+2. Copy the most similar car in `src/vehicles/catalog` and change numbers, curves and details.
+3. Add it to the list in `src/vehicles/catalog/index.ts`.
+
+Garage, inside view, dents, traffic and tests follow. Look at it with `node tools/gallery.mjs <folder> cars` and
+`node tools/inside.mjs <folder>`.
+
+## A new building
+
+1. Add its kind to `BuildingKind` in `src/world/plan/types.ts`.
+2. Draw it in a new file in `src/world/buildings` with the tools of the `Architect`, and add it to `index.ts` there.
+   TypeScript complains until you do.
+3. Build it on a block: `build('library', x, z, w, d, h, facing, color, accent, sign)` in `src/world/plan/blocks.ts`.
+
+It gets an obstacle, an address and a place on the small map by itself.
+
+## A new kind of block
+
+1. `BlockKind` in `src/world/plan/types.ts`, what stands on it in `BLOCK_KINDS`, and how its ground looks in
+   `src/world/blockGrounds.ts`.
+2. A letter in `LEGEND` and on the `MAP` in `src/world/plan/map.ts`.
+3. If jobs need it, add it to `Landmarks` and to the list in `layout.ts`, and set it in the block's plan.
+
+The snapshot of the plan changes, because later blocks get other random numbers. Look at the city, then update it.
+
+## A new prop
+
+`PropKind` in `src/world/plan/types.ts`, its properties and shape in `src/world/propKinds.ts`, and `prop('kind', x, z)` in a
+block.
+
+## A new button
+
+1. Add it to `ACTIONS` in `src/input/bindings.ts` and give it a key in `src/input/input.ts`.
+2. Ask for it in `src/ui/wheelSetup.ts`.
+3. React to it in `Game.useButtons`.
+
+Wheels that are set up already do not have it, so it needs another way as well. The repair button, for example, also
+works with the horn.
+
+## A new system
+
+For something that goes on while driving, such as weather or fuel:
+
+1. A class in `src/game` that takes `GameContext`, and other systems by name if it really needs them.
+2. Create it in `Game`, and call its `update` at the right place in `updateGame`. [architecture.md](architecture.md#one-frame)
+   explains the order.
+3. Rules that can be tested without graphics belong in `src/rules`.
+
+## Growing further
+
+Where today's design would need to change first:
+
+| Wish | What to do |
+|---|---|
+| A bigger city | `BLOCKS` and `MAP`. Then hide or load blocks by distance: today the whole city is always there |
+| Bent roads, bridges, tunnels | `route()`, `onRoad()` and the lanes of the traffic assume a full grid. Replace the grid with a graph of roads behind the same functions |
+| Several cities | `makeLayout()` reads `MAP` directly, as do `blockAt` and the measures in `grid.ts`. Turn them into a parameter |
+| Playing together | Physics is repeatable for the same input, but traffic, people and jobs use `Math.random`. They would need seeds |
+| Other languages | Texts are in the definitions and in `src/ui`. Replace them with keys |
+| Stories | A `JobDefinition` that depends on the save: `startsAt` and `plan` get the layout only, so pass the save as well |

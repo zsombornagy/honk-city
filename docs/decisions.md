@@ -1,0 +1,123 @@
+# Decisions
+
+What was decided, why, what else was possible, and what it costs. If you want to change one of them, read its price
+first: maybe it has become too high.
+
+## 1. A web page, not an installed game
+
+**Why.** It has to start on any computer with one click and update by itself. The one doubt was the steering wheel, and
+browsers can read one with the Gamepad API.
+**Instead of** Unity, Godot or a native program.
+**Costs.** No force feedback. Wheels have to be set up once by hand. Chrome or Edge work best. Sound only after a click.
+
+## 2. Three.js and no game engine
+
+**Why.** The game needs drawing, not a scene editor or a physics world. Plain TypeScript can be read, tested and changed
+by people and by AI tools without a special program.
+**Costs.** Collisions, particles and cameras are our own code. They are small because they only do what this game needs.
+
+## 3. Our own arcade physics
+
+**Why.** A car that is fun with a wheel *and* with arrow keys needs tuning by feel. In about 160 lines every number can be
+found and changed. A rigid body library gives realistic behaviour that is hard to make friendly.
+**Costs.** No stacked objects, no rolling over, no loops. The car always lands on its wheels, which suits this game.
+
+## 4. Physics in fixed steps
+
+`PlayerCar` moves the car in steps of 1/120 s, whatever the frame rate is.
+**Why.** The same drive on a slow and on a fast computer, no driving through walls at 20 frames a second, and repeatable
+tests.
+**Costs.** Several steps per frame. They are cheap. The picture can be up to 1/120 s behind, which nobody sees.
+
+## 5. The city is data first
+
+`src/world/plan` describes the city without graphics; everything else reads that.
+**Why.** Jobs, traffic, the map and the houses can never disagree about where something is. The plan can be tested in
+milliseconds: is every address on a road, does every star lie on land?
+**Instead of** objects in the 3D scene that also hold the rules.
+**Costs.** Two descriptions of a building, one for size and one for looks.
+
+## 6. No model and picture files
+
+Cars, houses, people and surfaces are made in code.
+**Why.** There is one style, any size of detail, nothing to license, and a download of about 220 kB for the code. A change
+to all windows is a change of one function.
+**Costs.** An artist cannot open a car in Blender. Loading needs a second or two of work, hence the loading screen. For
+organic shapes, such as animals, model files would be the better choice; nothing stands in the way of adding a loader.
+
+## 7. Definitions instead of cases
+
+Jobs, cars, buildings, blocks, props and goals are objects in a list. The code that uses them asks for **properties**, never
+for a name.
+**Why.** A new job used to mean changes all over one big class. Now it is one file and one line.
+`Record<Kind, Definition>` makes TypeScript complain about whatever is missing.
+**Costs.** A property such as `chasesThief` is used by one job only. That is accepted: it still says *what* happens instead
+of *who* does it.
+
+## 8. Systems with a small context, not an entity component system
+
+**Why.** There is one player and a few dozen moving things. Classes with names from the game are easier to read than
+components and queries, and there is no speed problem to solve.
+**Costs.** The order of the updates is written by hand in `Game.updateGame`. With thousands of moving things, or many
+combinations of abilities, look at an entity component system again.
+
+## 9. Layers that are checked by a test
+
+**Why.** A drawing of an architecture is out of date after a month. A test is not. The strict line of folders keeps the rules
+free of graphics, and that keeps the tests fast.
+**Costs.** Now and then something has to move down a layer before it can be used in two places. That is the point.
+
+## 10. No framework for the interface
+
+The displays use normal HTML elements, made by a small helper (`src/ui/dom.ts`), and a canvas for the map and
+the gauges.
+**Why.** A handful of screens and a few chips. The HUD changes in every frame and writes only what is different.
+**Costs.** Lists are drawn again by hand after a change. With twenty screens, use a small framework.
+
+## 11. Menus get a host, not the game
+
+`Screens` only knows `ScreenHost`: a dozen functions such as `play`, `tasks` and `honk`.
+**Why.** It is written down what menus can do, and `ui` stays below `game`.
+
+## 12. The game stops completely in a menu
+
+**Why.** It should be possible to leave it open for days without a warm lap or an empty battery.
+**Instead of** drawing slowly, or drawing a blurred moving picture.
+**Costs.** Whatever changes while resting has to ask for a new picture (`drawStill`). Wheels send no events, so they are
+asked ten times a second.
+
+## 13. Nothing can be lost
+
+Nobody gets hurt, running out of time only costs the tip, a wreck is repaired for free with one button, and a fine is never
+more than the player has.
+**Why.** It is a game for small and big drivers, and trying things out should always be worth it.
+**In the code** this means: no "game over" state anywhere. Every job ends in `JobDirector.end()`.
+
+## 14. Saves with versions, on this computer only
+
+**Why.** Progress matters to players more than anything else in this repository. No account, no server and no personal data.
+**Costs.** Progress does not follow to another computer, and clearing the browser deletes it.
+
+## 15. Tools go through one test bench
+
+**Why.** The tools used to read private fields of the game. Every rename broke them, so nobody wanted to rename anything.
+**Costs.** A new thing to test may need a new line in `testBench.ts`.
+
+## 16. Recordings as the proof for a refactor
+
+**Why.** Unit tests check what somebody thought of. The big refactor moved nearly every line, so it needed a net that notices
+*anything*. It paid off at once: a rewritten system showed distances
+that were a quarter of a second old, which no unit test looked at.
+**Costs.** Work to make the game repeatable, and recordings that are only valid on one computer.
+
+## 17. Browser tests run on the developer's computer
+
+**Why.** The machines of GitHub Actions have no graphics card. Drawing in software makes these tests slow and unreliable, and
+an unreliable test is soon ignored.
+**Costs.** Somebody can forget them. The list "before a push" is in [testing.md](testing.md#before-a-push).
+
+## 18. Private code, public game
+
+GitHub Actions publishes only `dist/` to GitHub Pages.
+**Why.** The game can be shown and played by everybody while the code stays private.
+**Costs.** Players cannot see the code behind a bug. The names in the build are shortened, so error reports are hard to read.

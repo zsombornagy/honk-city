@@ -1,0 +1,157 @@
+# Architecture
+
+Honk City is a single page that runs in the browser. There is no server: the build is a folder of static files, and
+progress is kept in the browser of the player. TypeScript, Three.js and Vite are the only big dependencies. There is no
+game engine and no user interface framework.
+
+## The layers
+
+```mermaid
+flowchart BT
+  core[core<br>maths, control types] --> graphics & audio & input
+  graphics[graphics<br>batches, painted surfaces, sky] --> vehicles
+  audio[audio<br>sounds] --> vehicles
+  input[input<br>keyboard, wheel, touch] --> vehicles
+  vehicles[vehicles<br>physics, gearbox, cars] --> world
+  world[world<br>plan, buildings, traffic, people] --> effects
+  effects[effects<br>smoke, fire, water, rings] --> rules
+  rules[rules<br>jobs, goals, shop, saves] --> ui
+  ui[ui<br>displays and menus] --> game
+  game[game<br>systems and the frame] --> dev[dev<br>test bench]
+```
+
+A folder may only import from folders **below** it in this picture. `src/main.ts` stands above all of them.
+`tests/architecture.test.ts` checks this on every push, together with two more rules:
+
+- **No circles** between files.
+- **No graphics** in `core`, `input`, `rules` and `world/plan`. These decide what happens, so they have to run in a
+  unit test without a browser. Types may be imported, because they disappear in the build.
+
+The order is a line on purpose. "May `audio` use `input`?" has an answer without a discussion.
+
+| Folder | Answers | Good files to start with |
+|---|---|---|
+| `src/core` | What does everybody need? | `math.ts`, `controls.ts`, `signal.ts` |
+| `src/graphics` | How do we draw a lot, cheaply? | `batch.ts`, `textures.ts` |
+| `src/audio` | What does it sound like? | `sound.ts` |
+| `src/input` | What does the player want to do? | `bindings.ts`, `input.ts` |
+| `src/vehicles` | How does a car move and look? | `carPhysics.ts`, `catalog/bean.ts` |
+| `src/world` | What is in the city? | `plan/map.ts`, `plan/blocks.ts`, `city.ts` |
+| `src/effects` | What flies, burns and glows? | `index.ts` |
+| `src/rules` | What can you do, and what do you get for it? | `jobs/types.ts`, `jobs/pizza.ts`, `save.ts` |
+| `src/ui` | What does the player read and press? | `hud.ts`, `screens.ts` |
+| `src/game` | What happens now? | `game.ts`, `context.ts` |
+| `src/dev` | How do tools control the game? | `testBench.ts` |
+
+## From the page to the first drive
+
+1. `index.html` holds the loading screen with its own small style, so it shows before any script has arrived.
+2. `src/main.ts` loads the font (signs in the city are painted with it), then paints the surfaces: brick, grass, asphalt.
+3. `makeLayout()` plans the city as data. `City.build()` draws it. It is a generator: after every few blocks it hands
+   back control, so the loading bar moves and the page never freezes for long.
+4. `new Game(canvas, ui, city)` creates every system and connects them.
+5. In development only, `openTestBench` puts `window.bench` on the page. The build leaves this folder out.
+6. `game.start()` lets the graphics card prepare all materials, draws once from the outside and once through the mirror,
+   and starts the loop. Sounds load after this; nothing waits for them.
+
+If any step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar.
+
+## The game and its systems
+
+`Game` in `src/game/game.ts` does three things only: it creates the parts, connects them, and decides the order in a
+frame. What the parts do is in the parts.
+
+| System | Looks after |
+|---|---|
+| `stage.ts` | Renderer, scene, light, camera, sharpness on slow computers. Knows nothing about the game |
+| `loop.ts` | Calls the game for every frame, and stops completely in a menu |
+| `playerCar.ts` | The car of the player: moving, colliding, breaking, being repaired |
+| `cameraRig.ts` | The four views, the flight over the city, the mirror |
+| `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
+| `passengers.ts` | People who wait, jump in and wave goodbye |
+| `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, fines, rewards |
+| `navigator.ts` | The way to the next stop: line, arrow and pins on the map |
+| `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
+| `screenHost.ts` | Everything that menus can see and do |
+
+### The context
+
+Systems share a small `GameContext` (`src/game/context.ts`): save, layout, ground, obstacles, stage, sound, input, HUD,
+effects and time. It holds **services, not systems**. A system that needs another one asks for it by name in its
+constructor:
+
+```ts
+new Navigator(game, player, jobs, camera, police)
+```
+
+So the block of `new …` lines in `Game` is the complete list of who depends on whom.
+
+### How parts talk
+
+| Way | When | Example |
+|---|---|---|
+| Method call | A part uses something below it | `player.hitChaser(...)` |
+| Return value | A question with one answer | `police.update()` returns `'caught'` |
+| `Signal` | Several listeners, or a sender that should not know them | `player.bumped` |
+| `onSomething` | Exactly one listener, set in `Game.connectParts()` | `jobs.onGarage` |
+
+There is no global event bus. Events are easy to send and hard to follow; here every connection can be found with
+"go to definition".
+
+## One frame
+
+The browser calls `GameLoop`, which calls `Game.frame`. That measures the time, calls `advance(dt)` and draws.
+`advance` never draws, so tests can play an hour in seconds.
+
+```mermaid
+sequenceDiagram
+  participant L as GameLoop
+  participant G as Game
+  participant P as PlayerCar
+  participant W as Traffic, police, thief
+  participant J as Jobs, navigator, goals
+  participant S as Stage
+  L->>G: frame(seconds)
+  G->>G: advance(dt), at most 0.05 s
+  G->>P: drive: physics in steps of 1/120 s
+  G->>W: move, and report who touches the player
+  W->>P: push and dent
+  G->>J: arrivals, pay, the way ahead, goals
+  G->>G: showWorld: effects, people, camera
+  G->>S: draw (and the mirror every other frame)
+```
+
+The order in `updateGame` matters:
+
+1. **The car first.** Everybody else reacts to where it is now, not to where it was.
+2. **Traffic, police, thief.** Whatever can touch the car, before anything asks about its speed or damage.
+3. **Damage, props, stunts, stars.** Consequences of the movement.
+4. **Jobs, then the navigator, then the ring at the target.** An arrival changes the next stop, so the way comes after
+   it. A thief moves along with its stop, so the ring comes last.
+5. **Goals.** After everything that counts something.
+6. **Sound, model, displays.** They only show what has been decided.
+
+## Resting
+
+A menu that is open costs no processor time at all: `GameLoop` does not ask for another frame. It rests when
+`mayRest()` says so, and wakes up when
+
+- a key is pressed or the mouse moves on the title screen (events),
+- a button of a wheel is pressed: wheels send no events, so the loop asks ten times a second, only while one is connected,
+- something calls `wake()` or `drawStill()`, for example a new colour in the garage.
+
+The sound is suspended as well. `npm run events` proves it: no frames are drawn while the menu is open.
+
+## Coordinates and units
+
+Metres, seconds, radians. `x` goes east, `z` goes south, `y` up. A car looks along `+z` at yaw 0, so forward is
+`(sin yaw, cos yaw)` in `(x, z)`. A Three.js camera looks along `-z`; that is why the camera and the arrow turn by π.
+Speeds are in m/s everywhere and become km/h only on a display.
+
+## Names
+
+- A name says what something **is for**, in plain words: `obstacles`, not `solidManager`.
+- Values with a unit say so in their comment or name: `seconds`, `metres`, `kmh`.
+- Functions that build something start with `make`; `update` moves things in time; `animate` only changes how they look.
+- Names that are written into saved games (car ids, goal ids, `gearMode`) can never change. See [rules.md](rules.md#saved-games).
+- Comments explain why, or what a reader cannot see. They do not repeat the code.

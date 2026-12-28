@@ -51,23 +51,22 @@ Designed and built with AI: [Zsombor Nagy](https://zsombor42.dev) directing, Cla
 Three.js draws it, TypeScript and Vite build it. There are no model or picture files: the city, cars,
 people and signs are made in code. The sounds are free recordings mixed with Web Audio.
 
-| | |
-|---|---|
-| `src/input` | Learns any wheel, pedals and separate shifter, then mixes all devices into one set of controls |
-| `src/vehicle` | Arcade physics with grip, slides and jumps; the gearbox; the five cars |
-| `src/world` | The city plan as plain data, and everything drawn from it: buildings, traffic, people, props |
-| `src/game` | Jobs, goals, police and thieves, effects, saving and the main loop |
-| `src/ui` | Heads-up display, menus and the wheel setup |
+The code is built in layers, each using only the ones before it: `src/core`, `src/graphics`, `src/audio`, `src/input`,
+`src/vehicles`, `src/world`, `src/effects`, `src/rules`, `src/ui`, `src/game`. A test checks that it stays that way.
+A new job, car or building is one file and one line in a list.
+
+**[How it is built](docs/README.md)** explains everything for engineers: the architecture, the world, the driving, the
+rules, the tests, recipes for new things, and the reasons behind the decisions.
 
 Four ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
   `src/input/bindings.ts` handles all of this and is tested without hardware.
-- **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicle/loft.ts`) from which arches,
+- **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicles/loft.ts`) from which arches,
   windows, pillars and door gaps follow. Facades are painted as colour, height and material at the same time
-  (`src/world/textures.ts`), so light catches every brick and window frame.
-- **Real dents.** Every corner of the car near a crash is pushed in (`src/vehicle/dents.ts`), and a repair puts the
+  (`src/graphics/textures.ts`), so light catches every brick and window frame.
+- **Real dents.** Every corner of the car near a crash is pushed in (`src/vehicles/dents.ts`), and a repair puts the
   original shape back.
 - **A robot test driver.** `npm run playtest` finishes every kind of job in the real game, then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.
@@ -77,9 +76,11 @@ Four ideas worth a look:
 ```bash
 npm install
 npm run dev        # the game, also for other computers in the house
-npm test           # physics, gearbox, city plan, jobs and wheel detection
+npm test           # physics, gearbox, city plan, jobs, saves, layers and wheel detection
+npm run check      # format and lint rules (npm run format repairs most of them)
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
+npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/
 npm run loading    # the loading screen: fast, on a slow connection, and without 3D

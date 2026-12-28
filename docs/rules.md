@@ -1,0 +1,84 @@
+# Rules: jobs, goals, police and saved games
+
+## Jobs
+
+A job has three parts, in three places:
+
+| Part | Where | Knows |
+|---|---|---|
+| **Definition**: what is special about pizza, taxi, a race… | `src/rules/jobs/*.ts` | Stops, pay, words. No graphics, no clock |
+| **Job**: one round of it | `src/rules/jobs/job.ts` | Current stop, time, care, coins. No graphics |
+| **Director**: what happens in the street | `src/game/jobDirector.ts` | Rings, passengers, messages, sound |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Waiting: no job
+  Waiting --> Driving: stand in a ring for 0.6 s<br>start(definition)
+  Driving --> Driving: arrive() at a stop<br>pay, comment, next stop
+  Driving --> Finished: arrive() at the last stop
+  Driving --> Cancelled: menu, or the thief got away
+  Finished --> Waiting: end()
+  Cancelled --> Waiting: end()
+```
+
+`JobDefinition` in `types.ts` is the list of everything a job can be. Most fields are optional. `pizza.ts` is the best
+example to read: it fits on one page.
+
+The director never asks "is this the pizza job?". It asks for properties: `fragile`, `chat`, `mayDriveFast`, `course`,
+`chasesThief`. A stop has a `task`, which says what counts as an arrival:
+
+| Task | Arrived when | Used by |
+|---|---|---|
+| `deliver`, `pickup`, `dropoff` | The car stands in the ring | Pizza, taxi, school bus, ambulance, ducks |
+| `hose` | It stands long enough for the fire to go out | Fire brigade |
+| `through` | It drives through | Races |
+| `ram` | It bumps into the car that is the stop | Thief |
+
+### Clock, care and pay
+
+- Each stop gives time for its distance along the roads: metres / 8 + 16 seconds. A job with `timeLimit` has one clock for
+  everything instead.
+- Running out of time never ends a job. It only costs the tip. The thief is the one exception.
+- `care` starts at 1 and falls with every bump while something `fragile` is on board.
+- `addHouse(task, min, max)` measures along the roads and not as the crow flies, so a stop is never just around the corner.
+
+### Races
+
+`COURSES` in `courses.ts` lists crossings. `race()` turns each course into a job definition, so a race is an ordinary job
+with a `course`. Medal times are worked out from the length and an average speed: a new course needs no tuning by hand.
+
+## Goals (`src/rules/goals.ts`)
+
+A goal is a line with a function that looks at the save: `progress: (s) => [s.stats.fires, 1]`. The game only ever
+**counts** things in `save.stats`; goals look at the counts. So the code for fires knows nothing about goals, and a new
+goal about something that is already counted is one line. `suggestion()` picks the next goal to show.
+
+## Police and thief
+
+`src/game/pursuit` holds the cars and how they think, without messages or coins. `policeSystem.ts` and `thiefSystem.ts`
+turn events into game: `police.update()` returns `start`, `escaped`, `bored` or `caught`, and the system answers with a
+message, a reward or a fine.
+
+- Speeding for 1.2 s in town (over 90 km/h) starts a chase; a second car comes after 18 s.
+- 70 m away for five seconds, 75 seconds in all, or a visit to the garage ends it well. Standing next to them ends it with
+  a fine of at most 10 coins.
+- Police cars follow `route()` until they are close, then drive straight at the player.
+- The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
+- `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump.
+
+## Saved games
+
+`src/rules/save.ts` keeps one JSON text in `localStorage` under `honk-city`.
+
+- **Loading never fails.** A missing, broken or blocked save starts a new game; a browser that refuses to store just does
+  not keep progress.
+- **New fields are free.** `load()` lays the save over a new game, so whatever is missing starts at its default.
+- **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
+  from any old version. A step that players already have must never change.
+- **Ids are for ever.** Cars, horns, goals, courses, views and gear modes are stored by id. Change the text on the screen
+  as you like, not the id. Stars are stored by their number, so new ones belong at the end of the list.
+
+`tests/fixtures/save-2026-12.json` is a save from an older game, with a wheel that was set up in it. It has to load for
+as long as the game exists. Add a new file there when the format changes; do not edit the old one.
+
+Saving happens after every arrival, reward and purchase, in the menu, and when the page goes to the background.
