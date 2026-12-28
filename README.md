@@ -50,7 +50,7 @@ bowling pins at the end of a jump, stars in hidden places, and 34 goals.
 
 Designed and built with AI: [Zsombor Nagy](https://zsombor42.dev) directing, Claude Code writing the code.
 Three.js draws it, TypeScript and Vite build it. There are no model or picture files: the city, cars,
-people, signs and engine sounds are made in code. The other sounds are free recordings.
+people, sky, signs and engine sounds are made in code. The other sounds are free recordings.
 
 The code is built in layers, each using only the ones before it: `src/core`, `src/graphics`, `src/audio`, `src/input`,
 `src/vehicles`, `src/world`, `src/effects`, `src/rules`, `src/ui`, `src/game`. A test checks that it stays that way.
@@ -59,7 +59,7 @@ A new job, car or building is one file and one line in a list.
 **[How it is built](docs/README.md)** explains everything for engineers: the architecture, the world, the driving, the
 rules, the tests, recipes for new things, and the reasons behind the decisions.
 
-Five ideas worth a look:
+Six ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
@@ -69,6 +69,8 @@ Five ideas worth a look:
   (`src/graphics/textures.ts`), so light catches every brick and window frame.
 - **Cars that fall apart.** Every corner near a crash is pushed in, and the car is sawn into pieces that hang, drag
   and fly off (`src/vehicles/wreck.ts`). A repair lets them fly back.
+- **An afternoon in shaders.** Low sun and haze, waves, 15,000 tufts of grass that travel with the camera, and rooms
+  behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
   the five cars sound different, react to the gas pedal, and cough when they are damaged.
 - **A robot test driver.** `npm run playtest` finishes every kind of job in the real game, then a pretend wheel with a

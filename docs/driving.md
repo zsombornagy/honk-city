@@ -112,6 +112,13 @@ view is worked out from the same curves.
 No code outside the catalog asks *which* car it is. If one needs something special, it becomes a number or a property in
 `CarSpec`: `hoseHeight`, `chaseDistance`, `engine`. That is why a new car needs no change anywhere else.
 
+`parts.ts` in the same folder has what cars share: lamps with a reflector or a pattern in the glass, the gaps around bonnet
+and boot, air intakes, exhausts. `kit.onTop(x, z)` and `kit.onSide(y, z)` say where the paint is, so a line or a strip follows the
+body when its curves change.
+
+The windows are tinted but clear. `interior.ts` therefore puts seats, a dashboard and a driver into every car. They are
+hidden when the player sits inside, where `Cockpit` has a finer version, and the driver is gone when the car has broken down.
+
 `CarMesh` puts a car together, with shared shapes and its own paint. Traffic, police and the thief use the same class.
 `Cockpit` is only built when somebody wants to sit inside.
 

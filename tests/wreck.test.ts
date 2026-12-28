@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { drawCar } from '../src/vehicles/carParts';
+import { carParts, drawCar } from '../src/vehicles/carParts';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { Flight, type Surroundings } from '../src/vehicles/looseMotion';
 import { crashAt } from '../src/vehicles/wreck';
@@ -99,3 +99,26 @@ describe('a piece that flies off', () => {
     });
   });
 });
+
+describe.each(CAR_SPECS.map((s) => [s.id, s] as const))('%s from close by', (_, spec) => {
+  const car = drawCar(spec);
+  it('has somebody at the wheel who fits inside', () => {
+    const { interior, shell, cabin } = carParts(spec);
+    const outer = new THREE.Box3();
+    for (const g of [shell, cabin]) if (g) outer.union(new THREE.Box3().setFromBufferAttribute(at(g)));
+    const inner = new THREE.Box3().setFromBufferAttribute(at(interior));
+    expect(outer.containsBox(inner), JSON.stringify({ inner, outer })).toBe(true);
+  });
+  it('has pictures on its lamps, each inside its own field', () => {
+    for (const batch of [car.lamps, car.brakes]) {
+      const uv = batch.geometry()!.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        expect(uv.getX(i)).toBeGreaterThan(0);
+        expect(uv.getX(i)).toBeLessThan(1);
+        expect(uv.getY(i)).toBeGreaterThan(0);
+        expect(uv.getY(i)).toBeLessThan(1);
+      }
+    }
+  });
+});
+const at = (g: THREE.BufferGeometry) => g.attributes.position as THREE.BufferAttribute;

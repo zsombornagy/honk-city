@@ -9,7 +9,7 @@ game engine and no user interface framework.
 ```mermaid
 flowchart BT
   core[core<br>maths, control types] --> graphics & audio & input
-  graphics[graphics<br>batches, painted surfaces, sky] --> vehicles
+  graphics[graphics<br>batches, surfaces, light and air] --> vehicles
   audio[audio<br>sounds] --> vehicles
   input[input<br>keyboard, wheel, touch] --> vehicles
   vehicles[vehicles<br>physics, gearbox, cars] --> world
@@ -32,7 +32,7 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 | Folder | Answers | Good files to start with |
 |---|---|---|
 | `src/core` | What does everybody need? | `math.ts`, `controls.ts`, `signal.ts` |
-| `src/graphics` | How do we draw a lot, cheaply? | `batch.ts`, `textures.ts` |
+| `src/graphics` | How do we draw a lot, cheaply, and make it look warm? | `batch.ts`, `textures.ts`, `picture.ts` |
 | `src/audio` | What does it sound like? | `sound.ts` |
 | `src/input` | What does the player want to do? | `bindings.ts`, `input.ts` |
 | `src/vehicles` | How does a car move and look? | `carPhysics.ts`, `catalog/bean.ts` |
@@ -63,7 +63,7 @@ frame. What the parts do is in the parts.
 
 | System | Looks after |
 |---|---|
-| `stage.ts` | Renderer, scene, light, camera, sharpness on slow computers. Knows nothing about the game |
+| `stage.ts` | Renderer, scene, light, camera, and what to give up on slow computers. Knows nothing about the game |
 | `loop.ts` | Calls the game for every frame, and stops completely in a menu |
 | `playerCar.ts` | The car of the player: moving, colliding, breaking, being repaired |
 | `cameraRig.ts` | The four views, the flight over the city, the mirror |

@@ -71,6 +71,31 @@ function seatIn(cabin: Cabin, eyeY: number, top: (z: number) => number): Seat {
   };
 }
 
+/** The dark tunnel around a wheel from `inner` to `outer`, closed towards the middle of the car. It ends at the sill. */
+function housing({ arch, sill, wheelY }: BodyShape, inner: number, outer: number, side: 1 | -1) {
+  const n = 14,
+    r = arch + 0.012,
+    low = Math.asin(Math.max(0, Math.min(1, (sill - wheelY) / r))),
+    pos: number[] = [];
+  const at = (i: number, x: number, radius = r) => {
+    const a = low + ((Math.PI - 2 * low) * i) / n;
+    return [side * x, Math.max(sill - wheelY, Math.sin(a) * radius), Math.cos(a) * radius];
+  };
+  const face = (...corners: number[][]) => {
+    for (const c of side > 0 ? corners : corners.reverse()) pos.push(...c);
+  };
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [at(i, inner), at(i + 1, inner), at(i, outer), at(i + 1, outer)];
+    face(a, c, b);
+    face(b, c, d);
+    face(at(i, inner, 0), a, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Draws everything but the wheels. */
 export function drawCar(spec: CarSpec): CarDrawing {
   const { cabin, archGap, mirrors, doorHandles, addDetails, ...design } = CAR_CATALOG[spec.id];
@@ -97,6 +122,14 @@ export function drawCar(spec: CarSpec): CarDrawing {
     draw(-1);
   };
 
+  // Housings, so that nobody looks through a wheel arch into the car
+  const { inset, width: tyre } = design.wheels;
+  bothSides((s) => {
+    for (const z of body.wheels) {
+      const inner = Math.min(w, spec.width / 2 - inset - tyre / 2 - 0.03);
+      plain.add(housing(body, inner, width(z) - 0.09, s), 0x101013, 0, body.wheelY, z);
+    }
+  });
   // Underside and the dark inside of the wheel arches.
   for (let i = 0, n = 12, l = (spec.length * 0.94) / n; i < n; i++) {
     const z = (i + 0.5 - n / 2) * l,
@@ -207,38 +240,18 @@ export function drawCar(spec: CarSpec): CarDrawing {
   };
 }
 
-/** The face of a rim: a disc with a window between every two spokes. */
-function rimFace(r: number, spokes: number, spokeWidth: number) {
-  const shape = new THREE.Shape().absarc(0, 0, r * 0.97, 0, Math.PI * 2, false),
-    half = Math.PI / spokes,
-    // Spokes get a little wider towards the middle of the wheel.
-    outer = half - Math.min(half * 0.6, spokeWidth * 0.42),
-    inner = Math.max(half * 0.28, half - spokeWidth * 0.95);
-  for (let i = 0; i < spokes; i++) {
-    const a = (i + 0.5) * half * 2,
-      hole = new THREE.Path(),
-      at = (radius: number, turn: number) => [Math.cos(a + turn) * radius, Math.sin(a + turn) * radius] as const;
-    hole.moveTo(...at(r * 0.36, -inner));
-    hole.lineTo(...at(r * 0.82, -outer));
-    hole.quadraticCurveTo(...at(r * 0.9, -outer), ...at(r * 0.9, -outer * 0.7));
-    hole.absarc(0, 0, r * 0.9, a - outer * 0.7, a + outer * 0.7, false);
-    hole.quadraticCurveTo(...at(r * 0.9, outer), ...at(r * 0.82, outer));
-    hole.lineTo(...at(r * 0.36, inner));
-    hole.lineTo(...at(r * 0.31, 0));
-    shape.holes.push(hole);
+/** One spoke, pointing up from the middle of the wheel: narrower at the front, and running inwards to the hub. */
+function spoke(r: number, width: number) {
+  const from = r * 0.14,
+    to = r * 0.95,
+    g = new THREE.BoxGeometry(width, 1, r * 0.09, 1, 5, 1).toNonIndexed(),
+    at = g.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const t = at.getY(i) + 0.5,
+      wide = 1.35 - 0.45 * Math.sin((t * Math.PI) / 2),
+      face = at.getZ(i) > 0 ? 0.68 : 1;
+    at.setXYZ(i, at.getX(i) * wide * face, from + (to - from) * t, at.getZ(i) - r * 0.13 * (1 - t * t));
   }
-  const g = new THREE.ExtrudeGeometry(shape, {
-    depth: r * 0.07,
-    bevelEnabled: true,
-    bevelThickness: r * 0.025,
-    bevelSize: r * 0.02,
-    bevelSegments: 1,
-    curveSegments: 5,
-  });
-  // The middle lies deeper than the edge.
-  const at = g.attributes.position;
-  for (let i = 0; i < at.count; i++)
-    at.setZ(i, at.getZ(i) - r * 0.13 * (1 - Math.min(1, Math.hypot(at.getX(i), at.getY(i)) / r) ** 2));
   g.computeVertexNormals();
   return g;
 }
@@ -281,24 +294,34 @@ function drawWheel(spec: CarSpec) {
           a,
         );
       }
+  // The inner side of the rim. Mirrored, so that its faces look inwards.
+  tyre.add(new THREE.CylinderGeometry(rim, rim, tw * 0.94, 32, 1, true).scale(-1, 1, 1), 0x2a2c30, 0, 0, 0, 0, 0, flat);
   // Behind the spokes: a dark well with the brake disc
   tyre.add(new THREE.CylinderGeometry(rim * 0.98, rim * 0.98, tw * 0.4, 24), 0x0e0e10, 0, 0, 0, 0, 0, flat);
   for (const s of [-1, 1]) {
-    const face = rimFace(rim, wheels.spokes, wheels.spokeWidth);
     hub
       .add(new THREE.CylinderGeometry(rim * 0.66, rim * 0.66, 0.012, 28), 0x8d9298, s * tw * 0.21, 0, 0, 0, 0, flat)
       .add(new THREE.TorusGeometry(rim * 0.99, 0.012 + R * 0.018, 8, 36), CHROME, s * tw * 0.43, 0, 0, 0, flat)
-      .add(face, wheels.spokeColor, s * tw * 0.36, 0, 0, 0, s * flat)
-      .add(
-        new THREE.CylinderGeometry(rim * 0.1, rim * 0.13, 0.03, 16),
-        CHROME,
-        s * (tw * 0.36 + rim * 0.0),
-        0,
-        0,
-        0,
-        0,
-        -s * flat,
+      .add(new THREE.CylinderGeometry(rim * 0.1, rim * 0.13, 0.03, 16), CHROME, s * tw * 0.36, 0, 0, 0, 0, -s * flat);
+    for (let i = 0; i < wheels.spokes; i++)
+      hub.add(
+        spoke(rim, wheels.spokeWidth * rim * 0.75)
+          .rotateZ((i / wheels.spokes) * Math.PI * 2)
+          .rotateY(s * flat),
+        wheels.spokeColor,
+        s * tw * 0.39,
       );
+    // The middle, with a cap and five nuts
+    hub.add(
+      new THREE.CylinderGeometry(rim * 0.24, rim * 0.29, 0.03, 24),
+      wheels.spokeColor,
+      s * tw * 0.33,
+      0,
+      0,
+      0,
+      0,
+      -s * flat,
+    );
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       hub.add(

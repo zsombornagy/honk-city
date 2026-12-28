@@ -145,3 +145,18 @@ After a crash the car is shown by a `Wreck` with shapes of its own.
 original was never touched.
 **Instead of** building all cars from loose pieces, or a physics library for the pieces that fly around.
 **Costs.** Some 40 more draw calls for a crashed car, and pieces that do not hit each other.
+
+## 22. Light, not only shapes
+
+One fixed afternoon with a low, warm sun, haze, soft dark corners and glow, instead of only more details on every model.
+**Why.** Light changes everything on the screen at once and costs the same however big the city gets. More triangles only help
+what is close.
+**Instead of** a day that passes: every hour would need its own balance of light, and night needs lamps that light the road.
+**Costs.** The picture is drawn into a buffer first, about 2 to 3 ms for each frame. Slow computers do without the dark
+corners. Our own shader parts depend on the version of Three.js.
+
+## 23. Tricks for things nobody can reach
+
+Rooms are painted by a shader, grass exists only around the eye, clouds and islands are drawn once.
+**Why.** A driver passes a window in half a second. It has to look right, not be right.
+**Costs.** None of these can become part of the game: nobody will ever walk into such a room.

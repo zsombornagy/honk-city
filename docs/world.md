@@ -23,6 +23,7 @@ flowchart LR
 | `blocks.ts` | `BLOCK_KINDS`: what stands on each kind of block, and whether it is grass |
 | `layout.ts` | `makeLayout()`: puts blocks, beaches, trees and stars together |
 | `roads.ts` | `onRoad`, `nearestCrossing`, `route`, `pathLength` |
+| `gardens.ts` | `planGardens()`: bushes and paths around the houses, from a dice of its own |
 | `ground.ts` | `makeGround()`: how high and how slippery it is at any point |
 
 ### The map
@@ -74,8 +75,45 @@ every wall can be drawn as if it were the front. Each building gets its own rand
 changing one house never changes its neighbour. When the
 architect moves, all batches move along, also one that was fetched earlier: `wall` always draws where the work is.
 
+**Rooms behind the windows** (`src/graphics/rooms.ts`) are not built. A pane is one flat rectangle; for each pixel the
+shader follows the line of sight into an imagined box and finds the wall, the floor or the shelf that it hits. So a room
+moves correctly when one drives past, for the price of two triangles. Far office windows are painted into the wall.
+
 Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which is
 hidden beyond 200 m.
+
+### Ground, water and plants
+
+| File | How it works |
+|---|---|
+| `roads.ts`, `decals.ts` | Roads, and flat stains on them: cracks, patches, manholes, arrows, leaves, dirt along walls. All stains are one mesh with one picture |
+| `water.ts` | Sea and pond: waves in the shader, foam at the shore |
+| `grassField.ts` | 15,000 tufts that always stand around the eye. The shader moves each to the nearest place in a repeating pattern, so none is ever made or removed. A mask keeps them off roads, sand and houses |
+| `greenery.ts` | Trees and bushes of cards with leaves that move in the wind |
+
+Bushes stand so close to a wall that a car cannot reach them: they have no obstacle. `tests/gardens.test.ts` checks it.
+
+## Light and air
+
+| File | How it works |
+|---|---|
+| `src/graphics/air.ts` | The direction of the sun, and haze that is warmer when one looks towards it |
+| `src/graphics/sky.ts` | Clouds, islands and sun, drawn once into a cube that is also used for reflections |
+| `src/graphics/picture.ts` | What happens to the finished picture, see below |
+| `src/game/stage.ts` | The sun as a lamp, its shadows, and what is switched off on slow computers |
+
+A frame is drawn into a picture with more brightness than a screen can show. `Picture` then makes corners darker (from
+the depth of the picture, at half the size), lets very bright spots glow, and at last turns it into colours for the
+screen. The mirror in the car is drawn without these steps.
+
+Shadows cover a square of 190 m in front of the camera. It moves in whole pixels of the shadow picture, otherwise all
+edges would crawl while driving.
+
+`Stage.adapt` watches the frame time. When a computer is too slow it first gives up the dark corners, then sharpness.
+
+Three.js has no official way to change a part of its shaders. `patch` and `swap` in `src/graphics/shaders.ts` are the only
+door, and `swap` stops with an error when the text it looks for is gone, so an update of Three.js cannot break the picture
+silently.
 
 ## What moves in the city
 

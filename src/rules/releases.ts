@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.6.0',
+    date: '2026-12-28',
+    title: 'Golden afternoon',
+    news: [
+      { icon: '🌇', text: 'Warm sun, long shadows, soft haze and real clouds over the whole island.' },
+      { icon: '🚗', text: 'Look through the car windows: somebody is driving! New lamps, wheels and shiny bits too.' },
+      { icon: '🌿', text: 'Grass and leaves that move in the wind, gardens with flowers, and waves on the beach.' },
+      { icon: '🪟', text: 'Peek into the shops and houses. There are rooms behind the windows now.' },
+      { icon: '🛣️', text: 'Roads with cracks, patches and arrows, and nicer benches, lamps and hydrants.' },
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-28',
     title: 'Crash, bang, vroom',
