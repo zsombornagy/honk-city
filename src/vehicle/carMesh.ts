@@ -61,24 +61,24 @@ export class CarMesh {
     this.paint = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.1 });
     const lift = spec.id === 'monster' ? 1.35 : spec.id === 'pickup' ? 0.5 : 0.32;
 
-    const parts = new Batch();
+    const parts = new Batch(), bump = spec.id === 'bean' ? 0.12 : 0.02;
     const mid = (body[1][1] + lift) / 2 + (spec.id === 'icecream' ? -0.35 : 0);
     for (const s of [-1, 1]) {
-      parts.add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 14), 0xfff6cf, s * w * 0.33, mid + (spec.id === 'rocket' ? -0.1 : 0.05), half - 0.02, Math.PI / 2);
+      parts.add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 14), 0xfff6cf, s * w * 0.33, mid + (spec.id === 'rocket' ? -0.1 : 0.05), half + (spec.id === 'bean' ? 0.14 : 0.05), Math.PI / 2);
       parts.box(0x222228, 0.24, 0.16, 0.2, s * (w / 2 + 0.1), body[1][1] + 0.05, 0.55);
     }
-    parts.box(0x2b2b31, w * 0.96, 0.18, 0.2, 0, lift, half).box(0x2b2b31, w * 0.96, 0.18, 0.2, 0, lift, -half);
-    parts.box(0xf4f4f4, 0.6, 0.16, 0.04, 0, lift + 0.02, half + 0.11).box(0xf4f4f4, 0.6, 0.16, 0.04, 0, lift + 0.02, -half - 0.11);
+    parts.box(0x2b2b31, w * 0.96, 0.18, 0.2, 0, lift, half + bump).box(0x2b2b31, w * 0.96, 0.18, 0.2, 0, lift, -half - bump);
+    parts.box(0xf4f4f4, 0.6, 0.16, 0.04, 0, lift + 0.02, half + bump + 0.11).box(0xf4f4f4, 0.6, 0.16, 0.04, 0, lift + 0.02, -half - bump - 0.11);
     this.extras(parts, w, half);
 
     this.brakes = new THREE.MeshStandardMaterial({ color: 0xc02020, emissive: 0xff2010, emissiveIntensity: 0.1 });
     for (const s of [-1, 1]) {
       const light = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.08), this.brakes);
-      light.position.set(s * w * 0.36, mid + 0.1, -half - 0.01);
+      light.position.set(s * w * 0.36, mid + 0.1, -half - (spec.id === 'bean' ? 0.2 : 0.1));
       this.body.add(light);
     }
-    const shell = new THREE.Mesh(side(body, w, 0.09), this.paint);
-    const top = new THREE.Mesh(side(cabin, w * 0.84, 0.06), glass);
+    const shell = new THREE.Mesh(side(body, w, spec.id === 'bean' ? 0.2 : 0.09), this.paint);
+    const top = new THREE.Mesh(side(cabin, w * 0.84, spec.id === 'bean' ? 0.12 : 0.06), glass);
     const roofPoints = [...cabin].sort((a, b) => b[1] - a[1]).slice(0, 2);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.09, Math.abs(roofPoints[0][0] - roofPoints[1][0]) + 0.12), this.paint);
     roof.position.set(0, roofPoints[0][1] + 0.08, (roofPoints[0][0] + roofPoints[1][0]) / 2);
