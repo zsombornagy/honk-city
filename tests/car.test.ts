@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { Car, type CarInput, type Ground } from '../src/vehicle/car';
+import { CARS } from '../src/vehicle/specs';
+
+const flat: Ground = { height: () => 0, surface: () => 'road' };
+const idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false };
+const run = (car: Car, input: Partial<CarInput>, seconds: number) => {
+  for (let t = 0; t < seconds; t += 1 / 120) car.step({ ...idle, ...input }, 1 / 120);
+};
+
+describe('driving', () => {
+  it.each(CARS.map((c) => [c.name, c] as const))('%s reaches a fun speed and stops again', (_, spec) => {
+    const car = new Car(spec, flat);
+    run(car, { gas: 1 }, 5);
+    expect(car.speed).toBeGreaterThan(14);
+    run(car, { gas: 1 }, 30);
+    expect(car.speed).toBeGreaterThan(spec.gears.at(-1)! * 0.75);
+    expect(car.speed).toBeLessThan(spec.gears.at(-1)! * 1.05);
+    run(car, { brake: 1 }, 5);
+    expect(Math.abs(car.speed)).toBeLessThan(spec.reverse * 1.1); // stopped, then backwards
+  });
+
+  it('turns right when the wheel goes right', () => {
+    const car = new Car(CARS[0], flat);
+    run(car, { gas: 0.5, steer: 1 }, 1.5);
+    expect(car.x).toBeLessThan(-0.5); // facing +z, right is -x
+  });
+
+  it('slides with the handbrake', () => {
+    const car = new Car(CARS[0], flat);
+    run(car, { gas: 1 }, 5);
+    run(car, { steer: 1 }, 0.5);
+    const grip = car.slip;
+    run(car, { steer: 1, handbrake: true }, 0.5);
+    expect(car.slip).toBeGreaterThan(grip + 1);
+  });
+
+  it('jumps off a ramp and lands', () => {
+    const ramp: Ground = { surface: () => 'road', height: (_x, z) => (z > 60 && z < 69 ? ((z - 60) / 9) * 2.4 : 0) };
+    const car = new Car(CARS[0], ramp);
+    let air = 0, top = 0;
+    for (let t = 0; t < 9; t += 1 / 120) {
+      car.step({ ...idle, gas: 1 }, 1 / 120);
+      air = Math.max(air, car.airTime);
+      top = Math.max(top, car.y);
+    }
+    expect(air).toBeGreaterThan(0.5);
+    expect(top).toBeGreaterThan(2.4);
+    expect(top).toBeLessThan(8);
+    expect(car.airborne).toBe(false);
+    expect(car.y).toBeCloseTo(0, 1);
+  });
+});
+
+describe('the gearbox', () => {
+  it('needs the clutch only in clutch mode', () => {
+    const car = new Car(CARS[0], flat);
+    car.box.mode = 'clutch';
+    car.box.gear = 0;
+    car.step({ ...idle, stick: 1 }, 1 / 60);
+    expect(car.box.grind).toBe(true);
+    expect(car.box.gear).toBe(0);
+    car.step({ ...idle, stick: 1, clutch: 1 }, 1 / 60);
+    expect(car.box.gear).toBe(1);
+    car.box.mode = 'stick';
+    car.step({ ...idle, stick: 2 }, 1 / 60);
+    expect(car.box.gear).toBe(2);
+  });
+
+  it('pulls much harder in first than in fifth', () => {
+    const go = (stick: number) => {
+      const car = new Car(CARS[0], flat);
+      car.box.mode = 'stick';
+      run(car, { gas: 1, stick }, 1.5);
+      return car.speed;
+    };
+    expect(go(1)).toBeGreaterThan(go(5) * 3);
+    expect(go(-1)).toBeLessThan(-3);
+  });
+});
