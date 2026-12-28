@@ -101,7 +101,7 @@ export class CarMesh {
   private extras(p: Batch, w: number, half: number) {
     switch (this.spec.id) {
       case 'bean': {
-        // A springy antenna with a ball, it wobbles while driving.
+        // A springy antenna with a ball, it swings while driving.
         const a = new Batch();
         a.cylinder(0x333333, 0.02, 0.03, 0.9, 0, 0, 0, 5).ball(0xffd23e, 0.13, 0, 0.95, 0, 10);
         this.antenna = a.mesh(detail)!;

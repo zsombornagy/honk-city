@@ -213,7 +213,7 @@ export class Game {
     this.hud.root.classList.remove('hidden');
     this.sound.start();
     this.sound.pause(false);
-    if (this.save.stats.pizzas === 0 && !this.job) this.hud.toast('🍕 Pizza Wobble needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
+    if (this.save.stats.pizzas === 0 && !this.job) this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
   }
   private pause() {
     if (!this.playing) return;
@@ -321,7 +321,7 @@ export class Game {
     this.sound.crash(speed);
     this.shake = Math.min(1, speed / 14);
     this.job?.bump(speed);
-    if (this.job && speed > 5) this.hud.toast(this.job.kind === 'pizza' ? '🍕 Careful, the pizza!' : this.guest?.mode === 'ride' ? '😵 Your passenger feels wobbly' : '💥 Ouch!', '', false, 1.4);
+    if (this.job && speed > 5) this.hud.toast(this.job.kind === 'pizza' ? '🍕 Careful, the pizza!' : this.guest?.mode === 'ride' ? '😵 Your passenger feels dizzy' : '💥 Ouch!', '', false, 1.4);
   }
 
   private drive(dt: number, gas: number, brake: number) {

@@ -1,6 +1,6 @@
 # Honk City
 
-A wobbly little city to drive around in, made for steering wheels. Deliver pizza, drive a taxi, find
+A silly little city to drive around in, made for steering wheels. Deliver pizza, drive a taxi, find
 20 stars, jump off ramps and spend the money in the garage. It runs in the browser, with nothing to install.
 
 **Play: https://zsombornagy.github.io/honk-city/**

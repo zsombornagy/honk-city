@@ -6,7 +6,7 @@ import { BLOCK_HALF, KERB, type Block, type Layout } from './layout';
 const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];
 const SKIN = [0xffd9b8, 0xe8b088, 0xb97a50, 0x8a5636, 0xffcf5a, 0x9fd8a0];
 
-/** A wobbly person: one painted mesh, all the life comes from tilting and squashing it. */
+/** A bouncy person: one painted mesh, all the life comes from tilting and squashing it. */
 export function makePerson(rng: Rng): THREE.Mesh {
   const b = new Batch(), shirt = pick(SHIRTS, rng), skin = pick(SKIN, rng), trousers = pick([0x3d4f7a, 0x5a4636, 0x3b3b44, 0x7a3d5a], rng);
   b.add(new THREE.CapsuleGeometry(0.34, 0.5, 5, 12), shirt, 0, 0.86, 0);

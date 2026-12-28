@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A wobbly little city to drive around in, made for steering wheels.",
+  "description": "A silly little city to drive around in, made for steering wheels.",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",

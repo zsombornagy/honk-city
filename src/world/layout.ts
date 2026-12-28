@@ -59,7 +59,7 @@ const SHOPS = [
   'SOCK SHOP', 'HAT PLANET', 'TOY VOLCANO', 'CAKE CLOUD', 'FISH & CHIMPS', 'MR. BUBBLES', 'BIKE BANANA', 'BOOK NOOK',
   'NOODLE BAR', 'ROBOT REPAIR', 'PET ROCKS', 'WIGS 4 DOGS', 'JELLY LAB', 'LOST PANTS', 'KITE KING', 'DINO DELI',
   'ONE SHOE', 'MOON CHEESE', 'GIANT SPOONS', 'BANANA BANK', 'SLEEPY BEDS', 'MAGIC MOPS', 'FROG HOTEL', 'SOUP OR HAT',
-  'WOBBLY GYM', 'UFO PARKING', 'PLANT HUGS', 'SNAIL MAIL', 'UMBRELLAS!', 'CAT CAFE',
+  'BOUNCY GYM', 'UFO PARKING', 'PLANT HUGS', 'SNAIL MAIL', 'UMBRELLAS!', 'CAT CAFE',
 ];
 const HOUSE_COLORS = [0xffd9a0, 0xf7a8a0, 0xa8dcc8, 0xa9cdf0, 0xf5e08c, 0xd8b8ea, 0xffffff, 0xf2b880];
 const ROOF_COLORS = [0xb5483a, 0x7d4a3c, 0x44607c, 0x5d6b4c, 0x8c3f5c];
@@ -174,7 +174,7 @@ export function makeLayout(): Layout {
           for (const [ox, oz, yaw] of [[0, 13, 0], [0, -13, Math.PI], [13, 0, Math.PI / 2], [-13, 0, -Math.PI / 2]]) prop('bench', x + ox, z + oz, yaw);
           break;
         case 'P':
-          pizzeria = build(block, 'pizzeria', 0, 16, 24, 15, 6, 0, 0xffe2b8, 0xd8402f, 'PIZZA WOBBLE', 'Pizza Wobble');
+          pizzeria = build(block, 'pizzeria', 0, 16, 24, 15, 6, 0, 0xffe2b8, 0xd8402f, 'PIZZA BOING', 'Pizza Boing');
           for (const ox of [-20, 20]) tree(block, ox, 20, 0.8, false);
           for (let i = 0; i < 10; i++) prop('crate', x - 12 + rng() * 24, z - 8 + rng() * 10);
           for (const ox of [-15, 15]) build(block, 'house', ox, -18, 10, 9, 6.2, 2, pick(HOUSE_COLORS, rng), pick(ROOF_COLORS, rng));

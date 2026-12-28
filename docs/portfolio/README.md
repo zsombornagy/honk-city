@@ -2,7 +2,7 @@
 
 **Name:** Honk City
 
-**Card:** Deliver pizza and drive a taxi in a wobbly 3D city, with a real steering wheel, in the browser.
+**Card:** Deliver pizza and drive a taxi in a silly 3D city, with a real steering wheel, in the browser.
 
 **Description:** I designed Honk City and built it with AI, using Claude Code. It is a 3D driving game that
 runs in the browser and supports steering wheels, pedals and separate gear sticks, which it learns by asking the

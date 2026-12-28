@@ -10,7 +10,7 @@ const PIZZA_COLD = ['Cold pizza is... also pizza.', 'I got hungry and ate a sock
 const PIZZA_BENT = ['Why is it a triangle?', 'My pizza is upside down!', 'Is this pizza or soup?'];
 export const TAXI_CHAT = ['I forgot my trousers. Do not look.', 'Are we there yet?', 'My other car is a banana.', 'Can you honk? I love honking.', 'I am late for my nap!', 'I once ate 40 pancakes.', 'Is that seagull following us?', 'Nice car! Does it swim?'];
 const TAXI_GOOD = ['Smooth! Like butter!', 'Best taxi in Honk City!', 'Here, buy yourself a hat!'];
-const TAXI_BAD = ['My hat is in my shoe now.', 'Is the wobbling over?', 'I think I will walk next time.'];
+const TAXI_BAD = ['My hat is in my shoe now.', 'Is the spinning over?', 'I think I will walk next time.'];
 
 /** One round of work: a list of stops, a clock for each and something that should not be shaken. */
 export class Job {
