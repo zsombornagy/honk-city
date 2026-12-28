@@ -1,11 +1,14 @@
 # Honk City
 
-A silly little city to drive around in, made for steering wheels. Deliver pizza, drive a taxi, find
-20 stars, jump off ramps and spend the money in the garage. It runs in the browser, with nothing to install.
+A silly little city to drive around in, made for steering wheels. Deliver pizza, drive a taxi, put out fires,
+catch the sock thief, race for gold, bowl with your car, find 20 stars and spend the money in the garage. Too fast?
+Then the police come. It runs in the browser, with nothing to install.
 
 **Play: https://zsombornagy.github.io/honk-city/**
 
 ![Delivering pizza](docs/images/pizza.jpg)
+
+![Behind the wheel, with working gauges and mirror](docs/images/inside.jpg)
 
 ## Controls
 
@@ -14,7 +17,9 @@ A silly little city to drive around in, made for steering wheels. Deliver pizza,
 | Drive | Arrows or WASD | Wheel and pedals |
 | Gears | E up, Q down, Shift clutch | Gear stick or paddles, clutch pedal |
 | Horn, handbrake | H, Space | Buttons you choose |
-| Camera, back to the road, menu | C, R, Esc | Buttons you choose |
+| Camera (also from inside the car) | C | A button you choose |
+| Fix the car after a crash | F | A button you choose, or the horn |
+| Back to the road, menu | R, Esc | Buttons you choose |
 
 Game controllers and touch screens work too. Use Chrome or Edge for a wheel.
 
@@ -27,21 +32,34 @@ feedback: browsers do not offer it for wheels.
 
 ![A long jump at the beach](docs/images/jump.jpg)
 
+## Things to do
+
+Eight jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the
+thief, and three races with medals. *Menu → Things to do* lists them and shows the way. There are also ten giant
+bowling pins at the end of a jump, stars in hidden places, and 34 goals.
+
+- **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
+  10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
+- **Crashes** leave dents, and a hard one breaks the car. One button makes it as good as new, for free.
+- **In the menu the game stops completely** and saves, so it can stay open for days.
+
+![The police are coming](docs/images/police.jpg)
+
 ## How it is made
 
 Designed and built with AI: [Zsombor Nagy](https://zsombor42.dev) directing, Claude Code writing the code.
-Three.js draws it, TypeScript and Vite build it. There are no model, picture or sound files: the city, cars,
-people and signs are made in code, and the engine and horns are Web Audio.
+Three.js draws it, TypeScript and Vite build it. There are no model or picture files: the city, cars,
+people and signs are made in code. The sounds are free recordings mixed with Web Audio.
 
 | | |
 |---|---|
 | `src/input` | Learns any wheel, pedals and separate shifter, then mixes all devices into one set of controls |
 | `src/vehicle` | Arcade physics with grip, slides and jumps; the gearbox; the five cars |
 | `src/world` | The city plan as plain data, and everything drawn from it: buildings, traffic, people, props |
-| `src/game` | Jobs, goals, saving and the main loop |
+| `src/game` | Jobs, goals, police and thieves, effects, saving and the main loop |
 | `src/ui` | Heads-up display, menus and the wheel setup |
 
-Three ideas worth a look:
+Four ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
@@ -49,7 +67,9 @@ Three ideas worth a look:
 - **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicle/loft.ts`) from which arches,
   windows, pillars and door gaps follow. Facades are painted as colour, height and material at the same time
   (`src/world/textures.ts`), so light catches every brick and window frame.
-- **A robot test driver.** `npm run playtest` finishes twelve jobs in the real game, then a pretend wheel with a
+- **Real dents.** Every corner of the car near a crash is pushed in (`src/vehicle/dents.ts`), and a repair puts the
+  original shape back.
+- **A robot test driver.** `npm run playtest` finishes every kind of job in the real game, then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.
 
 ## Work on it
@@ -59,6 +79,7 @@ npm install
 npm run dev        # the game, also for other computers in the house
 npm test           # physics, gearbox, city plan, jobs and wheel detection
 npm run playtest   # the robot driver (first: npx playwright install chromium)
+npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/
 npm run loading    # the loading screen: fast, on a slow connection, and without 3D
@@ -66,3 +87,10 @@ npm run speed      # frame rate and loading time of the built game
 ```
 
 Every push to `main` is tested and published on GitHub Pages. Only the built site is public.
+
+## Sounds
+
+Recordings from [OpenGameArt.org](https://opengameart.org), nearly all public domain (CC0). The tyre screech is
+["Car tire squeal skid loop"](https://opengameart.org/content/car-tire-squeal-skid-loop) by audible-edge (Tom Haigh),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), converted and evened out in volume. Everybody who made one
+is listed in [CREDITS.txt](public/sounds/CREDITS.txt).
