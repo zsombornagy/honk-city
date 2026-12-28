@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Batch, FONT, canvasTexture } from '../world/batch';
 import { Cockpit } from './cockpit';
+import { Dents } from './dents';
 import { DARK, PAINT, bodyGeometry, cabinGeometry, curve, pebble, tyreProfile, type BodyShape, type CabinShape } from './loft';
 import type { BodyKind, CarSpec } from './specs';
 
@@ -227,6 +228,9 @@ export class CarMesh {
   private paint: THREE.MeshPhysicalMaterial;
   private antenna?: THREE.Object3D;
   private lean = 0;
+  readonly dents = new Dents(this.body, (o) => o === this.antenna);
+  /** A broken car has a crooked wheel. */
+  broken = false;
   private readonly lining: THREE.Object3D[] = [];
   private readonly outside: THREE.Object3D[] = [];
   private readonly seat: Seat;
@@ -298,6 +302,7 @@ export class CarMesh {
       spin.rotation.x += (speed / this.spec.wheelRadius) * dt;
       if (front) hub.rotation.y = -steer * 0.5;
     }
+    this.wheels[3].hub.rotation.z = this.broken ? 0.42 + Math.sin(time * 11) * Math.min(0.12, Math.abs(speed) * 0.03) : 0;
     this.brakes.emissiveIntensity = braking ? 2.2 : 0.15;
     if (this.antenna) {
       this.lean += (-speed * 0.02 - this.lean) * Math.min(1, dt * 5);
@@ -309,6 +314,7 @@ export class CarMesh {
   /** The shapes are shared with other cars, only the paint belongs to this one. */
   dispose() {
     this.root.removeFromParent();
+    this.dents.repair();
     this.inside?.dispose();
     this.paint.dispose();
     this.brakes.dispose();

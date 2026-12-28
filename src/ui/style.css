@@ -38,6 +38,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bubble { position: absolute; left: 0; top: 0; padding: 5px 14px; font-size: 18px; font-weight: 600; white-space: nowrap; will-change: transform; }
 .fade { position: absolute; inset: 0; background: #2f8fd0; opacity: 0; transition: opacity .3s; }
 .fade.on { opacity: 1; }
+.chase { position: absolute; top: 132px; left: 50%; transform: translateX(-50%); padding: 6px 18px 10px; text-align: center; min-width: 260px; color: #fff; animation: alarm .5s steps(1) infinite; }
+.chase b { font-size: 21px; } .chase .bar { margin-top: 4px; }
+@keyframes alarm { 0%, 100% { background: #d92d20; } 50% { background: #2456d0; } }
+.limit { position: absolute; right: 240px; bottom: 34px; width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 11px solid #d92d20; box-shadow: 0 0 0 3px var(--ink); font-size: 33px; font-weight: 700; display: grid; place-items: center; }
+.limit.over { animation: pulse .35s infinite alternate; }
+.inside .limit { right: 40px; }
+@keyframes pulse { to { transform: scale(1.18); } }
+.fix { position: absolute; right: 18px; bottom: 226px; padding: 9px 18px; font-size: 20px; font-weight: 700; pointer-events: auto; }
+.fix.broken { right: 50%; bottom: 34%; transform: translateX(50%); font-size: 32px; padding: 16px 34px; background: var(--sun); animation: glow .6s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 4px 0 var(--ink), 0 0 0 10px rgba(255, 201, 60, .5); } }
 .touch button { position: absolute; bottom: 24px; width: 84px; height: 84px; border-radius: 50%; font-size: 32px; pointer-events: auto; opacity: .85; touch-action: none; }
 .is-touch .map { width: 120px; height: 120px; bottom: auto; top: 78px; }
 .is-touch .dash { bottom: 120px; width: 140px; height: 124px; }
@@ -75,6 +85,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .setting { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; margin: 14px 0; font-size: 18px; }
 input[type=range] { width: 100%; accent-color: var(--red); height: 28px; }
 h3 { margin: 18px 0 4px; font-size: 23px; font-weight: 700; }
+
+.task { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 2px dashed #dccfb8; font-size: 17px; }
+.task .icon { font-size: 30px; } .task b { font-size: 20px; } .task small { display: block; font-size: 16px; }
 
 /* Wheel setup */
 .ask { font-size: 29px; font-weight: 700; margin: 12px 0 4px; }

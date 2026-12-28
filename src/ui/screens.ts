@@ -13,7 +13,10 @@ const HORNS: { id: HornId; name: string; price: number }[] = [
   { id: 'ooga', name: '🤡 Ooga', price: 30 }, { id: 'truck', name: '🚛 Truck', price: 40 }, { id: 'trumpet', name: '🎺 Trumpet', price: 60 },
 ];
 
+export interface Task { icon: string; name: string; about: string; metres: number; go(): void }
+
 export interface ScreenHost {
+  tasks(): Task[];
   save: Save;
   changed(): void;
   changeCar(): void;
@@ -69,13 +72,13 @@ export class Screens {
     const again = this.host.save.stats.pizzas + this.host.save.stats.taxi > 0;
     this.show(h('div', { class: 'screen title' }, h('div', {},
       h('h1', {}, 'Honk', h('span', {}, 'City')),
-      h('div', { class: 'lead' }, 'Deliver pizza, drive a taxi, find the stars and jump off everything. Best with a steering wheel.'),
+      h('div', { class: 'lead' }, 'Deliver pizza, put out fires, catch the thief, win races and jump off everything. Best with a steering wheel.'),
       h('div', { class: 'stack' },
         button(again ? 'Keep driving' : 'Drive!', () => this.host.play(), 'main large'),
         h('div', { class: 'row' },
           button(wheel ? '✅ Steering wheel ready' : '🎮 Set up steering wheel', () => this.host.wheelSetup()),
           button('🏆 Goals', () => this.goals(() => this.title(wheel))))),
-      h('div', { class: 'credit' }, 'Built with AI by ', h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'), ' and Claude Code'),
+      h('div', { class: 'credit' }, 'Built with AI by ', h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'), ' and Claude Code · ', h('a', { href: './sounds/CREDITS.txt', target: '_blank', rel: 'noopener' }, 'Sound credits')),
     )));
   }
 
@@ -93,14 +96,24 @@ export class Screens {
       h('input', { type: 'range', min: String(min), max: String(max), step: '0.01', value: String(value), oninput: (e: Event) => { set(Number((e.target as HTMLInputElement).value)); this.host.changed(); } });
     this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
       h('h2', {}, 'Break time'),
-      h('div', { class: 'row' }, button('Keep driving', back, 'main'), button('🏆 Goals', () => this.goals(() => this.pause())), button('🎮 Steering wheel', () => this.host.wheelSetup()),
+      h('div', { class: 'row' }, button('Keep driving', back, 'main'), button('🗺️ Things to do', () => this.tasks(() => this.pause())), button('🏆 Goals', () => this.goals(() => this.pause())), button('🎮 Steering wheel', () => this.host.wheelSetup()),
         button('🛟 Back to the road', () => { this.host.backToRoad(); back(); }),
         this.host.cancelJob && button('Stop this job', () => { this.host.cancelJob!(); back(); })),
       h('div', { class: 'setting' }, 'View', views),
       h('div', { class: 'setting' }, 'Gears', modes),
       h('div', { class: 'setting' }, 'Wheel: less turning', range(0.8 - s.steerRange, 0, 0.65, (v) => { s.steerRange = 0.8 - v; })),
       h('div', { class: 'setting' }, 'Sound', range(s.volume, 0, 1, (v) => { s.volume = v; this.host.setVolume(v); })),
-      h('p', {}, 'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, R back to the road, Q and E gears, Shift clutch.'),
+      h('p', {}, 'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch.'),
+    )), back);
+  }
+
+  /** Everything there is to do in town, with the way to it. */
+  tasks(back: () => void) {
+    this.show(h('div', { class: 'screen' }, h('div', { class: 'panel' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, 'Things to do'), button('Back', back, 'main')),
+      ...this.host.tasks().map((t) => h('div', { class: 'task' }, h('span', { class: 'icon' }, t.icon),
+        h('div', {}, h('b', {}, t.name), h('small', {}, t.about)),
+        button(`Show me · ${t.metres} m`, () => { t.go(); this.host.play(); }))),
     )), back);
   }
 

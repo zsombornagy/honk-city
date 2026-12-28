@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/math';
 import { claim, GOALS, suggestion } from '../src/game/goals';
-import { Job } from '../src/game/jobs';
+import { Job, RACES, raceStart, type JobKind } from '../src/game/jobs';
 import { newSave } from '../src/game/save';
 import { makeLayout, pathLength, route } from '../src/world/layout';
 
@@ -10,10 +10,11 @@ const layout = makeLayout();
 describe('jobs', () => {
   it('always leaves enough time to drive there calmly', () => {
     for (let seed = 0; seed < 200; seed++) {
-      const kind = seed % 2 ? 'pizza' : 'taxi';
+      const kind = (['pizza', 'taxi', 'bus', 'ambulance', 'fire'] as JobKind[])[seed % 5];
       let at = layout.pizzeria.stop;
       const job = new Job(kind, layout, at, seed % 9, makeRng(seed));
-      expect(new Set(job.stops.map((s) => s.building)).size).toBe(job.stops.length);
+      const homes = job.stops.filter((s) => s.do !== 'dropoff' || kind === 'taxi');
+      expect(new Set(homes.map((s) => s.building)).size).toBe(homes.length);
       while (!job.done) {
         const to = job.stop.spot;
         expect(job.limit * 8).toBeGreaterThan(pathLength(route(at, to)));
@@ -35,6 +36,27 @@ describe('jobs', () => {
     expect(good).toMatchObject({ stars: 5, perfect: true });
     expect(bad.pay).toBeGreaterThan(0);
     expect(bad.stars).toBe(1);
+  });
+});
+
+describe('where jobs lead', () => {
+  const l = layout, from: Record<string, { x: number; z: number }> = { pizza: l.pizzeria.stop, taxi: l.taxiStand, bus: l.school.stop, ambulance: l.hospital.stop, fire: l.fire.stop, ducks: l.park };
+  it('is never just around the corner', () => {
+    for (const [kind, start] of Object.entries(from)) for (let seed = 0; seed < 60; seed++) {
+      let at = start;
+      for (const s of new Job(kind as JobKind, l, start, seed % 9, makeRng(seed)).stops) {
+        // The school and the hospital are where they are; everything else is chosen far away.
+        if (s.do !== 'dropoff' || kind === 'taxi') {
+          expect(Math.hypot(s.spot.x - at.x, s.spot.z - at.z), `${kind} ${seed}`).toBeGreaterThan(85);
+          expect(pathLength(route(at, s.spot)), `${kind} ${seed}`).toBeGreaterThan(145);
+        }
+        at = s.spot;
+      }
+    }
+  });
+  it('keeps the rings where jobs start apart from each other', () => {
+    const all = [...Object.values(from), l.garage.stop, l.police.stop, ...RACES.map(raceStart)];
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(14)));
   });
 });
 

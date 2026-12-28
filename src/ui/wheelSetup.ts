@@ -88,6 +88,7 @@ export class WheelSetup {
       this.action('handbrake', '🅿️ Choose a button for the handbrake'),
       this.action('camera', '🎥 Choose a button for the camera'),
       this.action('reset', '🛟 Choose a button for "back to the road"'),
+      this.action('fix', '🔧 Choose a button to fix the car', 'For after a crash.'),
       this.action('menu', '☰ Choose a button for the menu'),
     ];
     this.at = 0;

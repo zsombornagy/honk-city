@@ -19,7 +19,7 @@ export interface ButtonBinding extends PadRef { kind: 'button'; index: number }
 export interface SteerBinding extends PadRef { index: number; left: number; right: number }
 export type PedalBinding = AxisBinding | ButtonBinding;
 
-export const ACTIONS = ['shiftUp', 'shiftDown', 'horn', 'handbrake', 'camera', 'reset', 'menu'] as const;
+export const ACTIONS = ['shiftUp', 'shiftDown', 'horn', 'handbrake', 'camera', 'reset', 'fix', 'menu'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export interface Bindings {
@@ -85,7 +85,7 @@ export function standardBindings(pad: PadFrame): Bindings {
     gears: {},
     actions: {
       handbrake: button(0), shiftUp: button(5), shiftDown: button(4),
-      horn: button(2), camera: button(3), reset: button(8), menu: button(9),
+      horn: button(2), camera: button(3), fix: button(1), reset: button(8), menu: button(9),
     },
   };
 }

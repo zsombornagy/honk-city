@@ -5,7 +5,8 @@ import { coins, h } from './dom';
 
 const SCALE = 2, HALF = ISLAND_HALF + 20;
 
-export interface MapPin { x: number; z: number; icon: string }
+/** `far` pins stay on the edge of the map when they are out of it. */
+export interface MapPin { x: number; z: number; icon: string; far?: boolean }
 
 export class Hud {
   readonly root = h('div', { class: 'hidden' });
@@ -27,12 +28,17 @@ export class Hud {
   private bubbles: { el: HTMLElement; at: THREE.Vector3; time: number; follow?: () => THREE.Vector3 }[] = [];
   private paper: HTMLCanvasElement;
   private shown = { money: -1, stars: -1 };
+  private chase = h('div', { class: 'chip chase hidden' });
+  private chaseFill = h('i');
+  private limit = h('div', { class: 'limit hidden' }, '90');
+  readonly fixButton = h('button', { class: 'chip fix hidden' });
   readonly menuButton = h('button', { class: 'chip menu-button', 'aria-label': 'Menu' }, '☰');
 
   constructor(ui: HTMLElement, layout: Layout) {
     this.bars.append(h('label', {}, '⏱️', this.timeBar), h('label', {}, this.careIcon, this.careBar));
     this.job.append(this.jobTitle, this.jobText, this.bars);
-    this.root.append(h('div', { class: 'purse' }, this.money, this.stars), this.job, this.map, h('div', { class: 'dash' }, this.dash), this.menuButton);
+    this.root.append(h('div', { class: 'purse' }, this.money, this.stars), this.job, this.map, h('div', { class: 'dash' }, this.dash), this.menuButton, this.chase, this.limit, this.fixButton);
+    this.chase.append(h('b', {}, '🚨 Police! Get away!'), h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
     this.paper = this.drawPaper(layout);
   }
@@ -71,13 +77,30 @@ export class Hud {
     set(this.stars, 'stars', stars, `⭐ ${stars}/20`);
   }
 
-  showJob(title: string, text: string, bars?: { time: number; care: number; icon: string }) {
+  /** `lost` is how nearly the police have lost you, undefined when nobody is chasing. */
+  showChase(lost: number | undefined) {
+    this.chase.classList.toggle('hidden', lost === undefined);
+    if (lost !== undefined) this.chaseFill.style.width = `${lost * 100}%`;
+  }
+  /** The speed limit sign: comes up when you get close to it, flashes when you are over it. */
+  showLimit(state: 'off' | 'near' | 'over') {
+    this.limit.classList.toggle('hidden', state === 'off');
+    this.limit.classList.toggle('over', state === 'over');
+  }
+  showFix(text: string, broken: boolean) {
+    this.fixButton.classList.toggle('hidden', !text);
+    this.fixButton.classList.toggle('broken', broken);
+    if (this.fixButton.textContent !== text) this.fixButton.textContent = text;
+  }
+
+  showJob(title: string, text: string, bars?: { time: number; care: number; icon?: string }) {
     this.job.classList.remove('hidden');
     if (this.jobTitle.textContent !== title) this.jobTitle.textContent = title;
     if (this.jobText.textContent !== text) this.jobText.textContent = text;
     this.bars.classList.toggle('hidden', !bars);
     if (!bars) return;
-    this.careIcon.textContent = bars.icon;
+    this.careIcon.textContent = bars.icon ?? '';
+    this.careBar.parentElement!.classList.toggle('hidden', !bars.icon);
     this.timeFill.style.width = `${bars.time * 100}%`; this.timeBar.classList.toggle('low', bars.time < 0.25);
     this.careFill.style.width = `${bars.care * 100}%`; this.careBar.classList.toggle('low', bars.care < 0.5);
   }
@@ -138,6 +161,7 @@ export class Hud {
       let sx = dx * Math.cos(a) - dz * Math.sin(a), sy = dx * Math.sin(a) + dz * Math.cos(a) + 50;
       // Far pins stick to the edge of the map.
       const d = Math.hypot(sx, sy);
+      if (d > 172 && !p.far) continue;
       if (d > 172) { sx *= 172 / d; sy *= 172 / d; }
       g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(sx, sy - 50, 29, 0, 7); g.fill();
       g.fillText(p.icon, sx, sy - 48);

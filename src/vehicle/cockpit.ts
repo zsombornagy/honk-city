@@ -31,6 +31,8 @@ export class Cockpit {
   private swingSpeed = 0;
   private lever = new THREE.Vector2();
   private drawn = '';
+  /** Cracks in the windscreen, shown after a hard crash. */
+  readonly crack: THREE.Mesh;
 
   constructor(spec: CarSpec, seat: Seat, paint: THREE.Material) {
     const eye = (this.eye = new THREE.Vector3(...seat.eye)), { cowl, cowlY, half, roof, header, belt } = seat;
@@ -125,7 +127,12 @@ export class Cockpit {
     this.duck = d.mesh(matt, false)!;
     this.duck.position.set(-half * 0.3, cowlY + 0.012, face + 0.13);
 
-    this.group.add(soft.mesh(matt, false)!, metal.mesh(shiny, false)!, new THREE.Mesh(painted.geometry()!, paint), radio, dial, column, this.stick, glass, frame, this.charm, this.duck);
+    const slope = Math.hypot(roof - cowlY, cowl - header);
+    this.crack = new THREE.Mesh(new THREE.PlaneGeometry(half * 1.5, slope * 0.9), new THREE.MeshBasicMaterial({ map: cracks(), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    this.crack.position.set(-half * 0.1, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
+    this.crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);
+    this.crack.visible = false;
+    this.group.add(this.crack, soft.mesh(matt, false)!, metal.mesh(shiny, false)!, new THREE.Mesh(painted.geometry()!, paint), radio, dial, column, this.stick, glass, frame, this.charm, this.duck);
     this.group.traverse((o) => { o.castShadow = o.receiveShadow = false; });
     this.mirrorCamera.position.set(0, roof - 0.02, -spec.length / 2 - 0.1);
     this.mirrorCamera.lookAt(0, roof - 0.35, -spec.length / 2 - 6);
@@ -184,3 +191,18 @@ export class Cockpit {
     this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
   }
 }
+
+let crackMap: THREE.CanvasTexture | undefined;
+const cracks = () => (crackMap ??= canvasTexture(1024, 512, (c) => {
+  const x = 330, y = 190;
+  c.strokeStyle = 'rgba(245,250,255,.85)';
+  for (let i = 0; i < 17; i++) {
+    let a = (i / 17) * 6.28 + Math.sin(i * 5) * 0.15, px = x, py = y;
+    c.lineWidth = 1 + (i % 3); c.beginPath(); c.moveTo(px, py);
+    for (let k = 0, n = 4 + (i * 7) % 6; k < n; k++) { a += Math.sin(i * 3.1 + k * 2.3) * 0.28; px += Math.cos(a) * 38; py += Math.sin(a) * 38; c.lineTo(px, py); }
+    c.stroke();
+  }
+  c.lineWidth = 1.5;
+  for (const r of [26, 62, 105]) { c.beginPath(); for (let i = 0; i <= 17; i++) { const a = (i / 17) * 6.28, q = r * (0.85 + Math.sin(i * 7 + r) * 0.2); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.stroke(); }
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill();
+}));

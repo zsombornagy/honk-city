@@ -3,6 +3,8 @@ import { canvasTexture } from '../world/batch';
 
 export const MARKER_RADIUS = 4.6;
 
+const picture = (emoji: string) => canvasTexture(128, 128, (c) => { c.font = '96px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(emoji, 64, 70); });
+
 /** A glowing ring on the road with a beam and a bobbing picture: "stop here". */
 export class Marker {
   readonly group = new THREE.Group();
@@ -15,10 +17,21 @@ export class Marker {
     this.ring.position.y = 0.22;
     const fade = canvasTexture(4, 64, (c) => { const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.75)'); c.fillStyle = g; c.fillRect(0, 0, 4, 64); });
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(MARKER_RADIUS, MARKER_RADIUS, 9, 32, 1, true).translate(0, 4.6, 0), new THREE.MeshBasicMaterial({ color, map: fade, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    const tex = canvasTexture(128, 128, (c) => { c.font = '96px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(emoji, 64, 70); });
+    const tex = picture(emoji);
     this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     this.icon.scale.setScalar(3.4);
     this.group.add(this.ring, this.beam, this.icon);
+  }
+  private pictures = new Map<string, THREE.Texture>();
+  private shown = '';
+  /** Another picture, for another kind of stop. */
+  show(emoji: string, size = 1, beam = true) {
+    this.beam.visible = beam;
+    this.group.scale.set(size, 1, size);
+    if (emoji === this.shown) return;
+    this.shown = emoji;
+    if (!this.pictures.has(emoji)) this.pictures.set(emoji, picture(emoji));
+    this.icon.material.map = this.pictures.get(emoji)!;
   }
   set(x: number, z: number) { this.group.position.set(x, 0, z); return this; }
   /** `fill` is how long the car has been standing inside, 0..1. */
@@ -52,6 +65,8 @@ export function arrowMesh(): THREE.Mesh {
   return m;
 }
 
+const WHITE = new THREE.Color(0xffffff);
+export const SMOKE = new THREE.Color(0x2c2c30);
 /** Little puffs for tyre smoke and dust. */
 export class Puffs {
   readonly mesh: THREE.InstancedMesh;
@@ -61,8 +76,11 @@ export class Puffs {
   constructor() {
     this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, roughness: 1 }), this.list.length);
     this.mesh.frustumCulled = false;
+    for (let i = 0; i < this.list.length; i++) this.mesh.setColorAt(i, WHITE);
   }
-  add(x: number, y: number, z: number, size = 1) {
+  add(x: number, y: number, z: number, size = 1, color = WHITE) {
+    this.mesh.setColorAt(this.next, color);
+    this.mesh.instanceColor!.needsUpdate = true;
     Object.assign(this.list[this.next], { x: x + Math.random() * 0.4 - 0.2, y, z: z + Math.random() * 0.4 - 0.2, t: 0, size });
     this.next = (this.next + 1) % this.list.length;
   }

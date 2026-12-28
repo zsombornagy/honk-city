@@ -54,7 +54,7 @@ export class Traffic {
 
   get positions() { return this.list; }
 
-  update(dt: number, time: number, car: CarLike): { nx: number; nz: number; depth: number; vx: number; vz: number; push: (x: number, z: number) => void } | undefined {
+  update(dt: number, time: number, car: CarLike, wild: { x: number; z: number }[] = []): { nx: number; nz: number; depth: number; vx: number; vz: number; push: (x: number, z: number) => void } | undefined {
     let contact: ReturnType<Traffic['update']>;
     for (const d of this.list) {
       const spec = d.mesh.spec;
@@ -83,6 +83,7 @@ export class Traffic {
           if (ahead > 0 && ahead < room + d.speed && Math.abs(ax * fz - az * fx) < 2.3) want = Math.min(want, Math.max(0, (ahead - room) * 0.9));
         };
         look(car.x, car.z, 6.5);
+        for (const o of wild) look(o.x, o.z, 9);
         // Two cars that wait for each other for too long simply squeeze past.
         if (d.waiting < 5) for (const o of this.list) if (o !== d) look(o.x, o.z, 6.5);
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
@@ -91,6 +92,11 @@ export class Traffic {
         d.x += fx * d.speed * dt; d.z += fz * d.speed * dt;
       }
 
+      // Police and thieves do not brake: whoever is in their way is bumped aside.
+      for (const o of wild) {
+        const ox = d.x - o.x, oz = d.z - o.z, gap = Math.hypot(ox, oz) || 0.1;
+        if (gap < 3.4 && d.dizzy < 1) { d.px = (ox / gap) * 7; d.pz = (oz / gap) * 7; d.spin = ox > 0 ? 2 : -2; d.dizzy = 1.6; this.onHonk(d.x, d.z); }
+      }
       const dx = car.x - d.x, dz = car.z - d.z, dist = Math.hypot(dx, dz);
       if (dist < 7 && car.y < 1.5) {
         // The other car as two circles, front and back.

@@ -10,18 +10,25 @@ import { CarMesh } from '../vehicle/carMesh';
 import { carById } from '../vehicle/specs';
 import type { City } from '../world/city';
 import { makeColliders, type Colliders } from '../world/colliders';
-import { BLOCKS, CITY_HALF, LANE, PITCH, makeGround, roadAt, route, shore, pathLength, type Layout, type Point } from '../world/layout';
+import { BLOCKS, CITY_HALF, LANE, PITCH, dirOf, makeGround, onRoad, roadAt, route, shore, pathLength, type Building, type Layout, type Point, type Spot } from '../world/layout';
 import { People, makePerson } from '../world/people';
-import { Props } from '../world/props';
+import { Props, duckMesh } from '../world/props';
 import { skyReflections } from '../world/sky';
 import { Traffic } from '../world/traffic';
+import { Police, SPEED_LIMIT, Thief, type Target } from './chase';
+import { Debris, Fire, Hose } from './effects';
 import { claim, suggestion } from './goals';
-import { Job, TAXI_CHAT, type JobKind } from './jobs';
-import { MARKER_RADIUS, Marker, Puffs, arrowMesh, starMesh } from './markers';
+import { CHAT, JOBS, Job, MEDALS, RACES, raceStart, type JobKind, type Race } from './jobs';
+import { MARKER_RADIUS, Marker, Puffs, SMOKE, arrowMesh, starMesh } from './markers';
 import { VIEWS, load, store, type View } from './save';
 
 const STEP = 1 / 120;
 const TURN = new THREE.Quaternion(), EULER = new THREE.Euler();
+/** Seconds of water until a fire is out. */
+const HOSE = 2.6;
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+interface Guest { mesh: THREE.Mesh; mode: 'wait' | 'enter' | 'leave'; time: number }
+interface Giver { kind: JobKind | 'garage'; race?: Race; marker: Marker; x: number; z: number; icon: string; name: string; about: string; armed: boolean }
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 export class Game {
@@ -48,10 +55,26 @@ export class Game {
   private readonly compass = new THREE.Group();
   private readonly stars: (THREE.Mesh | undefined)[];
 
-  private readonly givers: { kind: JobKind | 'garage'; marker: Marker; x: number; z: number; icon: string; armed: boolean }[];
+  private readonly givers: Giver[];
+  /** Where the arrow leads without a job, chosen in the list of things to do. */
+  private goal?: Giver;
   private readonly target = new Marker('📦', 0xf2553d);
   private job?: Job;
-  private guest?: { mesh: THREE.Mesh; mode: 'wait' | 'enter' | 'ride' | 'leave'; time: number };
+  private guests: Guest[] = [];
+  /** Whoever waits at the taxi sign. */
+  private fare?: Guest;
+  private readonly police = new Police();
+  private readonly thief = new Thief();
+  private thiefPause = 0;
+  private readonly debris = new Debris();
+  private readonly fire = new Fire();
+  private readonly hose = new Hose();
+  private readonly duck = duckMesh();
+  /** 0 is new, 1 is broken: the car stops until somebody presses the button. */
+  private damage = 0;
+  private fixing = 0;
+  private smoke = 0;
+  private roll = { pins: 0, time: 0 };
   private chat = 0;
   private standing = 0;
   private path: Point[] = [];
@@ -60,10 +83,15 @@ export class Game {
   private playing = false;
   private setup?: WheelSetup;
   private busy = false;
+  private awake = false;
+  private listening = 0;
+  /** The flight over the city behind the first screen stops after a while. */
+  private titleUntil = 45;
   private time = 0;
   private last = 0;
   private rest = 0;
   private frames = 0;
+  private wasInside = false;
   private camYaw = 0;
   private glance = 0;
   private shake = 0;
@@ -96,24 +124,32 @@ export class Game {
     this.sun.shadow.normalBias = 0.05;
     Object.assign(this.sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 300 });
     this.clouds();
-    this.scene.add(this.city.group, this.people.group, this.props.group, this.traffic.group, this.puffs.mesh, this.target.group, this.camera);
+    this.scene.add(this.city.group, this.people.group, this.props.group, this.traffic.group, this.puffs.mesh, this.target.group, this.camera,
+      this.police.group, this.thief.car.mesh.root, this.debris.mesh, this.fire.group, this.hose.mesh, this.duck);
+    this.thief.car.mesh.root.visible = this.duck.visible = false;
+    this.duck.scale.setScalar(1.7);
     // The arrow hangs in front of the camera, tilted, so it can be read from every view and never hides.
     this.compass.rotation.x = 0.95;
     this.compass.scale.setScalar(0.62);
     this.compass.add(this.arrow);
     this.camera.add(this.compass);
 
-    const s = this.save, { pizzeria, garage, taxiStand } = this.layout;
+    const s = this.save, { pizzeria, garage, taxiStand, hospital, school, fire, police, park } = this.layout;
     this.car = new Car(carById(s.car), this.ground);
     this.mesh = this.makeMesh();
     this.car.place(pizzeria.stop.x - 24, pizzeria.stop.z, Math.PI / 2);
     this.camYaw = this.car.yaw;
 
+    const giver = (kind: Giver['kind'], at: Point, icon: string, name: string, about: string, color: number, race?: Race): Giver =>
+      ({ kind, race, icon, name, about, x: at.x, z: at.z, armed: true, marker: new Marker(icon, color).set(at.x, at.z) });
+    const job = (kind: JobKind, at: Spot) => giver(kind, at, JOBS[kind].icon, JOBS[kind].name, JOBS[kind].about, JOBS[kind].color);
     this.givers = [
-      { kind: 'pizza' as const, icon: '🍕', color: 0xffa726, at: pizzeria.stop },
-      { kind: 'taxi' as const, icon: '🚕', color: 0xffd23e, at: taxiStand },
-      { kind: 'garage' as const, icon: '🔧', color: 0x4aa8ff, at: garage.stop },
-    ].map((g) => ({ kind: g.kind, icon: g.icon, x: g.at.x, z: g.at.z, armed: true, marker: new Marker(g.icon, g.color).set(g.at.x, g.at.z) }));
+      job('pizza', pizzeria.stop), job('taxi', taxiStand), job('fire', fire.stop), job('thief', police.stop),
+      job('bus', school.stop), job('ambulance', hospital.stop), job('ducks', park),
+      ...RACES.map((race) => giver('race', raceStart(race), '🏁', race.name, JOBS.race.about, JOBS.race.color, race)),
+      giver('garage', garage.stop, '🔧', 'Greasy Garage', 'New cars, paint and horns.', 0x4aa8ff),
+    ];
+    this.newFare();
     for (const g of this.givers) this.scene.add(g.marker.group);
     this.stars = this.layout.stars.map((p, i) => {
       if (s.stars.includes(i)) return undefined;
@@ -125,10 +161,17 @@ export class Game {
 
     this.hud = new Hud(ui, this.layout);
     this.hud.menuButton.onclick = () => this.pause();
+    this.hud.fixButton.onclick = () => this.fix();
     this.host = {
       save: s,
+      tasks: () => this.givers.map((g) => ({
+        icon: g.race ? MEDALS[s.medals[g.race.id] ?? 0] || g.icon : g.icon, name: g.name,
+        about: g.race && s.times[g.race.id] ? `${g.about} Your best time: ${clock(s.times[g.race.id])}` : g.about,
+        metres: Math.round(pathLength(route(this.car, g)) / 10) * 10,
+        go: () => { if (this.job) this.endJob('Job cancelled'); this.goal = g; g.armed = true; this.pathAge = 9; },
+      })),
       changed: () => { this.settings(); store(s); },
-      changeCar: () => { this.car.spec = carById(s.car); this.mesh.dispose(); this.mesh = this.makeMesh(); },
+      changeCar: () => { this.damage = this.fixing = 0; this.car.spec = carById(s.car); this.mesh.dispose(); this.mesh = this.makeMesh(); this.wasInside = false; this.still(); },
       honk: (id) => this.sound.horn(id),
       coin: () => this.sound.coin(3),
       play: () => this.play(),
@@ -142,7 +185,7 @@ export class Game {
     this.events();
     this.touch();
     this.screens.title(!!s.bindings);
-    addEventListener('resize', () => this.resize());
+    addEventListener('resize', () => { this.resize(); this.still(); });
     this.resize();
   }
 
@@ -153,7 +196,8 @@ export class Game {
     this.drawMirror();
     this.mesh.sitInside(false);
     this.draw();
-    requestAnimationFrame((t) => { this.last = t; this.frame(t); });
+    this.sound.load();
+    this.wake();
   }
 
   // ---- Setting up -------------------------------------------------------------------------------
@@ -182,10 +226,13 @@ export class Game {
     this.scene.add(mesh);
   }
   private events() {
+    addEventListener('keydown', () => { this.titleUntil = this.time + 45; this.listen(); });
+    addEventListener('pointermove', () => { if (this.playing || !this.hud.root.classList.contains('hidden')) return; this.titleUntil = this.time + 45; this.wake(); });
     this.input.onFirstKey = () => this.sound.start();
     addEventListener('pointerdown', () => this.sound.start());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); store(this.save); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); store(this.save); } else this.listen(); });
     addEventListener('gamepadconnected', (e) => {
+      this.listen();
       this.hud.toast('🎮 Connected', e.gamepad.id.replace(/\(.*\)/, '').trim());
     });
     addEventListener('gamepaddisconnected', (e) => {
@@ -197,8 +244,9 @@ export class Game {
     };
     this.props.onKnock = (kind) => {
       this.save.stats.knocked++;
+      if (kind === 'pin') { this.save.stats.pins++; this.roll.pins++; if (this.roll.pins === 1) this.roll.time = 3.2; this.sound.knock(); return; }
       if (kind === 'hydrant') { this.save.stats.hydrants++; this.sound.splash(); }
-      if (kind === 'duck') this.sound.horn('duck', 0.6); else this.sound.knock();
+      if (kind === 'duck') this.sound.horn('duck', 0.6); else this.sound.knock(kind !== 'crate' && kind !== 'bench' && kind !== 'cone');
     };
     this.traffic.onHonk = () => this.sound.horn('beep', 0.35);
   }
@@ -228,6 +276,7 @@ export class Game {
   private play() {
     this.screens.close();
     this.playing = true;
+    this.wake();
     this.hud.root.classList.remove('hidden');
     this.sound.start();
     this.sound.pause(false);
@@ -237,10 +286,12 @@ export class Game {
     if (!this.playing) return;
     this.playing = false;
     this.sound.pause(true);
+    store(this.save);
     this.host.cancelJob = this.job ? () => this.endJob('Job cancelled') : undefined;
     this.screens.pause();
   }
   private openSetup() {
+    this.wake();
     this.setup = new WheelSetup(this.save.bindings, () => this.save.steerRange, (b) => {
       this.setup = undefined;
       if (b) {
@@ -257,10 +308,38 @@ export class Game {
 
   // ---- The loop ---------------------------------------------------------------------------------
 
+  /** In a menu nothing moves, so nothing is calculated or drawn: a paused game costs no power. */
+  private get asleep() { return !this.playing && !this.setup && !this.busy && (!this.hud.root.classList.contains('hidden') || this.time > this.titleUntil); }
+  private wake() {
+    if (this.awake) return;
+    this.awake = true;
+    requestAnimationFrame((t) => { this.last = t; this.frame(t); });
+  }
+  /** One last picture, for a menu that opens or a car that changes colour. */
+  private still() {
+    if (this.awake) return;
+    this.world(0);
+    this.draw();
+  }
+  /** Menus still listen: to keys at once, and to a wheel or controller ten times a second. */
+  private listen = () => {
+    clearTimeout(this.listening);
+    if (this.awake || document.hidden) return;
+    this.input.poll(0.1);
+    this.menu();
+    if (!this.asleep) this.wake();
+    else if (this.input.pads.length) this.listening = window.setTimeout(this.listen, 100);
+  };
+  private menu() {
+    for (const k of this.input.menuKeys) { this.screens.key(k); if (!this.screens.open) break; }
+  }
+
   private frame(now: number) {
+    if (this.asleep) { this.awake = false; this.still(); this.listen(); return; }
     requestAnimationFrame((t) => this.frame(t));
     const real = Math.max(0, (now - this.last) / 1000);
     this.last = now;
+    if (this.setup) { this.input.poll(real); this.setup.update(this.input.pads); return; }
     this.adapt(real);
     this.advance(Math.min(real, 0.05));
     this.draw();
@@ -281,7 +360,7 @@ export class Game {
     this.time += dt;
     const input = this.input.poll(dt);
     if (this.setup) this.setup.update(this.input.pads);
-    else if (this.screens.open) for (const k of this.input.menuKeys) { this.screens.key(k); if (!this.screens.open) break; }
+    else if (this.screens.open) this.menu();
     else if (this.playing) {
       if (this.input.pressed.has('menu')) this.pause();
       if (this.input.pressed.has('camera')) {
@@ -291,7 +370,9 @@ export class Game {
         store(this.save);
       }
       if (this.input.pressed.has('reset')) this.rescue();
-      if (this.input.pressed.has('horn')) {
+      // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
+      if (this.input.pressed.has('fix') || (this.damage >= 1 && this.input.pressed.has('horn'))) this.fix();
+      else if (this.input.pressed.has('horn')) {
         this.sound.horn(this.save.horn);
         this.save.stats.honks++;
         this.people.cheer(this.car.x, this.car.z);
@@ -300,6 +381,7 @@ export class Game {
 
     if (this.playing && !this.busy) {
       this.rest += dt;
+      if (this.damage >= 1 || this.fixing > 0) { input.gas = 0; input.brake = Math.max(input.brake, 0.25); }
       while (this.rest >= STEP) {
         this.car.step(input, STEP);
         input.shiftUp = input.shiftDown = false;
@@ -322,7 +404,7 @@ export class Game {
 
   private collide() {
     const c = this.car;
-    if (c.bumped) { this.bump(c.bumped); c.bumped = 0; }
+    if (c.bumped) { this.bump(c.bumped, -Math.sin(c.yaw), -Math.cos(c.yaw)); c.bumped = 0; }
     if (c.y > 4) return;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), off = c.spec.length * 0.28, r = c.spec.width * 0.55;
     for (const s of [1, -1]) {
@@ -335,23 +417,68 @@ export class Game {
       c.vx *= 0.985; c.vz *= 0.985;
       // The end that hits is pushed aside, which turns the car along the wall.
       c.yawRate += clamp((fz * hit.nx - fx * hit.nz) * s * into * 0.12, -2, 2);
-      this.bump(into);
+      this.bump(into, hit.nx, hit.nz, s);
     }
   }
-  private bump(speed: number) {
+  /** (nx, nz) points from the obstacle to the car, `end` is 1 for the front of the car and -1 for the back. */
+  private bump(speed: number, nx: number, nz: number, end = 0, harm = 1) {
     if (speed < 1.5 || this.bumpPause > 0) return;
     this.bumpPause = 0.25;
     this.sound.crash(speed);
     this.shake = Math.min(1, speed / 14);
     this.job?.bump(speed);
-    if (this.job && speed > 5) this.hud.toast(this.job.kind === 'pizza' ? '🍕 Careful, the pizza!' : this.guest?.mode === 'ride' ? '😵 Your passenger feels dizzy' : '💥 Ouch!', '', false, 1.4);
+    this.crash((speed - 4.5) * harm, nx, nz, end);
+    if (this.damage >= 1) return;
+    if (this.job && speed > 5 && this.job.info.care) this.hud.toast(this.job.kind === 'pizza' ? '🍕 Careful, the pizza!' : this.job.riders ? '😵 Your passenger feels dizzy' : '💥 Ouch!', '', false, 1.4);
+  }
+  /** Dents, flying bits and in the end a car that does not go any more. */
+  private crash(force: number, nx: number, nz: number, end: number) {
+    if (force <= 0 || this.fixing > 0) return;
+    const c = this.car, sin = Math.sin(c.yaw), cos = Math.cos(c.yaw), before = this.damage, tall = c.spec.id === 'monster';
+    // Where it was hit, in the space of the car: x to its left, z to the front.
+    const l = -(nx * cos - nz * sin), f = -(nx * sin + nz * cos), e = end || Math.sign(f);
+    const at = new THREE.Vector3(l * c.spec.width * 0.48, tall ? 2 : 0.72, e * c.spec.length * 0.28 + f * c.spec.length * 0.22), deep = Math.min(0.5, 0.06 + force * 0.024);
+    this.mesh.dents.hit(at, new THREE.Vector3(-l * deep, -deep * 0.15, -f * deep), Math.min(1.7, 0.75 + force * 0.045));
+    this.damage = Math.min(1, before + force * (tall ? 0.026 : 0.042));
+    this.debris.burst(c.x - nx * c.spec.width * 0.5 + sin * at.z * 0.6, c.y + at.y, c.z - nz * c.spec.width * 0.5 + cos * at.z * 0.6, c.vx, c.vz, Math.min(22, 3 + Math.round(force)), this.save.colors[c.spec.id] ?? DEFAULT_PAINT[c.spec.id]);
+    if (this.damage >= 1 && before < 1) {
+      this.mesh.broken = true;
+      this.hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
+    } else if (force > 7) this.hud.toast('💥 Crash!', '', false, 1.4);
+  }
+  /** One button mends everything, for free. */
+  private fix() {
+    if (!this.damage || this.fixing > 0) return;
+    this.fixing = 1.2;
+    this.sound.repair();
+    if (this.damage > 0.25) this.save.stats.repairs++;
+  }
+  private mend(dt: number) {
+    const c = this.car;
+    if (this.fixing > 0) {
+      const before = this.fixing;
+      this.fixing -= dt;
+      this.squash = 0.12 + Math.sin(this.time * 40) * 0.06;
+      if (Math.random() < 0.5) this.puffs.add(c.x + (Math.random() - 0.5) * 3, c.y + 0.4 + Math.random(), c.z + (Math.random() - 0.5) * 3, 1.3);
+      if (before > 0.5 && this.fixing <= 0.5) { this.mesh.dents.repair(); this.mesh.broken = false; this.damage = 0; }
+      if (this.fixing <= 0) { this.fixing = 0; this.hud.toast('🔧 Good as new!', '', false, 1.8); }
+    }
+    this.smoke -= dt * this.damage;
+    if (this.damage > 0.45 && this.smoke < 0) {
+      this.smoke = 0.07;
+      const front = c.spec.length * 0.4;
+      this.puffs.add(c.x + Math.sin(c.yaw) * front, c.y + (c.spec.id === 'monster' ? 2.4 : 1), c.z + Math.cos(c.yaw) * front, 0.7 + this.damage * 0.7, SMOKE);
+    }
+    const wheel = this.input.wheelConnected, key = wheel ? (this.input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : 'F';
+    this.hud.showFix(this.fixing > 0 ? '🔧 …' : this.damage >= 1 ? `🔧 Press ${key} to fix the car` : this.damage > 0.12 ? (wheel ? '🔧 Fix' : '🔧 Fix (F)') : '', this.damage >= 1);
+    this.mesh.cockpit.crack.visible = this.damage > 0.5;
   }
 
   private drive(dt: number, gas: number, brake: number) {
     const c = this.car, st = this.save.stats, speed = Math.hypot(c.vx, c.vz);
     this.bumpPause -= dt;
 
-    const contact = this.traffic.update(dt, this.time, { x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, r: c.spec.width * 0.6 });
+    const contact = this.traffic.update(dt, this.time, { x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, r: c.spec.width * 0.6 }, this.wild);
     if (contact) {
       const { nx, nz, depth, vx, vz, push } = contact, m = c.spec.mass;
       const into = -((c.vx - vx) * nx + (c.vz - vz) * nz);
@@ -360,15 +487,18 @@ export class Game {
         const share = m / (m + 1.1);
         c.vx += nx * into * 1.3 * (1 - share); c.vz += nz * into * 1.3 * (1 - share);
         push(vx - nx * into * 1.3 * share, vz - nz * into * 1.3 * share);
-        this.bump(into);
+        this.bump(into, nx, nz, 0, 0.7);
         if (into > 3) this.sound.horn('beep', 0.4);
       }
     }
+    this.chase(dt, speed);
+    this.mend(dt);
     const round = { x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, r: c.spec.length * 0.36 };
     const keep = this.props.update(dt, round);
     c.vx *= keep; c.vz *= keep;
     if (keep < 0.96) this.shake = Math.max(this.shake, 0.25);
     this.people.update(dt, this.time, round);
+    this.bowling(dt);
 
     // Jumps
     if (c.airborne && !this.jumpFrom) this.jumpFrom = { x: c.x, z: c.z };
@@ -414,6 +544,7 @@ export class Game {
 
     const goals = claim(this.save);
     for (const g of goals) { this.sound.fanfare(); this.hud.toast(`${g.icon} ${g.title}!`, `Goal reached: +${g.reward} coins`, true, 4.5); }
+    if (goals.length) this.sound.cheer();
     if (goals.length) store(this.save);
 
     this.hint -= dt;
@@ -421,17 +552,85 @@ export class Game {
       this.hint = 5;
       this.hud.toast('🕹️ The car is in neutral', this.input.hasStick ? 'Put the stick in 1st gear.' : 'Gear up: right paddle or the E key.', false, 3);
     }
-    this.sound.drive(c.box.rev, gas, c.airborne ? 0 : c.slip, speed, { bean: 1.15, pickup: 0.85, icecream: 0.95, rocket: 1.3, monster: 0.65 }[c.spec.id], dt);
+    const dead = this.damage >= 1 || this.fixing > 0;
+    this.sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt);
+    this.sound.drive(dead ? 0 : Math.max(0.01, c.box.rev), dead ? 0 : gas, c.airborne ? 0 : c.slip, speed, { bean: 1.15, pickup: 0.85, icecream: 0.95, rocket: 1.3, monster: 0.65 }[c.spec.id], dt);
     this.mesh.update(c.speed, c.steer, brake > 0.1, dt, this.time);
     this.hud.purse(this.save.money, this.save.stars.length);
     this.hud.drawDash(Math.abs(c.speed) * 3.6, c.box.rev, c.box.gear, c.box.mode !== 'auto', this.time);
   }
 
+  // ---- Police, thieves and bowling ----------------------------------------------------------------
+
+  /** Cars that do not stop for anybody. */
+  private get wild(): { x: number; z: number }[] {
+    return [...this.police.cars, this.thief.car].filter((c) => c.mesh.root.visible);
+  }
+  private chase(dt: number, speed: number) {
+    const c = this.car, kind = this.job?.kind, p: Target = { x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, yaw: c.yaw, r: c.spec.width * 0.6, mass: c.spec.mass };
+    // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
+    const strict = kind !== 'fire' && kind !== 'ambulance' && kind !== 'thief' && kind !== 'race';
+    if (!strict && this.police.active) this.police.stop();
+    const event = this.police.update(dt, this.time, p, this.solid, strict), st = this.save.stats;
+    if (event === 'start') { this.hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 4); this.sound.horn('beep', 0.4); }
+    if (event === 'escaped' || event === 'bored') this.getAway(event === 'bored' ? 'They went to buy doughnuts.' : 'They cannot see you any more.');
+    if (event === 'caught') {
+      const fine = Math.min(10, this.save.money);
+      st.caught++;
+      this.save.money -= fine;
+      c.vx = c.vz = 0;
+      this.hud.toast('👮 Got you!', fine ? `That costs ${fine} coins. Drive slower, please!` : 'No coins? Then a handshake. Drive slower, please!', true, 4.5);
+      this.sound.pop();
+      store(this.save);
+    }
+    this.hud.showChase(this.police.active ? this.police.lost : undefined);
+    const town = strict && onRoad(c.x, c.z) && !this.police.active;
+    this.hud.showLimit(!town || speed < SPEED_LIMIT * 0.86 ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
+    if (this.police.active) for (const car of this.police.cars) if (car.mesh.root.visible) this.shove(car.touch(p), 0.35);
+
+    this.thiefPause -= dt;
+    if (kind === 'thief') {
+      const t = this.thief.car;
+      this.thief.update(dt, this.time, p, this.solid);
+      Object.assign(this.job!.stop.spot, { x: t.x, z: t.z });
+      const hard = this.shove(t.touch(p), 0.3);
+      if (hard > 2 && this.thiefPause < 0) { this.thiefPause = 1.3; this.debris.burst(t.x, 1, t.z, c.vx, c.vz, 10, 0x23252b); this.arrive(this.job!); }
+      else if (this.job!.left === 0) { this.endJob('🧦 The thief got away!'); this.hud.toast('Try again at the police station.'); }
+    }
+    this.sound.level('siren', this.police.active ? 0.3 * clamp(1.15 - this.police.nearest / 130, 0.1, 1) : strict || kind === 'race' ? 0 : 0.05, dt);
+  }
+  private shove(hit: ReturnType<Thief['car']['touch']>, harm: number): number {
+    if (!hit) return 0;
+    const c = this.car;
+    c.x += hit.nx * hit.depth; c.z += hit.nz * hit.depth;
+    if (hit.into > 0) {
+      const share = 0.55 / c.spec.mass;
+      c.vx += hit.nx * hit.into * share; c.vz += hit.nz * hit.into * share;
+      this.bump(hit.into, hit.nx, hit.nz, 0, harm);
+    }
+    return hit.into;
+  }
+  private getAway(why: string) {
+    this.save.stats.escapes++;
+    this.save.money += 15;
+    this.sound.fanfare();
+    this.hud.toast('🕶️ You got away! +15 coins', why, true, 4);
+    store(this.save);
+  }
+  private bowling(dt: number) {
+    if (!this.roll.pins || (this.roll.time -= dt) > 0) return;
+    const n = this.roll.pins;
+    this.roll.pins = 0;
+    if (n >= 10) { this.save.stats.strikes++; this.save.money += 20; this.sound.fanfare(); this.sound.cheer(); this.hud.toast('🎳 STRIKE! All ten!', '+20 coins', true, 4); }
+    else this.hud.toast(`🎳 ${n} ${n === 1 ? 'pin' : 'pins'}!`, 'They stand up again when you drive away.');
+    store(this.save);
+  }
+
   // ---- Jobs -------------------------------------------------------------------------------------
 
   private work(dt: number, speed: number) {
-    const c = this.car, near = (p: Point) => Math.hypot(p.x - c.x, p.z - c.z) < MARKER_RADIUS - 0.4;
-    let inside = false;
+    const c = this.car, near = (p: Point, r = MARKER_RADIUS - 0.4) => Math.hypot(p.x - c.x, p.z - c.z) < r;
+    let inside = false, spraying = false;
     for (const g of this.givers) {
       g.marker.group.visible = !this.job || g.kind === 'garage';
       if (!near(g)) { g.armed = true; continue; }
@@ -441,98 +640,182 @@ export class Game {
       if (this.standing > 0.6) {
         g.armed = false;
         this.standing = 0;
-        if (g.kind === 'garage') this.openGarage(); else this.startJob(g.kind);
+        if (this.goal === g) this.goal = undefined;
+        if (g.kind === 'garage') this.openGarage(); else this.startJob(g.kind, g.race);
         return;
       }
     }
     const job = this.job;
     if (job && !job.done) {
       job.update(dt);
-      if (near(job.stop.spot)) {
+      const s = job.stop;
+      if (s.do === 'through') {
+        if (near(s.spot, job.kind === 'race' ? 9 : 4.2)) this.arrive(job);
+      } else if (s.do !== 'bump' && near(s.spot)) {
         inside = true;
         if (speed < 1.2) this.standing += dt;
-        if (this.standing > 0.6) { this.standing = 0; this.arrive(job); }
-      }
-      if (this.job && !job.done) {
-        const s = job.stop, n = job.index + 1, metres = Math.round(pathLength(this.path) / 10) * 10;
-        const title = s.do === 'deliver' ? `🍕 Pizza ${n} of ${job.stops.length}` : s.do === 'pickup' ? '🚕 Pick up your passenger' : '🚕 Take your passenger';
-        this.hud.showJob(title, `to ${s.spot.label} · ${metres} m`, { time: job.left / job.limit, care: job.care, icon: job.kind === 'pizza' ? '🍕' : '😀' });
-      }
-      if (this.guest?.mode === 'ride' && (this.chat -= dt) < 0) {
+        if (s.do === 'hose') {
+          spraying = this.standing > 0.3;
+          this.fire.power = clamp(1.1 - this.standing / HOSE, 0.05, 1);
+        }
+        if (this.standing > (s.do === 'hose' ? HOSE : 0.6)) { this.standing = 0; this.arrive(job); }
+      } else if (s.do === 'hose') this.fire.power = 1;
+      if (this.job && !job.done) this.showWork(job);
+      if (job.riders && CHAT[job.kind as keyof typeof CHAT] && (this.chat -= dt) < 0) {
         this.chat = 11 + Math.random() * 8;
-        this.hud.say(pick(TAXI_CHAT), new THREE.Vector3(), 3.4, () => (this.save.view === 'inside' ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(this.camera.matrixWorld) : new THREE.Vector3(c.x, c.y + 3, c.z)));
+        this.passengerSays(pick(CHAT[job.kind as keyof typeof CHAT]));
       }
+    } else if (this.goal) {
+      this.hud.showJob(`${this.goal.icon} ${this.goal.name}`, `${Math.round(pathLength(this.path) / 10) * 10} m · stop in the glowing ring`);
     } else {
       const g = suggestion(this.save);
       if (g) { const [n, max] = g.progress(this.save); this.hud.showJob('Free driving', `${g.icon} ${g.title}  (${Math.min(n, max)}/${max})`); }
       else this.hud.showJob('Free driving', '🏆 You did everything! You rule Honk City.');
     }
+    this.hose.mesh.visible = false;
+    if (spraying) this.hose.spray(new THREE.Vector3(c.x, c.y + (c.spec.id === 'monster' ? 3.2 : 1.7), c.z), this.fire.center, this.time);
+    this.sound.level('hose', spraying ? 0.6 : 0, dt);
+    this.sound.level('fire', this.fire.group.visible ? 0.8 * clamp(1.2 - this.fire.center.distanceTo(this.camera.position) / 45, 0, 1) * this.fire.power : 0, dt);
     if (!inside) this.standing = 0;
+  }
+  private showWork(job: Job) {
+    const s = job.stop, metres = Math.round(pathLength(this.path) / 10) * 10;
+    const care = job.info.care && (job.riders || job.kind === 'pizza') ? job.info.care : undefined;
+    if (job.kind === 'race') {
+      const m = ([3, 2, 1] as const).find((k) => job.time <= job.medalTime(k));
+      this.hud.showJob(job.title, `${clock(job.time)} · ${m ? `${MEDALS[m]} until ${clock(job.medalTime(m))}` : 'keep going!'}`);
+      return;
+    }
+    const text = s.do === 'hose' && this.standing > 0.3 ? 'Hold still, the water is on!' : `${s.do === 'bump' || s.do === 'through' ? '' : `${s.spot.label} · `}${metres} m`;
+    this.hud.showJob(job.title, text, { time: job.left / job.limit, care: job.care, icon: care });
+  }
+  private passengerSays(text: string) {
+    const c = this.car;
+    this.hud.say(text, new THREE.Vector3(), 3.4, () => (this.save.view === 'inside' ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(this.camera.matrixWorld) : new THREE.Vector3(c.x, c.y + 3, c.z)));
   }
 
   private openGarage() {
     this.playing = false;
     this.sound.pause(false);
-    this.sound.drive(0, 0, 0, 0, 0.01, 1);
+    this.sound.hush();
+    store(this.save);
     this.car.vx = this.car.vz = 0;
+    // Nobody finds a car in a garage.
+    if (this.police.active) { this.police.stop(); this.getAway('They drove past the garage.'); }
+    if (this.damage) { this.mesh.dents.repair(); this.mesh.broken = false; this.damage = this.fixing = 0; }
     this.screens.garage();
   }
 
-  private startJob(kind: JobKind) {
+  private startJob(kind: JobKind, race: Race = RACES[0]) {
     const st = this.save.stats;
-    this.job = new Job(kind, this.layout, this.car, kind === 'pizza' ? st.pizzaRounds : 0);
+    const job = (this.job = new Job(kind, this.layout, this.car, kind === 'pizza' ? st.pizzaRounds : kind === 'taxi' ? st.taxi : 0, Math.random, race));
+    this.goal = undefined;
     this.sound.fanfare();
-    if (kind === 'pizza') this.hud.toast(`🍕 ${this.job.stops.length} pizzas to deliver!`, 'Be quick, and do not shake them.', true, 4);
-    else { this.hud.toast('🚕 Somebody needs a ride!', 'Smooth driving means a bigger tip.', true, 4); this.guestAt('wait'); }
+    const n = job.stops.length, [big, small] = {
+      pizza: [`🍕 ${n} pizzas to deliver!`, 'Be quick, and do not shake them.'],
+      taxi: [n > 1 ? '🚕 Two people get in!' : '🚕 Your passenger gets in!', `To ${job.stop.spot.label}, please! Smooth driving means a bigger tip.`],
+      bus: ['🎒 Four children are waiting!', 'Fetch them one by one, then drive to school.'],
+      ambulance: ['🚑 Two people need the hospital!', 'Fetch them one by one. You may drive fast.'],
+      fire: ['🚒 Fire! Three houses!', 'Stop in the ring and hold still while the water runs.'],
+      ducks: ['🦆 Six ducks ran away!', 'Just drive through them, no need to stop.'],
+      thief: ['🚓 There is the sock thief!', 'Bump the black car three times.'],
+      race: ['🏁 Go go go!', `${race.name}: gold is under ${clock(job.kind === 'race' ? job.medalTime(3) : 0)}`],
+    }[kind];
+    this.hud.toast(big, small, true, 4.5);
+    if (kind === 'taxi' && this.fare) {
+      for (let i = 0; i < job.riders; i++) {
+        const g = i ? { mesh: makePerson(Math.random), mode: 'enter' as const, time: -0.4 } : { ...this.fare, mode: 'enter' as const, time: 0 };
+        if (i) { g.mesh.position.copy(this.fare.mesh.position); this.scene.add(g.mesh); }
+        this.guests.push(g);
+      }
+      this.fare = undefined;
+      this.sound.door();
+      this.chat = 6;
+    }
+    if (kind === 'thief') { this.thief.start(this.car); this.thief.car.mesh.root.visible = true; Object.assign(job.stop.spot, { x: this.thief.car.x, z: this.thief.car.z }); }
     this.target.group.visible = true;
+    this.prepare(job);
+  }
+  /** Sets the scene at the next stop: somebody waits, a house burns, a duck sits on the road. */
+  private prepare(job: Job) {
+    const s = job.stop;
     this.pathAge = 9;
+    this.target.show(s.do === 'bump' ? '🧦' : s.do === 'hose' ? '🔥' : s.do === 'pickup' ? '👋' : s.do === 'dropoff' ? { bus: '🏫', ambulance: '🏥' }[job.kind as string] ?? '🏠' : job.kind === 'race' ? '🏁' : job.kind === 'ducks' ? '🦆' : '📦', job.kind === 'race' ? 1.9 : s.do === 'bump' ? 0.75 : 1, s.do !== 'bump');
+    if (s.do === 'pickup') this.guests.push(this.person(s.spot, s.building!, 'wait', 0, job.kind === 'bus' ? 0.72 : 1));
+    if (s.do === 'hose') this.fire.light(s.building!);
+    this.duck.visible = job.kind === 'ducks';
+    if (this.duck.visible) this.duck.position.set(s.spot.x, 0, s.spot.z);
   }
 
-  /** The passenger stands on the pavement next to the ring. */
-  private guestAt(mode: 'wait' | 'leave') {
-    this.guest?.mesh.removeFromParent();
-    const mesh = this.guest?.mesh ?? makePerson(Math.random), s = this.job!.stops[mode === 'wait' ? 0 : 1];
-    const b = s.building, d = Math.hypot(b.x - s.spot.x, b.z - s.spot.z);
-    mesh.position.set(s.spot.x + ((b.x - s.spot.x) / d) * 5.6, 0.15, s.spot.z + ((b.z - s.spot.z) / d) * 5.6);
+  /** Somebody on the pavement next to a ring. */
+  private person(spot: Point, b: Building, mode: Guest['mode'], aside = 0, size = 1): Guest {
+    const mesh = makePerson(Math.random), [dx, dz] = dirOf(b.facing);
+    mesh.position.set(spot.x - dx * 5.6 + dz * aside, 0.15, spot.z - dz * 5.6 + dx * aside);
+    mesh.userData.size = size;
+    mesh.scale.setScalar(size);
     this.scene.add(mesh);
-    this.guest = { mesh, mode, time: 0 };
+    return { mesh, mode, time: 0 };
+  }
+  private newFare() {
+    this.fare = this.person(this.layout.taxiStand, { facing: 0 } as Building, 'wait');
   }
 
   private arrive(job: Job) {
-    const r = job.arrive(), st = this.save.stats, { building, spot } = r.stop;
-    const d = Math.hypot(building.x - spot.x, building.z - spot.z);
-    const door = new THREE.Vector3(spot.x + ((building.x - spot.x) / d) * 6, 3, spot.z + ((building.z - spot.z) / d) * 6);
-    this.hud.say(r.say, door, 3.5);
-    if (r.stop.do === 'pickup') {
-      this.sound.pop();
-      this.guest!.mode = 'enter'; this.guest!.time = 0;
+    const riders = job.riders, r = job.arrive(), st = this.save.stats, { building, spot } = r.stop, what = r.stop.do;
+    const [dx, dz] = building ? dirOf(building.facing) : [0, 0];
+    if (r.say) this.hud.say(r.say, building ? new THREE.Vector3(spot.x - dx * 6, 3, spot.z - dz * 6) : new THREE.Vector3(spot.x, 3, spot.z), 3.5);
+    if (what === 'pickup') {
+      this.sound.door();
+      for (const g of this.guests) if (g.mode === 'wait') { g.mode = 'enter'; g.time = 0; }
       this.chat = 5;
-    } else {
+    } else if (r.pay && !(job.kind === 'race')) {
       this.save.money += r.pay + r.tip;
       this.sound.coin(r.stars);
-      this.hud.toast(`${'⭐'.repeat(r.stars)} +${r.pay + r.tip} coins`, r.tip ? `with a tip of ${r.tip}` : 'no tip this time');
-      if (r.stop.do === 'deliver') { st.pizzas++; if (r.perfect) st.perfectPizzas++; }
-      else { st.taxi++; if (r.perfect) st.happyTaxi++; this.job = job; this.guestAt('leave'); }
+      if (job.kind === 'ducks') this.sound.horn('duck', 0.7);
+      this.hud.toast(job.kind === 'ducks' ? `🦆 Quack! +${r.pay + r.tip} coins` : `${'⭐'.repeat(r.stars)} +${r.pay + r.tip} coins`, job.kind === 'ducks' ? '' : r.tip ? `with a tip of ${r.tip}` : 'no tip this time');
+    } else this.sound.coin(job.index);
+    if (what === 'deliver') { st.pizzas++; if (r.perfect) st.perfectPizzas++; }
+    if (what === 'hose') { st.fires++; this.fire.group.visible = false; for (let i = 0; i < 14; i++) this.puffs.add(this.fire.center.x + (i % 5) - 2, 1 + (i % 4), this.fire.center.z + (i % 3) - 1, 2); }
+    if (what === 'through' && job.kind === 'ducks') st.ducks++;
+    if (what === 'dropoff') {
+      const out = riders - job.riders;
+      for (let i = 0; i < out; i++) this.guests.push(this.person(spot, building!, 'leave', (i - (out - 1) / 2) * 1.4, job.kind === 'bus' ? 0.72 : 1));
+      this.sound.door();
+      if (job.kind === 'taxi') { st.taxi++; if (r.perfect) st.happyTaxi++; } else if (job.kind === 'bus') st.kids += out; else st.patients += out;
     }
-    this.pathAge = 9;
-    if (r.done) {
-      if (job.kind === 'pizza') st.pizzaRounds++;
-      this.endJob(job.kind === 'pizza' ? 'All pizzas delivered!' : 'Taxi ride done!', job.earned);
-    }
+    if (r.done) this.finish(job); else this.prepare(job);
     store(this.save);
+  }
+  private finish(job: Job) {
+    const st = this.save.stats;
+    if (job.kind === 'pizza') st.pizzaRounds++;
+    if (job.kind === 'thief') st.thieves++;
+    if (job.kind === 'race') {
+      const id = job.race!.id, best = this.save.times[id], record = !best || job.time < best;
+      st.races++;
+      this.save.money += job.earned;
+      this.save.medals[id] = Math.max(this.save.medals[id] ?? 0, job.medal);
+      if (record) this.save.times[id] = job.time;
+      this.hud.toast(`${MEDALS[job.medal] || '🏁'} ${clock(job.time)}${record && best ? ' Your best time!' : ''}`, job.medal === 3 ? 'Gold!' : `${job.medal ? '' : 'Bronze is '}${job.medal ? 'The next medal is ' : ''}under ${clock(job.medalTime((job.medal + 1) as 1 | 2 | 3))}`, true, 5);
+    }
+    this.sound.cheer();
+    this.endJob({ pizza: 'All pizzas delivered!', taxi: 'Taxi ride done!', bus: 'Everybody is at school!', ambulance: 'Everybody is at the hospital!', fire: 'All fires are out!', ducks: 'All ducks are back!', thief: 'You caught the thief!', race: 'Finished!' }[job.kind], job.earned);
   }
 
   private endJob(text: string, earned = 0) {
     if (earned) { this.sound.fanfare(); this.hud.toast(`🎉 ${text}`, `You earned ${earned} coins`, true, 4.5); } else this.hud.toast(text);
     this.job = undefined;
-    this.target.group.visible = false;
-    if (this.guest && this.guest.mode !== 'leave') { this.guest.mesh.removeFromParent(); this.guest = undefined; }
+    this.target.group.visible = this.fire.group.visible = this.duck.visible = this.thief.car.mesh.root.visible = false;
+    for (const g of this.guests) if (g.mode === 'wait') g.mesh.removeFromParent();
+    this.guests = this.guests.filter((g) => g.mode !== 'wait');
+    if (!this.fare) this.newFare();
     this.path = [];
   }
 
   private navigate(dt: number) {
     const c = this.car;
     let to: Point | undefined = this.job && !this.job.done ? this.job.stop.spot : undefined;
+    if (!to && this.goal) to = this.goal;
     if (!to && this.save.stats.pizzas === 0) to = this.givers[0];
     this.pathAge += dt;
     if (to && this.pathAge > 0.25) {
@@ -552,7 +835,8 @@ export class Game {
     if (this.job && to) this.target.set(to.x, to.z);
     else this.target.group.visible = false;
 
-    const pins: MapPin[] = this.job ? [{ ...to!, icon: '📍' }] : this.givers.map((g) => ({ x: g.x, z: g.z, icon: g.icon }));
+    const pins: MapPin[] = this.job ? [{ ...to!, icon: this.job.kind === 'thief' ? '🧦' : '📍', far: true }] : this.givers.map((g) => ({ x: g.x, z: g.z, icon: g.icon, far: g === to || g.kind === 'pizza' || g.kind === 'taxi' || g.kind === 'garage' }));
+    if (this.police.active) for (const p of this.police.cars) if (p.mesh.root.visible) pins.push({ x: p.x, z: p.z, icon: '🚓', far: true });
     this.hud.drawMap(c.x, c.z, c.yaw, this.path, pins);
   }
 
@@ -582,25 +866,29 @@ export class Game {
     this.city.update(t, this.camera.position);
     this.puffs.update(dt);
     this.stars.forEach((m) => { if (m) { m.rotation.y = t * 2; } });
-    for (const g of this.givers) g.marker.update(t, this.standing);
-    this.target.update(t, this.standing);
+    this.debris.update(dt);
+    this.fire.update(t);
+    if (this.duck.visible) { this.duck.rotation.y = t * 1.4; this.duck.position.y = Math.abs(Math.sin(t * 5)) * 0.5; }
+    const fill = Math.min(1, this.standing);
+    for (const g of this.givers) g.marker.update(t, fill);
+    this.target.update(t, fill);
 
-    const g = this.guest;
-    if (g) {
+    for (const g of this.fare ? [...this.guests, this.fare] : this.guests) {
       g.time += dt;
-      const p = g.mesh.position;
+      const p = g.mesh.position, size = (g.mesh.userData.size as number) ?? 1;
       if (g.mode === 'enter') {
         const k = clamp(g.time / 0.6, 0, 1);
         p.set(lerp(p.x, c.x, k), 0.15 + Math.sin(k * Math.PI) * 2, lerp(p.z, c.z, k));
-        g.mesh.scale.setScalar(1 - k * 0.8);
-        if (k === 1) { g.mesh.removeFromParent(); g.mode = 'ride'; }
-      } else if (g.mode !== 'ride') {
-        g.mesh.scale.setScalar(1);
+        g.mesh.scale.setScalar(size * (1 - k * 0.8));
+        if (k === 1) g.mesh.removeFromParent();
+      } else {
+        g.mesh.visible = Math.hypot(p.x - c.x, p.z - c.z) < 220;
         p.y = 0.15 + Math.abs(Math.sin(t * 7)) * 0.4;
         g.mesh.rotation.set(0, Math.atan2(c.x - p.x, c.z - p.z), Math.sin(t * 12) * 0.2);
-        if (g.mode === 'leave' && g.time > 7) { g.mesh.removeFromParent(); this.guest = undefined; }
+        if (g.mode === 'leave' && g.time > 7) g.mesh.removeFromParent();
       }
     }
+    this.guests = this.guests.filter((g) => g.mesh.parent);
 
     this.squash = damp(this.squash, 0, 7, dt);
     this.mesh.root.position.set(c.x, c.y + 0.08, c.z);
@@ -678,7 +966,9 @@ export class Game {
   /** Draws what the player sees. */
   draw() {
     this.frames++;
-    if (this.mesh.cockpit.group.visible && this.frames % (this.ratio < 0.9 ? 4 : 2) === 0) this.drawMirror();
+    const inside = this.mesh.cockpit.group.visible;
+    if (inside && (!this.wasInside || this.frames % (this.ratio < 0.9 ? 4 : 2) === 0)) this.drawMirror();
+    this.wasInside = inside;
     this.renderer.render(this.scene, this.camera);
   }
   private setFov(f: number) {

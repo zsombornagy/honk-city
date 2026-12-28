@@ -7,7 +7,7 @@ import {
 
 export type MenuKey = 'prev' | 'next' | 'ok' | 'back';
 const KEY_ACTIONS: Record<string, Action> = {
-  KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyH: 'horn', KeyC: 'camera', KeyR: 'reset', Escape: 'menu', KeyM: 'menu',
+  KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyH: 'horn', KeyC: 'camera', KeyR: 'reset', KeyF: 'fix', Escape: 'menu', KeyM: 'menu',
 };
 
 /** Reads every connected device, giving two devices with the same name different numbers. */
