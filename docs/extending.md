@@ -47,11 +47,12 @@ One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: 
 ## A new car
 
 1. Add its id to `CarId` in `src/vehicles/catalog/types.ts`.
-2. Copy the most similar car in `src/vehicles/catalog` and change numbers, curves and details.
+2. Copy the most similar car in `src/vehicles/catalog` and change numbers, curves and details. `panels` says where a crash
+   opens it, and `engine` how it sounds.
 3. Add it to the list in `src/vehicles/catalog/index.ts`.
 
-Garage, inside view, dents, traffic and tests follow. Look at it with `node tools/gallery.mjs <folder> cars` and
-`node tools/inside.mjs <folder>`.
+Garage, inside view, crashes, traffic and tests follow. Look at it with `node tools/gallery.mjs <folder> cars`,
+`node tools/inside.mjs <folder>` and `node tools/wrecks.mjs <folder>`.
 
 ## A new building
 

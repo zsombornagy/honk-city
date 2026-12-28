@@ -63,11 +63,37 @@ along the wall. Every bump goes through one place, `bump()`:
 
 1. Too soft, or too soon after the last one: nothing.
 2. Sound and a shaking camera.
-3. Above 4.5 m/s: dents, flying bits, damage. At full damage the car is broken until somebody presses the button.
+3. Above 4.5 m/s: dents, loose pieces, damage. At full damage the car is broken until somebody presses the button.
 4. `bumped` tells the others. The job director uses it to shake the pizza.
 
-`Dents` really moves the corners of the body. Cars share their shapes, so a car gets its own copy with its first dent, and
-a repair throws the copy away.
+### How a car falls apart (`src/vehicles/wreck.ts`)
+
+Whole cars share their shapes. With its first crash a car gets a `Wreck`: the same car with shapes of its own, sawn into
+pieces. The repair throws the wreck away and shows the shared shapes again, so nothing has to be undone.
+
+```mermaid
+flowchart LR
+  D["drawCar()"] --> P["carParts<br>whole car, shared"]
+  D --> W["wreckParts<br>the same car in pieces"]
+  W --> R["Wreck<br>copies for one car"]
+  R --> N["Dents<br>push corners in"]
+  R --> S["strain<br>loose, then gone"]
+  S --> F["Flight<br>bounces, rolls, lies still"]
+```
+
+- **Pieces:** bonnet, boot, two doors, two bumpers, two mirrors. `wreckParts.ts` cuts them out of the finished shapes, so
+  a car only says where its door, bonnet and boot are (`panels` in the catalog). A test counts the corners: nothing may be
+  missing or there twice.
+- **Strain:** every crash loosens every piece, and more so on the side where it hit (`PLACE` in `wreck.ts`). At 1 a piece
+  hangs on its hinge, flaps in the wind and swings in corners; a hanging bumper drags along the road with sparks. At its
+  `tear` value it flies off and stays on the road.
+- **Broken:** everything opens at once, a door and a back wheel leave the car, and it sinks to that corner. This has to
+  be seen from behind too, where most players look from, although most crashes are at the front.
+- **Inside** (`Cockpit`): cracks in three steps, warning lights, a mirror and a sun visor that hang down, the bonnet in
+  front of the windscreen, and an airbag.
+- **Repair:** `mend()` lets the pieces fly back before the whole car returns.
+
+Traffic, police and the thief use the same code, but never break down. Traffic is whole again when nobody is near.
 
 ## Cars (`src/vehicles/catalog`)
 
@@ -84,7 +110,7 @@ Each car is one file with a `CarDefinition`:
 view is worked out from the same curves.
 
 No code outside the catalog asks *which* car it is. If one needs something special, it becomes a number or a property in
-`CarSpec`: `hoseHeight`, `chaseDistance`, `engineTone`. That is why a new car needs no change anywhere else.
+`CarSpec`: `hoseHeight`, `chaseDistance`, `engine`. That is why a new car needs no change anywhere else.
 
 `CarMesh` puts a car together, with shared shapes and its own paint. Traffic, police and the thief use the same class.
 `Cockpit` is only built when somebody wants to sit inside.
@@ -98,6 +124,23 @@ computers.
 
 ## Sound (`src/audio/sound.ts`)
 
-Recordings carry the character; oscillators under the engine give a clear note that follows the revs. Until a recording
-has arrived, or if one is missing, a sound made in code is played instead, so the game never waits for sound and never
-goes silent. Browsers allow sound only after a click or a key: `start()` can be called as often as you like.
+Most sounds are recordings. Until one has arrived, or if it is missing, a sound made in code is played instead, so the game
+never waits for sound. Browsers allow sound only after a click or a key: `start()` can be called as often as you like.
+
+### The engine (`src/audio/engineModel.ts`)
+
+The engine is calculated, not recorded. `EngineModel` turns a crankshaft and lets one cylinder after the other fire:
+
+1. Each bang is a sharp rise and a fall of pressure, a little different every time, with some noise in it.
+2. The bangs run through one or two **pipes**, where waves go to the open end and come back upside down.
+3. The **silencer** is a few resonances and a filter. More gas opens it: louder *and* brighter.
+4. Air that is sucked in, ticking valves, the knock of a diesel, and crackles when the driver lets go of the gas.
+5. Damage makes it miss beats and rattle.
+
+The numbers of a car are its `engine` in the catalog (`EngineVoice`): cylinders, idle speed and red line, length and openness of
+the exhaust. `burble` lets the two sides of a V8 fire out of turn. The model runs in an audio worklet
+(`engine.worklet.ts`), a thread of its own, so a slow frame never makes it stutter. It is a plain class without a browser,
+and `tests/engine.test.ts` listens to it: does it sing the note of its cylinders, does it overload, can small speakers play it?
+
+`PlayerCar.sing` decides what the engine is told. It is a little faster than the wheels when the car sets off, because the
+clutch slips, and gets less gas between two gears.

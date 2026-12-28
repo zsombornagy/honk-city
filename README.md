@@ -40,7 +40,8 @@ bowling pins at the end of a jump, stars in hidden places, and 34 goals.
 
 - **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
   10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
-- **Crashes** leave dents, and a hard one breaks the car. One button makes it as good as new, for free.
+- **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
+  brings everything back, for free.
 - **In the menu the game stops completely** and saves, so it can stay open for days.
 
 ![The police are coming](docs/images/police.jpg)
@@ -49,7 +50,7 @@ bowling pins at the end of a jump, stars in hidden places, and 34 goals.
 
 Designed and built with AI: [Zsombor Nagy](https://zsombor42.dev) directing, Claude Code writing the code.
 Three.js draws it, TypeScript and Vite build it. There are no model or picture files: the city, cars,
-people and signs are made in code. The sounds are free recordings mixed with Web Audio.
+people, signs and engine sounds are made in code. The other sounds are free recordings.
 
 The code is built in layers, each using only the ones before it: `src/core`, `src/graphics`, `src/audio`, `src/input`,
 `src/vehicles`, `src/world`, `src/effects`, `src/rules`, `src/ui`, `src/game`. A test checks that it stays that way.
@@ -58,7 +59,7 @@ A new job, car or building is one file and one line in a list.
 **[How it is built](docs/README.md)** explains everything for engineers: the architecture, the world, the driving, the
 rules, the tests, recipes for new things, and the reasons behind the decisions.
 
-Four ideas worth a look:
+Five ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
@@ -66,8 +67,10 @@ Four ideas worth a look:
 - **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicles/loft.ts`) from which arches,
   windows, pillars and door gaps follow. Facades are painted as colour, height and material at the same time
   (`src/graphics/textures.ts`), so light catches every brick and window frame.
-- **Real dents.** Every corner of the car near a crash is pushed in (`src/vehicles/dents.ts`), and a repair puts the
-  original shape back.
+- **Cars that fall apart.** Every corner near a crash is pushed in, and the car is sawn into pieces that hang, drag
+  and fly off (`src/vehicles/wreck.ts`). A repair lets them fly back.
+- **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
+  the five cars sound different, react to the gas pedal, and cough when they are damaged.
 - **A robot test driver.** `npm run playtest` finishes every kind of job in the real game, then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.
 

@@ -31,6 +31,8 @@ cannot reach, add it there first and see it fail.
 | `save.test.ts` | Migration steps, broken saves, a browser that refuses to store |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
+| `wreck.test.ts` | Every car can be sawn into pieces and none is lost; pieces come to rest and find their way back |
+| `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `car.test.ts`, `bindings.test.ts` | Gears, jumps, pedals that rest at 1, a stick with its own cable |
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,

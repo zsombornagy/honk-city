@@ -128,3 +128,20 @@ an unreliable test is soon ignored.
 GitHub Actions publishes only `dist/` to GitHub Pages.
 **Why.** The game can be shown and played by everybody while the code stays private.
 **Costs.** Players cannot see the code behind a bug. The names in the build are shortened, so error reports are hard to read.
+
+## 20. The engine is calculated, not recorded
+
+**Why.** The first version stretched one recording over four times its pitch and hid a buzzer under it. A measurement showed that the
+free recordings are almost only a hum below 80 Hz, which small speakers cannot play. A model has every
+engine speed, answers to the gas pedal, gives each car a voice from nine numbers, and can cough when it is damaged.
+**Instead of** many recordings at fixed speeds that fade into each other: good ones cost money, five cars would be a big
+download, and damage would need more of them.
+**Costs.** Tuning by ear and by looking at spectra. Without audio worklets the engine is silent.
+
+## 21. A wreck is another car, not a changed one
+
+After a crash the car is shown by a `Wreck` with shapes of its own.
+**Why.** Whole cars stay as cheap as before: shared shapes, few draw calls. A repair cannot forget anything, because the
+original was never touched.
+**Instead of** building all cars from loose pieces, or a physics library for the pieces that fly around.
+**Costs.** Some 40 more draw calls for a crashed car, and pieces that do not hit each other.

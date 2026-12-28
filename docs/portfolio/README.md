@@ -6,8 +6,8 @@
 
 **Description:** I designed Honk City and built it with AI, using Claude Code. It is a 3D driving game that
 runs in the browser and supports steering wheels, pedals and separate gear sticks, which it learns by asking the
-player to move each one. The city, cars and people are made in code, without any model or picture files; the
-sounds are free recordings. There are eight kinds of jobs, crashes with real dents, and a view from the driver's seat. A
+player to move each one. The city, cars and people are made in code, without any model or picture files, and so are
+the engine sounds; the other sounds are free recordings. There are eight kinds of jobs, cars that fall apart in crashes, and a view from the driver's seat. A
 robot driver plays the game to test it.
 
 **Link:** https://zsombornagy.github.io/honk-city/ (Play in the browser)
