@@ -1,0 +1,45 @@
+SOUNDS IN HONK CITY
+
+Real recordings and effects from OpenGameArt.org. They were cut, made mono and evened out in volume.
+The other sounds in the game (boings, the duck horn and so on) are made in code.
+
+Free for everybody (CC0, public domain):
+  engine.wav                 "racing car engine sound loops" by domasx2
+                             https://opengameart.org/content/racing-car-engine-sound-loops
+  rumble, start, door, horn, bonnet, lever
+                             "Car Sound Effects Pack (Low Quality)" by GGBotNet
+                             https://opengameart.org/content/car-sound-effects-pack-low-quality
+  crash                      "Crash Collision" by qubodup
+                             https://opengameart.org/content/crash-collision
+  glass, slam, tools, spring, plop
+                             "100 CC0 SFX" by rubberduck
+                             https://opengameart.org/content/100-cc0-sfx
+  clank, wood, city          "100 CC0 SFX #2" by rubberduck
+                             https://opengameart.org/content/100-cc0-sfx-2
+  splash, hose               "40 CC0 water / splash / slime SFX" by rubberduck
+                             https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  fire                       "Fire Crackling" by AntumDeluge
+                             https://opengameart.org/content/fire-crackling
+  siren                      "Sirens and Alarm Noise" by aquinn
+                             https://opengameart.org/content/sirens-and-alarm-noise
+  moo                        "Sci-Fi Aliens and Cows Pack" by qubodup
+                             https://opengameart.org/content/sci-fi-aliens-and-cows-pack
+  clown                      "Bicycle Sounds" by AntumDeluge
+                             https://opengameart.org/content/bicycle-sounds
+  truck                      "Their Coming (generic horn sound)" by StumpyStrust
+                             https://opengameart.org/content/their-coming-generic-horn-sound
+  trumpet                    "Classic fanfare lick" by fvcalderan
+                             https://opengameart.org/content/classic-fanfare-lick
+  cheer                      "Applause in a large hall or church" by eXpl0it3r
+                             https://opengameart.org/content/applause-in-a-large-hall-or-church
+  coin                       "12 Coin Sound Effects" by StarNinjas
+                             https://opengameart.org/content/12-coin-sound-effects
+  gull                       "Solo Seagull Sound Effects" by Rango Mango
+                             https://opengameart.org/content/solo-seagull-sound-effects
+  waves                      "Beach Ocean Waves" by jasinski, submitted by qubodup
+                             https://opengameart.org/content/beach-ocean-waves
+
+Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
+  skid                       "Car tire squeal skid loop" by audible-edge (Tom Haigh), submitted by qubodup
+                             https://opengameart.org/content/car-tire-squeal-skid-loop
+                             Changed: converted to a smaller file and evened out in volume.
