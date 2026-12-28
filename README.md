@@ -80,6 +80,7 @@ npm test           # physics, gearbox, city plan, jobs, saves, layers and wheel 
 npm run check      # format and lint rules (npm run format repairs most of them)
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
+npm run controls   # menus with keys only, two tabs, fast screens
 npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/

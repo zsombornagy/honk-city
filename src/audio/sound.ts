@@ -58,10 +58,14 @@ export class Sound {
           .catch(() => undefined),
       );
     }
+    // Somebody clicked before the files were asked for.
+    if (this.ctx) void this.unpack(this.ctx);
   }
   private async unpack(c: AudioContext) {
+    const files = [...this.files];
+    this.files.clear();
     await Promise.all(
-      [...this.files].map(async ([n, file]) => {
+      files.map(async ([n, file]) => {
         const data = await file,
           b = data && (await c.decodeAudioData(data).catch(() => undefined));
         if (!b) return;
@@ -79,7 +83,6 @@ export class Sound {
         this.loops.set(n, { source, gain });
       }),
     );
-    this.files.clear();
     this.play('start', 0.4);
   }
   // For the tests: which recordings are ready, whether sound is running, and how loud everything is.

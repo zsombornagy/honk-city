@@ -13,7 +13,8 @@ import {
   standardBindings,
 } from './bindings';
 
-export type MenuKey = 'prev' | 'next' | 'ok' | 'back';
+/** `left` and `right` move sliders; on everything else they are the same as `prev` and `next`. */
+export type MenuKey = 'prev' | 'next' | 'left' | 'right' | 'ok' | 'back';
 const KEY_ACTIONS: Record<string, Action> = {
   KeyE: 'shiftUp',
   KeyQ: 'shiftDown',
@@ -54,6 +55,8 @@ export class Input {
   readonly touch = { left: false, right: false, gas: false, brake: false };
   readonly pressed = new Set<Action>();
   menuKeys: MenuKey[] = [];
+  /** Only those from the keyboard, for the screen where the buttons of the wheel are being learnt. */
+  typedMenuKeys: MenuKey[] = [];
   onFirstKey: () => void = () => {};
   private keys = new Set<string>();
   private typed: string[] = [];
@@ -62,13 +65,19 @@ export class Input {
 
   constructor() {
     addEventListener('keydown', (e) => {
+      // A Mac does not tell when a key is let go while Cmd is down.
+      if (e.key === 'Meta') this.keys.clear();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault();
+      // Enter as well: the browser would click the button that was used last.
+      if (/^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code)) e.preventDefault();
       this.onFirstKey();
       if (!e.repeat) this.typed.push(e.code);
       this.keys.add(e.code);
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (e) => {
+      if (e.key === 'Meta') this.keys.clear();
+      this.keys.delete(e.code);
+    });
     addEventListener('blur', () => this.keys.clear());
   }
 
@@ -109,12 +118,15 @@ export class Input {
     for (const code of this.typed) {
       const a = KEY_ACTIONS[code];
       if (a) this.pressed.add(a);
-      if (/^(ArrowUp|ArrowLeft|KeyW|KeyA)$/.test(code)) this.menuKeys.push('prev');
-      if (/^(ArrowDown|ArrowRight|Tab|KeyS|KeyD)$/.test(code)) this.menuKeys.push('next');
-      if (code === 'Enter' || code === 'Space') this.menuKeys.push('ok');
+      if (/^(ArrowUp|KeyW)$/.test(code)) this.menuKeys.push('prev');
+      if (/^(ArrowDown|Tab|KeyS)$/.test(code)) this.menuKeys.push('next');
+      if (/^(ArrowLeft|KeyA)$/.test(code)) this.menuKeys.push('left');
+      if (/^(ArrowRight|KeyD)$/.test(code)) this.menuKeys.push('right');
+      if (/^(Enter|NumpadEnter|Space)$/.test(code)) this.menuKeys.push('ok');
       if (code === 'Escape') this.menuKeys.push('back');
     }
     this.typed = [];
+    this.typedMenuKeys = [...this.menuKeys];
 
     const now = new Set<string>();
     const edge = (id: string, down: boolean) => {
@@ -143,9 +155,9 @@ export class Input {
       if (p.standard) {
         const map: [number, MenuKey][] = [
           [12, 'prev'],
-          [14, 'prev'],
+          [14, 'left'],
           [13, 'next'],
-          [15, 'next'],
+          [15, 'right'],
           [1, 'back'],
         ];
         for (const [b, key] of map) if (edge(`${p.id}${p.n}d${b}`, (p.buttons[b] ?? 0) > 0.5)) this.menuKeys.push(key);

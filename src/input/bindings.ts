@@ -113,10 +113,14 @@ export function standardBindings(pad: PadFrame): Bindings {
 
 const key = (p: PadRef, index: number) => `${p.id}#${p.n}#${index}`;
 
-/** Learns the wheel: turn left as far as you like, then right. */
+/**
+ * Learns the wheel: turn left as far as you like, then right. Only the way it moves counts, not where it is:
+ * hardly any wheel stands exactly in the middle when the question comes.
+ */
 export class SteerDetector {
   private start = new Map<string, number>();
-  private left?: { key: string; value: number };
+  /** The axis that moved, the sign of its way to the left, and how far it has been. */
+  private left?: { key: string; way: number; far: number };
   phase: 'left' | 'right' = 'left';
 
   feed(pads: PadFrame[]): SteerBinding | undefined {
@@ -124,16 +128,20 @@ export class SteerDetector {
       for (let i = 0; i < pad.axes.length; i++) {
         const k = key(pad, i);
         const v = pad.axes[i];
-        if (!this.start.has(k)) this.start.set(k, v);
+        // Exactly 0 means "no news yet" (see readPedal), so the first real value is where it stands.
+        if (!this.start.get(k)) this.start.set(k, v);
+        const moved = v - this.start.get(k)!;
         if (this.phase === 'left') {
           // A pedal's first event can jump from 0 to ±1, so a wheel must pass through the middle values.
-          if (Math.abs(v - this.start.get(k)!) > 0.22 && Math.abs(v) < 0.95) {
-            this.left = { key: k, value: v };
+          if (Math.abs(moved) > 0.22 && Math.abs(v) < 0.95) {
+            this.left = { key: k, way: Math.sign(moved), far: v };
             this.phase = 'right';
           }
-        } else if (this.left!.key === k && Math.sign(v) === -Math.sign(this.left!.value) && Math.abs(v) > 0.2) {
-          const left = Math.sign(this.left!.value);
-          return { id: pad.id, n: pad.n, index: i, left, right: -left };
+        } else if (this.left!.key === k) {
+          const { way, far } = this.left!;
+          if ((v - far) * way > 0) this.left!.far = v;
+          // From the leftmost point, because a wheel that stood far to the right cannot go much further.
+          else if ((far - v) * way > 0.3) return { id: pad.id, n: pad.n, index: i, left: way, right: -way };
         }
       }
     }

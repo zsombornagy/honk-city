@@ -423,6 +423,9 @@ button {
   outline: 5px solid var(--red);
   outline-offset: 3px;
 }
+.focus.holding {
+  outline-color: var(--green);
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

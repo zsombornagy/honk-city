@@ -28,12 +28,15 @@ Things that would otherwise go wrong, all covered by tests with pretend devices:
 | The first event of a pedal looks like a quick turn of a wheel | A wheel has to pass through values in the middle |
 | Stick and pedals have their own USB cable | Every binding remembers its device; all devices are read together |
 | Two devices with the same name | `n` counts devices with the same name |
+| The wheel is not straight when the question comes | Only the direction of the movement counts, never the position |
 | Full lock is 450° away | `steerRange` says which part of the turn is enough |
 
 All devices work at the same time and the strongest signal wins. Nothing has to be switched over: somebody can help with
 the keyboard while another person holds the wheel. Browsers offer no force feedback for wheels.
 
-In menus the paddles move the selection and the horn chooses, so nobody has to let go of the wheel.
+In menus the paddles move the selection and the horn chooses, so nobody has to let go of the wheel. On a slider the horn
+takes hold of it, the paddles move it, and the horn lets go. While a wheel is being set up only the keyboard moves through
+the screen, because every button of the wheel is an answer there.
 
 ## Physics (`src/vehicles/carPhysics.ts`)
 
@@ -46,7 +49,8 @@ An arcade car in about 160 lines instead of a physics library:
   gravity pulls. Kerbs are too steep to count as ramps.
 
 It runs in fixed steps of 1/120 s, whatever the frame rate is. The same input gives the same drive on every computer,
-which is also what makes recorded test drives possible.
+which is also what makes recorded test drives possible. A fast
+screen has frames without a step, so a gear change waits in `PlayerCar` until a step has seen it.
 
 The gearbox has three modes. `auto` shifts by itself, `stick` follows the stick or the paddles, and `clutch` also wants the
 clutch pressed, and crunches if it is not. A high gear at walking speed has little power, so choosing the right gear

@@ -35,6 +35,8 @@ export interface ScreenHost {
 export class Screens {
   private el?: HTMLElement;
   private focus = 0;
+  /** The paddles move the selected slider. */
+  private holding = false;
   private onBack?: () => void;
   constructor(
     private ui: HTMLElement,
@@ -56,6 +58,7 @@ export class Screens {
   close() {
     this.el?.remove();
     this.el = undefined;
+    this.holding = false;
   }
 
   private items() {
@@ -64,17 +67,39 @@ export class Screens {
   private mark(scroll = true) {
     const items = this.items();
     this.focus = Math.max(0, Math.min(items.length - 1, this.focus));
-    items.forEach((e, i) => e.classList.toggle('focus', i === this.focus));
+    items.forEach((e, i) => {
+      e.classList.toggle('focus', i === this.focus);
+      e.classList.toggle('holding', i === this.focus && this.holding);
+    });
     if (scroll) items[this.focus]?.scrollIntoView({ block: 'nearest' });
   }
+  /** The buttons on a screen have changed. */
+  refresh() {
+    this.mark(false);
+  }
   key(k: MenuKey) {
-    const items = this.items();
+    const items = this.items(),
+      item = items[this.focus],
+      back = k === 'prev' || k === 'left';
+    if (item instanceof HTMLInputElement && k !== 'back') {
+      // Paddles cannot say left and right, so the horn takes hold of a slider and lets it go again.
+      if (k === 'ok') this.holding = !this.holding;
+      else if (this.holding || k === 'left' || k === 'right') this.slide(item, back ? -1 : 1);
+      if (k === 'ok' || this.holding || k === 'left' || k === 'right') {
+        this.mark();
+        return;
+      }
+    }
     if (k === 'back') this.onBack?.();
-    else if (k === 'ok') items[this.focus]?.click();
+    else if (k === 'ok') item?.click();
     else if (items.length) {
-      this.focus = (this.focus + (k === 'next' ? 1 : items.length - 1)) % items.length;
+      this.focus = (this.focus + (back ? items.length - 1 : 1)) % items.length;
       this.mark();
     }
+  }
+  private slide(slider: HTMLInputElement, steps: number) {
+    slider.value = String(Number(slider.value) + (steps * (Number(slider.max) - Number(slider.min))) / 10);
+    slider.dispatchEvent(new Event('input'));
   }
 
   /** The first screen. After an update the news comes before it, once. */
@@ -347,14 +372,14 @@ export class Screens {
     );
   }
 
-  garage() {
+  /** `focus` stays where it is when something was bought. */
+  garage(focus = 0) {
     const s = this.host.save,
-      back = () => this.host.play(),
-      focus = this.focus;
+      back = () => this.host.play();
     const again = (f: () => void) => () => {
       f();
       this.host.changed();
-      this.garage();
+      this.garage(this.focus);
     };
     const buy = (price: number, f: () => void) => {
       s.money -= price;

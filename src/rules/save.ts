@@ -134,6 +134,12 @@ export function load(): Save {
     return fresh;
   }
 }
+/** Another tab of the game has saved something: what this one knows is out of date. */
+export function onSavedElsewhere(tell: () => void) {
+  addEventListener('storage', (e) => {
+    if (e.key === KEY) tell();
+  });
+}
 export function store(s: Save) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));

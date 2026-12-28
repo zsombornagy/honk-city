@@ -330,6 +330,8 @@ export class JobDirector {
       hud.toast(`🎉 ${text}`, `You earned ${earned} coins`, true, 4.5);
     } else hud.toast(text);
     this.current = undefined;
+    // Many jobs end where they start: only a new visit starts another round.
+    for (const p of this.startPoints) if (this.near(p)) p.armed = false;
     this.target.group.visible = effects.fire.group.visible = this.duck.visible = false;
     this.passengers.sendHome();
     this.passengers.fillTaxiSign();

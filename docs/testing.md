@@ -9,6 +9,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
 | `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
+| `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks | 10 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run loading` | The loading screen: fast, slow, and without 3D (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build) | 20 s | no |
@@ -16,6 +17,9 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 The browser tools need `npx playwright install chromium` once. They use the graphics card, which the CI machine does not
 have; that is why they run on the computer of the developer, before a push. Do not run two of them at the same time:
 each one already uses several browsers.
+
+`npm run controls` began as a list of bugs. Each check failed before its bug was fixed. When you fix a bug that a unit test
+cannot reach, add it there first and see it fail.
 
 ## Unit tests (`tests/`)
 
@@ -77,6 +81,7 @@ different bounce off walls) to see whether it caught them. Do the same when you 
 npm run check && npm test && npm run build
 npm run playtest
 npm run events
+npm run controls
 ```
 
 GitHub Actions runs the first line again and then publishes. If it fails, the old version stays online.

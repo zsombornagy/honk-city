@@ -56,22 +56,25 @@ export class Architect {
     return out;
   }
 
+  /** All parts move along, also those that a building asked for before. */
+  private stand(matrix: THREE.Matrix4) {
+    this.matrix = matrix;
+    for (const b of this.batches.values()) b.at = matrix;
+  }
+  private workAt(offset: THREE.Matrix4, draw: () => void) {
+    const before = this.matrix;
+    this.stand(before.clone().multiply(offset));
+    draw();
+    this.stand(before);
+  }
   /** Works on one wall as if it were the front: x along it, z out of it. */
   side(b: { w: number; d: number }, side: 0 | 1 | 2 | 3, draw: (width: number) => void, off = 0) {
-    const saved = this.matrix,
-      depth = (side % 2 ? b.w : b.d) / 2 + off;
-    this.matrix = saved
-      .clone()
-      .multiply(new THREE.Matrix4().makeRotationY(YAW[side]))
-      .multiply(new THREE.Matrix4().makeTranslation(0, 0, depth));
-    draw(side % 2 ? b.d : b.w);
-    this.matrix = saved;
+    const depth = (side % 2 ? b.w : b.d) / 2 + off,
+      offset = new THREE.Matrix4().makeRotationY(YAW[side]);
+    this.workAt(offset.multiply(new THREE.Matrix4().makeTranslation(0, 0, depth)), () => draw(side % 2 ? b.d : b.w));
   }
   within(x: number, y: number, z: number, draw: () => void) {
-    const saved = this.matrix;
-    this.matrix = saved.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    draw();
-    this.matrix = saved;
+    this.workAt(new THREE.Matrix4().makeTranslation(x, y, z), draw);
   }
   sign(text: string, w: number, h: number, back: string, front: string | undefined, y: number, z: number) {
     const s = signMesh(text, w, h, back, front);
@@ -353,7 +356,7 @@ export class Architect {
   }
 
   build(b: Building, draw: DrawBuilding) {
-    this.matrix = new THREE.Matrix4().makeRotationY(YAW[b.facing]).setPosition(b.x, KERB + 0.06, b.z);
+    this.stand(new THREE.Matrix4().makeRotationY(YAW[b.facing]).setPosition(b.x, KERB + 0.06, b.z));
     this.rng = makeRng(Math.round(b.x * 13 + b.z * 7919));
     draw(this, b);
   }

@@ -71,7 +71,8 @@ export type DrawBuilding = (architect: Architect, building: Building) => void;
 
 `Architect` is the toolbox: walls, windows, doors, roofs, signs, and `side()`, which turns the drawing around so that
 every wall can be drawn as if it were the front. Each building gets its own random numbers from its position, so
-changing one house never changes its neighbour.
+changing one house never changes its neighbour. When the
+architect moves, all batches move along, also one that was fetched earlier: `wall` always draws where the work is.
 
 Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which is
 hidden beyond 200 m.

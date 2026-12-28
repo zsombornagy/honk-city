@@ -3,9 +3,10 @@ import { Sound } from '../audio/sound';
 import type { CarInput } from '../core/controls';
 import { clamp, pick } from '../core/math';
 import { Effects } from '../effects';
+import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
-import { load, store, VIEWS, type View } from '../rules/save';
+import { load, onSavedElsewhere, store, VIEWS, type View } from '../rules/save';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
@@ -69,6 +70,10 @@ export class Game implements GameContext {
   /** False in every menu. */
   playing = false;
   private wheelSetup?: WheelSetup;
+  /** The car stands at the garage: the door opens when this frame is done. */
+  private atGarage = false;
+  /** The game was played in another tab since, so this one must not save any more. */
+  private outdated = false;
   /** While the picture is blue and the car is put back on the road. */
   private rescuing = false;
   private titleUntil = TITLE_SECONDS;
@@ -135,7 +140,7 @@ export class Game implements GameContext {
     this.loop.wake();
   }
   store() {
-    store(this.save);
+    if (!this.outdated) store(this.save);
   }
   applySettings() {
     this.player.physics.gearbox.mode = this.save.gearMode;
@@ -149,7 +154,9 @@ export class Game implements GameContext {
     const { hud, sound, jobs, navigator } = this;
     hud.menuButton.onclick = () => this.pause();
     hud.fixButton.onclick = () => this.player.repair();
-    jobs.onGarage = () => this.openGarage();
+    jobs.onGarage = () => {
+      this.atGarage = true;
+    };
     jobs.onChange = (job) => {
       this.thief.jobChanged(job);
       if (job) navigator.refresh();
@@ -206,6 +213,17 @@ export class Game implements GameContext {
         this.store();
       } else loop.listen();
     });
+    // Two tabs with one save: the one that was played last is right, and the other one starts again from there.
+    const catchUp = () => {
+      if (this.outdated && !document.hidden && document.hasFocus()) location.reload();
+    };
+    onSavedElsewhere(() => {
+      this.outdated = true;
+      this.pause();
+      catchUp();
+    });
+    addEventListener('focus', catchUp);
+    document.addEventListener('visibilitychange', catchUp);
     addEventListener('gamepadconnected', (e) => {
       loop.listen();
       hud.toast('🎮 Connected', e.gamepad.id.replace(/\(.*\)/, '').trim());
@@ -256,22 +274,25 @@ export class Game implements GameContext {
   }
   openWheelSetup() {
     this.loop.wake();
-    this.wheelSetup = new WheelSetup(
-      this.save.bindings,
-      () => this.save.steerRange,
-      (bindings) => {
-        this.wheelSetup = undefined;
-        if (bindings) {
-          this.save.bindings = this.input.bindings = bindings;
-          if (Object.keys(bindings.gears).length) this.save.gearMode = 'stick';
-          this.applySettings();
-          this.store();
-        }
-        if (this.hud.visible) this.screens.pause();
-        else this.screens.title(!!this.save.bindings);
-      },
-    );
-    this.screens.show(this.wheelSetup.root);
+    const finish = (bindings?: Bindings) => {
+      this.wheelSetup = undefined;
+      if (bindings) {
+        this.save.bindings = this.input.bindings = bindings;
+        if (Object.keys(bindings.gears).length) this.save.gearMode = 'stick';
+        this.applySettings();
+        this.store();
+      }
+      if (this.hud.visible) this.screens.pause();
+      else this.screens.title(!!this.save.bindings);
+    };
+    this.wheelSetup = new WheelSetup(this.save.bindings, () => this.save.steerRange, finish);
+    this.screens.show(this.wheelSetup.root, () => finish(), 1);
+  }
+  /** Only the keyboard moves through this screen: a button of the wheel is an answer here. */
+  private updateWheelSetup(setup: WheelSetup) {
+    setup.update(this.input.pads);
+    this.screens.refresh();
+    this.useMenuKeys(this.input.typedMenuKeys);
   }
   /** Puts the car back on the nearest road. */
   rescue() {
@@ -290,8 +311,8 @@ export class Game implements GameContext {
       this.rescuing = false;
     });
   }
-  private useMenuKeys() {
-    for (const key of this.input.menuKeys) {
+  private useMenuKeys(keys = this.input.menuKeys) {
+    for (const key of keys) {
       this.screens.key(key);
       if (!this.screens.open) break;
     }
@@ -321,7 +342,7 @@ export class Game implements GameContext {
   private frame(seconds: number) {
     if (this.wheelSetup) {
       this.input.poll(seconds);
-      this.wheelSetup.update(this.input.pads);
+      this.updateWheelSetup(this.wheelSetup);
       return;
     }
     this.stage.adapt(seconds, this.time);
@@ -332,7 +353,7 @@ export class Game implements GameContext {
   advance(dt: number) {
     this.time += dt;
     const controls = this.input.poll(dt);
-    if (this.wheelSetup) this.wheelSetup.update(this.input.pads);
+    if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup);
     else if (this.screens.open) this.useMenuKeys();
     else if (this.playing) this.useButtons();
 
@@ -370,6 +391,10 @@ export class Game implements GameContext {
     player.mesh.update(c.speed, c.steer, controls.brake > 0.1, dt, this.time);
     hud.purse(save.money, save.stars.length);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
+    if (this.atGarage) {
+      this.atGarage = false;
+      this.openGarage();
+    }
   }
   /** Cars that do not stop for anybody. */
   private get recklessCars() {

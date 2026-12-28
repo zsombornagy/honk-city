@@ -43,6 +43,8 @@ export class PlayerCar {
   private smokePause = 0;
   private bumpPause = 0;
   private stepTime = 0;
+  /** Gear changes that no step has seen yet: a fast screen has frames without one. */
+  private shift = { up: false, down: false };
 
   constructor(private readonly game: GameContext) {
     this.physics = new CarPhysics(carSpec(game.save.car), game.ground);
@@ -98,10 +100,12 @@ export class PlayerCar {
       controls.gas = 0;
       controls.brake = Math.max(controls.brake, 0.25);
     }
+    this.shift.up ||= controls.shiftUp;
+    this.shift.down ||= controls.shiftDown;
     this.stepTime += dt;
     while (this.stepTime >= STEP) {
-      this.physics.step(controls, STEP);
-      controls.shiftUp = controls.shiftDown = false;
+      this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
+      this.shift.up = this.shift.down = false;
       this.hitObstacles();
       this.hearGears();
       this.stepTime -= STEP;

@@ -22,12 +22,32 @@ describe('learning the wheel', () => {
   it('finds the steering axis and its direction', () => {
     const d = new SteerDetector();
     expect(d.feed([wheel([0, 1])])).toBeUndefined();
-    expect(d.feed([wheel([-0.3, 1])])).toBeUndefined();
+    for (const v of [-0.02, -0.15, -0.3]) expect(d.feed([wheel([v, 1])])).toBeUndefined();
     expect(d.phase).toBe('right');
     const b = d.feed([wheel([0.4, 1])])!;
     expect(b).toMatchObject({ index: 0, left: -1, right: 1 });
     expect(readSteer([wheel([-1])], b)).toBe(-1);
     expect(readSteer([wheel([0.5])], b, 0.4)).toBe(1);
+  });
+
+  it.each([
+    ['to the right', 0.5],
+    ['to the left', -0.5],
+    ['far to the right', 0.8],
+  ])('works when it is turned %s at the start', (_, rest) => {
+    for (const first of [rest, 0]) {
+      const d = new SteerDetector();
+      // Before it moves the browser may say 0, whatever is true.
+      d.feed([wheel([first, 1])]);
+      let found = d.feed([wheel([rest - 0.02, 1])]);
+      const turn = (to: number, by: number) => {
+        for (let v = rest; by < 0 ? v > to : v < to; v += by) found ??= d.feed([wheel([v, 1])]);
+      };
+      turn(rest - 0.35, -0.05);
+      expect([found, d.phase]).toEqual([undefined, 'right']);
+      turn(Math.min(1, rest + 0.5), 0.05);
+      expect(found).toMatchObject({ index: 0, left: -1, right: 1 });
+    }
   });
 
   it('is not fooled by a pedal reporting for the first time', () => {

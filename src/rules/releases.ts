@@ -18,7 +18,9 @@ export const RELEASES: [Release, ...Release[]] = [
     news: [
       { icon: '🎁', text: 'This screen! After every update it tells you what is new.' },
       { icon: '🚕', text: 'The first stop of a job now pays for the whole way. Taxi drivers cheer!' },
-      { icon: '⭐', text: 'A star you found is saved at once.' },
+      { icon: '🕹️', text: 'Every gear change counts, on fast screens too, and the wheel learns left and right better.' },
+      { icon: '🔊', text: 'Change the sound in the menu with the keys or the wheel. The garage is quiet now.' },
+      { icon: '🔧', text: 'Many small repairs: a finished job stays finished, and stars are saved at once.' },
     ],
   },
   {

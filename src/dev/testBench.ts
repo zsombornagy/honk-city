@@ -137,11 +137,12 @@ export class TestBench {
   draw() {
     this.game.camera.draw();
   }
-  run(seconds: number, control?: Control, draw = true) {
+  /** `rate` is how many frames a second the screen shows. */
+  run(seconds: number, control?: Control, draw = true, rate = 60) {
     const { input } = this.game,
       poll = input.poll.bind(input);
     if (control) input.poll = (dt) => ({ ...poll(dt), ...control(this) });
-    for (let t = 0; t < seconds; t += 1 / 60) this.tick();
+    for (let t = 0; t < seconds; t += 1 / rate) this.tick(1 / rate);
     input.poll = poll;
     if (draw) this.draw();
   }
