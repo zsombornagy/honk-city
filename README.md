@@ -41,11 +41,14 @@ people and signs are made in code, and the engine and horns are Web Audio.
 | `src/game` | Jobs, goals, saving and the main loop |
 | `src/ui` | Heads-up display, menus and the wheel setup |
 
-Two ideas worth a look:
+Three ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
   `src/input/bindings.ts` handles all of this and is tested without hardware.
+- **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicle/loft.ts`) from which arches,
+  windows, pillars and door gaps follow. Facades are painted as colour, height and material at the same time
+  (`src/world/textures.ts`), so light catches every brick and window frame.
 - **A robot test driver.** `npm run playtest` finishes twelve jobs in the real game, then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.
 
@@ -58,6 +61,7 @@ npm test           # physics, gearbox, city plan, jobs and wheel detection
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/
+npm run speed      # frame rate and loading time of the built game
 ```
 
 Every push to `main` is tested and published on GitHub Pages. Only the built site is public.
