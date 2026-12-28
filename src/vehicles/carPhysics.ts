@@ -16,7 +16,7 @@ const GRAVITY = 14;
  * whatever is left is a slide. Ramps are heights in the ground; a car leaves them when the ground
  * falls away faster than gravity would pull.
  */
-export class Car {
+export class CarPhysics {
   x = 0; y = 0; z = 0;
   vx = 0; vy = 0; vz = 0;
   yaw = 0;
@@ -32,7 +32,7 @@ export class Car {
   airTime = 0;
   /** Set when the car ran into the side of a ramp. */
   bumped = 0;
-  readonly box = new Gearbox();
+  readonly gearbox = new Gearbox();
 
   constructor(public spec: CarSpec, private ground: Ground) {}
 
@@ -44,7 +44,7 @@ export class Car {
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = 0;
     this.airborne = false;
     this.airTime = 0;
-    this.box.gear = this.box.mode === 'auto' ? 1 : this.box.gear;
+    this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
   }
 
   step(input: CarInput, dt: number) {
@@ -54,7 +54,7 @@ export class Car {
     let forward = this.vx * fx + this.vz * fz;
     // Right of the car, seen from above.
     let side = -this.vx * fz + this.vz * fx;
-    const drive = this.box.step(spec, forward, input, dt);
+    const drive = this.gearbox.step(spec, forward, input, dt);
 
     if (!this.airborne) {
       const grass = this.ground.surface(this.x, this.z) === 'grass';

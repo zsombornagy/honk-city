@@ -1,0 +1,276 @@
+import * as THREE from 'three';
+import { clamp, pick } from '../core/math';
+import { clockText } from '../core/text';
+import { MARKER_RADIUS, Marker } from '../effects';
+import { suggestion } from '../rules/goals';
+import { JOBS, Job, MEDAL_ICONS, medalFor, medalTime, type Arrival, type Course, type JobDefinition, type Medal, type Stop } from '../rules/jobs';
+import { duckMesh } from '../world/props';
+import { directionOf, type Point } from '../world/plan';
+import type { GameContext } from './context';
+import { Passengers } from './passengers';
+import type { PlayerCar } from './playerCar';
+
+/** Slower than this counts as standing, m/s. */
+const STANDING = 1.2;
+/** Seconds to stand in a ring. */
+const STOP_SECONDS = 0.6;
+/** Seconds of water until a fire is out. */
+const HOSE_SECONDS = 2.6;
+/** How close to drive to something without stopping. */
+const GATE_RADIUS = 4.2;
+/** Metres on a sign: nobody counts single ones. */
+const roundMetres = (m: number) => Math.round(m / 10) * 10;
+
+/** A ring in the street where something begins: a job, or the garage when there is no job. */
+export interface StartPoint {
+  job?: JobDefinition;
+  icon: string; name: string; about: string;
+  x: number; z: number;
+  marker: Marker;
+  /** Stays at the edge of the map when it is far away. */
+  alwaysOnMap: boolean;
+  /** False after a visit, until the car has left the ring. */
+  armed: boolean;
+}
+
+/**
+ * Runs the jobs in the street: rings to start them, what happens at each stop, passengers, pay, and what the
+ * player is told. The rules of each job are in rules/jobs.
+ */
+export class JobDirector {
+  readonly startPoints: StartPoint[];
+  current?: Job;
+  /** Where the arrow leads without a job, chosen in the list of things to do. */
+  destination?: StartPoint;
+  /** Seconds the car has been standing in a ring. */
+  standing = 0;
+  /** The way to the next stop in metres, for the texts. The navigator knows it. */
+  distance: () => number = () => 0;
+  /** Somebody drove into the ring of the garage. */
+  onGarage: () => void = () => {};
+  /** A job begins, moves on to its next stop, or ends. */
+  onChange: (job: Job | undefined) => void = () => {};
+  private readonly passengers: Passengers;
+  private readonly target = new Marker('📦', 0xf2553d);
+  private readonly duck = duckMesh();
+  private chatPause = 0;
+
+  constructor(private readonly game: GameContext, private readonly player: PlayerCar) {
+    const { layout, stage } = game, garage = layout.garage.stop;
+    this.passengers = new Passengers(layout);
+    this.startPoints = [
+      ...JOBS.map((job): StartPoint => {
+        const { x, z } = job.startsAt(layout), { icon, name, about, color, alwaysOnMap = false } = job;
+        return { job, icon, name, about, x, z, alwaysOnMap, armed: true, marker: new Marker(icon, color).set(x, z) };
+      }),
+      { icon: '🔧', name: 'Greasy Garage', about: 'New cars, paint and horns.', x: garage.x, z: garage.z, alwaysOnMap: true, armed: true, marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z) },
+    ];
+    this.duck.visible = false;
+    this.duck.scale.setScalar(1.7);
+    stage.scene.add(this.passengers.group, this.target.group, this.duck, ...this.startPoints.map((p) => p.marker.group));
+    player.bumped.on((speed, broken) => this.bump(speed, broken));
+  }
+
+  /** Where the player should drive now. */
+  get next(): Point | undefined { return this.current?.stop.spot ?? this.destination; }
+
+  private near(p: Point, radius = MARKER_RADIUS - 0.4) {
+    const c = this.player.physics;
+    return Math.hypot(p.x - c.x, p.z - c.z) < radius;
+  }
+
+  // ---- Every frame ------------------------------------------------------------------------------
+
+  update(dt: number, speed: number) {
+    const { hud, save } = this.game, standing = speed < STANDING;
+    const start = this.waitAtStartPoint(dt, standing);
+    if (start === 'started') return;
+    let inRing = start === 'waiting', spraying = false;
+    const job = this.current;
+    if (job) {
+      job.update(dt);
+      const { task, spot } = job.stop, { fire } = this.game.effects;
+      if (task === 'through') {
+        if (this.near(spot, job.definition.gateRadius ?? GATE_RADIUS)) this.arrive(job);
+      } else if (task !== 'ram' && this.near(spot)) {
+        inRing = true;
+        if (standing) this.standing += dt;
+        if (task === 'hose') {
+          spraying = this.standing > 0.3;
+          fire.power = clamp(1.1 - this.standing / HOSE_SECONDS, 0.05, 1);
+        }
+        if (this.standing > (task === 'hose' ? HOSE_SECONDS : STOP_SECONDS)) { this.standing = 0; this.arrive(job); }
+      } else if (task === 'hose') fire.power = 1;
+      if (this.current) this.showProgress(job);
+      this.chat(job, dt);
+    } else if (this.destination) {
+      hud.showJob(`${this.destination.icon} ${this.destination.name}`, `${roundMetres(this.distance())} m · stop in the glowing ring`);
+    } else {
+      const goal = suggestion(save);
+      if (goal) { const [n, max] = goal.progress(save); hud.showJob('Free driving', `${goal.icon} ${goal.title}  (${Math.min(n, max)}/${max})`); }
+      else hud.showJob('Free driving', '🏆 You did everything! You rule Honk City.');
+    }
+    this.useHose(spraying, dt);
+    if (!inRing) this.standing = 0;
+  }
+  /** Rings of jobs are only there without a job; the garage is always open. */
+  private waitAtStartPoint(dt: number, standing: boolean): 'started' | 'waiting' | undefined {
+    let result: 'waiting' | undefined;
+    for (const p of this.startPoints) {
+      p.marker.group.visible = !this.current || !p.job;
+      if (!this.near(p)) { p.armed = true; continue; }
+      if (!p.armed || !p.marker.group.visible) continue;
+      result = 'waiting';
+      if (standing) this.standing += dt;
+      if (this.standing <= STOP_SECONDS) continue;
+      p.armed = false;
+      this.standing = 0;
+      if (this.destination === p) this.destination = undefined;
+      if (p.job) this.start(p.job); else this.onGarage();
+      return 'started';
+    }
+    return result;
+  }
+  private useHose(spraying: boolean, dt: number) {
+    const { effects: { hose, fire }, sound, stage, time } = this.game, c = this.player.physics;
+    hose.mesh.visible = false;
+    if (spraying) hose.spray(new THREE.Vector3(c.x, c.y + this.player.spec.hoseHeight, c.z), fire.center, time);
+    sound.level('hose', spraying ? 0.6 : 0, dt);
+    sound.level('fire', fire.group.visible ? 0.8 * clamp(1.2 - fire.center.distanceTo(stage.camera.position) / 45, 0, 1) * fire.power : 0, dt);
+  }
+  /** Moving pictures, also while nobody plays. */
+  animate(dt: number, time: number) {
+    if (this.duck.visible) { this.duck.rotation.y = time * 1.4; this.duck.position.y = Math.abs(Math.sin(time * 5)) * 0.5; }
+    const fill = Math.min(1, this.standing);
+    for (const p of this.startPoints) p.marker.update(time, fill);
+    this.target.update(time, fill);
+    this.passengers.update(dt, time, this.player.physics);
+  }
+  /** The ring at the next stop. It follows a stop that moves. */
+  placeTarget() {
+    if (this.current) this.target.set(this.current.stop.spot.x, this.current.stop.spot.z);
+    else this.target.group.visible = false;
+  }
+
+  // ---- From the start to the end ----------------------------------------------------------------
+
+  start(definition: JobDefinition) {
+    const { layout, save, sound, hud } = this.game;
+    const job = (this.current = new Job(definition, { layout, from: this.player.physics, level: definition.level?.(save.stats) }));
+    this.destination = undefined;
+    sound.fanfare();
+    const { title, text } = definition.announce(job);
+    hud.toast(title, text, true, 4.5);
+    if (job.riders) {
+      this.passengers.enterFromTaxiSign(job.riders);
+      sound.door();
+      this.chatPause = 6;
+    }
+    this.target.group.visible = true;
+    this.prepareStop(job);
+  }
+  /** Sets the scene at the next stop: somebody waits, a house burns, a duck sits on the road. */
+  private prepareStop(job: Job) {
+    const { definition, stop } = job, { icon, size = 1, beam = true } = definition.marker(stop);
+    this.target.show(icon, size, beam);
+    if (stop.task === 'pickup') this.passengers.wait(stop.spot, stop.building!.facing, definition.riderSize);
+    if (stop.task === 'hose') this.game.effects.fire.light(stop.building!);
+    this.duck.visible = definition.shows === 'duck';
+    if (this.duck.visible) this.duck.position.set(stop.spot.x, 0, stop.spot.z);
+    this.onChange(job);
+  }
+
+  arrive(job: Job) {
+    const { save, sound } = this.game, { definition } = job, ridersBefore = job.riders;
+    const arrival = job.arrive(), { stop } = arrival, left = ridersBefore - job.riders;
+    this.showThanks(arrival);
+    if (stop.task === 'pickup') {
+      sound.door();
+      this.passengers.enter();
+      this.chatPause = 5;
+    } else if (arrival.pay && !definition.course) this.pay(job, arrival);
+    else sound.coin(job.index);
+    if (stop.task === 'hose') this.putOutFire();
+    if (stop.task === 'dropoff') {
+      this.passengers.leave(left, stop.spot, stop.building!.facing, definition.riderSize);
+      sound.door();
+    }
+    if (stop.task !== 'pickup') definition.count?.(save.stats, { stop, perfect: arrival.perfect, riders: left });
+    if (arrival.done) this.finish(job); else this.prepareStop(job);
+    this.game.store();
+  }
+  private showThanks({ say, stop: { spot, building } }: Arrival) {
+    if (!say) return;
+    const [dx, dz] = building ? directionOf(building.facing) : [0, 0];
+    this.game.hud.say(say, new THREE.Vector3(spot.x - dx * 6, 3, spot.z - dz * 6), 3.5);
+  }
+  private pay({ definition }: Job, { pay, tip, stars }: Arrival) {
+    const { save, sound, hud } = this.game, { thanks, shows } = definition;
+    save.money += pay + tip;
+    sound.coin(stars);
+    if (shows === 'duck') sound.horn('duck', 0.7);
+    hud.toast(`${thanks ?? '⭐'.repeat(stars)} +${pay + tip} coins`, thanks ? '' : tip ? `with a tip of ${tip}` : 'no tip this time');
+  }
+  private putOutFire() {
+    const { fire, puffs } = this.game.effects;
+    fire.group.visible = false;
+    for (let i = 0; i < 14; i++) puffs.add(fire.center.x + (i % 5) - 2, 1 + (i % 4), fire.center.z + (i % 3) - 1, 2);
+  }
+
+  private finish(job: Job) {
+    const { definition } = job, { save, sound } = this.game;
+    definition.countFinished?.(save.stats);
+    if (definition.course) this.finishRace(job, definition.course);
+    sound.cheer();
+    this.end(definition.finished, job.earned);
+  }
+  private finishRace(job: Job, course: Course) {
+    const { save, hud } = this.game, { medal, time } = job, best = save.times[course.id], record = !best || time < best;
+    save.stats.races++;
+    save.money += job.earned;
+    save.medals[course.id] = Math.max(save.medals[course.id] ?? 0, medal);
+    if (record) save.times[course.id] = time;
+    const next = medal < 3 && `${medal ? 'The next medal is' : 'Bronze is'} under ${clockText(medalTime(course, job.length, (medal + 1) as Medal))}`;
+    hud.toast(`${MEDAL_ICONS[medal] || '🏁'} ${clockText(time)}${record && best ? ' Your best time!' : ''}`, next || 'Gold!', true, 5);
+  }
+  /** Finished or given up. */
+  end(text: string, earned = 0) {
+    const { effects, hud, sound } = this.game;
+    if (earned) { sound.fanfare(); hud.toast(`🎉 ${text}`, `You earned ${earned} coins`, true, 4.5); } else hud.toast(text);
+    this.current = undefined;
+    this.target.group.visible = effects.fire.group.visible = this.duck.visible = false;
+    this.passengers.sendHome();
+    this.passengers.fillTaxiSign();
+    this.onChange(undefined);
+  }
+
+  // ---- What the player hears and reads ----------------------------------------------------------
+
+  private bump(speed: number, broken: boolean) {
+    const job = this.current, fragile = job?.definition.fragile;
+    job?.bump(speed);
+    if (!job || !fragile || broken || speed <= 5) return;
+    this.game.hud.toast(job.fragile ? fragile.warning : '💥 Ouch!', '', false, 1.4);
+  }
+  private chat(job: Job, dt: number) {
+    const { chat } = job.definition;
+    if (!job.riders || !chat || (this.chatPause -= dt) >= 0) return;
+    this.chatPause = 11 + Math.random() * 8;
+    const c = this.player.physics, { hud, save, stage } = this.game;
+    // Over the car, or from the seat next to the driver.
+    hud.say(pick(chat), new THREE.Vector3(), 3.4, () => (save.view === 'inside' ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(stage.camera.matrixWorld) : new THREE.Vector3(c.x, c.y + 3, c.z)));
+  }
+  private showProgress(job: Job) {
+    const { hud } = this.game, { definition, stop } = job, title = definition.title(job);
+    if (definition.course) { hud.showJob(title, this.raceText(job, definition.course)); return; }
+    hud.showJob(title, this.stopText(stop), { time: job.left / job.limit, care: job.care, icon: job.fragile ? definition.fragile!.icon : undefined });
+  }
+  private raceText(job: Job, course: Course) {
+    const medal = medalFor(course, job.length, job.time);
+    return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.length, medal))}` : 'keep going!'}`;
+  }
+  private stopText({ task, spot }: Stop) {
+    if (task === 'hose' && this.standing > 0.3) return 'Hold still, the water is on!';
+    return `${task === 'ram' || task === 'through' ? '' : `${spot.label} · `}${roundMetres(this.distance())} m`;
+  }
+}

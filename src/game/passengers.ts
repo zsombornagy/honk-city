@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { clamp, lerp } from '../core/math';
+import { directionOf, type Facing, type Layout, type Point, type Spot } from '../world/plan';
+import { makePerson } from '../world/people';
+
+interface Passenger { mesh: THREE.Mesh; mode: 'wait' | 'enter' | 'leave'; time: number; size: number }
+/** Middle of the pavement, seen from the lane where cars stop. */
+const TO_PAVEMENT = 5.6;
+
+/** People who wait for a lift, jump in, and wave when they are out again. */
+export class Passengers {
+  readonly group = new THREE.Group();
+  private list: Passenger[] = [];
+  /** Whoever waits at the taxi sign. */
+  private atTaxiSign?: Passenger;
+
+  constructor(private readonly layout: Layout) { this.fillTaxiSign(); }
+
+  /** Somebody on the pavement next to a ring. */
+  private stand(spot: Point, facing: Facing, mode: Passenger['mode'], size: number, aside = 0): Passenger {
+    const mesh = makePerson(Math.random), [dx, dz] = directionOf(facing);
+    mesh.position.set(spot.x - dx * TO_PAVEMENT + dz * aside, 0.15, spot.z - dz * TO_PAVEMENT + dx * aside);
+    mesh.scale.setScalar(size);
+    this.group.add(mesh);
+    return { mesh, mode, time: 0, size };
+  }
+
+  wait(spot: Spot, facing: Facing, size = 1) { this.list.push(this.stand(spot, facing, 'wait', size)); }
+  /** Everybody who waits at a stop jumps into the car. */
+  enter() { for (const p of this.list) if (p.mode === 'wait') { p.mode = 'enter'; p.time = 0; } }
+  leave(count: number, spot: Spot, facing: Facing, size = 1) {
+    for (let i = 0; i < count; i++) this.list.push(this.stand(spot, facing, 'leave', size, (i - (count - 1) / 2) * 1.4));
+  }
+  /** The next one for a taxi, if nobody is there yet. */
+  fillTaxiSign() { this.atTaxiSign ??= this.stand(this.layout.taxiStand, 0, 'wait', 1); }
+  /** The one at the taxi sign gets in, and brings friends. */
+  enterFromTaxiSign(count: number) {
+    const first = this.atTaxiSign;
+    if (!first) return;
+    this.list.push({ ...first, mode: 'enter', time: 0 });
+    for (let i = 1; i < count; i++) {
+      const friend = this.stand(this.layout.taxiStand, 0, 'enter', 1);
+      friend.time = -0.4;
+      this.list.push(friend);
+    }
+    this.atTaxiSign = undefined;
+  }
+  /** Nobody comes any more. */
+  sendHome() {
+    for (const p of this.list) if (p.mode === 'wait') p.mesh.removeFromParent();
+    this.list = this.list.filter((p) => p.mode !== 'wait');
+  }
+
+  update(dt: number, time: number, car: Point) {
+    for (const p of this.atTaxiSign ? [...this.list, this.atTaxiSign] : this.list) {
+      p.time += dt;
+      const { mesh } = p, at = mesh.position;
+      if (p.mode === 'enter') {
+        // A jump into the car, getting smaller on the way.
+        const k = clamp(p.time / 0.6, 0, 1);
+        at.set(lerp(at.x, car.x, k), 0.15 + Math.sin(k * Math.PI) * 2, lerp(at.z, car.z, k));
+        mesh.scale.setScalar(p.size * (1 - k * 0.8));
+        if (k === 1) mesh.removeFromParent();
+      } else {
+        mesh.visible = Math.hypot(at.x - car.x, at.z - car.z) < 220;
+        at.y = 0.15 + Math.abs(Math.sin(time * 7)) * 0.4;
+        mesh.rotation.set(0, Math.atan2(car.x - at.x, car.z - at.z), Math.sin(time * 12) * 0.2);
+        if (p.mode === 'leave' && p.time > 7) mesh.removeFromParent();
+      }
+    }
+    this.list = this.list.filter((p) => p.mesh.parent);
+  }
+}

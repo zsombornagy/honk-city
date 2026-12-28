@@ -56,9 +56,9 @@ await page.evaluate(async () => {
   window.state = () => {
     const c = bench.car, j = bench.job, near = bench.police.nearest;
     return JSON.stringify({
-      t: round(bench.time), car: [c.x, c.y, c.z, c.yaw, c.speed, c.pitch, c.roll].map(round), gear: c.box.gear, money: bench.save.money, stats: bench.save.stats, stars: bench.save.stars.length, goals: bench.save.goals.length,
-      sound: bench.levels.map(round), damage: round(bench.damage), dented: bench.dented, job: j && [j.kind, j.index, round(j.time), round(j.care), j.limit, j.riders, j.earned, j.title], path: bench.path.length,
-      police: [bench.police.active, round(bench.police.lost), round(bench.police.hold), round(Math.min(near, 999))], traffic: bench.traffic.map((d) => [round(d.x), round(d.z)]).slice(0, 5),
+      t: round(bench.time), car: [c.x, c.y, c.z, c.yaw, c.speed, c.pitch, c.roll].map(round), gear: c.gearbox.gear, money: bench.save.money, stats: bench.save.stats, stars: bench.save.stars.length, goals: bench.save.goals.length,
+      sound: bench.levels.map(round), damage: round(bench.damage), dented: bench.dented, job: j && [bench.jobKind, j.index, round(j.time), round(j.care), j.limit, j.riders, j.earned, j.done ? '' : j.definition.title(j)], path: bench.path.length,
+      police: [bench.police.active, round(bench.police.escaped), round(bench.police.caught), round(Math.min(near, 999))], traffic: bench.traffic.map((d) => [round(d.x), round(d.z)]).slice(0, 5),
       hud: [...document.querySelectorAll('.job b, .job span, .purse, .chase, .limit, .fix')].map((e) => `${e.closest('.hidden') ? '-' : ''}${e.textContent}`).join('/'),
     });
   };
@@ -82,8 +82,8 @@ if (plans[part]) {
     bench.play();
     if (plan[0] === 'bus') bench.save.stats.taxi = 2;
     for (const step of plan) {
-      const [kind, race] = step.split(':');
-      bench.startJob(kind, race);
+      const [kind] = step.split(':');
+      bench.startJob(step);
       let back = 0, stuck = 0;
       for (let i = 0; i < 520 && bench.job; i++) {
         if (bench.damage >= 1 && !bench.fixing) bench.fix();

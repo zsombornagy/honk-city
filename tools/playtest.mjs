@@ -31,13 +31,13 @@ const work = await page.evaluate((part) => {
   const bench = window.bench, rounds = [];
   bench.play();
   const plan = {
-    1: ['pizza', 'taxi', 'fire', 'bus', 'thief', 'race0'],
-    2: ['ambulance', 'ducks', 'race1', 'pizza', 'taxi', 'thief'],
-    3: ['race2', 'pizza', 'pizza', 'taxi', 'taxi', 'taxi', 'thief'],
+    1: ['pizza', 'taxi', 'fire', 'bus', 'thief', 'race:block'],
+    2: ['ambulance', 'ducks', 'race:zigzag', 'pizza', 'taxi', 'thief'],
+    3: ['race:tour', 'pizza', 'pizza', 'taxi', 'taxi', 'taxi', 'thief'],
   }[part];
   for (const kind of plan) {
-    if (bench.job) throw new Error('still busy with ' + bench.job.kind);
-    kind.startsWith('race') ? bench.startJob('race', bench.raceIds[kind[4]]) : bench.startJob(kind);
+    if (bench.job) throw new Error('still busy with ' + bench.jobKind);
+    bench.startJob(kind);
     const start = bench.time, money = bench.save.money, stops = bench.job.stops.length;
     // The shortest way between two stops: nobody wants to drive just a few metres.
     let from = { x: bench.car.x, z: bench.car.z }, shortest = Infinity;
@@ -46,7 +46,7 @@ const work = await page.evaluate((part) => {
     while (bench.job && bench.time - start < 400) {
       const i = bench.job.index;
       if (bench.damage >= 1 && !bench.fixing) { bench.fix(); fixes++; }
-      window.bench.run(0.5, back > 0 ? () => ({ brake: 1, steer: 0.6 }) : bench.job.kind === 'thief' ? window.bench.hunter : window.bench.autopilot, false);
+      window.bench.run(0.5, back > 0 ? () => ({ brake: 1, steer: 0.6 }) : bench.jobKind === 'thief' ? window.bench.hunter : window.bench.autopilot, false);
       back -= 0.5;
       if (bench.job && bench.job.index === i && bench.job.left === 0) late = 1;
       if (bench.job && bench.job.care < 1) bumps = 1;
@@ -96,13 +96,13 @@ const drive = await page.evaluate(() => {
   const seen = [];
   bench.car.place(-219.4, -200, 0);
   w.axes[5] = -1;
-  for (const [b, t] of [[0, 1.8], [1, 2], [2, 2.5], [3, 3]]) { stick(b); window.bench.run(t); seen.push([bench.car.box.gear, Math.round(bench.car.speed * 3.6)]); }
+  for (const [b, t] of [[0, 1.8], [1, 2], [2, 2.5], [3, 3]]) { stick(b); window.bench.run(t); seen.push([bench.car.gearbox.gear, Math.round(bench.car.speed * 3.6)]); }
   w.axes[5] = 1; w.axes[1] = -1; window.bench.run(4); w.axes[1] = 1;
-  stick(-1); window.bench.run(0.2); seen.push(['neutral', bench.car.box.gear]);
-  stick(7); w.axes[5] = -1; window.bench.run(1.5); seen.push([bench.car.box.gear, Math.round(bench.car.speed * 3.6)]);
+  stick(-1); window.bench.run(0.2); seen.push(['neutral', bench.car.gearbox.gear]);
+  stick(7); w.axes[5] = -1; window.bench.run(1.5); seen.push([bench.car.gearbox.gear, Math.round(bench.car.speed * 3.6)]);
   bench.setGearMode('clutch'); stick(-1); window.bench.run(0.2);
-  stick(0); window.bench.run(0.2); seen.push(['no clutch', bench.car.box.gear]);
-  w.axes[4] = -1; window.bench.run(0.2); seen.push(['clutch', bench.car.box.gear]);
+  stick(0); window.bench.run(0.2); seen.push(['no clutch', bench.car.gearbox.gear]);
+  w.axes[4] = -1; window.bench.run(0.2); seen.push(['clutch', bench.car.gearbox.gear]);
   w.axes[4] = 1; w.axes[0] = 0.35; w.axes[5] = -1; window.bench.run(0.4); seen.push(['steer', bench.car.steer.toFixed(2)]);
   w.axes[5] = 1; w.axes[0] = 0;
   return { mode: bench.save.gearMode, seen };

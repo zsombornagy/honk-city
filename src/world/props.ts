@@ -40,7 +40,7 @@ export class Props {
       this.group.add(mesh);
       list.forEach((p, index) => {
         const item: Item = { kind, index, mesh, home: p, x: p.x, y: KERB, z: p.z, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), spin: 0, state: 'home', time: 0 };
-        this.reset(item);
+        this.putBack(item);
         this.items.push(item);
       });
     }
@@ -51,7 +51,9 @@ export class Props {
     this.group.add(this.spray);
   }
 
-  private reset(i: Item) {
+  /** Puts everything of one kind back in its place. */
+  reset(kind: PropKind) { for (const i of this.items) if (i.kind === kind) this.putBack(i); }
+  private putBack(i: Item) {
     i.x = i.home.x; i.y = KERB + 0.06; i.z = i.home.z;
     i.vx = i.vy = i.vz = i.spin = 0;
     i.q.setFromAxisAngle(UP, i.home.yaw);
@@ -100,7 +102,7 @@ export class Props {
       } else if (i.state === 'lying') {
         i.time += dt;
         const { after, away } = k.returns ?? RETURNS;
-        if (i.time > after && d > away) this.reset(i);
+        if (i.time > after && d > away) this.putBack(i);
       }
     }
     this.water(dt);

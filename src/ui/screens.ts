@@ -3,15 +3,9 @@ import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
 import { VIEWS, type Save, type View } from '../rules/save';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
-import { CAR_SPECS, type CarId } from '../vehicles/catalog';
+import { CAR_SPECS } from '../vehicles/catalog';
+import { HORNS, PAINTS } from '../rules/shop';
 import { button, coins, h } from './dom';
-
-export const PAINTS = [0xffc93c, 0xf2553d, 0x2f8fd0, 0x37b36b, 0xff8fc4, 0x8d5bd6, 0xffffff, 0x2b2f3a, 0xff8a2b, 0x3fd0c9];
-export const DEFAULT_PAINT: Record<CarId, number> = { bean: 0xffc93c, pickup: 0x37b36b, icecream: 0xffffff, rocket: 0xf2553d, monster: 0x8d5bd6 };
-const HORNS: { id: HornId; name: string; price: number }[] = [
-  { id: 'beep', name: '🚗 Beep', price: 0 }, { id: 'duck', name: '🦆 Duck', price: 15 }, { id: 'cow', name: '🐄 Cow', price: 25 },
-  { id: 'ooga', name: '🤡 Ooga', price: 30 }, { id: 'truck', name: '🚛 Truck', price: 40 }, { id: 'trumpet', name: '🎺 Trumpet', price: 60 },
-];
 
 export interface Task { icon: string; name: string; about: string; metres: number; go(): void }
 
@@ -24,7 +18,8 @@ export interface ScreenHost {
   coin(): void;
   play(): void;
   wheelSetup(): void;
-  cancelJob?: () => void;
+  /** Undefined without a job. */
+  cancelJob(): (() => void) | undefined;
   backToRoad(): void;
   setVolume(v: number): void;
 }
@@ -83,7 +78,7 @@ export class Screens {
   }
 
   pause() {
-    const s = this.host.save, back = () => this.host.play();
+    const s = this.host.save, back = () => this.host.play(), cancelJob = this.host.cancelJob();
     const modes = h('div', { class: 'row' });
     const draw = () => modes.replaceChildren(...(Object.keys(GEAR_MODES) as GearMode[]).map((m) =>
       button(GEAR_MODES[m], () => { s.gearMode = m; this.host.changed(); draw(); this.mark(); }, s.gearMode === m ? 'on' : '')));
@@ -98,7 +93,7 @@ export class Screens {
       h('h2', {}, 'Break time'),
       h('div', { class: 'row' }, button('Keep driving', back, 'main'), button('🗺️ Things to do', () => this.tasks(() => this.pause())), button('🏆 Goals', () => this.goals(() => this.pause())), button('🎮 Steering wheel', () => this.host.wheelSetup()),
         button('🛟 Back to the road', () => { this.host.backToRoad(); back(); }),
-        this.host.cancelJob && button('Stop this job', () => { this.host.cancelJob!(); back(); })),
+        cancelJob && button('Stop this job', () => { cancelJob(); back(); })),
       h('div', { class: 'setting' }, 'View', views),
       h('div', { class: 'setting' }, 'Gears', modes),
       h('div', { class: 'setting' }, 'Wheel: less turning', range(0.8 - s.steerRange, 0, 0.65, (v) => { s.steerRange = 0.8 - v; })),

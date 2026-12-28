@@ -1,0 +1,26 @@
+import * as THREE from 'three';
+import { Debris } from './debris';
+import { Hose } from './hose';
+import { HouseFire } from './houseFire';
+import { Puffs } from './puffs';
+
+/** Everything that flies, smokes, burns or sprays. */
+export class Effects {
+  readonly group = new THREE.Group();
+  readonly puffs = new Puffs();
+  readonly debris = new Debris();
+  readonly fire = new HouseFire();
+  readonly hose = new Hose();
+
+  constructor() { this.group.add(this.puffs.mesh, this.debris.mesh, this.fire.group, this.hose.mesh); }
+
+  update(dt: number, time: number) {
+    this.puffs.update(dt);
+    this.debris.update(dt);
+    this.fire.update(time);
+  }
+}
+
+export { MARKER_RADIUS, Marker } from './marker';
+export { SMOKE } from './puffs';
+export { arrowMesh, starMesh } from './shapes';

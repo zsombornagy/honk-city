@@ -46,8 +46,14 @@ export class Sound {
     this.files.clear();
     this.play('start', 0.4);
   }
-  /** Which recordings are ready, for the tests. */
+  // For the tests: which recordings are ready, whether sound is running, and how loud everything is.
   get ready() { return [...this.shots.keys(), ...this.loops.keys()]; }
+  get state() { return this.ctx?.state; }
+  get levels() {
+    if (!this.ctx) return [];
+    const { a, gain } = this.engine;
+    return [a.frequency.value, gain.gain.value, this.tyres.gain.value, this.wind.gain.value, this.out.gain.value, ...LOOPS.map((name) => this.loops.get(name)?.gain.gain.value ?? -1)];
+  }
 
   private play(name: Shot, volume = 0.5, rate = 1, delay = 0): boolean {
     const b = this.shots.get(name), c = this.ctx;

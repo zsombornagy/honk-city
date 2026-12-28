@@ -43,6 +43,12 @@ export class Hud {
     this.paper = this.drawPaper(layout);
   }
 
+  /** False behind the title, before the first drive. */
+  get visible() { return !this.root.classList.contains('hidden'); }
+  show() { this.root.classList.remove('hidden'); }
+  /** The car has gauges of its own inside. */
+  sitInside(on: boolean) { this.root.classList.toggle('inside', on); }
+
   private drawPaper(layout: Layout): HTMLCanvasElement {
     const c = h('canvas', { width: HALF * 2 * SCALE, height: HALF * 2 * SCALE }), g = c.getContext('2d')!;
     g.scale(SCALE, SCALE); g.translate(HALF, HALF);

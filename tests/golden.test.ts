@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeRng } from '../src/core/math';
 import { GOALS, claim, suggestion } from '../src/rules/goals';
-import { Job, RACES, raceStart, type JobKind } from '../src/rules/jobs';
+import { JOBS, Job, medalTime } from '../src/rules/jobs';
 import { load, newSave, store } from '../src/rules/save';
 import type { CarInput } from '../src/core/controls';
-import { Car } from '../src/vehicles/carPhysics';
+import { CarPhysics } from '../src/vehicles/carPhysics';
 import type { GearMode } from '../src/vehicles/gearbox';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
@@ -18,7 +18,6 @@ import oldSave from './fixtures/save-2026-12.json';
 const layout = makeLayout(), ground = makeGround(layout), solid = makeColliders(layout);
 const round = (v: number) => Math.round(v * 1000) / 1000 + 0;
 const hash = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
-const starts = { pizza: layout.pizzeria.stop, taxi: layout.taxiStand, bus: layout.school.stop, ambulance: layout.hospital.stop, fire: layout.fireStation.stop, ducks: layout.duckPark, thief: layout.policeStation.stop, race: layout.pizzeria.stop };
 
 describe('the city stays where it is', () => {
   it('has the same buildings, things, trees and stars', () => {
@@ -40,8 +39,8 @@ describe('the city stays where it is', () => {
 describe('cars drive the same', () => {
   const modes: GearMode[] = ['auto', 'stick', 'clutch'];
   it.each(CAR_SPECS.flatMap((c) => modes.map((m) => [c.id, m] as const)))('%s, %s', (id, mode) => {
-    const car = new Car(CAR_SPECS.find((c) => c.id === id)!, ground), trace: unknown[] = [];
-    car.box.mode = mode;
+    const car = new CarPhysics(CAR_SPECS.find((c) => c.id === id)!, ground), trace: unknown[] = [];
+    car.gearbox.mode = mode;
     car.place(-219.4, -200, 0);
     for (let i = 0; i < 40 * 120; i++) {
       const t = i / 120, gear = Math.min(6, 1 + Math.floor(t / 3)), change = t % 3 < 0.3;
@@ -50,25 +49,25 @@ describe('cars drive the same', () => {
         handbrake: t > 24 && t < 25, stick: mode === 'auto' ? undefined : gear, shiftUp: false, shiftDown: false,
       };
       car.step(input, 1 / 120);
-      if (i % 240 === 0) trace.push([car.x, car.y, car.z, car.yaw, car.speed, car.pitch, car.roll, car.box.gear, car.box.rev, car.slip].map(round).join(' '));
+      if (i % 240 === 0) trace.push([car.x, car.y, car.z, car.yaw, car.speed, car.pitch, car.roll, car.gearbox.gear, car.gearbox.rev, car.slip].map(round).join(' '));
     }
     expect(trace).toMatchSnapshot();
   });
 });
 
 describe('jobs ask and pay the same', () => {
-  it.each(Object.keys(starts) as JobKind[])('%s', (kind) => {
-    const all: unknown[] = [];
+  it.each(JOBS.map((j) => [j.id, j] as const))('%s', (_, definition) => {
+    const all: unknown[] = [], { course } = definition;
     for (let seed = 0; seed < 9; seed++) {
-      const race = RACES[seed % 3], job = new Job(kind, layout, kind === 'race' ? raceStart(race) : starts[kind], seed, makeRng(seed), race), stops: unknown[] = [];
+      const job = new Job(definition, { layout, from: definition.startsAt(layout), level: seed, rng: makeRng(seed) }), stops: unknown[] = [];
       while (!job.done) {
-        const line = [job.title, job.stop.do, job.stop.spot.label, job.limit, job.riders];
+        const line = [definition.title(job), job.stop.task, job.stop.spot.label, job.limit, job.riders];
         job.update(job.limit * (0.2 + ((seed * 7 + job.index) % 10) / 8));
         job.bump(seed * 1.5);
         const r = job.arrive();
         stops.push([...line, r.pay, r.tip, r.stars, r.perfect, r.say].join(' | '));
       }
-      all.push({ stops, earned: job.earned, medal: job.medal, medals: kind === 'race' ? [1, 2, 3].map((m) => job.medalTime(m as 1 | 2 | 3)) : [] });
+      all.push({ stops, earned: job.earned, medal: job.medal, medals: course ? ([1, 2, 3] as const).map((m) => medalTime(course, job.length, m)) : [] });
     }
     expect(all).toMatchSnapshot();
   });
