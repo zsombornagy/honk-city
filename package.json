@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "playtest": "node tools/playtest.mjs",
+    "events": "node tools/events.mjs",
     "pictures": "node tools/pictures.mjs",
     "speed": "node tools/speed.mjs",
     "loading": "node tools/loading.mjs"

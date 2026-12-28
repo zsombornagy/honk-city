@@ -3,7 +3,19 @@
 import assert from 'node:assert/strict';
 import { open } from './browser.mjs';
 
-const out = process.argv[2];
+// `npm run playtest` runs its parts at the same time, each in its own browser:
+// node tools/playtest.mjs [folder for pictures] [1 | 2 | 3 | wheel]
+import { spawn } from 'node:child_process';
+const [out = '', part] = process.argv.slice(2);
+if (!part) {
+  const codes = await Promise.all(['1', '2', '3', 'wheel'].map((p) => new Promise((done) => {
+    let text = '';
+    const run = spawn(process.execPath, [process.argv[1], out, p]);
+    for (const s of [run.stdout, run.stderr]) s.on('data', (d) => { text += d; });
+    run.on('close', (code) => { console.log(`--- part ${p}\n${text}`); done(code); });
+  })));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 const { page, errors, close } = await open({
   init: () => {
     // What a wheel looks like to a browser: pedals rest at 1, and an axis says 0 until it first moves.
@@ -14,36 +26,52 @@ const { page, errors, close } = await open({
   },
 });
 
-const work = await page.evaluate(() => {
+if (part !== 'wheel') {
+const work = await page.evaluate((part) => {
   const g = window.game, rounds = [];
   g.play();
-  for (let round = 0; round < 12; round++) {
-    const kind = round % 3 === 2 ? 'taxi' : 'pizza';
-    g.job || g.startJob(kind);
+  const plan = {
+    1: ['pizza', 'taxi', 'fire', 'bus', 'thief', 'race0'],
+    2: ['ambulance', 'ducks', 'race1', 'pizza', 'taxi', 'thief'],
+    3: ['race2', 'pizza', 'pizza', 'taxi', 'taxi', 'taxi', 'thief'],
+  }[part];
+  const races = g.givers.filter((x) => x.race).map((x) => x.race);
+  for (const kind of plan) {
+    if (g.job) throw new Error('still busy with ' + g.job.kind);
+    kind.startsWith('race') ? g.startJob('race', races[kind[4]]) : g.startJob(kind);
     const start = g.time, money = g.save.money, stops = g.job.stops.length;
-    let stuck = 0, bumps = 0, late = 0, back = 0;
+    // The shortest way between two stops: nobody wants to drive just a few metres.
+    let from = { x: g.car.x, z: g.car.z }, shortest = Infinity;
+    for (const s of g.job.stops) { shortest = Math.min(shortest, Math.hypot(s.spot.x - from.x, s.spot.z - from.z)); from = s.spot; }
+    let fixes = 0, stuck = 0, bumps = 0, late = 0, back = 0;
     while (g.job && g.time - start < 400) {
       const i = g.job.index;
-      window.run(0.5, back > 0 ? () => ({ brake: 1, steer: 0.6 }) : window.pilot);
+      if (g.damage >= 1 && !g.fixing) { g.fix(); fixes++; }
+      window.run(0.5, back > 0 ? () => ({ brake: 1, steer: 0.6 }) : g.job.kind === 'thief' ? window.hunter : window.pilot, false);
       back -= 0.5;
       if (g.job && g.job.index === i && g.job.left === 0) late = 1;
       if (g.job && g.job.care < 1) bumps = 1;
       stuck = Math.abs(g.car.speed) < 0.5 && g.standing === 0 ? stuck + 0.5 : 0;
       if (stuck > 6) { back = 1.5; stuck = 0; }
     }
-    rounds.push({ kind, stops, seconds: Math.round(g.time - start), earned: g.save.money - money, late, bumps, finished: !g.job });
+    rounds.push({ kind, stops, seconds: Math.round(g.time - start), earned: g.save.money - money, late, bumps, fixes, shortest: Math.round(shortest), finished: !g.job && g.save.money > money });
   }
-  return { rounds, stats: g.save.stats, goals: g.save.goals, money: g.save.money, dizzy: g.traffic.positions.filter((d) => d.waiting > 5).length };
-});
+  return { rounds, stats: g.save.stats, goals: g.save.goals, money: g.save.money, medals: g.save.medals, dizzy: g.traffic.positions.filter((d) => d.waiting > 5).length };
+}, part);
 console.table(work.rounds);
-console.log(work.stats, work.goals.join(' '), 'money', work.money, 'stuck drivers', work.dizzy);
+console.log(work.stats, work.goals.join(' '), 'money', work.money, 'medals', work.medals, 'stuck drivers', work.dizzy);
 assert(work.rounds.every((r) => r.finished), 'every job can be finished');
+  assert.deepEqual(errors, []);
+  console.log('All good');
+  await close();
+  process.exit(0);
+}
 
 const wheel = await page.evaluate(() => {
   const g = window.game, log = [];
   window.plugIn();
   const [w, , s] = window.pads;
-  g.job = undefined; g.pause(); g.openSetup();
+  g.play(); g.pause(); g.openSetup();
   const click = (text) => { const b = [...document.querySelectorAll('.screen button')].find((e) => e.textContent.includes(text)); if (!b) throw new Error('no button ' + text); b.click(); };
   const tick = (n = 5) => { for (let i = 0; i < n; i++) g.advance(1 / 60); };
   const slide = (i, ...values) => { for (const v of values) { const from = w.axes[i]; for (let k = 1; k <= 12; k++) { w.axes[i] = from + ((v - from) * k) / 12; tick(1); } } };
@@ -54,7 +82,7 @@ const wheel = await page.evaluate(() => {
   log.push(ask()); slide(0, 0.4); slide(0, 0);
   for (const axis of [5, 1, 4]) { log.push(ask()); w.axes[axis] = 0.98; tick(1); slide(axis, -1, 1); }
   for (const b of [0, 1, 2, 3, 4, 5, 7]) { log.push(ask()); press(s, b); }
-  for (const b of [1, 0, 3, 4, 5, 6, 9]) { log.push(ask()); press(w, b); }
+  for (const b of [1, 0, 3, 4, 5, 6, 8, 9]) { log.push(ask()); press(w, b); }
   log.push(ask());
   window.shoot = { log };
   return { log, axes: g.setup.bindings };

@@ -20,14 +20,25 @@ export async function open({ width = 1280, height = 720, init } = {}) {
     window.live = g.frame.bind(g);
     g.frame = () => {};
     window.draw = () => g.draw();
-    window.run = (seconds, control) => {
+    window.run = (seconds, control, draw = true) => {
       const poll = g.input.poll.bind(g.input);
       for (let t = 0; t < seconds; t += 1 / 60) {
         if (control) g.input.poll = (dt) => ({ ...poll(dt), ...control(g) });
         g.advance(1 / 60);
       }
       g.input.poll = poll;
-      window.draw();
+      if (draw) window.draw();
+    };
+    // Goes after the thief: along the roads first, then straight at the car.
+    window.hunter = (g) => {
+      const c = g.car, t = g.thief.car, d = Math.hypot(t.x - c.x, t.z - c.z);
+      if (d > 24) { 
+        // Only real corners are a reason to slow down.
+        const p = window.pilot(g), [, a, b] = g.path, left = b && Math.abs(Math.sin(Math.atan2(b.x - a.x, b.z - a.z) - c.yaw)) > 0.5 ? Math.hypot(a.x - c.x, a.z - c.z) : 99;
+        return left > 25 ? { ...p, gas: c.speed < 21 ? 1 : 0, brake: 0, handbrake: false } : { ...p, handbrake: false }; }
+      let turn = Math.atan2(t.x + Math.sin(t.yaw) * t.speed * 0.3 - c.x, t.z + Math.cos(t.yaw) * t.speed * 0.3 - c.z) - c.yaw;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      return { steer: Math.max(-1, Math.min(1, -turn * 2.2)), gas: c.speed < (Math.abs(turn) > 0.7 ? 7 : 19) ? 1 : 0, brake: c.speed > (Math.abs(turn) > 0.7 ? 9 : 22) ? 0.7 : 0 };
     };
     // Follows the route on the map like a careful driver.
     window.pilot = (g) => {
