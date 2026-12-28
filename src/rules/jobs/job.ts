@@ -43,7 +43,8 @@ export class Job {
     readonly definition: JobDefinition,
     { layout, from, level = 0, rng = Math.random }: JobSetup,
   ) {
-    this.from = from;
+    // A copy: the car that is handed over here drives on.
+    this.from = { x: from.x, z: from.z };
     this.rng = rng;
     this.riders = definition.ridersAtStart?.(level) ?? 0;
     this.plan(layout, level);

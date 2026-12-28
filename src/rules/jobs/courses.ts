@@ -9,7 +9,8 @@ export interface Course {
   id: string;
   name: string;
   start: Crossing;
-  gates: Crossing[] /** Ends where it starts. */;
+  gates: Crossing[];
+  /** Ends where it starts. */
   lap: boolean;
   speeds: [number, number, number];
 }

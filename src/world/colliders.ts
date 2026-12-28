@@ -4,7 +4,8 @@ export interface Collider {
   x: number;
   z: number;
   hw: number;
-  hd: number /** round when set */;
+  hd: number;
+  /** Round with this radius when set. */
   r?: number;
 }
 const CELL = 24;

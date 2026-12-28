@@ -4,7 +4,9 @@ import { AMBER, BLACK, CHROME, LAMP } from './colors';
 import type { DetailKit } from './types';
 
 export interface TruckTrim {
-  /** Height of the grille. */ grille: number /** How far above the middle of the nose it sits. */;
+  /** Height of the grille. */
+  grille: number;
+  /** How far above the middle of the nose it sits. */
   raise: number;
   bumpers: number;
 }

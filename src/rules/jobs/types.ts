@@ -48,7 +48,8 @@ export interface Visit {
 }
 export interface Reward {
   pay?: number;
-  tip?: number /** 1..5, worked out from the visit when it is left out. */;
+  tip?: number;
+  /** 1..5, worked out from the visit when it is left out. */
   stars?: number;
   say?: string;
 }
@@ -63,7 +64,8 @@ export const DIZZY = '😵 Your passenger feels dizzy';
 
 export interface MarkerLook {
   icon: string;
-  size?: number /** The column of light. */;
+  size?: number;
+  /** The column of light. */
   beam?: boolean;
 }
 
@@ -83,7 +85,12 @@ export interface JobDefinition {
   timeLimit?(job: Job): number;
 
   /** What must not be shaken: the icon next to the bar. `cargo` is on board all the time, `riders` only when somebody is. */
-  fragile?: { icon: string; what: 'cargo' | 'riders' /** After a bump. */; warning: string };
+  fragile?: {
+    icon: string;
+    what: 'cargo' | 'riders';
+    /** After a bump. */
+    warning: string;
+  };
   /** People who are in the car from the start. */
   ridersAtStart?(level: number): number;
   /** Children are smaller. */

@@ -34,6 +34,7 @@ export class StarHunt {
       save.money += REWARD;
       sound.fanfare();
       hud.toast(`⭐ Star ${save.stars.length} of ${this.stars.length}!`, `+${REWARD} coins`, true);
+      this.game.store();
     });
   }
   animate(time: number) {

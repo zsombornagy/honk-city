@@ -22,7 +22,8 @@ interface Hit {
   speed: number;
   nx: number;
   nz: number;
-  end?: number /** How much of the usual damage it does. */;
+  end?: number;
+  /** How much of the usual damage it does. */
   harm?: number;
 }
 

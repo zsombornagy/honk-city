@@ -77,3 +77,16 @@ describe('goals', () => {
     expect(new Set(GOALS.map((g) => g.id)).size).toBe(GOALS.length);
   });
 });
+
+describe('the first stop', () => {
+  it('pays for the way from the start, although the car has moved since', () => {
+    const car = { ...layout.pizzeria.stop },
+      job = new Job(jobById('pizza'), { layout, from: car, rng: makeRng(3) });
+    const start = { ...car },
+      metres = pathLength(route(start, job.stop.spot));
+    // The game hands over the car itself, which stands at the stop by the time it is paid.
+    Object.assign(car, { x: job.stop.spot.x, z: job.stop.spot.z });
+    expect(metres).toBeGreaterThan(200);
+    expect(job.arrive().pay).toBe(Math.round(6 + metres / 40));
+  });
+});
