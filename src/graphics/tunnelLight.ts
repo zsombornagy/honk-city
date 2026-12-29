@@ -79,7 +79,7 @@ export function darkenTunnels(lampEvery: number) {
         reflectedLight.directSpecular *= day;
         reflectedLight.indirectDiffuse *= day;
         reflectedLight.indirectSpecular *= mix(0.12, 1.0, day);
-        reflectedLight.indirectDiffuse += material.diffuseColor * vec3(0.62, 0.4, 0.18) * lamp * deep.x;
+        reflectedLight.indirectDiffuse += material.diffuseColor * vec3(0.56, 0.42, 0.27) * lamp * deep.x;
       }
     }
   #endif`;

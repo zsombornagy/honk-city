@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { WorldGround } from '../world/plan';
 import { Debris } from './debris';
 import { Hose } from './hose';
 import { HouseFire } from './houseFire';
@@ -8,11 +9,12 @@ import { Puffs } from './puffs';
 export class Effects {
   readonly group = new THREE.Group();
   readonly puffs = new Puffs();
-  readonly debris = new Debris();
+  readonly debris: Debris;
   readonly fire = new HouseFire();
   readonly hose = new Hose();
 
-  constructor() {
+  constructor(ground: WorldGround) {
+    this.debris = new Debris(ground);
     this.group.add(this.puffs.mesh, this.debris.mesh, this.fire.group, this.hose.mesh);
   }
 

@@ -1,11 +1,12 @@
 import type * as THREE from 'three';
 import { starMesh } from '../effects';
+import { ISLAND_STARS } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
 const REWARD = 5;
 
-/** Golden stars that are hidden in the city. Each one is found once, for ever. */
+/** Golden stars that are hidden in the city and on the big island. Each one is found once, for ever. */
 export class StarHunt {
   /** By number, as in the save; empty when it was found. */
   private readonly stars: (THREE.Mesh | undefined)[];
@@ -14,7 +15,7 @@ export class StarHunt {
     private readonly game: GameContext,
     private readonly player: PlayerCar,
   ) {
-    this.stars = game.layout.stars.map((at, i) => {
+    this.stars = [...game.layout.stars, ...ISLAND_STARS].map((at, i) => {
       if (game.save.stars.includes(i)) return undefined;
       const star = starMesh();
       star.position.set(at.x, at.y, at.z);

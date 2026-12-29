@@ -2,8 +2,11 @@ import { ambulance } from './ambulance';
 import { catchThief } from './catchThief';
 import { COURSES } from './courses';
 import { duckRescue } from './duckRescue';
+import { eggs } from './eggs';
 import { fireBrigade } from './fireBrigade';
+import { hikers } from './hikers';
 import { pizza } from './pizza';
+import { post } from './post';
 import { race } from './race';
 import { schoolBus } from './schoolBus';
 import { taxi } from './taxi';
@@ -18,6 +21,9 @@ export const JOBS: JobDefinition[] = [
   schoolBus,
   ambulance,
   duckRescue,
+  post,
+  eggs,
+  hikers,
   ...COURSES.map(race),
 ];
 export const jobById = (id: string): JobDefinition => {
@@ -26,6 +32,6 @@ export const jobById = (id: string): JobDefinition => {
   return job;
 };
 
-export { COURSES, type Course, courseStart, MEDAL_ICONS, type Medal, medalFor, medalTime } from './courses';
+export { COURSES, type Course, MEDAL_ICONS, type Medal, medalFor, medalTime } from './courses';
 export { type Arrival, Job } from './job';
 export type { JobDefinition, MarkerLook, Stop, Task, Visit } from './types';

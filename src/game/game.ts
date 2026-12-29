@@ -6,7 +6,7 @@ import { clamp, pick } from '../core/math';
 import { Effects } from '../effects';
 import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
-import { claim } from '../rules/goals';
+import { claim, STARS } from '../rules/goals';
 import { load, onSavedElsewhere, store, VIEWS, type View } from '../rules/save';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
@@ -24,15 +24,18 @@ import {
   atHonkCity,
   BLOCKS,
   CITY_HALF,
+  inBigTown,
   LANE,
   type Layout,
+  land,
   makeGround,
   NETWORK,
   PITCH,
   type PropKind,
   planCountry,
   roadAt,
-  shore,
+  type Stand,
+  seaside,
 } from '../world/plan';
 import { PROPS } from '../world/propKinds';
 import { Props } from '../world/props';
@@ -40,6 +43,7 @@ import { Traffic } from '../world/traffic';
 import { Bowling } from './bowling';
 import { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
+import { Explorer } from './explorer';
 import { JobDirector } from './jobDirector';
 import { GameLoop } from './loop';
 import { Navigator } from './navigator';
@@ -69,7 +73,7 @@ export class Game implements GameContext {
   readonly sound = new Sound(carSpec(this.save.car).engine);
   readonly input = new Input();
   readonly hud: Hud;
-  readonly effects = new Effects();
+  readonly effects: Effects;
   time = 0;
 
   readonly player: PlayerCar;
@@ -87,6 +91,7 @@ export class Game implements GameContext {
   private readonly stunts: Stunts;
   private readonly bowling: Bowling;
   private readonly stars: StarHunt;
+  readonly explorer: Explorer;
   private readonly screens: Screens;
 
   /** False in every menu. */
@@ -108,6 +113,7 @@ export class Game implements GameContext {
   ) {
     this.layout = city.layout;
     this.ground = makeGround(this.layout);
+    this.effects = new Effects(this.ground);
     this.obstacles = makeColliders(this.layout);
     addIslandColliders(this.obstacles);
     this.stage = new Stage(canvas);
@@ -133,6 +139,7 @@ export class Game implements GameContext {
     this.stunts = new Stunts(this, this.player);
     this.bowling = new Bowling(this);
     this.stars = new StarHunt(this, this.player);
+    this.explorer = new Explorer(this, this.player, this.jobs);
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
@@ -360,6 +367,15 @@ export class Game implements GameContext {
       this.land();
     });
   }
+  /** From the map to a place that was found. */
+  jumpTo({ x, y, z, yaw }: Stand) {
+    if (this.rescuing) return;
+    this.rescuing = true;
+    void this.hud.blink(() => {
+      this.player.physics.place(x, z, yaw, y + 0.3);
+      this.land();
+    });
+  }
   /** After the car was put somewhere. */
   private land() {
     this.camera.snap();
@@ -387,6 +403,12 @@ export class Game implements GameContext {
     if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {
       this.sound.horn(save.horn);
+      const c = player.physics,
+        over = land.roads.overAt(c.x, c.z);
+      if (over?.over === 'tunnel' && Math.abs(over.y - c.y) < 4) {
+        this.sound.echo(save.horn);
+        save.stats.tunnelHonks++;
+      }
       save.stats.honks++;
       this.people.cheer(player.physics.x, player.physics.z);
     }
@@ -439,6 +461,7 @@ export class Game implements GameContext {
     this.bowling.update(dt);
     this.stunts.update(dt, speed);
     this.stars.update();
+    this.explorer.update();
     jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();
@@ -446,14 +469,14 @@ export class Game implements GameContext {
     this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
-    sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt, this.stage.light.night);
+    sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
     player.sing(speed, dt);
     player.mesh.update(
       { speed: c.speed, steer: c.steer, braking: controls.brake > 0.1, yawRate: c.yawRate },
       dt,
       this.time,
     );
-    hud.purse(save.money, save.stars.length);
+    hud.purse(save.money, save.stars.length, STARS);
     hud.clock(save.hour);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
     if (this.atGarage) {

@@ -137,7 +137,7 @@ class Planner {
   }
   /**
    * Puts houses along a road from `from` to `to` metres, on its right side (1) or its left (-1). `next` wishes for one
-   * house after the other; where there is no room for it the place stays empty.
+   * house after the other; where there is no room for it the place stays empty. Returns a wish that found no room at all.
    */
   along(
     road: Road,
@@ -147,7 +147,7 @@ class Planner {
     setback: number,
     gap: number,
     next: () => Wish | undefined,
-  ) {
+  ): Wish | undefined {
     let s = from,
       wish = next();
     while (wish && s < to) {
@@ -160,6 +160,7 @@ class Planner {
         wish = next();
       } else s += 3;
     }
+    return wish;
   }
   /** A place beside a road; `yaw` looks at the road. */
   beside(road: Road, s: number, side: 1 | -1, away: number) {
@@ -192,8 +193,8 @@ class Planner {
       side = side > 0 ? -1 : 1;
     }
   }
-  tree(x: number, z: number, kind: Plant['kind'] = 'broad', size = 0.85 + this.rng() * 0.6) {
-    if (!this.free(x, z, 2.6, 2.6, 0, 2.2)) return;
+  tree(x: number, z: number, kind: Plant['kind'] = 'broad', size = 0.85 + this.rng() * 0.6, fromRoad = 2.2) {
+    if (!this.free(x, z, 2.6, 2.6, 0, fromRoad)) return;
     this.trees.push({ kind, x, y: land.drawn(x, z), z, size, luck: this.rng() });
   }
   /** Trees and bushes in what is left of a town. */
@@ -229,18 +230,25 @@ const cottage = (rng: Rng): Wish => ({
   h: rng() < 0.45 ? 6.2 : 3.3,
 });
 
-/** Houses along all roads that pass the village; `first` are the ones that must be there. */
+/** Houses along all roads that pass the village; `first` are the ones that must be there, so they choose first. */
 function village(p: Planner, id: string, roads: string[], first: Wish[], more = cottage) {
-  const wishes = [...first];
-  for (const [i, name] of roads.entries()) {
+  const rows = roads.flatMap((name, i) => {
     const road = p.road(name);
-    for (const [from, to] of within(road, id)) {
-      p.lamps(road, from + 8, to - 4, 27);
-      for (const side of [1, -1] as const)
-        p.along(road, from + 11 + i, to - 2, side, between(p.rng, 4, 5.5), between(p.rng, 6, 9), () =>
-          wishes.length && p.rng() < 0.6 ? wishes.shift() : more(p.rng),
-        );
+    return within(road, id).flatMap(([from, to]) =>
+      ([1, -1] as const).map((side) => ({ road, from: from + 11 + i, to: to - 2, side })),
+    );
+  });
+  for (const [i, wish] of first.entries())
+    for (let k = 0; k < rows.length * 2; k++) {
+      const { road, from, to, side } = rows[(i + k) % rows.length],
+        // Somewhere in the row, and in the second round anywhere
+        start = k < rows.length ? from + p.rng() * (to - from) * 0.5 : from,
+        once = [wish];
+      if (!p.along(road, start, to, side, between(p.rng, 4, 5.5), 0, () => once.shift())) break;
     }
+  for (const { road, from, to, side } of rows) {
+    if (side > 0) p.lamps(road, from - 3, to - 2, 27);
+    p.along(road, from, to, side, between(p.rng, 4, 5.5), between(p.rng, 6, 9), () => more(p.rng));
   }
   const { at, half } = town(id);
   p.gardens(...at, half[0] - 4, half[1] - 4, Math.round((half[0] * half[1]) / 90), 0.15);
@@ -443,13 +451,14 @@ function newCity(p: Planner): Point {
       for (const s of [0, 1, 2, 3])
         for (let a = -42; a <= 42; a += 14) {
           const yaw = (s * Math.PI) / 2,
-            out = half - 2.6;
+            out = half - 3.4;
           if (rng() < 0.6)
             p.tree(
               x + Math.sin(yaw) * out + Math.cos(yaw) * a,
               z + Math.cos(yaw) * out - Math.sin(yaw) * a,
               'broad',
-              0.75,
+              0.72,
+              1.2,
             );
           else if (rng() < 0.3)
             p.prop(

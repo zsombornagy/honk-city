@@ -31,6 +31,10 @@ export interface Stats {
   repairs: number;
   pins: number;
   strikes: number;
+  parcels: number;
+  eggs: number;
+  hikers: number;
+  tunnelHonks: number;
 }
 export interface Save {
   version: number;
@@ -46,6 +50,8 @@ export interface Save {
   medals: Record<string, number>;
   times: Record<string, number>;
   goals: string[];
+  /** Places of the big island that the player has been to. */
+  found: string[];
   gearMode: GearMode;
   steerRange: number;
   volume: number;
@@ -98,10 +104,15 @@ export const newSave = (): Save => ({
     repairs: 0,
     pins: 0,
     strikes: 0,
+    parcels: 0,
+    eggs: 0,
+    hikers: 0,
+    tunnelHonks: 0,
   },
   medals: {},
   times: {},
   goals: [],
+  found: [],
   gearMode: 'auto',
   steerRange: 0.35,
   volume: 0.7,

@@ -1,4 +1,5 @@
 import type { CarInput } from '../core/controls';
+import { type Point, route } from '../world/plan';
 import type { TestBench } from './testBench';
 
 type Drive = Partial<CarInput>;
@@ -29,6 +30,50 @@ export function autopilot(bench: TestBench): Drive {
     handbrake: want === 0,
   };
 }
+
+/** Sideways grip that a good driver uses, and how hard one brakes before a bend, in m/s². */
+const GRIP = 6.5,
+  BRAKING = 6;
+/** Drives winding roads as fast as the bends allow, through gates and on to the next one. `skill` 1 is good. */
+export const racer =
+  (skill = 1) =>
+  (bench: TestBench): Drive => {
+    const c = bench.car,
+      { job } = bench;
+    if (!job) return { gas: 0, brake: 1 };
+    const [here, then] = job.stops.slice(job.index).map((s) => s.spot),
+      through = job.stop.task === 'through';
+    let path: Point[] = bench.path;
+    if (through && then) path = [...path, ...route(here, then).slice(1)];
+    if (path.length < 2) return { gas: 0, brake: 1 };
+    // The way as steps of about the same length
+    const steps: (Point & { s: number })[] = [{ x: c.x, z: c.z, s: 0 }];
+    for (const p of path.slice(1)) {
+      const last = steps[steps.length - 1],
+        d = Math.hypot(p.x - last.x, p.z - last.z);
+      if (d > 4) steps.push({ x: p.x, z: p.z, s: last.s + d });
+      if (last.s > 160) break;
+    }
+    const at = (s: number) => steps.find((p) => p.s >= s) ?? steps[steps.length - 1],
+      aim = at(5 + c.speed * 0.42),
+      turn = wrap(Math.atan2(aim.x - c.x, aim.z - c.z) - c.yaw),
+      end = steps[steps.length - 1].s;
+    let want = 60;
+    for (let i = 3; i < steps.length - 2; i++) {
+      const [p, q, r] = [steps[i - 2], steps[i], steps[i + 2]],
+        bend = Math.abs(wrap(Math.atan2(r.x - q.x, r.z - q.z) - Math.atan2(q.x - p.x, q.z - p.z))),
+        radius = (r.s - p.s) / 2 / Math.max(bend, 0.001);
+      want = Math.min(want, Math.sqrt(GRIP * skill * radius + 2 * BRAKING * skill * Math.max(0, p.s - 4)));
+    }
+    if (!through) want = Math.min(want, end < 4 ? 0 : Math.sqrt(2 * 4 * Math.max(0, end - 2)) + 1);
+    want = Math.min(want, Math.abs(turn) > 0.6 ? 8 : 60);
+    return {
+      steer: limit(-turn * 2.2),
+      gas: c.speed < want ? 1 : 0,
+      brake: c.speed > want + 1 ? Math.min(1, (c.speed - want) / 5) : 0,
+      handbrake: want === 0,
+    };
+  };
 
 /** Goes after the thief: along the roads first, then straight at the car. */
 export function hunter(bench: TestBench): Drive {

@@ -43,6 +43,16 @@ describe('the towns of the island', () => {
     expect(Math.min(...counts.flat())).toBeGreaterThan(5);
     expect(buildings.length).toBeLessThan(700);
   });
+  it('have everything that was wished for', () => {
+    const signs = buildings.map((b) => b.sign);
+    for (const sign of ['CABBAGES!', 'EGGS & LEGS', 'THE WET DUCK', 'BAIT & CAKE', 'FLOUR POWER', 'DUSTY SPOON'])
+      expect(signs).toContain(sign);
+    for (const sign of ['GLUG GLUG', 'YODEL HUT']) expect(signs).toContain(sign);
+    const count = (kind: string) => buildings.filter((b) => b.kind === kind).length;
+    expect([count('church'), count('barn'), count('windmill'), count('townHall'), count('statue')]).toEqual([
+      2, 4, 3, 1, 1,
+    ]);
+  });
   it('have no house on a road', () => {
     const bad = buildings.filter((b) =>
       [...corners(b), { x: b.x, z: b.z }].some((p) => {

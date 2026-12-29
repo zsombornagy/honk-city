@@ -16,9 +16,13 @@ import {
   roadAt,
 } from '../world/plan';
 import { coins, h } from './dom';
+import { WorldMap } from './worldMap';
 
 const SCALE = 2,
   HALF = ISLAND_HALF + 20;
+/** Dots of the round map for each metre. */
+const CITY_ZOOM = 2.1,
+  COUNTRY_ZOOM = 1.05;
 
 /** `far` pins stay on the edge of the map when they are out of it. */
 export interface MapPin {
@@ -49,7 +53,9 @@ export class Hud {
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });
   private bubbles: { el: HTMLElement; at: THREE.Vector3; time: number; follow?: () => THREE.Vector3 }[] = [];
-  private paper: HTMLCanvasElement;
+  readonly world: WorldMap;
+  /** Dots for each metre on the round map. */
+  private zoom = CITY_ZOOM;
   private shown = { money: -1, stars: -1 };
   private chase = h('div', { class: 'chip chase hidden' });
   private chaseFill = h('i');
@@ -73,7 +79,7 @@ export class Hud {
     );
     this.chase.append(h('b', {}, '🚨 Police! Get away!'), h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
-    this.paper = this.drawPaper(layout);
+    this.world = new WorldMap(this.drawPaper(layout));
   }
 
   /** False behind the title, before the first drive. */
@@ -135,7 +141,7 @@ export class Hud {
     return c;
   }
 
-  purse(money: number, stars: number) {
+  purse(money: number, stars: number, allStars: number) {
     const set = (el: HTMLElement, key: 'money' | 'stars', v: number, content: Node | string) => {
       if (this.shown[key] === v) return;
       el.replaceChildren(content);
@@ -147,7 +153,7 @@ export class Hud {
       this.shown[key] = v;
     };
     set(this.money, 'money', money, coins(money));
-    set(this.stars, 'stars', stars, `⭐ ${stars}/20`);
+    set(this.stars, 'stars', stars, `⭐ ${stars}/${allStars}`);
   }
 
   clock(hour: number) {
@@ -224,7 +230,11 @@ export class Hud {
   drawMap(x: number, z: number, yaw: number, path: Point[], pins: MapPin[]) {
     const g = this.map.getContext('2d')!,
       S = 420,
-      zoom = 2.1;
+      wanted = COUNTRY_ZOOM + (CITY_ZOOM - COUNTRY_ZOOM) * WorldMap.closeUp(x, z);
+    this.zoom += (wanted - this.zoom) * 0.05;
+    const { zoom } = this,
+      // Lines stay as wide as they are in the city.
+      thick = CITY_ZOOM / zoom;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#3fb4d8';
     g.fillRect(0, 0, S, S);
@@ -232,14 +242,14 @@ export class Hud {
     g.rotate(yaw - Math.PI);
     g.scale(zoom, zoom);
     g.translate(-x, -z);
-    g.drawImage(this.paper, -HALF, -HALF, HALF * 2, HALF * 2);
+    this.world.draw(g);
     if (path.length > 1) {
       g.lineJoin = g.lineCap = 'round';
       for (const [w, color] of [
         [8, '#fff'],
         [5, '#f2553d'],
       ] as const) {
-        g.lineWidth = w;
+        g.lineWidth = w * thick;
         g.strokeStyle = color;
         g.beginPath();
         path.forEach((p, i) => (i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)));

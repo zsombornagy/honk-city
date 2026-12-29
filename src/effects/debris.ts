@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math';
+import type { WorldGround } from '../world/plan';
 
 /** Reused in every frame, so that no memory is wasted. */
 const M = new THREE.Matrix4(),
@@ -24,7 +25,7 @@ export class Debris {
     size: 1,
   }));
   private next = 0;
-  constructor() {
+  constructor(private readonly ground: WorldGround) {
     this.mesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.26, 0.05, 0.17),
       new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }),
@@ -80,8 +81,10 @@ export class Debris {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
-        if (p.y < 0.1) {
-          p.y = 0.1;
+        // The city is flat: its splinters need no search for the ground.
+        const floor = this.ground.hilly(p.x, p.z) ? this.ground.height(p.x, p.z, p.y + 1) + 0.1 : 0.1;
+        if (p.y < floor) {
+          p.y = floor;
           p.vy = Math.abs(p.vy) > 1 ? Math.abs(p.vy) * 0.35 : 0;
           p.vx *= 0.6;
           p.vz *= 0.6;

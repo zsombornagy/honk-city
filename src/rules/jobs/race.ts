@@ -1,6 +1,5 @@
 import { clockText } from '../../core/text';
-import { roadAt } from '../../world/plan';
-import { type Course, courseStart, medalFor, medalTime } from './courses';
+import { type Course, medalFor, medalTime } from './courses';
 import type { JobDefinition } from './types';
 
 /** Coins for no medal, bronze, silver and gold. */
@@ -11,15 +10,15 @@ export const race = (course: Course): JobDefinition => ({
   id: `race:${course.id}`,
   icon: '🏁',
   name: course.name,
-  about: 'Through all the gates, as fast as you can. No police!',
+  about: course.about,
   color: 0xffffff,
   course,
   mayDriveFast: true,
   gateRadius: 9,
-  startsAt: () => courseStart(course),
+  startsAt: () => course.start,
   plan({ addSpot }) {
-    for (const [i, j] of course.gates) addSpot('through', { x: roadAt(i), z: roadAt(j), label: course.name });
-    if (course.lap) addSpot('through', courseStart(course));
+    for (const gate of course.gates) addSpot('through', gate);
+    if (course.lap) addSpot('through', course.start);
   },
   timeLimit: (job) => medalTime(course, job.length, 1),
   announce: (job) => ({

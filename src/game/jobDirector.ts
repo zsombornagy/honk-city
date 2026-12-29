@@ -15,10 +15,10 @@ import {
   medalTime,
   type Stop,
 } from '../rules/jobs';
-import { directionOf, type Point } from '../world/plan';
+import { directionOf, land, type Point } from '../world/plan';
 import { duckMesh } from '../world/props';
 import type { GameContext } from './context';
-import { Passengers } from './passengers';
+import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
 import type { PlayerCar } from './playerCar';
 
 /** Slower than this counts as standing, m/s. */
@@ -32,14 +32,16 @@ const GATE_RADIUS = 4.2;
 /** Metres on a sign: nobody counts single ones. */
 const roundMetres = (m: number) => Math.round(m / 10) * 10;
 
-/** A ring in the street where something begins: a job, or the garage when there is no job. */
-export interface StartPoint {
-  job?: JobDefinition;
+/** Where the arrow may lead: a ring, or a place to find. */
+export interface Destination extends Point {
   icon: string;
   name: string;
+  marker?: Marker;
+}
+/** A ring in the street where something begins: a job, or the garage when there is no job. */
+export interface StartPoint extends Destination {
+  job?: JobDefinition;
   about: string;
-  x: number;
-  z: number;
   marker: Marker;
   /** Stays at the edge of the map when it is far away. */
   alwaysOnMap: boolean;
@@ -59,7 +61,7 @@ export class JobDirector {
     return [...this.startPoints.map((p) => p.marker), this.target].filter((m) => m.group.visible);
   }
   /** Where the arrow leads without a job, chosen in the list of things to do. */
-  destination?: StartPoint;
+  destination?: Destination;
   /** Seconds the car has been standing in a ring. */
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
@@ -84,7 +86,17 @@ export class JobDirector {
       ...JOBS.map((job): StartPoint => {
         const { x, z } = job.startsAt(layout),
           { icon, name, about, color, alwaysOnMap = false } = job;
-        return { job, icon, name, about, x, z, alwaysOnMap, armed: true, marker: new Marker(icon, color).set(x, z) };
+        return {
+          job,
+          icon,
+          name,
+          about,
+          x,
+          z,
+          alwaysOnMap,
+          armed: true,
+          marker: new Marker(icon, color).set(x, z, this.level(job.startsAt(layout))),
+        };
       }),
       {
         icon: '🔧',
@@ -113,9 +125,29 @@ export class JobDirector {
     return this.current?.stop.spot ?? this.destination;
   }
 
-  private near(p: Point, radius = MARKER_RADIUS - 0.4) {
+  private near(p: Point & { y?: number }, radius = MARKER_RADIUS - 0.4) {
     const c = this.player.physics;
-    return Math.hypot(p.x - c.x, p.z - c.z) < radius;
+    // Not from the hill above when it is in a tunnel
+    return Math.hypot(p.x - c.x, p.z - c.z) < radius && (p.y === undefined || Math.abs(p.y - c.y) < 6);
+  }
+  /** Height of the road at a stop. */
+  private level({ x, y, z }: Point & { y?: number }): number {
+    const { ground } = this.game;
+    return y ?? (ground.hilly(x, z) ? ground.height(x, z) : 0);
+  }
+  /** The pavement next to a stop, or the edge of a country road. */
+  private kerbside({ spot, building }: Stop): Kerbside {
+    if (building && building.yaw === undefined) {
+      const [dx, dz] = directionOf(building.facing);
+      return { x: spot.x - dx * TO_PAVEMENT, y: 0, z: spot.z - dz * TO_PAVEMENT, dx, dz };
+    }
+    const yaw = building ? (building.yaw ?? 0) : (spot.yaw ?? 0) + Math.PI / 2,
+      dx = Math.sin(yaw),
+      dz = Math.cos(yaw),
+      out = (land.roads.near(spot.x, spot.z)?.road.half ?? 5) * 0.52 + 1.3,
+      x = spot.x - dx * out,
+      z = spot.z - dz * out;
+    return { x, y: this.game.ground.height(x, z), z, dx, dz };
   }
 
   // ---- Every frame ------------------------------------------------------------------------------
@@ -151,7 +183,7 @@ export class JobDirector {
     } else if (this.destination) {
       hud.showJob(
         `${this.destination.icon} ${this.destination.name}`,
-        `${roundMetres(this.distance())} m · stop in the glowing ring`,
+        `${roundMetres(this.distance())} m${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
       );
     } else {
       const goal = suggestion(save);
@@ -215,8 +247,10 @@ export class JobDirector {
   }
   /** The ring at the next stop. It follows a stop that moves. */
   placeTarget() {
-    if (this.current) this.target.set(this.current.stop.spot.x, this.current.stop.spot.z);
-    else this.target.group.visible = false;
+    if (this.current) {
+      const { spot } = this.current.stop;
+      this.target.set(spot.x, spot.z, this.level(spot));
+    } else this.target.group.visible = false;
   }
 
   // ---- From the start to the end ----------------------------------------------------------------
@@ -246,7 +280,7 @@ export class JobDirector {
     const { definition, stop } = job,
       { icon, size = 1, beam = true } = definition.marker(stop);
     this.target.show(icon, size, beam);
-    if (stop.task === 'pickup') this.passengers.wait(stop.spot, stop.building!.facing, definition.riderSize);
+    if (stop.task === 'pickup') this.passengers.wait(this.kerbside(stop), definition.riderSize);
     if (stop.task === 'hose') this.game.effects.fire.light(stop.building!);
     this.duck.visible = definition.shows === 'duck';
     if (this.duck.visible) this.duck.position.set(stop.spot.x, 0, stop.spot.z);
@@ -269,7 +303,7 @@ export class JobDirector {
     else sound.coin(job.index);
     if (stop.task === 'hose') this.putOutFire();
     if (stop.task === 'dropoff') {
-      this.passengers.leave(left, stop.spot, stop.building!.facing, definition.riderSize);
+      this.passengers.leave(left, this.kerbside(stop), definition.riderSize);
       sound.door();
     }
     if (stop.task !== 'pickup') definition.count?.(save.stats, { stop, perfect: arrival.perfect, riders: left });
@@ -277,10 +311,10 @@ export class JobDirector {
     else this.prepareStop(job);
     this.game.store();
   }
-  private showThanks({ say, stop: { spot, building } }: Arrival) {
+  private showThanks({ say, stop }: Arrival) {
     if (!say) return;
-    const [dx, dz] = building ? directionOf(building.facing) : [0, 0];
-    this.game.hud.say(say, new THREE.Vector3(spot.x - dx * 6, 3, spot.z - dz * 6), 3.5);
+    const { x, y, z } = this.kerbside(stop);
+    this.game.hud.say(say, new THREE.Vector3(x, y + 3, z), 3.5);
   }
   private pay({ definition }: Job, { pay, tip, stars }: Arrival) {
     const { save, sound, hud } = this.game,

@@ -1,13 +1,31 @@
 import { clockText } from '../core/text';
 import { MEDAL_ICONS } from '../rules/jobs';
-import type { ScreenHost, Task } from '../ui/screens';
-import { pathLength, route } from '../world/plan';
+import type { PlaceRow, ScreenHost, Task } from '../ui/screens';
+import { type Place, pathLength, route } from '../world/plan';
 import type { Game } from './game';
 import type { StartPoint } from './jobDirector';
 
 /** What the menus can see and do. The menus know nothing else about the game. */
 export function makeScreenHost(game: Game): ScreenHost {
-  const { save, sound, jobs, player, navigator } = game;
+  const { save, sound, jobs, player, navigator, explorer, hud } = game;
+  const metresTo = (p: { x: number; z: number }) => Math.round(pathLength(route(player.physics, p)) / 10) * 10;
+  const place = (p: Place): PlaceRow => {
+    const found = explorer.isFound(p),
+      free = !jobs.current && !game.police.police.active;
+    return {
+      icon: found ? p.icon : '❓',
+      name: found ? p.name : 'Not found yet',
+      about: p.hint,
+      metres: metresTo(p),
+      show: free
+        ? () => {
+            jobs.destination = { x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint };
+            navigator.refresh();
+          }
+        : undefined,
+      jump: found && free ? () => game.jumpTo(p.arrive) : undefined,
+    };
+  };
   const task = (point: StartPoint): Task => {
     const course = point.job?.course,
       medal = course && MEDAL_ICONS[save.medals[course.id] ?? 0],
@@ -16,7 +34,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       icon: medal || point.icon,
       name: point.name,
       about: best ? `${point.about} Your best time: ${clockText(best)}` : point.about,
-      metres: Math.round(pathLength(route(player.physics, point)) / 10) * 10,
+      metres: metresTo(point),
       go() {
         if (jobs.current) jobs.end('Job cancelled');
         jobs.destination = point;
@@ -28,6 +46,19 @@ export function makeScreenHost(game: Game): ScreenHost {
   return {
     save,
     tasks: () => jobs.startPoints.map(task),
+    places: () => explorer.places.map(place),
+    map: () => ({
+      world: hud.world,
+      x: player.physics.x,
+      z: player.physics.z,
+      yaw: player.physics.yaw,
+      pins: [
+        ...jobs.startPoints.filter((p) => !p.job || p.alwaysOnMap).map(({ x, z, icon }) => ({ x, z, icon })),
+        ...explorer.places.map((p) =>
+          explorer.isFound(p) ? { x: p.x, z: p.z, icon: p.icon, name: p.name } : { x: p.x, z: p.z, icon: '❓' },
+        ),
+      ],
+    }),
     changed() {
       game.applySettings();
       game.store();

@@ -22,8 +22,12 @@ export interface JobPlanner {
   readonly level: number;
   /** A house nobody has been to in this job. The way there is `min` to `max` metres along the roads. */
   addHouse(task: Task, min: number, max: number): void;
+  /** One of these buildings anywhere on the island, `min` to `max` metres away. */
+  addFar(task: Task, buildings: readonly Building[], min: number, max: number): void;
   addBuilding(building: Building): void;
   addSpot(task: Task, spot: Spot): void;
+  /** So many different ones out of a list. */
+  choose<T>(list: readonly T[], count: number): T[];
 }
 
 /** How a visit to a stop went. */

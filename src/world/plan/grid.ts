@@ -22,6 +22,10 @@ export interface Point {
 /** A place to stop, with an address. */
 export interface Spot extends Point {
   label: string;
+  /** Only where it is not clear by itself: on a bridge or in a tunnel. */
+  y?: number;
+  /** Direction of driving, for places on a road without a house. */
+  yaw?: number;
 }
 /** A crossing, as the numbers of its two roads (0..BLOCKS). */
 export type Crossing = [number, number];

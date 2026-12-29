@@ -1,16 +1,25 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math';
 import { makePerson } from '../world/people';
-import { directionOf, type Facing, type Layout, type Point, type Spot } from '../world/plan';
+import type { Layout, Point } from '../world/plan';
 
 interface Passenger {
   mesh: THREE.Mesh;
   mode: 'wait' | 'enter' | 'leave';
   time: number;
   size: number;
+  y: number;
 }
-/** Middle of the pavement, seen from the lane where cars stop. */
-const TO_PAVEMENT = 5.6;
+/** Where people stand at a stop. */
+export interface Kerbside extends Point {
+  /** Height of the ground there. */
+  y: number;
+  /** The way from there to the lane. */
+  dx: number;
+  dz: number;
+}
+/** Middle of the pavement in Honk City, seen from the lane where cars stop. */
+export const TO_PAVEMENT = 5.6;
 
 /** People who wait for a lift, jump in, and wave when they are out again. */
 export class Passengers {
@@ -19,22 +28,25 @@ export class Passengers {
   /** Whoever waits at the taxi sign. */
   private atTaxiSign?: Passenger;
 
-  constructor(private readonly layout: Layout) {
+  private readonly taxiSign: Kerbside;
+
+  constructor({ taxiStand: { x, z } }: Layout) {
+    this.taxiSign = { x, y: 0, z: z - TO_PAVEMENT, dx: 0, dz: 1 };
     this.fillTaxiSign();
   }
 
   /** Somebody on the pavement next to a ring. */
-  private stand(spot: Point, facing: Facing, mode: Passenger['mode'], size: number, aside = 0): Passenger {
-    const mesh = makePerson(Math.random),
-      [dx, dz] = directionOf(facing);
-    mesh.position.set(spot.x - dx * TO_PAVEMENT + dz * aside, 0.15, spot.z - dz * TO_PAVEMENT + dx * aside);
+  private stand({ x, y, z, dx, dz }: Kerbside, mode: Passenger['mode'], size: number, aside = 0): Passenger {
+    const mesh = makePerson(Math.random);
+    y += 0.15;
+    mesh.position.set(x + dz * aside, y, z + dx * aside);
     mesh.scale.setScalar(size);
     this.group.add(mesh);
-    return { mesh, mode, time: 0, size };
+    return { mesh, mode, time: 0, size, y };
   }
 
-  wait(spot: Spot, facing: Facing, size = 1) {
-    this.list.push(this.stand(spot, facing, 'wait', size));
+  wait(at: Kerbside, size = 1) {
+    this.list.push(this.stand(at, 'wait', size));
   }
   /** Everybody who waits at a stop jumps into the car. */
   enter() {
@@ -44,13 +56,12 @@ export class Passengers {
         p.time = 0;
       }
   }
-  leave(count: number, spot: Spot, facing: Facing, size = 1) {
-    for (let i = 0; i < count; i++)
-      this.list.push(this.stand(spot, facing, 'leave', size, (i - (count - 1) / 2) * 1.4));
+  leave(count: number, at: Kerbside, size = 1) {
+    for (let i = 0; i < count; i++) this.list.push(this.stand(at, 'leave', size, (i - (count - 1) / 2) * 1.4));
   }
   /** The next one for a taxi, if nobody is there yet. */
   fillTaxiSign() {
-    this.atTaxiSign ??= this.stand(this.layout.taxiStand, 0, 'wait', 1);
+    this.atTaxiSign ??= this.stand(this.taxiSign, 'wait', 1);
   }
   /** The one at the taxi sign gets in, and brings friends. */
   enterFromTaxiSign(count: number) {
@@ -58,7 +69,7 @@ export class Passengers {
     if (!first) return;
     this.list.push({ ...first, mode: 'enter', time: 0 });
     for (let i = 1; i < count; i++) {
-      const friend = this.stand(this.layout.taxiStand, 0, 'enter', 1);
+      const friend = this.stand(this.taxiSign, 'enter', 1);
       friend.time = -0.4;
       this.list.push(friend);
     }
@@ -78,12 +89,12 @@ export class Passengers {
       if (p.mode === 'enter') {
         // A jump into the car, getting smaller on the way.
         const k = clamp(p.time / 0.6, 0, 1);
-        at.set(lerp(at.x, car.x, k), 0.15 + Math.sin(k * Math.PI) * 2, lerp(at.z, car.z, k));
+        at.set(lerp(at.x, car.x, k), p.y + Math.sin(k * Math.PI) * 2, lerp(at.z, car.z, k));
         mesh.scale.setScalar(p.size * (1 - k * 0.8));
         if (k === 1) mesh.removeFromParent();
       } else {
         mesh.visible = Math.hypot(at.x - car.x, at.z - car.z) < 220;
-        at.y = 0.15 + Math.abs(Math.sin(time * 7)) * 0.4;
+        at.y = p.y + Math.abs(Math.sin(time * 7)) * 0.4;
         mesh.rotation.set(0, Math.atan2(car.x - at.x, car.z - at.z), Math.sin(time * 12) * 0.2);
         if (p.mode === 'leave' && p.time > 7) mesh.removeFromParent();
       }

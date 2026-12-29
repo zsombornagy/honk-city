@@ -330,6 +330,41 @@ button {
   height: 124px;
 }
 
+/* The big map: picture on the left, places on the right */
+.panel.map-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr);
+  gap: 24px;
+  width: min(1320px, 96vw);
+  overflow: hidden;
+}
+.map-panel .world {
+  width: 100%;
+  max-height: calc(92vh - 60px);
+  object-fit: contain;
+  align-self: center;
+  border-radius: 18px;
+}
+.map-panel .places {
+  overflow: auto;
+  max-height: calc(92vh - 60px);
+  padding: 0 8px 8px 4px;
+}
+.map-panel .btn {
+  padding: 6px 14px;
+  font-size: 17px;
+}
+@media (max-width: 900px) {
+  .map-panel {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+  .map-panel .world,
+  .map-panel .places {
+    max-height: none;
+  }
+}
+
 /* Panels */
 .screen {
   position: absolute;

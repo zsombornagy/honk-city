@@ -148,14 +148,15 @@ export class Sound {
     l.gain.gain.value = damp(l.gain.gain.value, volume, 9, dt);
     if (rate) l.source.playbackRate.value = rate;
   }
-  /** Traffic far away in town, waves and seagulls at the beach, crickets at night. `coast` is 1 at the sea. */
-  place(coast: number, dt: number, night = 0) {
-    this.level('city', 0.1 * (1 - coast) * (1 - 0.55 * night), dt);
+  /** Traffic far away in town, waves and seagulls at the beach, birds by day and crickets at night. All from 0 to 1. */
+  place({ sea: coast, town, night }: { sea: number; town: number; night: number }, dt: number) {
+    this.level('city', (0.025 + 0.075 * town) * (1 - coast) * (1 - 0.55 * night), dt);
     this.level('waves', 0.5 * coast, dt);
     this.chirpIn -= dt;
     if (this.chirpIn < 0) {
       this.chirpIn = 0.55 + Math.random() * 1.1;
       if (night > 0.2) this.chirp(night * (1 - coast * 0.6));
+      else if (!town && Math.random() < 0.45) this.tweet(1 - coast * 0.8);
     }
     // Gulls sleep at night.
     this.gullIn -= dt * (0.25 + coast) * (1 - night);
@@ -165,6 +166,15 @@ export class Sound {
     }
   }
 
+  /** A bird in a tree: a few notes that slide. */
+  private tweet(volume: number) {
+    const pitch = 2300 + Math.random() * 1500,
+      notes = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) {
+      const p = pitch * (1 + (Math.random() - 0.5) * 0.25);
+      this.tone('sine', p, p * (1.1 + Math.random() * 0.25), 0.07 + Math.random() * 0.05, 0.012 * volume, i * 0.13);
+    }
+  }
   /** A cricket somewhere in the grass. */
   private chirp(volume: number) {
     const pitch = 4100 + Math.random() * 700;
@@ -336,6 +346,17 @@ export class Sound {
     this.play('start', 0.45, 1.1, 0.95);
   }
 
+  /** The horn comes back from the walls of a tunnel. */
+  echo(id: HornId) {
+    for (const [seconds, quiet] of [
+      [0.32, 0.45],
+      [0.66, 0.22],
+      [1, 0.1],
+    ])
+      setTimeout(() => {
+        if (!this.paused) this.horn(id, quiet);
+      }, seconds * 1000);
+  }
   horn(id: HornId, quiet = 1) {
     const v = 0.22 * quiet;
     switch (id) {

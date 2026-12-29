@@ -8,6 +8,7 @@ import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS } from '../vehicles/catalog';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
 import { button, coins, h } from './dom';
+import { type MapView, mapPicture } from './mapScreen';
 
 export interface Task {
   icon: string;
@@ -17,8 +18,22 @@ export interface Task {
   go(): void;
 }
 
+/** A place on the big map. */
+export interface PlaceRow {
+  icon: string;
+  name: string;
+  about: string;
+  metres: number;
+  /** The arrow leads there. */
+  show?(): void;
+  /** Only to places that were found, and not in the middle of a job. */
+  jump?(): void;
+}
+
 export interface ScreenHost {
   tasks(): Task[];
+  places(): PlaceRow[];
+  map(): MapView;
   save: Save;
   changed(): void;
   /** Shows the world behind the menu as it is now. */
@@ -33,6 +48,8 @@ export interface ScreenHost {
   backToRoad(): void;
   setVolume(v: number): void;
 }
+
+const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
 /** One screen at a time over the game. Works with a mouse, the arrow keys and the buttons of the wheel. */
 export class Screens {
@@ -277,7 +294,8 @@ export class Screens {
             'div',
             { class: 'row' },
             button('Keep driving', back, 'main'),
-            button('🗺️ Things to do', () => this.tasks(() => this.pause())),
+            button('🗺️ Map', () => this.map(() => this.pause())),
+            button('📋 Things to do', () => this.tasks(() => this.pause())),
             button('🏆 Goals', () => this.goals(() => this.pause())),
             button('🎮 Steering wheel', () => this.host.wheelSetup()),
             button('🎁 What’s new', () => this.news(() => this.pause())),
@@ -323,6 +341,52 @@ export class Screens {
     );
   }
 
+  /** The whole island, and ways to get to its places. */
+  map(back: () => void) {
+    const rows = this.host.places(),
+      go = (f: () => void) => () => {
+        f();
+        this.host.play();
+      };
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel map-panel' },
+          mapPicture(this.host.map()),
+          h(
+            'div',
+            { class: 'places' },
+            h(
+              'div',
+              { class: 'row', style: 'justify-content:space-between' },
+              h('h2', {}, 'Map'),
+              button('Back', back, 'main'),
+            ),
+            !rows.some((r) => r.jump) && h('p', {}, 'Finish your job first, then you can jump to places again.'),
+            ...rows.map((r) =>
+              h(
+                'div',
+                { class: 'task' },
+                h('span', { class: 'icon' }, r.icon),
+                h('div', {}, h('b', {}, r.name), h('small', {}, r.about)),
+                h(
+                  'div',
+                  { class: 'row' },
+                  r.show && button(`Show me · ${metresText(r.metres)}`, go(r.show)),
+                  r.jump && button('⚡ Jump', go(r.jump)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      back,
+    );
+  }
+
   /** Everything there is to do in town, with the way to it. */
   tasks(back: () => void) {
     this.show(
@@ -344,7 +408,7 @@ export class Screens {
               { class: 'task' },
               h('span', { class: 'icon' }, t.icon),
               h('div', {}, h('b', {}, t.name), h('small', {}, t.about)),
-              button(`Show me · ${t.metres} m`, () => {
+              button(`Show me · ${metresText(t.metres)}`, () => {
                 t.go();
                 this.host.play();
               }),

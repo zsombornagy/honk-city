@@ -1,39 +1,73 @@
-import { type Crossing, LANE, PITCH, roadAt, type Spot } from '../../world/plan';
+import { type Crossing, LANE, onWay, PITCH, roadAt, type Spot, wayByName } from '../../world/plan';
 
 export type Medal = 1 | 2 | 3;
 /** Icons for no medal, bronze, silver and gold. */
 export const MEDAL_ICONS = ['', '🥉', '🥈', '🥇'];
 
-/** Crossings to pass. Medal times come from an average speed in m/s: gold, silver, bronze. */
+/** Gates to pass. Medal times come from an average speed in m/s: gold, silver, bronze. */
 export interface Course {
   id: string;
   name: string;
-  start: Crossing;
-  gates: Crossing[];
+  about: string;
+  start: Spot;
+  gates: Spot[];
   /** Ends where it starts. */
   lap: boolean;
   speeds: [number, number, number];
 }
 
+/** Metres between two gates on the island. */
+const GATE_EVERY = 210;
+const CITY = 'Through all the gates, as fast as you can. No police!';
+/** A course on the crossings of Honk City. It starts beside one of them. */
+function inCity(id: string, name: string, start: Crossing, gates: Crossing[], lap: boolean, speeds: Course['speeds']) {
+  return {
+    id,
+    name,
+    about: CITY,
+    start: { x: roadAt(start[0]) - LANE, z: roadAt(start[1]) + PITCH / 2, label: name },
+    gates: gates.map(([i, j]) => ({ x: roadAt(i), z: roadAt(j), label: name })),
+    lap,
+    speeds,
+  } satisfies Course;
+}
+/** A course on roads of the island, one after the other. A minus before the name drives a road from its end. */
+function onIsland(id: string, name: string, about: string, roads: string[], speeds: Course['speeds'], rounds = 1) {
+  const gates: Spot[] = [];
+  let start: Spot | undefined;
+  for (const way of Array.from({ length: rounds }, () => roads).flat()) {
+    const back = way.startsWith('-'),
+      road = back ? way.slice(1) : way,
+      count = Math.max(2, Math.round(wayByName(road).length / GATE_EVERY)),
+      at = (part: number, aside?: number) => ({
+        ...onWay(road, back ? 1 - part : part, { back, aside }),
+        label: name,
+      });
+    start ??= at(0.35 / count);
+    // In the middle of a piece, so that no gate stands where roads meet
+    for (let i = 1; i <= count; i++) gates.push(at((i - 0.12) / count, 0));
+  }
+  return { id, name, about, start: start!, gates, lap: false, speeds } satisfies Course;
+}
 export const COURSES: Course[] = [
-  {
-    id: 'block',
-    name: 'Fountain Dash',
-    start: [1, 0],
-    gates: [
+  inCity(
+    'block',
+    'Fountain Dash',
+    [1, 0],
+    [
       [1, 2],
       [3, 2],
       [3, 0],
       [1, 0],
     ],
-    lap: true,
-    speeds: [14, 11, 8],
-  },
-  {
-    id: 'zigzag',
-    name: 'Zigzag Zoom',
-    start: [5, 4],
-    gates: [
+    true,
+    [14, 11, 8],
+  ),
+  inCity(
+    'zigzag',
+    'Zigzag Zoom',
+    [5, 4],
+    [
       [5, 5],
       [4, 5],
       [4, 4],
@@ -46,14 +80,14 @@ export const COURSES: Course[] = [
       [0, 1],
       [0, 0],
     ],
-    lap: false,
-    speeds: [11, 9, 7],
-  },
-  {
-    id: 'tour',
-    name: 'Grand Tour',
-    start: [6, 2],
-    gates: [
+    false,
+    [11, 9, 7],
+  ),
+  inCity(
+    'tour',
+    'Grand Tour',
+    [6, 2],
+    [
       [6, 4],
       [6, 6],
       [3, 6],
@@ -63,15 +97,44 @@ export const COURSES: Course[] = [
       [3, 0],
       [6, 0],
     ],
-    lap: true,
-    speeds: [19, 15, 11],
-  },
+    true,
+    [19, 15, 11],
+  ),
+  onIsland(
+    'climb',
+    'Yodel Hill Climb',
+    'Up all the bends to the Yodel Hut. The sheep are watching.',
+    ['Yodel Climb'],
+    [15, 12, 9],
+  ),
+  onIsland('rally', 'Lizard Rally', 'Sand, stones and jumps on the floor of the canyon.', ['Canyon Run'], [16, 13, 9]),
+  onIsland(
+    'speedway',
+    'Hot Tyre Two Laps',
+    'Twice around the speedway. Find out how fast your car really is!',
+    ['Hot Tyre Speedway'],
+    [30, 23, 15],
+    2,
+  ),
+  onIsland(
+    'island',
+    'Around the Island',
+    'Desert, tunnel, lake and villages: one very long race.',
+    [
+      'Coast Road',
+      'Cactus Road',
+      '-Mesa Road',
+      '-Lizard Road',
+      '-Mole Tunnel',
+      '-Sheep Road',
+      '-Cabbage Road',
+      'Duck Road',
+      'River Road',
+      'Tower Road',
+    ],
+    [21, 17, 12],
+  ),
 ];
-export const courseStart = (c: Course): Spot => ({
-  x: roadAt(c.start[0]) - LANE,
-  z: roadAt(c.start[1]) + PITCH / 2,
-  label: c.name,
-});
 /** Slowest time in seconds for a medal on a course of this many metres. */
 export const medalTime = (course: Course, metres: number, medal: Medal) =>
   Math.round(metres / course.speeds[3 - medal]) + 3;

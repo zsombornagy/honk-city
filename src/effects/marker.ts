@@ -55,8 +55,8 @@ export class Marker {
     if (!this.pictures.has(emoji)) this.pictures.set(emoji, picture(emoji));
     this.icon.material.map = this.pictures.get(emoji)!;
   }
-  set(x: number, z: number) {
-    this.group.position.set(x, 0, z);
+  set(x: number, z: number, y = 0) {
+    this.group.position.set(x, y, z);
     return this;
   }
   /** `fill` is how long the car has been standing inside, 0..1. */

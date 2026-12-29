@@ -208,3 +208,13 @@ export function freshWater(x: number, z: number): number | undefined {
 }
 /** On the island of Honk City, or in the water close around it. There the plan of the city counts. */
 export const atHonkCity = (x: number, z: number) => shore(x, z) < 34;
+/** How much one hears of the sea: 1 at the water, 0 inland. */
+export function seaside(x: number, z: number): number {
+  const inland = Math.max(-shore(x, z), coast(x, z));
+  return clamp(1 - inland / 60, 0, 1);
+}
+/** Whether many people live around here. */
+export function inBigTown(x: number, z: number): boolean {
+  const id = townAt(x, z)?.id;
+  return atHonkCity(x, z) || id === 'newCity' || id === 'oldTown';
+}

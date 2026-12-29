@@ -1,4 +1,9 @@
+import { ISLAND_STARS, PLACES } from '../world/plan';
+import { COURSES } from './jobs/courses';
 import type { Save } from './save';
+
+/** Those of Honk City and those of the island. */
+export const STARS = 20 + ISLAND_STARS.length;
 
 export interface Goal {
   id: string;
@@ -16,6 +21,13 @@ export const GOALS: Goal[] = [
   { id: 'fire1', icon: '🚒', title: 'Put out a fire', reward: 10, progress: (s) => [s.stats.fires, 1] },
   { id: 'ducks', icon: '🦆', title: 'Rescue 6 ducks', reward: 15, progress: (s) => [s.stats.ducks, 6] },
   { id: 'race1', icon: '🏁', title: 'Finish a race', reward: 15, progress: (s) => [s.stats.races, 1] },
+  {
+    id: 'place1',
+    icon: '🌉',
+    title: 'Cross a bridge and find a new place',
+    reward: 15,
+    progress: (s) => [s.found.length, 1],
+  },
   { id: 'thief1', icon: '🚓', title: 'Catch the sock thief', reward: 20, progress: (s) => [s.stats.thieves, 1] },
   { id: 'honk', icon: '📯', title: 'Honk 50 times', reward: 10, progress: (s) => [s.stats.honks, 50] },
   { id: 'star5', icon: '⭐', title: 'Find 5 stars', reward: 25, progress: (s) => [s.stars.length, 5] },
@@ -41,6 +53,14 @@ export const GOALS: Goal[] = [
     reward: 15,
     progress: (s) => [s.stats.patients, 2],
   },
+  {
+    id: 'post1',
+    icon: '📮',
+    title: 'Bring 3 parcels to the villages',
+    reward: 20,
+    progress: (s) => [s.stats.parcels, 3],
+  },
+  { id: 'tunnel', icon: '🕳️', title: 'Honk in the Mole Tunnel', reward: 10, progress: (s) => [s.stats.tunnelHonks, 1] },
   { id: 'escape', icon: '🚨', title: 'Get away from the police', reward: 25, progress: (s) => [s.stats.escapes, 1] },
   { id: 'fix', icon: '🔧', title: 'Crash your car and fix it', reward: 5, progress: (s) => [s.stats.repairs, 1] },
   {
@@ -58,6 +78,22 @@ export const GOALS: Goal[] = [
     reward: 40,
     progress: (s) => [s.stats.sixth, 1],
   },
+  {
+    id: 'eggs',
+    icon: '🥚',
+    title: 'Deliver 6 boxes of eggs without a crack',
+    reward: 40,
+    progress: (s) => [s.stats.eggs, 6],
+  },
+  { id: 'hikers', icon: '🥾', title: 'Fetch 4 lost hikers', reward: 40, progress: (s) => [s.stats.hikers, 4] },
+  {
+    id: 'summit',
+    icon: '🏔️',
+    title: 'Drive up to Muffin Top',
+    reward: 40,
+    progress: (s) => [s.found.includes('summit') ? 1 : 0, 1],
+  },
+  { id: 'place7', icon: '🧭', title: 'Find 7 places on the island', reward: 40, progress: (s) => [s.found.length, 7] },
   { id: 'car', icon: '🚗', title: 'Buy a new car', reward: 25, progress: (s) => [s.cars.length - 1, 1] },
   {
     id: 'drift',
@@ -107,9 +143,24 @@ export const GOALS: Goal[] = [
     reward: 60,
     progress: (s) => [Math.floor(s.stats.bestJump), 40],
   },
-  { id: 'golds', icon: '🏅', title: 'Win gold in all 3 races', reward: 100, progress: (s) => [gold(s), 3] },
+  { id: 'golds', icon: '🏅', title: 'Win 3 gold medals', reward: 100, progress: (s) => [gold(s), 3] },
   { id: 'pizza25', icon: '👑', title: 'Deliver 25 pizzas', reward: 80, progress: (s) => [s.stats.pizzas, 25] },
-  { id: 'star20', icon: '🏆', title: 'Find all 20 stars', reward: 150, progress: (s) => [s.stars.length, 20] },
+  { id: 'star20', icon: '🏆', title: 'Find 20 stars', reward: 150, progress: (s) => [s.stars.length, 20] },
+  {
+    id: 'places',
+    icon: '🗺️',
+    title: `Find all ${PLACES.length} places on the island`,
+    reward: 100,
+    progress: (s) => [s.found.length, PLACES.length],
+  },
+  {
+    id: 'golds7',
+    icon: '🏆',
+    title: `Win gold in all ${COURSES.length} races`,
+    reward: 200,
+    progress: (s) => [gold(s), COURSES.length],
+  },
+  { id: 'star40', icon: '🌠', title: `Find all ${STARS} stars`, reward: 250, progress: (s) => [s.stars.length, STARS] },
 ];
 export const isDone = (g: Goal, s: Save) => {
   const [n, max] = g.progress(s);

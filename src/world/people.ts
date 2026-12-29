@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { damp, makeRng, pick, type Rng, wrapAngle } from '../core/math';
 import { Batch } from '../graphics/batch';
 import type { MovingBody } from './motion';
-import { BLOCK_HALF, type Block, KERB, type Layout } from './plan';
+import type { Layout } from './plan';
+import { blockWalk, COUNTRY_RNG, countryWalks, type Walk } from './walks';
 
 const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];
 const SKIN = [0xffd9b8, 0xe8b088, 0xb97a50, 0x8a5636, 0xffcf5a, 0x9fd8a0];
@@ -59,11 +60,14 @@ export function makePerson(rng: Rng): THREE.Mesh {
 }
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
 
+/** Metres. In Honk City everybody always walks: it is not further across. */
+const ASLEEP = 800;
+
 type State = 'walk' | 'jump' | 'flat' | 'cheer';
 interface Walker {
   mesh: THREE.Mesh;
-  block: Block;
-  /** Position along the pavement around the block, in metres. */
+  walk: Walk;
+  /** Position along the walk, in metres. */
   s: number;
   dir: 1 | -1;
   pace: number;
@@ -71,26 +75,14 @@ interface Walker {
   state: State;
   time: number;
   x: number;
+  /** Height of the pavement here. */
+  floor: number;
   y: number;
   z: number;
   vx: number;
   vy: number;
   vz: number;
   spin: number;
-}
-const PATH = BLOCK_HALF - 1.7;
-function onPavement(b: Block, s: number): { x: number; z: number; yaw: number } {
-  const side = PATH * 2,
-    t = ((s % (side * 4)) + side * 4) % (side * 4),
-    k = Math.floor(t / side),
-    a = t - k * side - PATH;
-  const [x, z] = [
-    [a, -PATH],
-    [PATH, a],
-    [-a, PATH],
-    [-PATH, -a],
-  ][k];
-  return { x: b.x + x, z: b.z + z, yaw: [Math.PI / 2, 0, -Math.PI / 2, Math.PI][k] };
 }
 
 export class People {
@@ -101,33 +93,37 @@ export class People {
   constructor(layout: Layout, count: number) {
     const rng = makeRng(7);
     const shapes = Array.from({ length: 14 }, () => makePerson(rng));
-    for (let i = 0; i < count; i++) {
-      const mesh = shapes[i % shapes.length].clone();
+    const add = (walk: Walk, s: number, rng: Rng) => {
+      const mesh = shapes[this.list.length % shapes.length].clone(),
+        { x, y, z } = walk.at(s);
       this.group.add(mesh);
-      const block = layout.blocks[(i * 5 + 3) % layout.blocks.length],
-        s = rng() * 220;
       this.list.push({
         mesh,
-        block,
+        walk,
         s,
         dir: rng() < 0.5 ? 1 : -1,
         pace: 1.1 + rng() * 0.8,
         phase: rng() * 6,
         state: 'walk',
         time: 0,
-        ...onPavement(block, s),
-        y: 0,
+        x,
+        floor: y,
+        y,
+        z,
         vx: 0,
         vy: 0,
         vz: 0,
         spin: 0,
       });
-    }
+    };
+    for (let i = 0; i < count; i++) add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
+    const free = COUNTRY_RNG();
+    for (const walk of countryWalks()) add(walk, free() * walk.length, free);
   }
 
   /** Where everybody is and which way they look. */
   get walkers() {
-    return this.list.map(({ x, z, mesh }) => ({ x, z, yaw: mesh.rotation.y }));
+    return this.list.map(({ x, y, z, mesh }) => ({ x, y, z, yaw: mesh.rotation.y }));
   }
   /** Everybody close by enjoys a horn. */
   cheer(x: number, z: number) {
@@ -146,9 +142,11 @@ export class People {
         d = Math.hypot(dx, dz);
       p.mesh.visible = d < 170;
       p.time += dt;
+      // Whoever is out of sight in another town may stand still.
+      if (d > ASLEEP && p.state === 'walk') continue;
 
       // People always see a car coming and leap out of the way. Nobody gets hurt in Honk City.
-      if ((p.state === 'walk' || p.state === 'cheer') && speed > 3 && car.y < 2) {
+      if ((p.state === 'walk' || p.state === 'cheer') && speed > 3 && Math.abs(car.y - p.floor) < 2) {
         const along = (dx * car.vx + dz * car.vz) / speed,
           across = (dx * -car.vz + dz * car.vx) / speed;
         const hit = d < car.r + 0.5;
@@ -161,7 +159,7 @@ export class People {
           p.spin = (Math.random() < 0.5 ? -1 : 1) * (hit ? 9 : 5);
           p.state = 'jump';
           p.time = 0;
-          this.onOuch(p.x, 2.2, p.z, hit);
+          this.onOuch(p.x, p.floor + 2.2, p.z, hit);
         }
       }
 
@@ -170,11 +168,12 @@ export class People {
       switch (p.state) {
         case 'walk': {
           p.s += p.dir * p.pace * dt;
-          const at = onPavement(p.block, p.s);
+          const at = p.walk.at(p.s);
+          p.floor = at.y;
           // Coming back from a jump, walk to the pavement instead of blinking there.
           p.x = damp(p.x, at.x, 2.5, dt);
           p.z = damp(p.z, at.z, 2.5, dt);
-          p.y = KERB;
+          p.y = p.floor;
           const w = time * p.pace * 6 + p.phase;
           r.set(
             0.06 + Math.sin(w * 2) * 0.05,
@@ -186,7 +185,7 @@ export class People {
           break;
         }
         case 'cheer':
-          p.y = KERB + Math.abs(Math.sin(p.time * 9 + p.phase)) * 0.5;
+          p.y = p.floor + Math.abs(Math.sin(p.time * 9 + p.phase)) * 0.5;
           r.y += wrapAngle(Math.atan2(-dx, -dz) - r.y) * Math.min(1, dt * 9);
           r.z = Math.sin(p.time * 16) * 0.25;
           if (p.time > 1.6) p.state = 'walk';
@@ -198,8 +197,8 @@ export class People {
           p.z += p.vz * dt;
           r.x += p.spin * dt;
           r.z += p.spin * 0.4 * dt;
-          if (p.y <= KERB && p.vy < 0) {
-            p.y = KERB;
+          if (p.y <= p.floor && p.vy < 0) {
+            p.y = p.floor;
             if (p.vy < -4) {
               p.vy *= -0.4;
               p.vx *= 0.5;
@@ -215,14 +214,14 @@ export class People {
           // Lies there for a moment, then springs up again.
           r.x = damp(r.x, p.time < 0.7 ? Math.PI / 2 : 0, 10, dt);
           r.z = damp(r.z, 0, 8, dt);
-          p.y = KERB + (p.time < 0.7 ? 0.3 : 0);
+          p.y = p.floor + (p.time < 0.7 ? 0.3 : 0);
           m.scale.y = 1 + (p.time > 0.7 ? Math.sin(p.time * 26) * 0.2 * Math.max(0, 1.7 - p.time) : 0);
           if (p.time > 1.7) {
             p.state = 'walk';
             // Continue from the nearest point of the pavement.
             let best = Infinity;
-            for (let s = 0; s < PATH * 8; s += 2) {
-              const a = onPavement(p.block, s),
+            for (let s = 0; s < p.walk.length; s += 2) {
+              const a = p.walk.at(s),
                 e = Math.hypot(a.x - p.x, a.z - p.z);
               if (e < best) {
                 best = e;

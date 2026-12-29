@@ -43,7 +43,7 @@ export class ThiefSystem {
     if (hard > 2 && this.pause < 0) {
       this.pause = 1.3;
       const { vx, vz } = this.player.physics;
-      effects.debris.burst(car.x, 1, car.z, vx, vz, 10, DARK_PAINT);
+      effects.debris.burst(car.x, car.y + 1, car.z, vx, vz, 10, DARK_PAINT);
       this.jobs.arrive(job);
     } else if (job.left === 0) {
       this.jobs.end('🧦 The thief got away!');

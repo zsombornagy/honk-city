@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GrassField } from '../grassField';
-import { atHonkCity, freshWater, GRID, inRegion, land, SEA, SNOW_LINE } from '../plan';
+import { atHonkCity, freshWater, GRID, inRegion, land, planCountry, SEA, SNOW_LINE } from '../plan';
 import { DRAWN } from './terrain';
 
 /** Corners of the map of the ground around the camera, on each side. */
@@ -12,6 +12,7 @@ export class Meadow {
   private readonly texture = new THREE.DataTexture(this.data, CORNERS, CORNERS, THREE.RGFormat, THREE.HalfFloatType);
   private readonly middle = { value: new THREE.Vector2(1e6, 1e6) };
   private readonly field: GrassField;
+  private readonly squares = planCountry().squares;
 
   constructor() {
     this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
@@ -33,6 +34,16 @@ export class Meadow {
     }
     this.field.update(time, camera, camera.y - land.drawn(camera.x, camera.z));
   }
+  /** On the pavement of a town. A lawn between houses lies on top of it, and has grass. */
+  private paved(x: number, z: number) {
+    const on = this.squares.filter(({ x: sx, z: sz, w, round }) =>
+      round ? Math.hypot(x - sx, z - sz) < w / 2 + 2 : Math.max(Math.abs(x - sx), Math.abs(z - sz)) < w / 2 + 2,
+    );
+    return (
+      on.length > 0 &&
+      !on.some((s) => s.kind === 'grass' && Math.max(Math.abs(x - s.x), Math.abs(z - s.z)) < s.w / 2 - 3)
+    );
+  }
   private survey(i0: number, j0: number) {
     const half = THREE.DataUtils.toHalfFloat;
     for (let j = 0; j < CORNERS; j++)
@@ -48,6 +59,7 @@ export class Meadow {
           steep < 0.6 &&
           inRegion('desert', x, z) < 0.4 &&
           !land.roads.near(x, z, 2.2) &&
+          !this.paved(x, z) &&
           freshWater(x, z) === undefined;
         const at = (j * CORNERS + i) * 2;
         this.data[at] = half(grows ? 1 : 0);

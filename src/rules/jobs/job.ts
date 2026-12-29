@@ -91,7 +91,24 @@ export class Job {
         const good = free.filter((f) => f.way >= min && f.way <= max && f.direct > min * 0.6);
         add(task, (good.length ? pick(good, this.rng) : free.reduce((a, c) => (c.way > a.way ? c : a))).b);
       },
+      addFar: (task, buildings, min, max) => {
+        // Looking for the way takes a while on the big island, so only a few are asked.
+        const direct = (b: Building) => Math.hypot(b.stop.x - at.x, b.stop.z - at.z),
+          free = buildings.filter((b) => !this.stops.some((s) => s.building === b)),
+          near = free.filter((b) => direct(b) > min * 0.6 && direct(b) < max);
+        let found = near.length ? near[0] : free.reduce((a, b) => (direct(b) > direct(a) ? b : a));
+        for (let i = 0; i < 12 && near.length; i++) {
+          found = near.splice(Math.floor(this.rng() * near.length), 1)[0];
+          const way = pathLength(route(at, found.stop));
+          if (way >= min && way <= max) break;
+        }
+        add(task, found);
+      },
       addBuilding: (building) => add('dropoff', building),
+      choose: (list, count) => {
+        const left = [...list];
+        return Array.from({ length: count }, () => left.splice(Math.floor(this.rng() * left.length), 1)[0]);
+      },
       addSpot: (task, spot) => {
         this.stops.push({ spot, task });
         at = spot;
