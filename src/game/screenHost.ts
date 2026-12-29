@@ -11,18 +11,20 @@ export function makeScreenHost(game: Game): ScreenHost {
   const metresTo = (p: { x: number; z: number }) => Math.round(pathLength(route(player.physics, p)) / 10) * 10;
   const place = (p: Place): PlaceRow => {
     const found = explorer.isFound(p),
-      free = !jobs.current && !game.police.police.active;
+      free = !jobs.current && !game.police.police.active,
+      there = Math.hypot(p.x - player.physics.x, p.z - player.physics.z) < p.reach;
     return {
       icon: found ? p.icon : '❓',
       name: found ? p.name : 'Not found yet',
       about: p.hint,
       metres: metresTo(p),
-      show: free
-        ? () => {
-            jobs.destination = { x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint };
-            navigator.refresh();
-          }
-        : undefined,
+      show:
+        free && !there
+          ? () => {
+              jobs.destination = { x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint };
+              navigator.refresh();
+            }
+          : undefined,
       jump: found && free ? () => game.jumpTo(p.arrive) : undefined,
     };
   };

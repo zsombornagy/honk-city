@@ -26,6 +26,8 @@ export interface CarMotion {
   steer: number;
   braking: boolean;
   yawRate?: number;
+  /** In the air. */
+  high?: boolean;
 }
 
 const MOTION = new THREE.Vector3();
@@ -207,7 +209,7 @@ export class CarMesh {
     this.showParts();
   }
 
-  update({ speed, steer, braking, yawRate = 0 }: CarMotion, dt: number, time: number) {
+  update({ speed, steer, braking, yawRate = 0, high = false }: CarMotion, dt: number, time: number) {
     const broken = this.broken;
     this.wheels.forEach(({ hub, spin, front }, i) => {
       spin.rotation.x += (speed / this.spec.wheelRadius) * dt;
@@ -230,7 +232,7 @@ export class CarMesh {
     const blink = broken && Math.sin(time * 9) > 0;
     this.brakes.emissiveIntensity = braking && !broken ? 3 : blink ? 3.5 : 0.25;
     // In the air nothing is dark below the car.
-    this.spot.visible = this.root.position.y < 0.6;
+    this.spot.visible = !high;
     if (this.antenna) {
       this.bend += (-speed * 0.02 - this.bend) * Math.min(1, dt * 5);
       this.antenna.rotation.x = this.bend + Math.sin(time * 17) * Math.min(0.12, Math.abs(speed) * 0.02);

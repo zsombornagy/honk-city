@@ -29,6 +29,9 @@ interface Piece {
   half: number;
   road: Road;
   long: number;
+  /** Set at both ends of a bridge or a tunnel: behind them the road on the ground counts. */
+  first?: boolean;
+  last?: boolean;
 }
 /** The nearest place on a road. */
 export interface RoadPlace {
@@ -131,7 +134,15 @@ export class RoadNet {
       for (let i = 1; i < road.points.length; i++) {
         const a = road.points[i - 1],
           b = road.points[i];
-        this.file({ a, b, half: road.half, road, long: b.s - a.s });
+        this.file({
+          a,
+          b,
+          half: road.half,
+          road,
+          long: b.s - a.s,
+          first: !!a.over && !road.points[i - 2]?.over,
+          last: !!a.over && !b.over,
+        });
       }
   }
   private key = (x: number, z: number) => (Math.floor(x / CELL) + 500) * 1000 + Math.floor(z / CELL) + 500;
@@ -159,14 +170,16 @@ export class RoadNet {
   }
   private closest(from: Map<number, Piece[]>, x: number, z: number, margin: number) {
     let best: (RoadPlace & { over: Over }) | undefined,
-      least = margin;
-    for (const { a, b, half, road } of from.get(this.key(x, z)) ?? []) {
+      least = margin,
+      outside: boolean | undefined;
+    for (const { a, b, half, road, first, last } of from.get(this.key(x, z)) ?? []) {
       const { d, t } = nearestOn(a.x, a.z, b.x, b.z, x, z);
       if (d - half >= least) continue;
       least = d - half;
       best = { road, d, s: lerp(a.s, b.s, t), y: lerp(a.y, b.y, t), over: a.over };
+      outside = (first && t === 0) || (last && t === 1);
     }
-    return best;
+    return outside ? undefined : best;
   }
 
   /**

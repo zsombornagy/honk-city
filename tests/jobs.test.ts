@@ -25,6 +25,14 @@ describe('jobs', () => {
     }
   });
 
+  it('never brings the eggs back to the hens', () => {
+    const farm = jobById('eggs').startsAt(layout);
+    for (let seed = 0; seed < 150; seed++) {
+      const job = new Job(jobById('eggs'), { layout, from: farm, level: 9, rng: makeRng(seed) });
+      for (const s of job.stops) expect(s.spot).not.toBe(farm);
+    }
+  });
+
   it('pays more for fast and careful driving, but never nothing', () => {
     const play = (time: number, bump: number) => {
       const job = new Job(jobById('pizza'), { layout, from: layout.pizzeria.stop, rng: makeRng(3) });

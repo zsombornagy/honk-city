@@ -35,6 +35,7 @@ cannot reach, add it there first and see it fail.
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
+| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |

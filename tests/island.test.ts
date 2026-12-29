@@ -56,6 +56,23 @@ describe('the big island', () => {
         }
       }
   });
+  it('lets the wheels follow the road where a bridge or a tunnel begins and ends', () => {
+    for (const { name, points } of roads)
+      for (let i = 2; i < points.length - 2; i++) {
+        const near = points.slice(i - 2, i + 2);
+        if (!near.some((p) => p.over) || near.every((p) => p.over)) continue;
+        const a = points[i],
+          b = points[i + 1];
+        for (let t = 0; t < 1; t += 0.1) {
+          const x = a.x + (b.x - a.x) * t,
+            y = a.y + (b.y - a.y) * t,
+            z = a.z + (b.z - a.z) * t;
+          expect(Math.abs(ground.height(x, z, y + 0.3) - y), `${name} at ${x.toFixed()},${z.toFixed()}`).toBeLessThan(
+            0.12,
+          );
+        }
+      }
+  });
   it('has two levels at bridges and tunnels', () => {
     const bridge = roads.find((r) => r.name === 'River Road')!.points.filter((p) => p.over === 'bridge'),
       b = bridge[Math.floor(bridge.length / 2)];

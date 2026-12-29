@@ -477,7 +477,13 @@ export class Game implements GameContext {
     sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
     player.sing(speed, dt);
     player.mesh.update(
-      { speed: c.speed, steer: c.steer, braking: controls.brake > 0.1, yawRate: c.yawRate },
+      {
+        speed: c.speed,
+        steer: c.steer,
+        braking: controls.brake > 0.1,
+        yawRate: c.yawRate,
+        high: c.airborne && c.y - this.ground.height(c.x, c.z, c.y) > 0.6,
+      },
       dt,
       this.time,
     );

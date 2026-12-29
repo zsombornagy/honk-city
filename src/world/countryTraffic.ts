@@ -131,9 +131,9 @@ export class CountryTraffic {
     return contact;
   }
   private drive(d: CountryDriver, dt: number, car: MovingBody, reckless: readonly (Point & { y?: number })[]) {
-    // How far it really came along the road
+    // How far it really came along the road. Before the first and after the last point `lane` stays at that point.
     const here = this.lane(d, 0);
-    d.s += ((d.x - here.x) * here.dx + (d.z - here.z) * here.dz) * d.way;
+    d.s = clamp(d.s, 0, d.edge.length) + ((d.x - here.x) * here.dx + (d.z - here.z) * here.dz) * d.way;
     const left = d.way > 0 ? d.edge.length - d.s : d.s;
     if (left < 6) this.turnOff(d);
     const turn = d.steer(this.lane(d, 6 + d.speed * 0.35), dt),

@@ -355,7 +355,7 @@ button {
   font-size: 17px;
 }
 @media (max-width: 900px) {
-  .map-panel {
+  .panel.map-panel {
     grid-template-columns: 1fr;
     overflow: auto;
   }

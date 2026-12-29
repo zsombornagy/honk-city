@@ -862,23 +862,23 @@ exports[`jobs ask and pay the same > eggs 1`] = `
     ],
   },
   {
-    "earned": 161,
+    "earned": 140,
     "medal": 0,
     "medals": [],
     "stops": [
       "🥚 Eggs for 60 Pixel Avenue | deliver | 60 Pixel Avenue | 201 | 0 | 47 | 2 | 2 | false | One of them is a chicken now.",
-      "🥚 Eggs for The Cabbage Shop | deliver | The Cabbage Shop | 190 | 0 | 45 | 12 | 4 | false | Eggcellent!",
-      "🥚 Eggs for 18 Baker Lane | deliver | 18 Baker Lane | 187 | 0 | 44 | 11 | 4 | false | Not one crack! Pancakes for everybody!",
+      "🥚 Eggs for 36 Cheese Lane | deliver | 36 Cheese Lane | 123 | 0 | 31 | 12 | 4 | false | Eggcellent!",
+      "🥚 Eggs for 60 Robot Avenue | deliver | 60 Robot Avenue | 153 | 0 | 37 | 11 | 4 | false | Not one crack! Pancakes for everybody!",
     ],
   },
   {
-    "earned": 132,
+    "earned": 135,
     "medal": 0,
     "medals": [],
     "stops": [
       "🥚 Eggs for 78 Robot Avenue | deliver | 78 Robot Avenue | 229 | 0 | 53 | 6 | 3 | false | They are still warm!",
-      "🥚 Eggs for 32 Cheese Lane | deliver | 32 Cheese Lane | 127 | 0 | 32 | 2 | 2 | false | We had toast. Again.",
-      "🥚 Eggs for 78 Pixel Avenue | deliver | 78 Pixel Avenue | 153 | 0 | 37 | 2 | 2 | false | One of them is a chicken now.",
+      "🥚 Eggs for 22 Cheese Lane | deliver | 22 Cheese Lane | 131 | 0 | 33 | 2 | 2 | false | We had toast. Again.",
+      "🥚 Eggs for 78 Pixel Avenue | deliver | 78 Pixel Avenue | 161 | 0 | 39 | 2 | 2 | false | One of them is a chicken now.",
     ],
   },
 ]

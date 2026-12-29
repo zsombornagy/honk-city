@@ -1,4 +1,4 @@
-import { LANE, PLACES, type Place, roadAt } from '../world/plan';
+import { CITY_HALF, LANE, PLACES, type Place, roadAt } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -12,7 +12,7 @@ const HOME: Place = {
   hint: '',
   x: 0,
   z: 0,
-  reach: 0,
+  reach: CITY_HALF,
   arrive: { x: roadAt(3) + 26, y: 0, z: roadAt(3) + LANE, yaw: Math.PI / 2 },
 };
 
@@ -31,7 +31,7 @@ export class Explorer {
     const c = this.player.physics,
       { save, sound, hud } = this.game,
       { destination } = this.jobs;
-    for (const p of PLACES) {
+    for (const p of this.places) {
       // Somebody on the mountain has not found the tunnel below.
       if (Math.hypot(p.x - c.x, p.z - c.z) > p.reach || (p.y !== undefined && Math.abs(p.y - c.y) > 8)) continue;
       if (destination && destination.x === p.x && destination.z === p.z) this.jobs.destination = undefined;
