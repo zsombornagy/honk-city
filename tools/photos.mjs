@@ -134,6 +134,8 @@ for (const [n, { scene, group, i }] of scenes.entries()) {
       bench.run(0.5, undefined, false);
       window.scene.set?.(bench);
       bench.hideUi();
+      // The album is public, and these are nicer to find than to read about.
+      bench.hideouts.group.visible = false;
     },
     [group, i],
   );

@@ -27,8 +27,8 @@ The first time, each pays 15 coins with a fanfare. Later letters pay 5. When som
 
 - **Hint, do not copy.** They wink at things that many children like. No names, logos, figures, sounds or designs of
   others: a brick has knobs, but everything built from it is ours.
-- **Nobody is told.** Not in `RELEASES`, not in the README, not in the title of a commit, and not in the photo album. A
-  test compares the news with this list.
+- **Nobody is told.** Not in `RELEASES`, not in the README, not in the title of a commit, and not in the photo album
+  (`tools/photos.mjs` leaves them out). A test compares the news with this list.
 - **Nothing is lost by missing them**, and nothing gets broken by finding them. Blocks do not damage a car, and nobody
   can hurt an animal.
 - **They lie beside the way**, in sight of a road, so that curiosity is enough.

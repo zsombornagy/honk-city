@@ -82,6 +82,8 @@ Every scene starts with a new game, a fixed clock and fixed chance. Graphics car
 time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
 shows exactly what a change did to the picture.** Look at that list before you commit.
 
+The album leaves out what is in [surprises.md](surprises.md).
+
 ## Recordings: proof for a refactor
 
 `npm run record` plays about 5,000 moments of the game and writes down everything that can be noticed: position, money,
