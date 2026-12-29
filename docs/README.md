@@ -14,6 +14,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [decisions.md](decisions.md) | Why it is built this way, what else was possible, and what each choice costs |
 | [photos.md](photos.md) | What it looks like: every place, car and person at dawn, by day, in the evening and at night, each photo with a name to copy |
 | [bigger-world.md](bigger-world.md) | How it was decided: six ways to a world 20 times bigger, with pros and cons, and what came of it |
+| [future-plans.md](future-plans.md) | What could come next, and what was decided against |
 
 New here? Read architecture.md, then the recipe in extending.md that is closest to what you want to do.
 
