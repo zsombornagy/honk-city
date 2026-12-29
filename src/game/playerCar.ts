@@ -59,7 +59,7 @@ export class PlayerCar {
     this.around = {
       scene: game.stage.scene,
       ground: (x, z) => game.ground.height(x, z, this.physics.y + 1),
-      wall: (x, z, radius) => game.obstacles.hit(x, z, radius),
+      wall: (x, z, radius) => game.obstacles.hit(x, z, radius, this.physics.y + 0.5),
     };
     this.physics = new CarPhysics(carSpec(game.save.car), game.ground);
     this.mesh = this.makeMesh();
@@ -157,7 +157,7 @@ export class PlayerCar {
       offset = c.spec.length * 0.28,
       radius = c.spec.width * 0.55;
     for (const end of [1, -1]) {
-      const hit = this.game.obstacles.hit(c.x + fx * offset * end, c.z + fz * offset * end, radius);
+      const hit = this.game.obstacles.hit(c.x + fx * offset * end, c.z + fz * offset * end, radius, c.y + 0.5);
       if (!hit) continue;
       c.x += hit.nx * hit.depth;
       c.z += hit.nz * hit.depth;

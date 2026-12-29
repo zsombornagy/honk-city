@@ -7,6 +7,7 @@ import { Architect } from './buildings/architect';
 import { Decals } from './decals';
 import { GrassField } from './grassField';
 import { makeGreenery, moveLeaves } from './greenery';
+import { Island } from './island';
 import { plain } from './materials';
 import { BLOCK_HALF, type Block, ISLAND_CORNER, ISLAND_HALF, KERB, type Layout, planGardens } from './plan';
 import { makeRoads } from './roads';
@@ -52,6 +53,7 @@ export class City {
   private readonly decals = new Decals();
   private readonly gardens;
   private readonly grass: GrassField;
+  readonly island = new Island();
   private spray!: THREE.Points;
   private readonly fine: { mesh: THREE.Object3D; x: number; z: number }[] = [];
 
@@ -67,8 +69,10 @@ export class City {
     yield 0;
     for (const [i, b] of this.layout.blocks.entries()) {
       this.block(b);
-      if (i % 3 === 2) yield (i + 1) / this.layout.blocks.length;
+      if (i % 3 === 2) yield ((i + 1) / this.layout.blocks.length) * 0.6;
     }
+    for (const done of this.island.build()) yield 0.6 + done * 0.4;
+    this.group.add(this.island.group);
     this.put(this.decals.mesh(), false);
     this.group.add(this.grass.mesh, ...makeGreenery(this.layout, this.gardens), ...makeRamps(this.layout), makeRocks());
   }
@@ -91,7 +95,7 @@ export class City {
   }
 
   private terrain() {
-    const sea = new THREE.Mesh(new THREE.CircleGeometry(1600, 64), makeWater('sea'));
+    const sea = new THREE.Mesh(new THREE.CircleGeometry(6000, 64), makeWater('sea'));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -0.9;
     this.group.add(sea);
@@ -164,6 +168,7 @@ export class City {
     moveWater(time);
     moveLeaves(time, car);
     this.grass.update(time, camera);
+    this.island.update(camera);
     for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {

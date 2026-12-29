@@ -32,6 +32,10 @@ export class Land {
     this.corners.set(key, h);
     return h;
   }
+  /** The land with the roads cut into it, and how far the next road is. For the view from far away. */
+  rough(x: number, z: number) {
+    return this.roads.shape(x, z, () => wildHeight(x, z));
+  }
   /** The ground as it is drawn, without roads on top. */
   drawn(x: number, z: number): number {
     const u = x / GRID,
@@ -54,9 +58,8 @@ export class Land {
   open(x: number, z: number): number {
     const place = this.roads.near(x, z, 3);
     if (!place) return this.drawn(x, z);
-    const road = this.roads.shape(x, z, () => 0).y,
-      edge = place.d - place.road.half;
-    return edge <= 0.6 ? road : lerp(road, this.drawn(x, z), smoothstep(0.6, 3, edge));
+    const edge = place.d - place.road.half;
+    return edge <= 0.6 ? place.y : lerp(place.y, this.drawn(x, z), smoothstep(0.6, 3, edge));
   }
   /** Where a wheel stands that is at the height `y` at the moment: on the bridge or under it, in the tunnel or above. */
   height(x: number, z: number, y = 1e4): number {

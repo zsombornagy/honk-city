@@ -5,6 +5,8 @@ import { Daylight } from '../graphics/daylight';
 import { addLamplight, Lamplight } from '../graphics/lamplight';
 import { Picture } from '../graphics/picture';
 import { Sky } from '../graphics/sky';
+import { darkenTunnels } from '../graphics/tunnelLight';
+import { LAMP_EVERY } from '../world/island/tunnel';
 
 const MIN_RATIO = 0.7;
 /** One step of the sun: a fifth of a degree. */
@@ -16,7 +18,7 @@ const SHADOWS = 190,
 /** Scene, light, camera and the graphics card. Knows nothing about the game. */
 export class Stage {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1800);
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 7000);
   readonly renderer: THREE.WebGLRenderer;
   /** Pixels drawn for each pixel of the page. */
   pixelRatio = Math.min(devicePixelRatio, 2);
@@ -26,7 +28,7 @@ export class Stage {
   /** The only light with shadows: the sun by day, the moon at night. */
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly heaven = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
-  private readonly fog = new THREE.Fog(0xffffff, 180, 680);
+  private readonly fog = new THREE.Fog(0xffffff, 700, 3400);
   private readonly sky: Sky;
   private readonly picture: Picture;
   /** Where the shadows come from at the moment. */
@@ -37,6 +39,7 @@ export class Stage {
     const { scene, sun } = this;
     thickenAir();
     addLamplight();
+    darkenTunnels(LAMP_EVERY);
     setAir(this.light);
     // The edges are smoothed in the picture that is drawn first, not on the screen.
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -81,7 +84,7 @@ export class Stage {
     this.sky.update(light, time);
   }
   /** Shadows are only drawn around one point: a bit in front of the car, on the side that the camera looks at. */
-  lightAround(x: number, z: number) {
+  lightAround(x: number, y: number, z: number) {
     const { sun, camera } = this,
       { from } = this,
       ahead = camera.getWorldDirection(V).setY(0).normalize();
@@ -89,7 +92,7 @@ export class Stage {
     if (from.angleTo(this.light.from) > TURN) from.copy(this.light.from);
     ACROSS.set(0, 1, 0).cross(from).normalize();
     UPWARDS.copy(from).cross(ACROSS);
-    V.set(x + ahead.x * 45, 0, z + ahead.z * 45);
+    V.set(x + ahead.x * 45, y, z + ahead.z * 45);
     // In whole pixels of the shadow picture, otherwise the edges of all shadows crawl while driving.
     const step = SHADOWS / SHADOW_PIXELS,
       a = Math.round(V.dot(ACROSS) / step) * step,

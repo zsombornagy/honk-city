@@ -8,7 +8,7 @@ export { makeCityGround, makeGround, rampHeight, type WorldGround } from './grou
 export * from './island/drawing';
 export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
 export type { Road, RoadPoint } from './island/roadNet';
-export { coast, freshWater, inRegion, SEA, WORLD } from './island/shape';
+export { coast, freshWater, inRegion, riverPoints, SEA, townAt, WORLD } from './island/shape';
 export { makeLayout } from './layout';
 export { blockAt } from './map';
 export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, type WayPoint } from './network';

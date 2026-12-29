@@ -18,7 +18,19 @@ import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
 import { type Colliders, makeColliders } from '../world/colliders';
 import { People } from '../world/people';
-import { BLOCKS, CITY_HALF, LANE, type Layout, makeGround, PITCH, type PropKind, roadAt, shore } from '../world/plan';
+import {
+  atHonkCity,
+  BLOCKS,
+  CITY_HALF,
+  LANE,
+  type Layout,
+  makeGround,
+  NETWORK,
+  PITCH,
+  type PropKind,
+  roadAt,
+  shore,
+} from '../world/plan';
 import { PROPS } from '../world/propKinds';
 import { Props } from '../world/props';
 import { Traffic } from '../world/traffic';
@@ -88,7 +100,7 @@ export class Game implements GameContext {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly ui: HTMLElement,
-    private readonly city: City,
+    readonly city: City,
   ) {
     this.layout = city.layout;
     this.ground = makeGround(this.layout);
@@ -312,17 +324,34 @@ export class Game implements GameContext {
     if (this.rescuing) return;
     this.rescuing = true;
     void this.hud.blink(() => {
-      const c = this.player.physics,
-        nearest = (v: number) => roadAt(clamp(Math.round((v + CITY_HALF) / PITCH), 0, BLOCKS));
+      const c = this.player.physics;
+      if (!atHonkCity(c.x, c.z)) {
+        const { edge, s } = NETWORK.nearest(c),
+          // Not into the middle of a crossing, and never back into the water.
+          place = NETWORK.along(
+            edge,
+            clamp(s, Math.min(14, edge.length / 2), Math.max(edge.length - 14, edge.length / 2)),
+          ),
+          way = Math.sin(c.yaw) * place.dx + Math.cos(c.yaw) * place.dz < 0 ? -1 : 1,
+          [dx, dz] = [place.dx * way, place.dz * way];
+        c.place(place.x - dz * edge.lane, place.z + dx * edge.lane, Math.atan2(dx, dz), place.y + 0.5);
+        this.land();
+        return;
+      }
+      const nearest = (v: number) => roadAt(clamp(Math.round((v + CITY_HALF) / PITCH), 0, BLOCKS));
       const roadX = nearest(c.x),
         roadZ = nearest(c.z),
         limit = CITY_HALF - 14;
       if (Math.abs(c.x - roadX) < Math.abs(c.z - roadZ)) c.place(roadX - LANE, clamp(c.z, -limit, limit), 0);
       else c.place(clamp(c.x, -limit, limit), roadZ + LANE, Math.PI / 2);
-      this.camera.snap();
-      this.stunts.forgetJump();
-      this.rescuing = false;
+      this.land();
     });
+  }
+  /** After the car was put somewhere. */
+  private land() {
+    this.camera.snap();
+    this.stunts.forgetJump();
+    this.rescuing = false;
   }
   private useMenuKeys(keys = this.input.menuKeys) {
     for (const key of keys) {
@@ -471,7 +500,7 @@ export class Game implements GameContext {
     this.hud.sitInside(sitting);
     this.camera.update(dt);
     stage.setHour(this.save.hour, time);
-    stage.lightAround(c.x, c.z);
+    stage.lightAround(c.x, c.y, c.z);
     this.nightLights.update();
   }
 }

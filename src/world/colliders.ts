@@ -1,3 +1,4 @@
+import { addIslandColliders } from './island';
 import { directionOf, type Layout } from './plan';
 
 export interface Collider {
@@ -7,6 +8,11 @@ export interface Collider {
   hd: number;
   /** Round with this radius when set. */
   r?: number;
+  /** A round thing that is long: from the middle to both ends, there and back. */
+  to?: readonly [x: number, z: number];
+  /** Only solid between these heights: the railing of a bridge does not stop who drives below. */
+  low?: number;
+  high?: number;
 }
 const CELL = 24;
 
@@ -25,14 +31,21 @@ export class Colliders {
   }
 
   /** Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. */
-  hit(x: number, z: number, r: number): { nx: number; nz: number; depth: number } | undefined {
+  hit(x: number, z: number, r: number, y?: number): { nx: number; nz: number; depth: number } | undefined {
     let best: { nx: number; nz: number; depth: number } | undefined;
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
         for (const c of this.cells.get(this.key(cx, cz)) ?? []) {
+          if (y !== undefined && ((c.low !== undefined && y < c.low) || (c.high !== undefined && y > c.high))) continue;
           let dx = x - c.x,
             dz = z - c.z,
             depth: number;
+          if (c.to) {
+            const [tx, tz] = c.to,
+              t = Math.max(-1, Math.min(1, (dx * tx + dz * tz) / (tx * tx + tz * tz)));
+            dx -= tx * t;
+            dz -= tz * t;
+          }
           if (c.r !== undefined) {
             const d = Math.hypot(dx, dz) || 1e-6;
             depth = r + c.r - d;
@@ -76,5 +89,6 @@ export function makeColliders(layout: Layout): Colliders {
   for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
   const square = layout.blocks.find((b) => b.kind === 'fountainSquare')!;
   all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
+  addIslandColliders(all);
   return all;
 }

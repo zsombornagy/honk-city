@@ -87,7 +87,7 @@ export class CameraRig {
     // Come closer instead of looking through a wall.
     let distance = back;
     for (let k = 3; k <= back; k += 0.5)
-      if (this.game.obstacles.hit(c.x - cx * k, c.z - cz * k, 0.6)) {
+      if (this.game.obstacles.hit(c.x - cx * k, c.z - cz * k, 0.6, c.y + 1)) {
         distance = Math.max(3, k - 0.7);
         break;
       }
@@ -96,6 +96,12 @@ export class CameraRig {
       c.y + up * (0.6 + (0.4 * distance) / back) + jy,
       c.z - cz * distance + jx,
     );
+    // Not in the ground, and in a tunnel not in the ceiling
+    const { height } = this.game.ground,
+      { position: p } = camera,
+      floor = height(p.x, p.z, c.y + 2);
+    p.y = Math.max(p.y, floor + 1.3, height((p.x + c.x) / 2, (p.z + c.z) / 2, c.y + 2) + 1.1);
+    if (height(p.x, p.z) > floor + 7) p.y = Math.min(p.y, floor + 5.6);
     camera.lookAt(c.x + cx * 5, c.y + 1.5, c.z + cz * 5);
     this.widen(58, 76, 50);
   }

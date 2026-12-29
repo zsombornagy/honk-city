@@ -172,7 +172,7 @@ export class TestBench {
     const { stage, time } = this.game;
     this.save.hour = hour;
     stage.setHour(hour, time);
-    stage.lightAround(this.car.x, this.car.z);
+    stage.lightAround(this.car.x, this.car.y, this.car.z);
     this.game.nightLights.update();
   }
 
@@ -191,7 +191,9 @@ export class TestBench {
     stage.camera.updateProjectionMatrix();
     stage.camera.position.set(...from);
     stage.camera.lookAt(...at);
-    stage.lightAround(at[0], at[2]);
+    stage.camera.updateMatrixWorld();
+    this.game.city.island.update(stage.camera.position);
+    stage.lightAround(...at);
     this.game.nightLights.update();
     navigator.hideArrow();
     this.draw();

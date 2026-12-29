@@ -66,11 +66,12 @@ export class CarPhysics {
     return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw);
   }
 
-  place(x: number, z: number, yaw: number) {
+  /** `y` is only needed below another road or in a tunnel. */
+  place(x: number, z: number, yaw: number, y?: number) {
     this.x = x;
     this.z = z;
     this.yaw = yaw;
-    this.y = this.ground.height(x, z);
+    this.y = this.ground.height(x, z, y);
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = this.lean = 0;
     this.airborne = false;
     this.airTime = 0;

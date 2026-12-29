@@ -183,6 +183,9 @@ export function wildHeight(x: number, z: number): number {
     if (k > 0) h = lerp(h, t.y, k);
   }
 
+  // The beach
+  if (c < 30) h = lerp(SEA + c * 0.05, h, smoothstep(0, 30, c));
+
   const l = toLake(x, z);
   if (l < 90) {
     const bank = l < 0 ? LAKE.level + Math.max(-7, l * 0.16) : LAKE.level + Math.min(l * 0.09, 1.6);

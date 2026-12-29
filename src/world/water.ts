@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { dimAtNight } from '../graphics/lamplight';
 import { addWorldPosition, noiseTexture, patch, swap } from '../graphics/shaders';
-import { ISLAND_CORNER, ISLAND_HALF } from './plan';
+import { coast, ISLAND_CORNER, ISLAND_HALF, WORLD } from './plan';
 
 const clock = { value: 0 };
 /** Lets all water move. */
@@ -10,10 +10,29 @@ export const moveWater = (time: number) => {
   clock.value = time;
 };
 
+const CHART = 16;
+let chart: THREE.DataTexture | undefined;
+/** How far the coast of the big island is, for the foam. */
+function coastChart() {
+  if (chart) return chart;
+  const w = (WORLD.east - WORLD.west) / CHART,
+    h = (WORLD.south - WORLD.north) / CHART,
+    data = new Uint16Array(w * h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++)
+      data[j * w + i] = THREE.DataUtils.toHalfFloat(
+        coast(WORLD.west + (i + 0.5) * CHART, WORLD.north + (j + 0.5) * CHART),
+      );
+  chart = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
+  chart.minFilter = chart.magFilter = THREE.LinearFilter;
+  chart.needsUpdate = true;
+  return chart;
+}
+
 /** Water with waves; the sea also gets lighter and foams where it meets the beach. */
-export function makeWater(kind: 'sea' | 'pond'): THREE.MeshStandardMaterial {
+export function makeWater(kind: 'sea' | 'pond' | 'lake'): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
-    color: kind === 'sea' ? 0x1d7fae : 0x2f8f9f,
+    color: { sea: 0x1d7fae, pond: 0x2f8f9f, lake: 0x1f6f86 }[kind],
     roughness: 0.13,
     metalness: 0.05,
     envMapIntensity: 1.5,
@@ -22,12 +41,14 @@ export function makeWater(kind: 'sea' | 'pond'): THREE.MeshStandardMaterial {
     addWorldPosition(shader);
     shader.uniforms.clock = clock;
     shader.uniforms.noise = { value: noiseTexture() };
+    if (kind === 'sea') shader.uniforms.coast = { value: coastChart() };
     let f = swap(
       shader.fragmentShader,
       '#include <common>',
       `#include <common>
       uniform float clock;
       uniform sampler2D noise;
+      uniform sampler2D coast;
       float swell(vec2 q){
         return texture2D(noise, q * 0.021 + clock * vec2(0.004, 0.0025)).g
           + texture2D(noise, q * 0.057 - clock * vec2(0.006, 0.009)).b * 0.45
@@ -35,7 +56,9 @@ export function makeWater(kind: 'sea' | 'pond'): THREE.MeshStandardMaterial {
       }
       float shore(vec2 q){
         vec2 d = abs(q) - ${(ISLAND_HALF - ISLAND_CORNER).toFixed(1)};
-        return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - ${ISLAND_CORNER.toFixed(1)};
+        float city = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - ${ISLAND_CORNER.toFixed(1)};
+        vec2 at = (q - vec2(${WORLD.west.toFixed(1)}, ${WORLD.north.toFixed(1)})) / vec2(${(WORLD.east - WORLD.west).toFixed(1)}, ${(WORLD.south - WORLD.north).toFixed(1)});
+        return min(city, 5.5 - texture2D(coast, at).r);
       }`,
     );
     f = swap(
@@ -59,7 +82,7 @@ export function makeWater(kind: 'sea' | 'pond'): THREE.MeshStandardMaterial {
       vec2 step2 = vec2(0.35 + away * 0.004, 0.0);
       float here = swell(vWorld.xz);
       vec2 slope = vec2(swell(vWorld.xz + step2.xy) - here, swell(vWorld.xz + step2.yx) - here) / step2.x;
-      slope *= ${kind === 'sea' ? '1.5' : '0.7'} / (1.0 + away * 0.012);
+      slope *= ${{ sea: '1.5', pond: '0.7', lake: '0.9' }[kind]} / (1.0 + away * 0.012);
       normal = normalize((viewMatrix * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)), 0.0)).xyz);`,
     );
     shader.fragmentShader = f;
