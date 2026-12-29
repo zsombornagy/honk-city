@@ -20,13 +20,15 @@ fast? Then the police come. It runs in the browser, with nothing to install.
 | Horn, handbrake | H, Space | Buttons you choose |
 | Camera (also from inside the car) | C | A button you choose |
 | Fix the car after a crash | F | A button you choose, or the horn |
+| Map | M, or click on the round map | A button you choose |
 | Back to the road, menu | R, Esc | Buttons you choose |
 
 Game controllers work without a setup, and the menu says what their buttons do. Touch screens work too. Use Chrome or Edge for a wheel.
 
 **Setting up a wheel:** choose *Set up steering wheel* on the first screen and do what it asks. A gear
 stick or pedals with their own USB cable are fine. The same screen shows everything the browser
-receives, and *Copy details* copies it, which helps when something does not respond. There is no force
+receives, and *Copy details* copies it, which helps when something does not respond. *Change one thing* adds a button later.
+The little cross moves through menus without any setup. There is no force
 feedback: browsers do not offer it for wheels.
 
 **Gears** can be automatic, a stick without clutch, or a stick with clutch (menu → Gears).
@@ -41,7 +43,8 @@ end of a jump, stars in hidden places, and 43 goals. *Menu → Things to do* lis
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
-  villages. Places that you found are on the map (*Menu → Map*), and one click takes you there.
+  villages. Places that you found are on the map (`M`), and one click takes you there. A pin on any road
+  shows the way to it.
 
 - **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
@@ -95,7 +98,8 @@ Seven ideas worth a look:
   behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
   the five cars sound different, react to the gas pedal, and cough when they are damaged.
-- **A robot test driver.** `npm run playtest` finishes every kind of job in the real game, then a pretend wheel with a
+- **A robot test driver.** `npm run playtest` finishes the jobs of the city in the real game (`npm run island` does those
+  of the island), then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.
 
 ## Work on it

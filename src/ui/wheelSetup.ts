@@ -30,8 +30,11 @@ interface Step {
   skip?: string;
   feed: (pads: PadFrame[], dt: number) => StepResult;
   progress?: () => number;
+  /** Works in menus only, so it may share a button with something for driving. The long setup does not ask for it. */
+  inMenus?: boolean;
 }
 
+const IN_MENUS = 'It may be one that does something else while you drive.';
 const GEARS = ['1', '2', '3', '4', '5', '6', 'R'];
 
 /** In the words of the picture below, where every button and slider has its number. */
@@ -215,9 +218,15 @@ export class WheelSetup {
       this.action('reset', 'Back to the road', '🛟 Choose a button for "back to the road"'),
       this.action('fix', 'Fix the car', '🔧 Choose a button to fix the car', 'For after a crash.'),
       this.action('menu', 'Menu', '☰ Choose a button for the menu'),
+      this.action('map', 'Map', '🗺️ Choose a button for the map', 'It opens the map while you drive.'),
       this.action('lookLeft', 'Look left', '👈 Choose a button to look left', 'The little cross is good for this.'),
       this.action('lookRight', 'Look right', '👉 Choose a button to look right', 'The little cross is good for this.'),
       this.action('lookBack', 'Look back', '👇 Choose a button to look back'),
+      ...[
+        this.action('menuUp', 'Menu: up', '🔼 Choose a button for up in menus', IN_MENUS),
+        this.action('menuDown', 'Menu: down', '🔽 Choose a button for down in menus', IN_MENUS),
+        this.action('menuOk', 'Menu: choose', '✅ Choose a button that says yes in menus', IN_MENUS),
+      ].map((step) => ({ ...step, inMenus: true })),
     ];
   }
 
@@ -244,7 +253,7 @@ export class WheelSetup {
   private start() {
     this.bindings = emptyBindings();
     this.before = undefined;
-    this.steps = this.makeSteps();
+    this.steps = this.makeSteps().filter((s) => !s.inMenus);
     this.at = 0;
     this.draw();
   }
@@ -301,7 +310,9 @@ export class WheelSetup {
   private changed() {
     const step = this.steps[this.at],
       now = step.now(this.bindings);
-    const lost = this.steps.filter((s) => s !== step && now && same(now, s.now(this.bindings)));
+    const lost = this.steps.filter(
+      (s) => s !== step && s.inMenus === step.inMenus && now && same(now, s.now(this.bindings)),
+    );
     for (const s of lost) s.clear(this.bindings);
     this.save();
     const without = lost.length ? ` ${lost.map((s) => s.name).join(' and ')} had it before and needs a new one.` : '';

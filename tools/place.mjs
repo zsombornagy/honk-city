@@ -182,6 +182,84 @@ const menus = async (page) => {
   });
   check('back in Honk City, and the progress is kept', String(home) === 'true,0,1', home);
 
+  // Two villages with the same name: whoever has just opened the second one goes there.
+  await page.evaluate(() => bench.unfreeze());
+  await page.getByRole('button', { name: '🌍 Maps' }).click();
+  const twin = JSON.parse(text);
+  twin.id = 'zz-twin';
+  twin.buildings = twin.buildings.slice(0, -1);
+  await page.locator('input[type=file]').setInputFiles(file(JSON.stringify(twin)));
+  await page.getByText(`${name} is here`).waitFor();
+  const labels = await page.locator('.task', { hasText: name }).allTextContents();
+  check('two maps with the same name look different', new Set(labels).size === 2, labels);
+  await travel(page, { click: () => page.keyboard.press('Enter') });
+  const where = () => page.evaluate(async () => (await import('/src/world/plan/index.ts')).MAP_ID);
+  check('and Enter leads to the one that was opened', (await where()) === 'zz-twin', await where());
+
+  // A newer file of the map that is played now, but nothing can be built from it.
+  await page.evaluate(() => {
+    bench.unfreeze();
+    bench.save.elsewhere['zz-twin'] = { stars: [77], medals: {}, times: {}, found: [] };
+    bench.play();
+    bench.pause();
+  });
+  const roads = twin.roads.length;
+  const replace = async (map) => {
+    await page.locator('input[type=file]').setInputFiles(file(JSON.stringify(map)));
+    await page.getByText(`${name} is here`).waitFor();
+  };
+  await page.getByRole('button', { name: '🌍 Other maps' }).click();
+  await replace({ ...twin, buildings: twin.buildings.slice(0, 1) });
+  // Twice, because the second one must not take the place of the good one.
+  await replace({ ...twin, buildings: twin.buildings.slice(0, 2) });
+  await page.evaluate(() => {
+    window.old = true;
+  });
+  await page.getByRole('button', { name: 'Load it again' }).click();
+  await page.getByText('The one you had before is back').waitFor({ timeout: 60_000 });
+  await ready(page);
+  await page.evaluate(() => bench.unfreeze());
+  await page.getByRole('button', { name: '🌍 Maps' }).click();
+  const twinRow = page.locator('.task', { hasText: `${roads} roads and ${twin.buildings.length} buildings` });
+  await travel(page, twinRow.getByRole('button', { name: 'Drive there' }));
+  const kept = await page.evaluate(() => bench.save.elsewhere['zz-twin'].stars);
+  check(
+    'a broken new file does not destroy the map that worked',
+    (await where()) === 'zz-twin' && kept[0] === 77,
+    kept,
+  );
+
+  // A good one takes its place, and then the old one is not needed any more.
+  await page.evaluate(() => {
+    bench.unfreeze();
+    bench.play();
+    bench.pause();
+  });
+  await page.getByRole('button', { name: '🌍 Other maps' }).click();
+  await replace({ ...twin, buildings: twin.buildings.slice(0, -1) });
+  await travel(page, page.getByRole('button', { name: 'Load it again' }));
+  const left = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const ask = indexedDB.open('honk-city');
+        ask.onsuccess = () => {
+          const all = ask.result.transaction('maps').objectStore('maps').getAllKeys();
+          all.onsuccess = () => {
+            ask.result.close();
+            done(all.result);
+          };
+        };
+      }),
+  );
+  check('a good new file takes its place', (await where()) === 'zz-twin' && !left.some((k) => k.includes('~')), left);
+  await page.evaluate(() => {
+    bench.unfreeze();
+    bench.play();
+    bench.pause();
+  });
+  await page.getByRole('button', { name: '🌍 Other maps' }).click();
+  await travel(page, page.locator('.task', { hasText: 'Honk City' }).getByRole('button', { name: 'Drive there' }));
+
   // A map that is good as a file but cannot be played: it has no room for a house.
   await page.evaluate(() => bench.unfreeze());
   const flat = JSON.parse(text);

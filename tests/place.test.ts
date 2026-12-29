@@ -40,6 +40,10 @@ describe('a map file', () => {
     ['This is not a map', () => ({ type: 'FeatureCollection' })],
     ['newer game', (m) => ({ ...m, version: 2 })],
     ['no proper id', (m) => ({ ...m, id: '__proto__' })],
+    ['no proper id', ({ id: _, ...m }) => m],
+    ['no proper id', (m) => ({ ...m, id: null })],
+    ['no proper id', (m) => ({ ...m, id: 123 })],
+    ['no proper id', (m) => ({ ...m, id: ['abc'] })],
     ['too big', (m) => ({ ...m, land: { ...m.land, east: 90_000 } })],
     ['too small', (m) => ({ ...m, land: { west: -50, east: 50, north: -50, south: 50 } })],
     ['hills', (m) => ({ ...m, heights: { ...m.heights, values: m.heights.values.slice(1) } })],
@@ -52,6 +56,9 @@ describe('a map file', () => {
     ['house of the map', (m) => ({ ...m, buildings: [{ ...m.buildings[0], w: -4 }] })],
     ['river', (m) => ({ ...m, rivers: [{ wide: 10, line: [[0, 0]] }] })],
   ];
+  it('may have a number for a name, as long as it is a text', () => {
+    expect(readPlace({ ...village(), id: '123' }).id).toBe('123');
+  });
   it.each(broken)('says “%s” when something is wrong', (text, spoil) => {
     expect(() => readPlace(spoil(village()))).toThrow(text);
   });

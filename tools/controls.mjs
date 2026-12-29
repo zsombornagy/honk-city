@@ -454,6 +454,216 @@ await check('looking around does not end a job', async () => {
   assert.equal(await page.evaluate(() => window.bench.jobKind), undefined);
 });
 
+/** Icons that were drawn on the round map in the last moment. */
+const onRoundMap = () =>
+  page.evaluate(() => {
+    const real = CanvasRenderingContext2D.prototype.fillText,
+      seen = [];
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
+      if (this.canvas.classList.contains('map')) seen.push(text);
+      return real.call(this, text, ...at);
+    };
+    window.bench.run(0.1, undefined, false);
+    CanvasRenderingContext2D.prototype.fillText = real;
+    return seen;
+  });
+/** Clicks on the big map, in metres. */
+const clickMap = async (x, z) => {
+  const [u, v] = await page.evaluate(
+    async ([x, z]) => {
+      const { WORLD: w } = await import('/src/world/plan/index.ts');
+      return [(x - w.west) / (w.east - w.west), (z - w.north) / (w.south - w.north)];
+    },
+    [x, z],
+  );
+  const box = await page.locator('.world').boundingBox();
+  await page.mouse.click(box.x + u * box.width, box.y + v * box.height);
+};
+await check('a click on the map puts a pin there, and the arrow, the way and the round map lead to it', async () => {
+  const to = await page.evaluate(async () => {
+    const plan = await import('/src/world/plan/index.ts');
+    const { bench } = window;
+    bench.play();
+    bench.endJob();
+    bench.save.stats.pizzas = 1;
+    const { x, z } = plan.NETWORK.along(
+      plan.NETWORK.edges.find((e) => e.name === 'Cabbage Road'),
+      260,
+    );
+    return { x, z };
+  });
+  await press('m');
+  assert.equal(await heading(), 'Map');
+  await clickMap(to.x, to.z);
+  assert.match(await page.locator('.chosen').textContent(), /Cabbage Road/);
+  assert(await page.locator('.pin').isVisible(), 'the pin is on the map');
+  await press('Enter');
+  assert((await onRoundMap()).includes('📍'), 'the pin is on the round map');
+  const end = await page.evaluate(() => window.bench.path.at(-1));
+  assert(Math.hypot(end.x - to.x, end.z - to.z) < 25, `the way leads to ${JSON.stringify([end, to])}`);
+  // It is gone when the car is there.
+  await page.evaluate(({ x, z }) => {
+    window.bench.car.place(x, z, 0);
+    window.bench.run(0.5, undefined, false);
+  }, end);
+  assert(!(await onRoundMap()).includes('📍'));
+});
+await check('a place to find is on the round map as well, and can be forgotten', async () => {
+  await page.evaluate(() => window.bench.place(0, 0, 0));
+  await press('m');
+  await page.getByRole('button', { name: 'Show me' }).nth(2).click();
+  assert((await onRoundMap()).includes('❓'));
+  await press('m');
+  await page.getByRole('button', { name: 'Forget' }).click();
+  await press('m');
+  assert.equal(await heading(), undefined);
+  assert(!(await onRoundMap()).includes('❓'));
+});
+await check('a click on an icon leads to a place that was found, also out of a job', async () => {
+  const at = await page.evaluate(async () => {
+    const { bench } = window,
+      plan = await import('/src/world/plan/index.ts'),
+      place = plan.PLACES.find((p) => p.id === 'summit');
+    bench.save.found.push('summit');
+    bench.startJob('pizza');
+    return place;
+  });
+  await page.locator('canvas.map').click();
+  assert.equal(await heading(), 'Map');
+  await clickMap(at.x, at.z);
+  await page.locator('.chosen').getByRole('button', { name: 'Jump' }).click();
+  assert.match(await heading(), /^Stop/);
+  await press('ArrowDown');
+  await press('Enter');
+  await page.waitForTimeout(900);
+  const there = await page.evaluate(() => [window.bench.car.x, window.bench.car.z, !!window.bench.job]);
+  assert(Math.hypot(there[0] - at.arrive.x, there[1] - at.arrive.z) < 5 && !there[2], JSON.stringify(there));
+});
+await check('a wheel without paddles opens the map, puts a pin on it, and goes through menus', async () => {
+  const seen = await page.evaluate(async () => {
+    const { bench } = window,
+      ID = 'Thrustmaster T248 (Vendor: 044f Product: b696)',
+      REST = 23 / 7,
+      own = navigator.getGamepads,
+      wheel = {
+        id: ID,
+        connected: true,
+        mapping: '',
+        axes: [0.4, 1, 1, 1, 1, 1, 0, 0, 0, REST],
+        buttons: Array.from({ length: 25 }, () => ({ pressed: false, value: 0 })),
+      };
+    navigator.getGamepads = () => [wheel];
+    const on = (index) => ({ id: ID, n: 0, kind: 'button', index }),
+      before = bench.bindings;
+    bench.bind({
+      steer: { id: ID, n: 0, index: 0, left: -1, right: 1 },
+      gas: { id: ID, n: 0, kind: 'axis', index: 5, rest: 1, full: -1 },
+      brake: { id: ID, n: 0, kind: 'axis', index: 1, rest: 1, full: -1 },
+      gears: {},
+      actions: { horn: on(3), menu: on(9), map: on(13) },
+    });
+    bench.play();
+    bench.tick();
+    const push = (index) => {
+        wheel.buttons[index] = { pressed: true, value: 1 };
+        bench.tick();
+        wheel.buttons[index] = { pressed: false, value: 0 };
+        bench.tick();
+      },
+      cross = (v) => {
+        wheel.axes[9] = v;
+        bench.tick();
+        wheel.axes[9] = REST;
+        bench.tick();
+      },
+      title = () => document.querySelector('.screen h2')?.textContent,
+      focus = () => document.querySelector('.focus')?.textContent,
+      pin = () => ['left', 'top'].map((k) => Number.parseFloat(document.querySelector('.pin').style[k]));
+    const log = {};
+    push(13);
+    log.open = title();
+    push(13);
+    log.closed = title();
+    push(13);
+    cross(1 / 7);
+    log.second = focus();
+    push(3);
+    const from = pin();
+    for (let i = 0; i < 20; i++) bench.tick();
+    log.still = String(pin()) === String(from);
+    wheel.axes[0] = 0.9;
+    for (let i = 0; i < 30; i++) bench.tick();
+    wheel.axes[0] = 0.4;
+    wheel.axes[5] = -1;
+    for (let i = 0; i < 20; i++) bench.tick();
+    wheel.axes[5] = 1;
+    const steered = pin();
+    log.steered = steered[0] > from[0] + 3 && steered[1] < from[1] - 3;
+    cross(5 / 7);
+    log.crossed = pin()[0] < steered[0];
+    push(3);
+    log.chosen = !!document.querySelector('.chosen');
+    log.focus = focus();
+    push(3);
+    log.drives = title();
+    log.target = !!bench.destination;
+    push(9);
+    log.menu = title();
+    push(9);
+    log.back = title();
+    navigator.getGamepads = own;
+    bench.bind(before);
+    bench.tick();
+    return log;
+  });
+  assert.equal(seen.open, 'Map');
+  assert.equal(seen.closed, undefined);
+  assert.match(seen.second, /pin/);
+  assert(seen.still, 'a wheel that stands turned does not move the pin');
+  assert(seen.steered, 'wheel and gas move the pin');
+  assert(seen.crossed, 'the cross moves the pin');
+  assert(seen.chosen);
+  assert.match(seen.focus, /Show me/);
+  assert.deepEqual([seen.drives, seen.target], [undefined, true]);
+  assert.deepEqual([seen.menu, seen.back], ['Break time', undefined]);
+});
+
+await check('up on the cross of a controller opens the map, and then only moves', async () => {
+  const seen = await page.evaluate(() => {
+    const { bench } = window,
+      own = navigator.getGamepads,
+      pad = {
+        id: 'Xbox Wireless Controller (Vendor: 045e Product: 02fd)',
+        connected: true,
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      },
+      push = (index) => {
+        pad.buttons[index] = { pressed: true, value: 1 };
+        bench.tick();
+        pad.buttons[index] = { pressed: false, value: 0 };
+        bench.tick();
+      },
+      title = () => document.querySelector('.screen h2')?.textContent;
+    navigator.getGamepads = () => [pad];
+    bench.play();
+    bench.tick();
+    push(12);
+    const open = title();
+    push(13);
+    push(12);
+    const still = title();
+    push(1);
+    navigator.getGamepads = own;
+    bench.tick();
+    const back = title();
+    bench.play();
+    return [open, still, back];
+  });
+  assert.deepEqual(seen, ['Map', 'Map', undefined]);
+});
+
 await check('the map says why one cannot jump', async () => {
   const hint = async (job, police) => {
     await page.evaluate(
@@ -470,12 +680,12 @@ await check('the map says why one cannot jump', async () => {
     );
     await find('🗺️ Map');
     await press('Enter');
-    return page.evaluate(() => document.querySelector('.places p')?.textContent ?? '');
+    return page.evaluate(() => document.querySelector('.places p[role=status]')?.textContent ?? '');
   };
   assert.equal(await hint(false, false), '');
-  assert.match(await hint(true, false), /^Finish your job first/);
+  assert.equal(await hint(true, false), '');
   assert.match(await hint(false, true), /^Lose the police first/);
-  assert.match(await hint(true, true), /^Lose the police and finish/);
+  assert.match(await hint(true, true), /^Lose the police first/);
   await page.evaluate(() => {
     window.bench.play();
     window.bench.police.stop();
@@ -605,6 +815,23 @@ await check('phones have a horn, and buttons that do not lie on each other', asy
         }
       });
       assert.equal(await p.locator('.fix').textContent(), '🔧 Tap to fix the car');
+      // Gears that somebody has chosen once, for a wheel or by mistake: fingers have to get out of a corner all the same.
+      await p.evaluate(() => {
+        window.bench.fix();
+        window.bench.run(3, () => ({}));
+        window.bench.setGearMode('stick');
+        window.bench.car.place(0, -219.4, Math.PI / 2);
+        window.bench.car.vx = window.bench.car.vz = 0;
+      });
+      await touch('touchStart', 'brake');
+      const backwards = await p.evaluate(() => {
+        window.bench.run(2.5, undefined, false);
+        return [window.bench.car.speed < -1, window.bench.save.gearMode];
+      });
+      await touch('touchEnd');
+      assert.deepEqual(backwards, [true, 'stick']);
+      const names = await p.locator('.touch button').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
+      assert(names.every(Boolean), String(names));
     }
   }
   assert.deepEqual(phone.errors, []);

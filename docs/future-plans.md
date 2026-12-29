@@ -7,15 +7,21 @@ fixed the bugs that the review found.
 **Where the next feature comes from:** watch somebody play from a fresh start, without helping. Where do they ask for
 help, and which moment do they want again? That says more than any list.
 
+| Watch without helping | What it tells |
+|---|---|
+| Start, steer, find the pizza ring | Does the first hint disappear while they still learn the pedals? |
+| Crash, repair, drive away backwards | Can they do it without reading? |
+| Pause, leave, come back | Do they find the car, and know what the game remembered? |
+| Choose what to do next | What do they want again? That should be easier to find |
+
 ## For players
 
 | Idea | Why |
 |---|---|
 | Repeat the hint for the first pizza when nothing happens for a while | It disappears after some seconds, maybe while somebody is still learning to steer |
-| Gears on touch screens: hide the gear stick modes, or add buttons for them | One can choose a gear stick there, but has nothing to shift with |
-| “Try again” when the game itself does not load | If the main script does not arrive, the loading screen stays for ever |
 | Better pictures again after a slow moment | Quality goes down when frames are slow, and stays down until the page is loaded again |
 | Maps drawn by hand besides Honk City, and ramps, pins or parcels on real places | When somebody has played on a real place for a while: see what is missing there |
+| Garages with names, one for each player | If people who share a computer quarrel about coins and paint. Until then one garage is part of the fun |
 | A choice “beautiful / fast” in the menu | Only if a computer really struggles; see “Measure first” |
 
 Small things that look wrong: the engine tray sticks out of some cars after a crash, and splinters can fly through the
@@ -42,12 +48,11 @@ day.
 | Play whole rounds of every job at many levels in a unit test, and a clear error when a job wants more places than there are | With the next job |
 | Teach `architecture.test.ts` to see dynamic imports, imports without names, and graphics that arrive through another file | When one slips through |
 | Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Game.mayRest`, `ScreenHost.changed()`, `Game.land()` | When working on that code anyway |
-| Give the right to publish only to the publishing step of the GitHub workflow | With the next change to the workflow |
+| Run the checks for pull requests as well, and decide on a licence for code and pictures | Before the source becomes public. Look through the whole history for private things first |
 | A short test in a real browser on GitHub: title, drive, pause, repair, reload | When it is clear that the graphics work there reliably |
 
-Small corrections for the documents: a pause draws nothing, but still looks at connected controllers ten times a second,
-so “costs nothing” is a little too much. And `npm run playtest` alone does not play every job: parcels, eggs and hikers
-are in `npm run island`.
+A small correction for the documents: a pause draws nothing, but still looks at connected controllers ten times a second,
+so “costs nothing” is a little too much.
 
 **Decided against:** a rewrite, an entity component system, a global event bus, a framework for dependency injection, and
 splitting long files only because they are long. None of them would have prevented a bug that we had.
@@ -55,6 +60,8 @@ splitting long files only because they are long. None of them would have prevent
 ## Showing the project
 
 A short story for the portfolio, linked from the title screen: one real bug, how it was found, and the proof that it is
-gone. The best candidate is the gear change that got lost on fast screens (commit `5e74702`, and the check “every gear
+gone. Two candidates. The first is two pedals that arrive
+as one number: commit `e121297`, the detector in `src/input/bindings.ts`, “gas and brake on one axis” in
+`tests/bindings.test.ts`, and the pretend wheel in `tools/playtest.mjs`. The second is the gear change that got lost on fast screens (commit `5e74702`, and the check “every gear
 change counts on a fast screen” in `tools/controls.mjs`). To go with it, a short film: deliver a pizza, crash, repair, and
 drive up the mountain at sunset. What was decided and noticed by a person has to come from that person.

@@ -2,8 +2,8 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
-import { chosenMap, giveUpMap } from './rules/maps';
-import { failed, loaded, progress } from './ui/loading';
+import { chosenMap, giveUpMap, keepMap } from './rules/maps';
+import { didNotArrive, failed, loaded, progress } from './ui/loading';
 import { choosePlace } from './world/plan/place/chosen';
 
 /**
@@ -19,12 +19,14 @@ async function main() {
   try {
     await (await import('./start')).start();
   } catch (error) {
-    if (!map) throw error;
+    // Without internet no map is to blame.
+    if (!map || didNotArrive(error)) throw error;
     // Whatever is wrong with it: nobody should be stuck on a map that does not start.
-    giveUpMap(error);
+    await giveUpMap(error);
     location.reload();
     return;
   }
+  if (map) await keepMap(map.id);
   await progress(1, 'Honk honk!');
   loaded();
 }

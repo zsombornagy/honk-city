@@ -169,7 +169,7 @@ export class Game implements GameContext {
       },
       listen: () => {
         this.input.poll(0.1);
-        this.useMenuKeys();
+        this.useMenuKeys(undefined, 0.1);
         return this.input.pads.length > 0;
       },
     });
@@ -217,8 +217,12 @@ export class Game implements GameContext {
     this.toldNotKept = true;
     this.hud.toast('💾 This browser keeps no progress', 'You can play, but next time you start again.', false, 6);
   }
+  /** Somebody who has only fingers on a screen could not shift, and not even drive backwards. The choice itself is kept. */
+  private chooseGears() {
+    this.player.physics.gearbox.mode = this.input.fingers ? 'auto' : this.save.gearMode;
+  }
   applySettings() {
-    this.player.physics.gearbox.mode = this.save.gearMode;
+    this.chooseGears();
     this.input.steerRange = this.save.steerRange;
     this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
@@ -231,6 +235,7 @@ export class Game implements GameContext {
   private connectParts() {
     const { hud, sound, jobs, navigator } = this;
     hud.menuButton.onclick = () => this.pause();
+    hud.map.onclick = () => this.openMap();
     hud.fixButton.onclick = () => this.player.repair();
     jobs.onGarage = () => {
       this.atGarage = true;
@@ -334,6 +339,7 @@ export class Game implements GameContext {
   play() {
     this.screens.close();
     this.playing = true;
+    this.mapOpen = false;
     this.loop.wake();
     this.hud.show();
     this.sound.start();
@@ -355,6 +361,16 @@ export class Game implements GameContext {
     this.sound.pause(true);
     this.store();
     this.screens.pause();
+  }
+  /** The map is open because of a button for it, and the same button closes it. */
+  private mapOpen = false;
+  openMap() {
+    if (!this.playing) return;
+    this.playing = false;
+    this.mapOpen = true;
+    this.sound.pause(true);
+    this.store();
+    this.screens.map(() => this.play());
   }
   openGarage() {
     this.playing = false;
@@ -447,7 +463,13 @@ export class Game implements GameContext {
     this.stunts.forgetJump();
     this.rescuing = false;
   }
-  private useMenuKeys(keys = this.input.menuKeys) {
+  private useMenuKeys(keys = this.input.menuKeys, dt = 0) {
+    // On a controller the button for the map is a direction of the cross as well, and there it has to move.
+    if (this.mapOpen && this.input.pressed.has('map') && !keys.length) {
+      this.play();
+      return;
+    }
+    this.screens.point(this.input.aim, dt);
     for (const key of keys) {
       this.screens.key(key);
       if (!this.screens.open) break;
@@ -457,6 +479,7 @@ export class Game implements GameContext {
     const { pressed } = this.input,
       { player, save } = this;
     if (pressed.has('menu')) this.pause();
+    else if (pressed.has('map')) this.openMap();
     if (pressed.has('camera')) {
       const all = Object.keys(VIEWS) as View[];
       save.view = all[(all.indexOf(save.view) + 1) % all.length];
@@ -502,8 +525,9 @@ export class Game implements GameContext {
   advance(dt: number) {
     this.time += dt;
     const controls = this.input.poll(dt);
+    this.chooseGears();
     if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup, dt);
-    else if (this.screens.open) this.useMenuKeys();
+    else if (this.screens.open) this.useMenuKeys(undefined, dt);
     else if (this.playing) this.useButtons();
 
     if (this.playing && !this.rescuing) this.updateGame(controls, dt);

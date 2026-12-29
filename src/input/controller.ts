@@ -21,6 +21,7 @@ const XBOX: Names = {
     shiftDown: 'LB',
     reset: 'View',
     menu: 'Menu',
+    map: 'up on the cross',
   },
 };
 const PLAYSTATION: Names = {
@@ -35,6 +36,7 @@ const PLAYSTATION: Names = {
     shiftDown: 'L1',
     reset: 'Create',
     menu: 'Options',
+    map: 'up on the cross',
   },
 };
 /** The letters are the same as on an Xbox controller, but in other places. */
@@ -50,6 +52,7 @@ const NINTENDO: Names = {
     shiftDown: 'L',
     reset: '−',
     menu: '+',
+    map: 'up on the cross',
   },
 };
 /** Chrome writes the number of the maker into the name, Firefox puts it in front, and Safari only knows a name. */
@@ -67,7 +70,7 @@ export function controllerHelp(id: string): string {
   return (
     `Controller: left stick steers, ${gas} gas, ${brake} brake and backwards, ${a.handbrake} handbrake, ${a.horn} horn, ` +
     `${a.camera} camera, ${a.fix} fix the car, ${a.shiftDown} and ${a.shiftUp} gears, ${a.reset} back to the road, ` +
-    `${a.menu} menu. The right stick looks around; press it to look back.`
+    `${a.menu} menu, ${a.map} map. The right stick looks around; press it to look back.`
   );
 }
 

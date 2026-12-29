@@ -59,7 +59,7 @@ sentences for players.
 
 | Field | Holds |
 |---|---|
-| `id` | Progress is saved under this name. It holds the number of the place in OpenStreetMap: made again, a place keeps its progress, and two places with the same name do not mix |
+| `id` | A text. Progress is saved under this name. It holds the number of the place in OpenStreetMap: made again, a place keeps its progress, and two places with the same name do not mix |
 | `name`, `credits` | What the player reads |
 | `land`, `heights` | The edges, and a height every 40 m, in tenths of a metre |
 | `nodes`, `roads` | A graph: each road goes from one node to another, with `via` between them, `oneWay`, and `over` where it is a bridge |
@@ -112,6 +112,14 @@ Progress on a place is in `save.elsewhere[id]`; `progressOn(save, MAP_ID)` gives
 
 A file that is no map is refused in the menu with a reason. A map that turns out to be unplayable while loading leads
 back to Honk City, for example one with fewer than twelve houses to drive to. Honk City then says why (`giveUpMap` in `src/rules/maps.ts`). Nobody can get stuck.
+
+**A new file for a map that is there already** (the same `id`) does not take its place at once, because only building it shows
+whether it is good. `addMap` keeps the old one as `<id>~before`. When the game has started with the new one, `keepMap` throws the
+old one away. If it does not start, `giveUpMap` brings the old one back. Several bad files in a row do not push the good one out.
+If a part of the game got lost on its way over the network, the map is not blamed (`didNotArrive`).
+
+**Two maps with the same name** differ in the menu by their numbers of roads and buildings, and the menu chooses by `id`. The map
+that is played now has a button *Load it again* after its file was opened.
 
 ## Checks
 

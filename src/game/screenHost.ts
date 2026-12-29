@@ -2,10 +2,10 @@ import { clockText } from '../core/text';
 import { controllerHelp } from '../input/controller';
 import { MEDAL_ICONS } from '../rules/jobs';
 import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
-import type { PlaceRow, ScreenHost, Task } from '../ui/screens';
-import { HONK_CITY, MAP_ID, type Place, pathLength, route } from '../world/plan';
+import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
+import { HONK_CITY, MAP_ID, NETWORK, type Place, type Point, pathLength, route } from '../world/plan';
 import type { Game } from './game';
-import type { StartPoint } from './jobDirector';
+import type { Destination, StartPoint } from './jobDirector';
 
 /** What the menus can see and do. The menus know nothing else about the game. */
 export function makeScreenHost(game: Game): ScreenHost {
@@ -13,21 +13,43 @@ export function makeScreenHost(game: Game): ScreenHost {
   const metresTo = (p: { x: number; z: number }) => Math.round(pathLength(route(player.physics, p)) / 10) * 10;
   const place = (p: Place): PlaceRow => {
     const found = explorer.isFound(p),
-      free = !jobs.current && !game.police.police.active,
       there = Math.hypot(p.x - player.physics.x, p.z - player.physics.z) < p.reach;
     return {
       icon: found ? p.icon : '❓',
       name: found ? p.name : 'Not found yet',
       about: p.hint,
       metres: metresTo(p),
-      show:
-        free && !there
-          ? () => {
-              jobs.destination = { x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint };
-              navigator.refresh();
-            }
-          : undefined,
-      jump: found && free ? () => game.jumpTo(p.arrive) : undefined,
+      show: there
+        ? undefined
+        : () => leadTo({ x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint }),
+      jump: found && !game.police.police.active ? () => game.jumpTo(p.arrive) : undefined,
+    };
+  };
+  const leadTo = (to: Destination) => {
+    jobs.destination = to;
+    navigator.refresh();
+  };
+  /** What somebody means who points at the map: something close to it, or else the nearest road. */
+  const pick = (x: number, z: number, reach: number): PickedPlace => {
+    const far = (p: Point) => Math.hypot(p.x - x, p.z - z),
+      nearest = <T extends Point>(all: T[]) =>
+        all.filter((p) => far(p) < reach).sort((a, b) => far(a) - far(b))[0] as T | undefined;
+    const sight = nearest(explorer.places),
+      ring = nearest(jobs.startPoints.filter((p) => !p.job || p.alwaysOnMap));
+    if (ring && (!sight || far(ring) < far(sight))) {
+      const { icon, name, about, metres, go } = task(ring);
+      return { icon, name, about, metres, x: ring.x, z: ring.z, show: go };
+    }
+    if (sight) return { ...place(sight), x: sight.x, z: sight.z };
+    const { edge, at } = NETWORK.nearest({ x, z });
+    return {
+      icon: '📍',
+      name: edge.name,
+      about: 'The place on the road that you have chosen.',
+      metres: metresTo(at),
+      x: at.x,
+      z: at.z,
+      show: () => leadTo({ x: at.x, z: at.z, icon: '📍', name: edge.name, pin: true }),
     };
   };
   const task = (point: StartPoint): Task => {
@@ -50,24 +72,36 @@ export function makeScreenHost(game: Game): ScreenHost {
     save,
     tasks: () => jobs.startPoints.map(task),
     places: () => explorer.places.map(place),
-    noJump() {
-      const chased = game.police.police.active;
-      if (jobs.current)
-        return chased
-          ? 'Lose the police and finish your job, then you can jump to places again.'
-          : 'Finish your job first, then you can jump to places again.';
-      return chased ? 'Lose the police first, or stop and pay. Then you can jump to places again.' : undefined;
+    pick,
+    noJump: () =>
+      game.police.police.active
+        ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
+        : undefined,
+    target: () => {
+      const { destination } = jobs;
+      return destination && !jobs.current
+        ? {
+            icon: destination.icon,
+            name: destination.name,
+            forget() {
+              jobs.destination = undefined;
+              navigator.clear();
+            },
+          }
+        : undefined;
     },
     map: () => ({
       world: hud.world,
       x: player.physics.x,
       z: player.physics.z,
       yaw: player.physics.yaw,
+      path: navigator.path,
       pins: [
         ...jobs.startPoints.filter((p) => !p.job || p.alwaysOnMap).map(({ x, z, icon }) => ({ x, z, icon })),
         ...explorer.places.map((p) =>
           explorer.isFound(p) ? { x: p.x, z: p.z, icon: p.icon, name: p.name } : { x: p.x, z: p.z, icon: '❓' },
         ),
+        ...(jobs.destination?.pin && !jobs.current ? [jobs.destination].map(({ x, z, icon }) => ({ x, z, icon })) : []),
       ],
     }),
     changed() {
@@ -101,12 +135,13 @@ export function makeScreenHost(game: Game): ScreenHost {
         },
         mine = await knownMaps();
       return [
-        { name: 'Honk City', about: 'The city, and the big island around it.', here: HONK_CITY, play: go() },
-        ...mine.map(({ id, name }) => {
+        { id: '', name: 'Honk City', about: 'The city, and the big island around it.', here: HONK_CITY, play: go() },
+        ...mine.map(({ id, name, roads, buildings }) => {
           const here = id === MAP_ID;
           return {
+            id,
             name,
-            about: 'A real place. This map is only on this computer.',
+            about: `A real place with ${roads} roads and ${buildings} buildings. Only on this computer.`,
             here,
             play: go(id),
             remove: here ? undefined : () => removeMap(id),
@@ -114,7 +149,8 @@ export function makeScreenHost(game: Game): ScreenHost {
         }),
       ];
     },
-    addMap: async (file) => (await addMap(file)).name,
+    addMap,
+    onlyFingers: () => game.input.fingers,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
   };

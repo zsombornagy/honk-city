@@ -4,6 +4,8 @@ import {
   ACTIONS,
   type Action,
   type Bindings,
+  CrossFinder,
+  type Direction,
   findPad,
   type PadFrame,
   readButton,
@@ -27,8 +29,24 @@ const KEY_ACTIONS: Record<string, Action> = {
   KeyL: 'lookRight',
   KeyK: 'lookBack',
   Escape: 'menu',
-  KeyM: 'menu',
+  KeyM: 'map',
 };
+const CROSS_KEYS: Record<Direction, MenuKey> = { up: 'prev', right: 'right', down: 'next', left: 'left' };
+/** What the buttons of a wheel or controller do in a menu, so nobody has to let go of the wheel. */
+const MENU_ACTIONS: Partial<Record<Action, MenuKey>> = {
+  menuUp: 'prev',
+  menuDown: 'next',
+  menuOk: 'ok',
+  shiftDown: 'prev',
+  shiftUp: 'next',
+  lookLeft: 'left',
+  lookRight: 'right',
+  horn: 'ok',
+  menu: 'back',
+};
+/** A button that is held moves on by itself: after so many seconds, and then every so many. */
+const REPEAT_AFTER = 0.45,
+  REPEAT = 0.12;
 
 /** Reads every connected device, giving two devices with the same name different numbers. */
 export function readPads(): PadFrame[] {
@@ -63,6 +81,8 @@ export class Input {
   readonly touch = { left: false, right: false, gas: false, brake: false };
   /** Set on a phone or tablet: there is no key to talk about. */
   byTouch = false;
+  /** Only the buttons on the screen are in use, and there is none for gears. A key or a wheel changes that. */
+  fingers = false;
   /**
    * Looking around: `turn` is -1 for left and 1 for right, `lift` 1 for down, and `x` and `y` are how far the picture
    * was dragged since the last frame, in pixels.
@@ -86,6 +106,14 @@ export class Input {
   private typed: string[] = [];
   private tapped: Action[] = [];
   private held = new Set<string>();
+  /** Seconds that each direction of the menu has been held. */
+  private readonly menuHeld = new Map<MenuKey, number>();
+  private readonly cross = new CrossFinder();
+  /**
+   * Wheel and pedals as a hand on the map, right and down. 1 is as far as for full steering, but the wheel can go on
+   * from there: only how far it is from where it stood counts.
+   */
+  readonly aim = { x: 0, y: 0 };
   private keySteer = 0;
   /** Where the wheel, pedals and stick were when they last moved. */
   private ownWas?: number[];
@@ -111,7 +139,8 @@ export class Input {
     });
     // Mouse or finger on the world itself, not on a button
     addEventListener('pointerdown', (e) => {
-      if (!(e.target instanceof HTMLCanvasElement) || e.button !== 0 || this.drag.held) return;
+      const { target } = e;
+      if (!(target instanceof HTMLCanvasElement) || target.closest?.('#ui') || e.button !== 0 || this.drag.held) return;
       this.drag.held = true;
       this.dragger = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
@@ -176,6 +205,23 @@ export class Input {
     return moved && !!was;
   }
 
+  /** Several buttons can mean the same direction, and together they are still one press. */
+  private holdMenuKeys(down: Set<MenuKey>, dt: number) {
+    for (const key of this.menuHeld.keys()) if (!down.has(key)) this.menuHeld.delete(key);
+    for (const key of down) {
+      const before = this.menuHeld.get(key);
+      let time = (before ?? 0) + dt;
+      if (before === undefined) {
+        this.menuKeys.push(key);
+        time = 0;
+      } else if (time > REPEAT_AFTER && key !== 'ok' && key !== 'back') {
+        this.menuKeys.push(key);
+        time -= REPEAT;
+      }
+      this.menuHeld.set(key, time);
+    }
+  }
+
   poll(dt: number): CarInput {
     const pads = readPads();
     this.pads = pads;
@@ -193,8 +239,11 @@ export class Input {
       if (inUse(p)) this.controller = p.id;
     }
     this.connectedController = this.controller ?? controllers[0]?.id;
-    const other =
-      this.ownMoved(pads) || this.typed.length || this.tapped.length || Object.values(this.touch).some(Boolean);
+    const touched = Object.values(this.touch).some(Boolean),
+      own = this.ownMoved(pads);
+    if (touched) this.fingers = true;
+    else if (own || this.typed.length || controllers.some(inUse)) this.fingers = false;
+    const other = own || this.typed.length || this.tapped.length || touched;
     if (other || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
 
     const k = (...codes: string[]) => codes.some((c) => this.keys.has(c));
@@ -235,7 +284,9 @@ export class Input {
     this.typed = [];
     this.typedMenuKeys = [...this.menuKeys];
 
-    const now = new Set<string>();
+    const now = new Set<string>(),
+      menu = new Set<MenuKey>(this.cross.pressed(pads).map((d) => CROSS_KEYS[d]));
+    Object.assign(this.aim, { x: 0, y: 0 });
     const edge = (id: string, down: boolean) => {
       if (down) now.add(id);
       return down && !this.held.has(id);
@@ -252,15 +303,17 @@ export class Input {
       out.handbrake ||= readButton(pads, b.actions.handbrake);
       look.turn += Number(readButton(pads, b.actions.lookRight)) - Number(readButton(pads, b.actions.lookLeft));
       look.back ||= readButton(pads, b.actions.lookBack);
-      for (const a of ACTIONS)
-        if (edge(`${i}${a}`, readButton(pads, b.actions[a]))) {
-          this.pressed.add(a);
-          // In menus the paddles move and the horn chooses, so nobody has to let go of the wheel.
-          if (a === 'shiftUp') this.menuKeys.push('next');
-          if (a === 'shiftDown') this.menuKeys.push('prev');
-          if (a === 'horn' || (a === 'handbrake' && b !== this.bindings)) this.menuKeys.push('ok');
-          if (a === 'menu') this.menuKeys.push('back');
-        }
+      if (own)
+        Object.assign(this.aim, {
+          x: readSteer(pads, b.steer) / this.steerRange,
+          y: readPedal(pads, b.brake) - readPedal(pads, b.gas),
+        });
+      for (const a of ACTIONS) {
+        const down = readButton(pads, b.actions[a]);
+        if (edge(`${i}${a}`, down)) this.pressed.add(a);
+        const does = a === 'handbrake' && !own ? 'ok' : MENU_ACTIONS[a];
+        if (down && does) menu.add(does);
+      }
     });
     // The cross is a cross on a wheel as well, but its axes are not sticks.
     for (const p of pads.filter((p) => p.standard)) {
@@ -274,8 +327,9 @@ export class Input {
         [p.buttons[15] > 0.5 || x > 0.6, 'right'],
         [p.buttons[1] > 0.5, 'back'],
       ];
-      for (const [down, key] of map) if (edge(`${p.id}${p.n}${key}`, down)) this.menuKeys.push(key);
+      for (const [down, key] of map) if (down) menu.add(key);
     }
+    this.holdMenuKeys(menu, dt);
     look.turn = clamp(look.turn, -1, 1);
     this.held = now;
     out.shiftUp = this.pressed.has('shiftUp');

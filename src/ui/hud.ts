@@ -49,7 +49,7 @@ export class Hud {
   private sky = h('span');
   private hour = h('b');
   private time = h('div', { class: 'chip clock' }, this.sky, this.hour);
-  private map = h('canvas', { class: 'map', width: 420, height: 420 });
+  readonly map = h('canvas', { class: 'map', width: 420, height: 420, role: 'button', 'aria-label': 'Open the map' });
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });

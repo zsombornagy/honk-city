@@ -22,6 +22,8 @@ wins. Nothing has to be switched over: somebody can help with the keyboard while
 | `pressed` | Actions that began in this frame: horn, camera, repair… | `Game.useButtons` |
 | `look` | Looking around: held buttons, and how far the world was dragged | `CameraRig` |
 | `menuKeys` | Next, back, left, right, OK | `Screens` |
+| `aim` | Wheel and pedals as a hand on the map | `Screens.point` |
+| `fingers` | Nobody has used anything but the screen | `Game.chooseGears` |
 
 ## A wheel is not a gamepad
 
@@ -92,14 +94,33 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 
 - **Keys** are in `KEY_ACTIONS`, by their place on the keyboard. Steering with keys is smoothed, or the car would twitch.
 - **Game controllers** need no setup, see below.
-- **Phones** get buttons from `src/ui/touchControls.ts`. A lost finger lets go of everything.
+- **Phones** get buttons from `src/ui/touchControls.ts`. A lost finger lets go of everything. They have nothing to shift with,
+  so while `Input.fingers` is true the gears are automatic, whatever was chosen in the menu. The choice is kept for the
+  first key, wheel or controller. Without this, somebody at a wall could not drive backwards.
 - **Dragging** the world with a mouse or finger turns the camera. Only drags that begin on the world count, not on a button,
   and only the finger that began it: another one may hold the gas.
 - When the window loses the focus, all keys are let go, because nobody reports their release any more. The same happens when Cmd
   is pressed: a Mac is silent about keys that are released while it is down.
 
-In menus the paddles move the selection and the horn chooses, so nobody has to let go of the wheel. On a slider the horn takes
-hold of it, the paddles move it, and the horn lets go.
+## A wheel in the menus
+
+Nobody should have to let go of the wheel, also when it has no paddles set up because there is a gear stick:
+
+| In a menu | Does |
+|---|---|
+| The little cross | Moves. It works without any setup: `CrossFinder` knows it by its resting value |
+| Paddles | Move up and down |
+| Buttons to look left and right | Left and right |
+| Horn | Chooses. On a slider it takes hold, the paddles move it, and the horn lets go |
+| Menu | Back |
+| *Menu: up*, *down*, *choose* in "Change one thing" | The same, on any button. It may be one that does something else while driving (`inMenus` in `wheelSetup.ts`) |
+
+A direction that is held goes on by itself. Several buttons can mean the same direction, and together they are one press
+(`holdMenuKeys`). Choosing and going back never repeat.
+
+**The map** has a button of its own (`map`), and the same button closes it. To put a pin on it, the wheel moves left and right,
+gas is up and brake is down. The wheel counts from where it stood when that began, because it does not come back to the middle
+by itself.
 
 ## Game controllers (`src/input/controller.ts`)
 
@@ -117,6 +138,7 @@ whole setup, and every controller that is connected can drive.
 | RB, LB | R1, L1 | R, L | Gear up, gear down |
 | Right stick | Right stick | Right stick | Looks around; press it to look back |
 | Menu, View | Options, Create | +, − | Menu, back to the road |
+| Up on the cross | the same | the same | Opens the map |
 
 - **A thumb is not a wheel.** `stickSteer` leaves out the middle, because old sticks do not come back to it exactly, and steers
   little for a small push. The end of the way still gives everything.

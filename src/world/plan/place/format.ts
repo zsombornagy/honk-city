@@ -87,7 +87,8 @@ export function readPlace(data: unknown): PlaceMap {
   const map = data as PlaceMap;
   need(typeof map === 'object' && map !== null && map.format === 'honk-city-map', 'This is not a map for this game.');
   need(map.version === 1, 'This map is for a newer game. Reload the page and try again.');
-  need(/^[a-z0-9-]{1,60}$/.test(map.id), 'The map has no proper id.');
+  // The type as well: a number would look right here, and the browser would store it under another name.
+  need(typeof map.id === 'string' && /^[a-z0-9-]{1,60}$/.test(map.id), 'The map has no proper id.');
   need(typeof map.name === 'string' && map.name.length > 0 && map.name.length < 80, 'The map has no name.');
   need(typeof map.credits === 'string' && map.credits.length < 300, 'The map does not say who made it.');
   const { land, heights, nodes, roads, buildings, woods, fields, ponds, islands = [], rivers } = map;

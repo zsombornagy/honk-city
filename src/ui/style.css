@@ -146,6 +146,8 @@ button {
   border: 4px solid var(--ink);
   box-shadow: 0 5px 0 var(--ink);
   background: #3fb4d8;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .dash {
   position: absolute;
@@ -400,12 +402,31 @@ button {
   width: min(1320px, 96vw);
   overflow: hidden;
 }
-.map-panel .world {
-  width: 100%;
-  max-height: calc(92vh - 60px);
-  object-fit: contain;
+.map-panel .picture {
+  position: relative;
   align-self: center;
+  justify-self: center;
+}
+.map-panel .world {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92vh - 60px);
   border-radius: 18px;
+  cursor: crosshair;
+}
+/* The point of the pin is where it is. */
+.map-panel .pin {
+  position: absolute;
+  font-size: 44px;
+  line-height: 1;
+  transform: translate(-50%, -92%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5));
+}
+.task.chosen {
+  background: #ffe9a8;
+  border-radius: 14px;
+  padding: 10px;
 }
 .map-panel .places {
   overflow: auto;

@@ -209,3 +209,89 @@ describe('looking around', () => {
     expect(input.look).toMatchObject({ held: false, x: 0 });
   });
 });
+
+describe('a wheel in the menus', () => {
+  const WHEEL = 'Racing Wheel',
+    REST = 23 / 7,
+    UP = -1,
+    RIGHT = -3 / 7,
+    DOWN = 1 / 7,
+    LEFT = 5 / 7;
+  const wheel = () => {
+    const input = new Input(),
+      p = pad(WHEEL, [0, 0, REST], ''),
+      keys = (dt = 0.016) => {
+        pads = [p];
+        input.poll(dt);
+        return [...input.menuKeys];
+      };
+    keys();
+    return { input, p, keys };
+  };
+  it('has a little cross that works without any setup', () => {
+    const { p, keys } = wheel(),
+      push = (v: number) => {
+        p.axes[2] = v;
+        const seen = keys();
+        p.axes[2] = REST;
+        keys();
+        return seen;
+      };
+    expect([UP, RIGHT, DOWN, LEFT].map(push)).toEqual([['prev'], ['right'], ['next'], ['left']]);
+    // A corner is no direction.
+    expect(push(-5 / 7)).toEqual([]);
+  });
+  it('does not take a pedal for a cross', () => {
+    const { p, keys } = wheel();
+    p.axes[1] = -1;
+    expect(keys()).toEqual([]);
+  });
+  it('moves on while the cross is held, but never chooses twice', () => {
+    const { input, p, keys } = wheel();
+    const held = () => Array.from({ length: 60 }, () => keys(1 / 60).length).reduce((a, b) => a + b, 0);
+    p.axes[2] = DOWN;
+    const steps = held();
+    expect(steps).toBeGreaterThan(3);
+    expect(steps).toBeLessThan(9);
+    p.axes[2] = REST;
+    input.bindings = { ...emptyBindings(), actions: { horn: { id: WHEEL, n: 0, kind: 'button', index: 3 } } };
+    press(p, 3);
+    expect(held()).toBe(1);
+  });
+  it('counts a direction once, also when it has two meanings', () => {
+    const { input, p, keys } = wheel();
+    input.bindings = {
+      ...emptyBindings(),
+      actions: { lookLeft: { id: WHEEL, n: 0, kind: 'hat', index: 2, value: LEFT } },
+    };
+    p.axes[2] = LEFT;
+    expect(keys()).toEqual(['left']);
+  });
+  it('can have buttons that do something else while driving', () => {
+    const { input, p, keys } = wheel(),
+      button = { id: WHEEL, n: 0, kind: 'button', index: 5 } as const;
+    input.bindings = { ...emptyBindings(), actions: { camera: button, menuDown: button } };
+    press(p, 5);
+    expect(keys()).toEqual(['next']);
+    expect(input.pressed.has('camera')).toBe(true);
+  });
+});
+
+describe('gears without a gear stick', () => {
+  it('change by themselves as long as there are only fingers on a screen', () => {
+    const input = new Input();
+    input.byTouch = input.fingers = true;
+    input.poll(0.016);
+    expect(input.fingers).toBe(true);
+    send('keydown', { code: 'KeyE', key: 'e', preventDefault() {} });
+    input.poll(0.016);
+    expect(input.fingers).toBe(false);
+    input.touch.gas = true;
+    input.poll(0.016);
+    expect(input.fingers).toBe(true);
+    input.touch.gas = false;
+    pads = [pad(XBOX, [1, 0, 0, 0])];
+    input.poll(0.016);
+    expect(input.fingers).toBe(false);
+  });
+});

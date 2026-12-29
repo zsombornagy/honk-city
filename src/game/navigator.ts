@@ -82,6 +82,10 @@ export class Navigator {
     const pins: MapPin[] = job
       ? [{ x: job.stop.spot.x, z: job.stop.spot.z, icon: job.definition.chasesThief ? '🧦' : '📍', far: true }]
       : jobs.startPoints.map((p) => ({ x: p.x, z: p.z, icon: p.icon, far: p === to || p.alwaysOnMap }));
+    // Something that has no ring of its own: a place to find, or a pin that the player has put on the map.
+    const { destination } = jobs;
+    if (!job && destination && !destination.marker)
+      pins.push({ x: destination.x, z: destination.z, icon: destination.icon, far: true });
     if (police.active)
       for (const car of police.cars) if (car.visible) pins.push({ x: car.x, z: car.z, icon: '🚓', far: true });
     this.game.hud.drawMap(c.x, c.z, c.yaw, this.path, pins);

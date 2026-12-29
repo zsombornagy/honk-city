@@ -12,6 +12,32 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.5.0',
+    date: '2026-12-29',
+    title: 'Put a pin on it',
+    news: [
+      {
+        icon: '📍',
+        text: 'Click anywhere on the map to put a pin there. The arrow, the red line and the round map lead to it.',
+      },
+      {
+        icon: '🗺️',
+        text: 'Open the map while you drive: M, a click on the round map, or up on the cross of a controller. For a wheel, choose a button in “Steering wheel”.',
+      },
+      { icon: '🎮', text: 'The little cross of a steering wheel moves through all menus. Hold it to go on and on.' },
+      { icon: '⚡', text: 'Click on a place that you have found to jump there, also in the middle of a job.' },
+      {
+        icon: '📱',
+        text: 'With fingers on a screen the gears always change by themselves, so you can drive backwards.',
+      },
+      {
+        icon: '💾',
+        text: 'A new file of a village cannot break the one you had. If it does not work, the old one is back.',
+      },
+      { icon: '🔄', text: '“Try again” when the game gets lost on its way to you.' },
+    ],
+  },
+  {
     version: '2.4.0',
     date: '2026-12-29',
     title: 'Other maps',

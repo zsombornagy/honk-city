@@ -190,7 +190,7 @@ const wheel = await page.evaluate(() => {
     log.push(ask());
     press(s, b);
   }
-  for (const b of [1, 0, 3, 4, 5, 6, 8, 9, 10, 11, 12]) {
+  for (const b of [1, 0, 3, 4, 5, 6, 8, 9, 13, 10, 11, 12]) {
     log.push(ask());
     press(w, b);
   }
@@ -289,7 +289,7 @@ const shared = await page.evaluate(() => {
   ask();
   click('I have no clutch');
   click('No gear stick');
-  for (let i = 0; i < 11; i++) click('Skip');
+  for (let i = 0; i < 12; i++) click('Skip');
   const tried = [-1, 0, 1].map((v) => {
     w.axes[1] = v;
     bench.tick();

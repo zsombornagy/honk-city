@@ -29,6 +29,8 @@ const STOP_SECONDS = 0.6;
 const HOSE_SECONDS = 2.6;
 /** How close to drive to something without stopping. */
 const GATE_RADIUS = 4.2;
+/** A pin on the map lies in the middle of the road, and nobody has to hit it exactly. */
+const PIN_REACHED = 12;
 /** Metres on a sign: nobody counts single ones. */
 const roundMetres = (m: number) => Math.round(m / 10) * 10;
 
@@ -37,6 +39,8 @@ export interface Destination extends Point {
   icon: string;
   name: string;
   marker?: Marker;
+  /** Put on the map by the player. It goes away when the car is there. */
+  pin?: boolean;
 }
 /** A ring in the street where something begins: a job, or the garage when there is no job. */
 export interface StartPoint extends Destination {
@@ -188,6 +192,10 @@ export class JobDirector {
       } else if (task === 'hose') fire.power = 1;
       if (this.current) this.showProgress(job);
       this.chat(job, dt);
+    } else if (this.destination?.pin && this.near(this.destination, PIN_REACHED)) {
+      this.destination = undefined;
+      this.game.sound.coin(1);
+      hud.toast('📍 Here we are!', 'This is where you put the pin.', true, 3);
     } else if (this.destination) {
       hud.showJob(
         `${this.destination.icon} ${this.destination.name}`,

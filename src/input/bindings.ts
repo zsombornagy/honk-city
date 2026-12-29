@@ -57,6 +57,11 @@ export const ACTIONS = [
   'lookLeft',
   'lookRight',
   'lookBack',
+  'map',
+  // Only in menus, so a button that does something while driving can do one of these as well.
+  'menuUp',
+  'menuDown',
+  'menuOk',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -108,6 +113,28 @@ export function readButton(pads: PadFrame[], b: PressBinding | undefined): boole
   return Math.min(apart, HAT_CIRCLE - apart) < 0.3;
 }
 
+/** The step of the little cross for each straight direction. The corners between them say nothing in a menu. */
+const CROSS = { up: -1, right: -3 / 7, down: 1 / 7, left: 5 / 7 } as const;
+export type Direction = keyof typeof CROSS;
+/**
+ * Finds the little cross of any wheel without asking: only its axis is ever outside of the usual -1 to 1, and that is
+ * where it rests.
+ */
+export class CrossFinder {
+  private readonly found = new Set<string>();
+  /** Where the crosses of all devices are pressed to now. */
+  pressed(pads: PadFrame[]): Direction[] {
+    return pads.flatMap((pad) =>
+      pad.axes.flatMap((v, i) => {
+        const k = key(pad, i);
+        if (v > HAT_REST) this.found.add(k);
+        if (!this.found.has(k)) return [];
+        return (Object.keys(CROSS) as Direction[]).filter((d) => Math.abs(v - CROSS[d]) < 0.1);
+      }),
+    );
+  }
+}
+
 /** 0 is neutral, -1 is reverse, undefined means there is no H-pattern stick connected. */
 export function readStick(pads: PadFrame[], gears: Bindings['gears']): number | undefined {
   let present = false;
@@ -138,6 +165,7 @@ export function standardBindings(pad: PadFrame): Bindings {
       reset: button(8),
       menu: button(9),
       lookBack: button(11),
+      map: button(12),
     },
   };
 }

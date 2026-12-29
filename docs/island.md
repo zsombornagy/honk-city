@@ -105,8 +105,20 @@ banks cut them to size.
 ## The map and quick travel
 
 `WorldMap` (`src/ui/worldMap.ts`) paints the world once on a big sheet of paper. The round map in the corner and the map
-screen show parts of it. `Explorer` in the game notes a place when the player comes close to it. A place that was found can be
-clicked on the map, and the car is there. The others are a question mark with a hint, and the arrow leads there.
+screen show parts of it. `Explorer` in the game notes a place when the player comes close to it. A place that was found
+has a button to jump there. The others are a question mark with a hint, and the arrow leads there.
+
+**Pointing at the map.** A click, or the pin that keys, the little cross or the wheel move (`Screens.map` with `aiming`), is a
+point of the picture. `fromPicture` turns it into metres, and `pick` in `src/game/screenHost.ts` decides what is meant: an
+icon within `ICON_REACH`, or else the nearest road. What was picked is on top of the list with its button already chosen, so
+one more press is enough.
+
+**Where the arrow leads** is `JobDirector.destination`. The navigator draws the way to it, on both maps, and gives it an icon
+on the round map, which stays at the edge while it is far away. A pin goes away when the car is within 12 m. "Forget" on the map
+takes back any choice.
+
+**During a job** the buttons are there as well, but they ask first, because leaving ends the job. Only the police take the
+jumps away. They were hidden during a job once, and players thought that jumping was broken.
 
 ## Change something
 

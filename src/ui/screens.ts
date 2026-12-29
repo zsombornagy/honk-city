@@ -1,5 +1,6 @@
 import type { HornId } from '../audio/sound';
 import { DAY_MODES, type DayMode } from '../core/clock';
+import { clamp } from '../core/math';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
@@ -9,7 +10,7 @@ import { CAR_SPECS } from '../vehicles/catalog';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h } from './dom';
-import { type MapView, mapPicture } from './mapScreen';
+import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 
 export interface Task {
   icon: string;
@@ -28,12 +29,18 @@ export interface PlaceRow {
   metres: number;
   /** The arrow leads there. */
   show?(): void;
-  /** Only to places that were found, and not in the middle of a job. */
+  /** Only to places that were found, and not away from the police. */
   jump?(): void;
+}
+export interface PickedPlace extends PlaceRow {
+  x: number;
+  z: number;
 }
 
 /** A map that can be played. */
 export interface MapRow {
+  /** Empty for Honk City. */
+  id: string;
   name: string;
   about: string;
   /** This one is played now. */
@@ -44,10 +51,16 @@ export interface MapRow {
 
 export interface ScreenHost {
   maps(): Promise<MapRow[]>;
-  /** Keeps the map of a file, and returns its name. Throws an error with a text for the player. */
-  addMap(file: File): Promise<string>;
+  /** Keeps the map of a file. Throws an error with a text for the player. */
+  addMap(file: File): Promise<{ id: string; name: string }>;
+  /** Nobody can change gears, because there are only the buttons on the screen. */
+  onlyFingers(): boolean;
   tasks(): Task[];
   places(): PlaceRow[];
+  /** What is at a point of the map: an icon less than `reach` metres away, or else the nearest road. */
+  pick(x: number, z: number, reach: number): PickedPlace;
+  /** Where the arrow leads, if somebody has chosen that. */
+  target(): { icon: string; name: string; forget(): void } | undefined;
   /** Why one cannot jump to a place at the moment. */
   noJump(): string | undefined;
   map(): MapView;
@@ -76,6 +89,9 @@ export interface ScreenHost {
   rumble(): void;
 }
 
+/** How far the pin goes over the map with each press of a key, and in a second with the wheel turned all the way. */
+const PIN_STEP = 0.02,
+  PIN_SPEED = 0.5;
 const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
 /** One screen at a time over the game. Works with a mouse, the arrow keys and the buttons of the wheel. */
@@ -85,6 +101,8 @@ export class Screens {
   /** The paddles move the selected slider. */
   private holding = false;
   private onBack?: () => void;
+  /** While a pin is moved over the map, everything else has to wait. */
+  private aiming?: { key(k: MenuKey): void; move(right: number, down: number): void; middle?: number };
   constructor(
     private ui: HTMLElement,
     private host: ScreenHost,
@@ -113,6 +131,7 @@ export class Screens {
   close() {
     this.el?.remove();
     this.el = undefined;
+    this.aiming = undefined;
     this.holding = false;
   }
 
@@ -134,7 +153,20 @@ export class Screens {
   refresh() {
     this.mark(false);
   }
+  /** The wheel and the pedals move the pin: see `Input.aim`. */
+  point({ x, y }: { x: number; y: number }, dt: number) {
+    const { aiming } = this;
+    if (!aiming || !dt) return;
+    // A wheel does not come back to the middle by itself, so it counts from where it stood when this began.
+    aiming.middle ??= x;
+    const [right, down] = [x - aiming.middle, y].map((v) => (Math.abs(v) < 0.08 ? 0 : clamp(v, -1, 1)));
+    if (right || down) aiming.move(right * PIN_SPEED * dt, down * PIN_SPEED * dt);
+  }
   key(k: MenuKey) {
+    if (this.aiming) {
+      this.aiming.key(k);
+      return;
+    }
     const items = this.items(),
       item = items[this.focus],
       back = k === 'prev' || k === 'left';
@@ -384,6 +416,9 @@ export class Screens {
           ),
           h('div', { class: 'setting' }, 'View', views),
           h('div', { class: 'setting' }, 'Gears', modes),
+          this.host.onlyFingers() &&
+            s.gearMode !== 'auto' &&
+            h('p', {}, 'With only the buttons on the screen the gears change by themselves.'),
           h('div', { class: 'setting' }, 'Time of day', days),
           h('div', { class: 'setting' }, 'Frame rate', twoWays('Hide', 'Show', 'showFrames')),
           !!controller &&
@@ -410,11 +445,16 @@ export class Screens {
               this.host.setVolume(v);
             }),
           ),
+          h(
+            'p',
+            {},
+            'Wheel in menus: the little cross or the paddles move, the horn chooses, and the menu button goes back. Steering wheel → Change one thing has more buttons, also one for the map.',
+          ),
           !!controller && h('p', {}, controller),
           h(
             'p',
             {},
-            'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch, J and L look around, K look back. You can also drag the world with the mouse.',
+            'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, M map, F fix the car, R back to the road, Q and E gears, Shift clutch, J and L look around, K look back. You can also drag the world with the mouse.',
           ),
           h('small', {}, `Honk City ${VERSION}${MAP_CREDITS ? ` · Map: ${MAP_CREDITS}` : ''}`),
         ),
@@ -429,13 +469,8 @@ export class Screens {
       rows = await this.host.maps();
     // Somebody was faster and is on another screen already.
     if (this.el !== from) return;
-    // Whoever has just opened a map wants to go there.
-    const before = rows.slice(
-        0,
-        rows.findIndex((m) => m.name === added && !m.here),
-      ),
-      focus = added ? 1 + before.reduce((n, m) => n + Number(!m.here) + Number(!!m.remove), 0) : 0;
-    const again = (text: string, name?: string) => this.maps(back, text, name),
+    const again = (text: string, id?: string) => this.maps(back, text, id),
+      go = new Map(rows.map((m) => [m, button(m.here ? 'Load it again' : 'Drive there', m.play)])),
       file = h('input', {
         type: 'file',
         accept: '.json,application/json',
@@ -444,7 +479,7 @@ export class Screens {
           const [picked] = file.files ?? [];
           if (!picked) return;
           this.host.addMap(picked).then(
-            (name) => again(`✅ ${name} is here. Off you go!`, name),
+            ({ id, name }) => again(`✅ ${name} is here. Off you go!`, id),
             (error: Error) => again(`😕 ${error.message}`),
           );
         },
@@ -469,12 +504,14 @@ export class Screens {
             h(
               'div',
               { class: 'task' },
-              h('span', { class: 'icon' }, m.remove || m.name !== 'Honk City' ? '🏡' : '🏙️'),
+              h('span', { class: 'icon' }, m.id ? '🏡' : '🏙️'),
               h('div', {}, h('b', {}, m.name), h('small', {}, m.about)),
               h(
                 'div',
                 { class: 'row' },
-                m.here ? h('small', {}, 'You are here') : button('Drive there', m.play),
+                m.here && h('small', {}, 'You are here'),
+                // A newer file of the map that is played now only counts after loading.
+                (!m.here || m.id === added) && go.get(m)!,
                 m.remove && button('Remove', () => this.askToRemove(m, () => this.maps(back))),
               ),
             ),
@@ -493,8 +530,11 @@ export class Screens {
         ),
       ),
       back,
-      focus,
     );
+    // Whoever has just opened a map wants to go there. By its id, because two villages can have the same name.
+    const target = go.get(rows.find((m) => added && m.id === added)!);
+    if (target) this.focus = this.items().indexOf(target);
+    this.mark(false);
   }
   private askToRemove(m: MapRow, back: () => void) {
     this.show(
@@ -518,14 +558,59 @@ export class Screens {
     );
   }
 
-  /** The whole island, and ways to get to its places. */
-  map(back: () => void) {
+  /**
+   * The whole world, and ways to get to its places. `picked` is what somebody has pointed at. With `aiming` the pin
+   * follows the arrow keys, the little cross, or the wheel and the pedals.
+   */
+  map(back: () => void, picked?: PickedPlace, aiming = false) {
     const rows = this.host.places(),
       noJump = this.host.noJump(),
-      go = (f: () => void) => () => {
-        f();
-        this.host.play();
+      target = this.host.target(),
+      view = this.host.map(),
+      picture = mapPicture(view),
+      pin = h('div', { class: 'pin' }, '📍'),
+      spot = toPicture(picked ?? view),
+      again = (place?: PickedPlace, aim = false) => this.map(back, place, aim),
+      point = (u: number, v: number) => {
+        const { x, z } = fromPicture(u, v);
+        again(this.host.pick(x, z, ICON_REACH));
       };
+    // Whatever leads somewhere else ends a job, but nobody loses one by pointing at the map.
+    const go = (name: string, f: () => void) => () => {
+      const cancelJob = this.host.cancelJob(),
+        leave = () => {
+          cancelJob?.();
+          f();
+          this.host.play();
+        };
+      if (cancelJob) this.askToStop(name, leave, () => again(picked));
+      else leave();
+    };
+    const row = (r: PlaceRow, chosen = false) =>
+      h(
+        'div',
+        { class: `task${chosen ? ' chosen' : ''}` },
+        h('span', { class: 'icon' }, r.icon),
+        h('div', {}, h('b', {}, r.name), h('small', {}, r.about)),
+        h(
+          'div',
+          { class: 'row' },
+          r.show
+            ? button(`Show me · ${metresText(r.metres)}`, go(`Stop it, show me ${r.name}`, r.show))
+            : h('small', {}, 'You are here'),
+          r.jump && button('⚡ Jump', go(`Stop it, jump to ${r.name}`, r.jump)),
+        ),
+      );
+    const placePin = () => {
+      pin.style.left = `${spot.u * 100}%`;
+      pin.style.top = `${spot.v * 100}%`;
+    };
+    placePin();
+    pin.classList.toggle('hidden', !picked && !aiming);
+    picture.addEventListener('click', (e) => {
+      const { left, top, width, height } = picture.getBoundingClientRect();
+      point((e.clientX - left) / width, (e.clientY - top) / height);
+    });
     this.show(
       h(
         'div',
@@ -533,7 +618,7 @@ export class Screens {
         h(
           'div',
           { class: 'panel map-panel' },
-          mapPicture(this.host.map()),
+          h('div', { class: 'picture' }, picture, pin),
           h(
             'div',
             { class: 'places' },
@@ -543,26 +628,48 @@ export class Screens {
               h('h2', {}, 'Map'),
               button('Back', back, 'main'),
             ),
-            noJump && h('p', {}, noJump),
-            ...rows.map((r) =>
-              h(
-                'div',
-                { class: 'task' },
-                h('span', { class: 'icon' }, r.icon),
-                h('div', {}, h('b', {}, r.name), h('small', {}, r.about)),
-                h(
+            aiming
+              ? h(
+                  'p',
+                  { role: 'status' },
+                  'Move the pin with the arrow keys or the little cross, or steer it: turn the wheel for left and right, gas is up and brake is down. Then press Enter or the horn.',
+                )
+              : h(
                   'div',
                   { class: 'row' },
-                  r.show && button(`Show me · ${metresText(r.metres)}`, go(r.show)),
-                  r.jump && button('⚡ Jump', go(r.jump)),
+                  button('📍 Put a pin on the map', () => again(picked, true)),
+                  !!target &&
+                    button(`Forget ${target.icon} ${target.name}`, () => {
+                      target.forget();
+                      again();
+                    }),
                 ),
-              ),
-            ),
+            noJump && h('p', { role: 'status' }, noJump),
+            !!picked && !aiming && row(picked, true),
+            ...rows.map((r) => row(r)),
           ),
         ),
       ),
-      back,
+      aiming ? () => again(picked) : back,
+      // Whoever has pointed at something wants to go there.
+      picked && !aiming ? 2 + Number(!!target) : 0,
     );
+    if (!aiming) return;
+    const move = (u: number, v: number) => {
+      spot.u = clamp(spot.u + u, 0, 1);
+      spot.v = clamp(spot.v + v, 0, 1);
+      placePin();
+    };
+    this.aiming = {
+      key: (k) => {
+        const [u, v] = { prev: [0, -1], next: [0, 1], left: [-1, 0], right: [1, 0], ok: [0, 0], back: [0, 0] }[k];
+        if (k === 'back') again(picked);
+        else if (k === 'ok') point(spot.u, spot.v);
+        else move(u * PIN_STEP, v * PIN_STEP);
+      },
+      move,
+    };
+    pin.scrollIntoView({ block: 'nearest' });
   }
 
   /** Everything there is to do in town, with the way to it. */
@@ -593,7 +700,7 @@ export class Screens {
                     t.go();
                     this.host.play();
                   };
-                if (cancelJob) this.askToStop(t, go, () => this.tasks(back));
+                if (cancelJob) this.askToStop(`Stop it, show me ${t.name}`, go, () => this.tasks(back));
                 else go();
               }),
             ),
@@ -605,7 +712,7 @@ export class Screens {
   }
 
   /** Somebody who only looks around, or presses the horn once too often, does not lose a job. */
-  private askToStop(t: Task, go: () => void, back: () => void) {
+  private askToStop(yes: string, go: () => void, back: () => void) {
     const name = this.host.jobName() ?? 'your job';
     this.show(
       h(
@@ -620,7 +727,7 @@ export class Screens {
             'div',
             { class: 'row' },
             button('Keep driving', () => this.host.play(), 'main'),
-            button(`Stop it, show me ${t.name}`, go),
+            button(yes, go),
           ),
         ),
       ),

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { CarInput } from '../core/controls';
 import type { Game } from '../game/game';
+import type { Bindings } from '../input/bindings';
 import { JOBS, jobById } from '../rules/jobs';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
@@ -163,6 +164,16 @@ export class TestBench {
   changeCar(id: CarId) {
     this.save.car = id;
     this.game.player.change();
+  }
+  /** As if somebody had set up a wheel. */
+  bind(bindings: Bindings | undefined) {
+    this.game.input.bindings = this.save.bindings = bindings;
+  }
+  get bindings() {
+    return this.save.bindings;
+  }
+  get destination() {
+    return this.game.jobs.destination;
   }
   setGearMode(mode: GearMode) {
     this.save.gearMode = mode;

@@ -13,7 +13,25 @@ const BIGGEST = 20e6;
 export interface KnownMap {
   id: string;
   name: string;
+  /** How much there is, to tell two villages with the same name apart. */
+  roads: number;
+  buildings: number;
 }
+/**
+ * The map that a newer file has replaced. It is kept until the new one was seen working, because a file can be fine and
+ * its world still impossible. No map has such an id: see `readPlace`.
+ */
+interface Before {
+  id: string;
+  map: PlaceMap;
+}
+const beforeOf = (id: string) => `${id}~before`;
+const known = ({ id, name, roads, buildings }: PlaceMap): KnownMap => ({
+  id,
+  name,
+  roads: roads.length,
+  buildings: buildings.length,
+});
 
 function open(): Promise<IDBDatabase> {
   return new Promise((done, fail) => {
@@ -41,8 +59,8 @@ async function use<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => 
 /** All maps that were opened in this browser. None when it keeps nothing. */
 export async function knownMaps(): Promise<KnownMap[]> {
   try {
-    const all = await use<PlaceMap[]>('readonly', (s) => s.getAll());
-    return all.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+    const all = await use<(PlaceMap | Before)[]>('readonly', (s) => s.getAll());
+    return all.flatMap((m) => ('map' in m ? [] : [known(m)])).sort((a, b) => a.name.localeCompare(b.name));
   } catch {
     return [];
   }
@@ -58,14 +76,47 @@ export async function addMap(file: Blob): Promise<KnownMap> {
   }
   const map = readPlace(data);
   try {
-    await use('readwrite', (s) => s.put(map));
+    await use('readwrite', (s) => {
+      const old: IDBRequest<PlaceMap | undefined> = s.get(map.id);
+      old.onsuccess = () => {
+        s.put(map);
+        if (!old.result) return;
+        // One that is there already is better: what replaced it was never seen working.
+        const { result } = old,
+          kept = s.getKey(beforeOf(map.id));
+        kept.onsuccess = () => {
+          if (kept.result === undefined) s.put({ id: beforeOf(map.id), map: result } satisfies Before);
+        };
+      };
+      return old;
+    });
   } catch {
     throw new Error('This browser has no room for the map.');
   }
-  return { id: map.id, name: map.name };
+  return known(map);
 }
 export async function removeMap(id: string) {
-  await use('readwrite', (s) => s.delete(id));
+  await use('readwrite', (s) => {
+    s.delete(beforeOf(id));
+    return s.delete(id);
+  });
+}
+/** The map works, so the one that it replaced is not needed any more. */
+export async function keepMap(id: string) {
+  await use('readwrite', (s) => s.delete(beforeOf(id))).catch(() => {});
+}
+/** Puts back what the map has replaced. Says whether there was something. */
+async function bringBack(id: string): Promise<boolean> {
+  const before = await use<Before | undefined>('readwrite', (s) => {
+    const kept: IDBRequest<Before | undefined> = s.get(beforeOf(id));
+    kept.onsuccess = () => {
+      if (!kept.result) return;
+      s.put(kept.result.map);
+      s.delete(beforeOf(id));
+    };
+    return kept;
+  });
+  return !!before;
 }
 
 /** The map to play from the next time the page is loaded. Without an id it is Honk City. */
@@ -81,16 +132,19 @@ export async function chosenMap(): Promise<PlaceMap | undefined> {
     const map = await use<unknown>('readonly', (s) => s.get(id));
     return readPlace(map);
   } catch (error) {
-    giveUpMap(error);
+    await giveUpMap(error);
     return undefined;
   }
 }
-/** Back to Honk City, which always works. */
-export function giveUpMap(error: unknown) {
+/** Back to Honk City, which always works. If the map has replaced an older one, that one is there again. */
+export async function giveUpMap(error: unknown) {
   console.error(error);
   try {
+    const id = localStorage.getItem(CHOSEN);
     chooseMap();
-    sessionStorage.setItem(TROUBLE, error instanceof Error ? error.message : 'Something is wrong with it.');
+    const why = error instanceof Error ? error.message : 'Something is wrong with it.',
+      back = !!id && (await bringBack(id).catch(() => false));
+    sessionStorage.setItem(TROUBLE, back ? `${why} The one you had before is back.` : why);
   } catch {
     /* a browser that keeps nothing has no maps either */
   }
