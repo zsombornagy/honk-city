@@ -8,8 +8,8 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm test` | Rules, physics, plan, bindings, saves, layers | 1 s | yes |
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
-| `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
-| `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
+| `npm run events` | Police that do not stick to the car, people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
+| `npm run controls` | Menus with keys only, sliders, looking around, the frame rate, the garage from the menu, losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -28,7 +28,7 @@ cannot reach, add it there first and see it fail.
 | File | Watches |
 |---|---|
 | `architecture.test.ts` | Layers, circles, and no graphics in the rules |
-| `docs.test.ts` | Files, links and commands named in these documents exist |
+| `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, a browser that refuses to store |
 | `licences.test.ts` | The licence of everything in the published game is shown |
@@ -42,7 +42,12 @@ cannot reach, add it there first and see it fail.
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
-| `car.test.ts`, `bindings.test.ts` | Gears, jumps, pedals that rest at 1, a stick with its own cable |
+| `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
+| `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
+| `car.test.ts` | Gears and jumps |
+| `input.test.ts` | Looking around with a controller, and with one finger while another one drives |
+| `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
+| `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,
 run `npx vitest run -u` and look at the difference in the commit. If no, you have found a bug.

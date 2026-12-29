@@ -1,8 +1,23 @@
 import * as THREE from 'three';
+import { clamp, damp, pick } from '../../core/math';
 import { Batch } from '../../graphics/batch';
 import { CAR_CATALOG } from '../../vehicles/catalog';
+import type { Point } from '../../world/plan';
 import { trim } from './materials';
-import { RoadCar } from './roadCar';
+import { type PlayerBody, RoadCar } from './roadCar';
+
+const some = (from: number, to: number) => from + Math.random() * (to - from);
+const IDEAS: (() => { back: number; side: number })[] = [
+  // Watch from behind
+  () => ({ back: some(11, 17), side: some(-1.5, 1.5) }),
+  // Push
+  () => ({ back: some(1, 3), side: some(-0.8, 0.8) }),
+  // Beside the player, left or right
+  () => ({ back: some(-1, 3), side: some(3, 4.5) }),
+  () => ({ back: some(-1, 3), side: some(-4.5, -3) }),
+  // In front of the nose
+  () => ({ back: some(-10, -6), side: some(-2, 2) }),
+];
 
 /** A white pickup with stripes and flashing lights. */
 export class PoliceCar extends RoadCar {
@@ -11,7 +26,15 @@ export class PoliceCar extends RoadCar {
   stuck = 0;
   /** Metres to the player. */
   distance = 999;
-  constructor() {
+  /** What the officer wants at the moment: metres behind the player and to the left, and until when. */
+  private plan = { back: 10, side: 0, left: 0 };
+  private back = 10;
+  private side = 0;
+  /** What the officer has seen of the player lately, the oldest first. */
+  private seen: { time: number; x: number; z: number; yaw: number; speed: number }[] = [];
+
+  /** `late` is how many seconds this officer needs to see what the player does. */
+  constructor(private readonly late = 0.4) {
     super('pickup', 0xf4f6f8);
     const b = new Batch(),
       [doorBack] = CAR_CATALOG.pickup.panels.door;
@@ -37,6 +60,43 @@ export class PoliceCar extends RoadCar {
       this.lights.push(m);
       this.mesh.decorate(new THREE.BoxGeometry(0.52, 0.17, 0.26).translate(s * 0.31, 2, -0.05), m);
     }
+  }
+  /**
+   * Close to the player. Nobody can drive exactly beside another car: an officer reacts late, so in a bend this car
+   * goes too far out, and every few seconds there is another idea, such as falling back or pushing from behind.
+   */
+  chase(p: PlayerBody, time: number, dt: number): { aim: Point; want: number } {
+    const speed = Math.hypot(p.vx, p.vz);
+    this.seen.push({ time, x: p.x, z: p.z, yaw: p.yaw, speed });
+    while (this.seen.length > 1 && this.seen[1].time <= time - this.late) this.seen.shift();
+    const old = this.seen[0],
+      passed = time - old.time > 1 ? 0 : (time - old.time) * old.speed;
+    const fx = Math.sin(old.yaw),
+      fz = Math.cos(old.yaw);
+
+    this.plan.left -= dt;
+    if (this.plan.left <= 0) this.plan = { ...pick(IDEAS)(), left: 1.6 + Math.random() * 2.4 };
+    // Whoever stands still is surrounded.
+    const slow = speed < 4;
+    this.back = damp(this.back, slow ? 4 : this.plan.back, 1.1, dt);
+    this.side = damp(this.side, slow ? Math.sign(this.side || 1) * 2.6 : this.plan.side, 1.3, dt);
+
+    const side = this.side + Math.sin(time * 1.7 + this.late * 20) * 0.5,
+      x = old.x + fx * (passed - this.back) + fz * side,
+      z = old.z + fz * (passed - this.back) - fx * side;
+    const behind = (x - this.x) * fx + (z - this.z) * fz;
+    // Whoever overtook has to turn around when the player stops. Too slow for that, it would count as stuck.
+    const gap = Math.hypot(x - this.x, z - this.z),
+      least = speed < 8 ? clamp(gap * 1.4, 3, 14) : 6;
+    return {
+      // A little ahead of that place, or the car would turn on the spot when it gets there.
+      aim: { x: x + fx * 7, z: z + fz * 7 },
+      want: clamp(old.speed + behind * 0.55, least, 38),
+    };
+  }
+  forget() {
+    this.seen = [];
+    this.plan.left = 0;
   }
   flash(time: number) {
     this.lights.forEach((m, i) => {

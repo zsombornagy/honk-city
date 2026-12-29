@@ -190,7 +190,7 @@ const wheel = await page.evaluate(() => {
     log.push(ask());
     press(s, b);
   }
-  for (const b of [1, 0, 3, 4, 5, 6, 8, 9]) {
+  for (const b of [1, 0, 3, 4, 5, 6, 8, 9, 10, 11, 12]) {
     log.push(ask());
     press(w, b);
   }
@@ -289,7 +289,7 @@ const shared = await page.evaluate(() => {
   ask();
   click('I have no clutch');
   click('No gear stick');
-  for (let i = 0; i < 8; i++) click('Skip');
+  for (let i = 0; i < 11; i++) click('Skip');
   const tried = [-1, 0, 1].map((v) => {
     w.axes[1] = v;
     bench.tick();
@@ -303,6 +303,74 @@ assert.deepEqual(
   shared.tried.map((t) => t.match(/gas.*?%.*?brake \d+%/)[0]),
   ['gas 100% · brake 0%', 'gas 0% · brake 0%', 'gas 0% · brake 100%'],
 );
+// Only one thing is changed: the horn gets the button of the camera, and everything else stays.
+const one = await page.evaluate(() => {
+  const { bench } = window,
+    w = window.pads[0];
+  const click = (text) =>
+    [...document.querySelectorAll('.screen button')].find((e) => e.textContent.includes(text)).click();
+  const row = (name) =>
+    [...document.querySelectorAll('.controls button')].find((e) => e.textContent.startsWith(`${name}:`)).textContent;
+  // Nobody presses a pedal.
+  w.axes[1] = 0;
+  click('It works, save it');
+  bench.openWheelSetup();
+  click('Change one thing');
+  const set = (name, i) => {
+    click(`${name}:`);
+    bench.tick();
+    w.buttons[i] = { pressed: true, value: 1 };
+    bench.tick();
+    w.buttons[i] = { pressed: false, value: 0 };
+    bench.tick();
+  };
+  set('Camera', 7);
+  const camera = row('Camera');
+  set('Horn', 7);
+  const note = document.querySelector('#note').textContent;
+  click('Gas:');
+  click('Leave it as it was');
+  w.buttons[7] = { pressed: true, value: 1 };
+  bench.tick();
+  const lit = [...document.querySelectorAll('.controls .lit')].map((e) => e.textContent);
+  w.buttons[7] = { pressed: false, value: 0 };
+  // With the keyboard: one more Enter must not delete what was only looked at.
+  const kept = structuredClone(bench.save.bindings);
+  const gear = [...document.querySelectorAll('.controls button')].find((e) => e.textContent.startsWith('Gear 2:'));
+  gear.focus();
+  gear.click();
+  bench.tick();
+  const chosen = document.activeElement.textContent;
+  click('Leave it as it was');
+  // Somebody buys a gear stick later: it works at once.
+  for (const name of ['Gear 1', 'Gear 2', 'Gear 3', 'Gear 4', 'Gear 5', 'Gear 6', 'Reverse']) {
+    click(`${name}:`);
+    click('Use nothing for this');
+  }
+  bench.save.gearMode = 'auto';
+  set('Gear 1', 9);
+  const mode = bench.save.gearMode;
+  bench.save.bindings = kept;
+  return {
+    camera,
+    note,
+    lit,
+    chosen,
+    mode,
+    after: ['Horn', 'Camera', 'Gas', 'Brake'].map(row),
+    saved: bench.save.bindings.actions,
+  };
+});
+console.log(JSON.stringify(one));
+if (out) await page.screenshot({ path: `${out}/one-thing.png` });
+assert.equal(one.camera, 'Camera: button 7');
+assert.match(one.note, /Camera had it before/);
+assert.deepEqual(one.lit, ['Horn: button 7']);
+assert.equal(one.chosen, 'Leave it as it was');
+assert.equal(one.mode, 'stick', 'a new gear stick is used');
+assert.deepEqual(one.after, ['Horn: button 7', 'Camera: nothing', 'Gas: slider 1', 'Brake: slider 1']);
+assert.equal(one.saved.horn.index, 7);
+
 assert.deepEqual(errors, []);
 console.log('All good');
 await close();

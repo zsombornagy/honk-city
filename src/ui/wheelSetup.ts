@@ -1,26 +1,59 @@
 import {
   type Action,
   type Bindings,
-  type ButtonBinding,
   ButtonDetector,
   emptyBindings,
   type PadFrame,
+  type PedalBinding,
   PedalDetector,
+  type PressBinding,
   readButton,
   readPedal,
   readSteer,
   readStick,
+  type SteerBinding,
   SteerDetector,
 } from '../input/bindings';
 import { button, h } from './dom';
 
 type StepResult = 'waiting' | 'done';
+type AnyBinding = PedalBinding | PressBinding | SteerBinding;
 interface Step {
+  /** What it is called in the list of all controls. */
+  name: string;
+  /** The numbers that this control has now. */
+  now: (b: Bindings) => AnyBinding | undefined;
+  /** Forgets them. */
+  clear: (b: Bindings) => void;
   ask: string;
   hint: string;
   skip?: string;
   feed: (pads: PadFrame[], dt: number) => StepResult;
   progress?: () => number;
+}
+
+const GEARS = ['1', '2', '3', '4', '5', '6', 'R'];
+
+/** In the words of the picture below, where every button and slider has its number. */
+function where(b: AnyBinding | undefined): string {
+  if (!b) return 'nothing';
+  if (!('kind' in b) || b.kind === 'axis') return `slider ${b.index}`;
+  return b.kind === 'hat' ? 'cross' : `button ${b.index}`;
+}
+const same = (a: AnyBinding, b: AnyBinding | undefined) =>
+  !!b &&
+  'kind' in a &&
+  'kind' in b &&
+  a.kind === b.kind &&
+  a.kind !== 'axis' &&
+  a.id === b.id &&
+  a.n === b.n &&
+  a.index === b.index &&
+  (a.kind !== 'hat' || b.kind !== 'hat' || a.value === b.value);
+function active(pads: PadFrame[], b: AnyBinding | undefined): boolean {
+  if (!b) return false;
+  if (!('kind' in b)) return Math.abs(readSteer(pads, b)) > 0.05;
+  return b.kind === 'hat' ? readButton(pads, b) : readPedal(pads, b) > 0.3;
 }
 
 /**
@@ -36,11 +69,17 @@ export class WheelSetup {
   private at = -1;
   private pads: PadFrame[] = [];
   private view = '';
+  /** The controls as they were, while only one of them is asked for. */
+  private before?: Bindings;
+  /** Buttons in the list of all controls. */
+  private rows: { row: HTMLElement; step: Step }[] = [];
 
   constructor(
     private current: Bindings | undefined,
     private range: () => number,
     private finish: (b: Bindings | undefined) => void,
+    /** Saves a change and stays here. */
+    private keep: (b: Bindings) => void,
   ) {
     this.root = h(
       'div',
@@ -67,10 +106,15 @@ export class WheelSetup {
     return [b.steer, b.gas, b.brake, b.clutch].flatMap((x) => (x && !('kind' in x && x.kind === 'button') ? [x] : []));
   }
 
-  private pedal(name: 'gas' | 'brake' | 'clutch', ask: string, skip?: string): Step {
+  private pedal(id: 'gas' | 'brake' | 'clutch', name: string, ask: string, skip?: string): Step {
     let d: PedalDetector | undefined;
     const hint = 'All the way down, then let go.';
     const step: Step = {
+      name,
+      now: (b) => b[id],
+      clear: (b) => {
+        delete b[id];
+      },
       ask,
       hint,
       skip,
@@ -84,33 +128,102 @@ export class WheelSetup {
           this.draw();
         }
         if (!hit) return 'waiting';
-        this.bindings[name] = hit;
+        this.bindings[id] = hit;
         return 'done';
       },
     };
     return step;
   }
-  private press(ask: string, hint: string, set: (b: ButtonBinding) => void, skip = 'Skip'): Step {
+  private press(
+    name: string,
+    ask: string,
+    hint: string,
+    all: (b: Bindings) => Partial<Record<string, PressBinding>>,
+    id: string,
+    skip = 'Skip',
+  ): Step {
     const d = new ButtonDetector();
     return {
+      name,
+      now: (b) => all(b)[id],
+      clear: (b) => {
+        delete all(b)[id];
+      },
       ask,
       hint,
       skip,
       feed: (pads) => {
         const hit = d.feed(pads);
         if (!hit) return 'waiting';
-        set(hit);
+        all(this.bindings)[id] = hit;
         return 'done';
       },
     };
   }
-  private action = (a: Action, ask: string, hint = 'Press any free button.') =>
-    this.press(ask, hint, (b) => {
-      this.bindings.actions[a] = b;
-    });
+  private action = (a: Action, name: string, ask: string, hint = 'Press any free button.') =>
+    this.press(name, ask, hint, (b) => b.actions, a);
+  private gear = (g: string) =>
+    this.press(
+      g === 'R' ? 'Reverse' : `Gear ${g}`,
+      g === 'R' ? '🕹️ Put the stick in reverse' : `🕹️ Put the gear stick in gear ${g}`,
+      g === '1'
+        ? 'Skip this if the stick only moves forwards and backwards.'
+        : g === 'R'
+          ? 'On some sticks you push it down first.'
+          : 'Go through neutral.',
+      (b) => b.gears,
+      g,
+      g === '1' ? 'No gear stick' : 'Skip',
+    );
+
+  private steer(): Step {
+    const d = new SteerDetector();
+    const step: Step = {
+      name: 'Steering',
+      now: (b) => b.steer,
+      clear: (b) => {
+        delete b.steer;
+      },
+      ask: '⬅️ Turn the wheel left',
+      hint: 'About half a turn is enough.',
+      feed: (pads) => {
+        const hit = d.feed(pads);
+        if (d.phase === 'right' && !step.ask.startsWith('➡️')) {
+          step.ask = '➡️ Now turn it right';
+          this.draw();
+        }
+        if (!hit) return 'waiting';
+        this.bindings.steer = hit;
+        return 'done';
+      },
+    };
+    return step;
+  }
+
+  private makeSteps(): Step[] {
+    return [
+      this.steer(),
+      this.pedal('gas', 'Gas', '🟢 Press the gas pedal'),
+      this.pedal('brake', 'Brake', '🔴 Press the brake pedal'),
+      this.pedal('clutch', 'Clutch', '🟡 Press the clutch pedal (on the left)', 'I have no clutch'),
+      ...GEARS.map(this.gear),
+      this.action('shiftUp', 'Gear up', '⬆️ Gear up', 'Pull the right paddle behind the wheel.'),
+      this.action('shiftDown', 'Gear down', '⬇️ Gear down', 'Pull the left paddle behind the wheel.'),
+      this.action('horn', 'Horn', '📯 Choose a button for the horn', 'It also chooses things in menus.'),
+      this.action('handbrake', 'Handbrake', '🅿️ Choose a button for the handbrake'),
+      this.action('camera', 'Camera', '🎥 Choose a button for the camera'),
+      this.action('reset', 'Back to the road', '🛟 Choose a button for "back to the road"'),
+      this.action('fix', 'Fix the car', '🔧 Choose a button to fix the car', 'For after a crash.'),
+      this.action('menu', 'Menu', '☰ Choose a button for the menu'),
+      this.action('lookLeft', 'Look left', '👈 Choose a button to look left', 'The little cross is good for this.'),
+      this.action('lookRight', 'Look right', '👉 Choose a button to look right', 'The little cross is good for this.'),
+      this.action('lookBack', 'Look back', '👇 Choose a button to look back'),
+    ];
+  }
 
   private intro() {
     this.at = -1;
+    this.before = undefined;
     this.ask.replaceChildren(
       h(
         'p',
@@ -120,7 +233,8 @@ export class WheelSetup {
       h(
         'div',
         { class: 'row' },
-        button('Start setup', () => this.start(), 'main'),
+        !!this.current && button('Change one thing', () => this.list(), 'main'),
+        button('Start setup', () => this.start(), this.current ? '' : 'main'),
         !!this.current && button('Test what I have', () => this.test(this.current!)),
         button('Copy details', () => void this.copy()),
       ),
@@ -129,60 +243,73 @@ export class WheelSetup {
 
   private start() {
     this.bindings = emptyBindings();
-    const steer = new SteerDetector();
-    this.steps = [
-      {
-        ask: '',
-        hint: '',
-        feed: (pads) => {
-          const hit = steer.feed(pads);
-          const text = steer.phase === 'left' ? '⬅️ Turn the wheel left' : '➡️ Now turn it right';
-          if (this.steps[0].ask !== text) {
-            this.steps[0].ask = text;
-            this.steps[0].hint = 'About half a turn is enough.';
-            this.draw();
-          }
-          if (!hit) return 'waiting';
-          this.bindings.steer = hit;
-          return 'done';
-        },
-      },
-      this.pedal('gas', '🟢 Press the gas pedal'),
-      this.pedal('brake', '🔴 Press the brake pedal'),
-      this.pedal('clutch', '🟡 Press the clutch pedal (on the left)', 'I have no clutch'),
-      ...[1, 2, 3, 4, 5, 6, 'R'].map((g) =>
-        this.press(
-          g === 'R' ? '🕹️ Put the stick in reverse' : `🕹️ Put the gear stick in gear ${g}`,
-          g === 1
-            ? 'Skip this if the stick only moves forwards and backwards.'
-            : g === 'R'
-              ? 'On some sticks you push it down first.'
-              : 'Go through neutral.',
-          (b) => {
-            this.bindings.gears[String(g)] = b;
-          },
-          g === 1 ? 'No gear stick' : 'Skip',
-        ),
-      ),
-      this.action('shiftUp', '⬆️ Gear up', 'Pull the right paddle behind the wheel.'),
-      this.action('shiftDown', '⬇️ Gear down', 'Pull the left paddle behind the wheel.'),
-      this.action('horn', '📯 Choose a button for the horn', 'It also chooses things in menus.'),
-      this.action('handbrake', '🅿️ Choose a button for the handbrake'),
-      this.action('camera', '🎥 Choose a button for the camera'),
-      this.action('reset', '🛟 Choose a button for "back to the road"'),
-      this.action('fix', '🔧 Choose a button to fix the car', 'For after a crash.'),
-      this.action('menu', '☰ Choose a button for the menu'),
-    ];
+    this.before = undefined;
+    this.steps = this.makeSteps();
     this.at = 0;
     this.draw();
   }
 
   private next(skipped = false) {
+    if (this.before) {
+      this.changed();
+      return;
+    }
     // Without a first gear there is no H-pattern stick: go straight to the paddles.
-    if (skipped && this.at === 4) this.at = 10;
+    if (skipped && this.steps[this.at].name === 'Gear 1') this.at += GEARS.length - 1;
     this.at++;
     if (this.at >= this.steps.length) this.test(this.bindings);
     else this.draw();
+  }
+
+  // ---- One thing only ---------------------------------------------------------------------------
+
+  /** Every control and what it is now. Pressing something on the wheel shows which one it belongs to. */
+  private list(
+    note = 'Choose what you want to change. Whatever you press on the wheel lights up here.',
+    from?: number,
+  ) {
+    this.at = -3;
+    this.before = undefined;
+    this.bindings = structuredClone(this.current ?? emptyBindings());
+    this.steps = this.makeSteps();
+    this.rows = this.steps.map((step, i) => ({
+      step,
+      row: button(`${step.name}: ${where(step.now(this.bindings))}`, () => this.only(i)),
+    }));
+    this.ask.replaceChildren(
+      h('p', { id: 'note' }, note),
+      h('div', { class: 'row controls' }, ...this.rows.map((r) => r.row)),
+      h(
+        'div',
+        { class: 'row', style: 'margin-top:12px' },
+        button('Done', () => this.finish(undefined), 'main'),
+        button('Test what I have', () => this.test(this.bindings)),
+      ),
+    );
+    if (from !== undefined) this.rows[from].row.focus();
+  }
+  private only(i: number) {
+    this.before = structuredClone(this.bindings);
+    // Its own slider or button is free again.
+    this.steps[i].clear(this.bindings);
+    this.at = i;
+    this.draw();
+    // Not on the button that deletes it: whoever presses Enter twice would lose the control.
+    this.ask.querySelector('button')?.focus();
+  }
+  /** A new answer for one control. The same button cannot do two things, so another control may lose it. */
+  private changed() {
+    const step = this.steps[this.at],
+      now = step.now(this.bindings);
+    const lost = this.steps.filter((s) => s !== step && now && same(now, s.now(this.bindings)));
+    for (const s of lost) s.clear(this.bindings);
+    this.save();
+    const without = lost.length ? ` ${lost.map((s) => s.name).join(' and ')} had it before and needs a new one.` : '';
+    this.list(`✅ ${step.name}: ${where(now)}.${without}`, this.at);
+  }
+  private save() {
+    this.current = this.bindings;
+    this.keep(structuredClone(this.bindings));
   }
 
   private draw() {
@@ -191,7 +318,7 @@ export class WheelSetup {
     this.ask.replaceChildren(
       h(
         'div',
-        { class: 'steps' },
+        { class: `steps${this.before ? ' hidden' : ''}` },
         ...this.steps.map((_, i) => h('i', { class: i < this.at ? 'ok' : i === this.at ? 'now' : '' })),
       ),
       h('div', { class: 'ask' }, s.ask),
@@ -200,8 +327,16 @@ export class WheelSetup {
       h(
         'div',
         { class: 'row', style: 'margin-top:12px' },
-        !!s.skip && button(s.skip, () => this.next(true)),
-        button('Start again', () => this.intro()),
+        ...(this.before
+          ? [
+              button('Leave it as it was', () => this.list(undefined, this.at)),
+              !!s.skip &&
+                button('Use nothing for this', () => {
+                  this.save();
+                  this.list(undefined, this.at);
+                }),
+            ]
+          : [!!s.skip && button(s.skip, () => this.next(true)), button('Start again', () => this.intro())]),
       ),
     );
   }
@@ -238,6 +373,8 @@ export class WheelSetup {
   update(pads: PadFrame[], dt: number) {
     this.pads = pads;
     if (this.at >= 0 && this.steps[this.at].feed(pads, dt) === 'done') this.next();
+    if (this.at === -3)
+      for (const { row, step } of this.rows) row.classList.toggle('lit', active(pads, step.now(this.bindings)));
     const bar = this.ask.querySelector<HTMLElement>('#pedal-progress i');
     if (bar && this.at >= 0) bar.style.width = `${(this.steps[this.at].progress?.() ?? 0) * 100}%`;
     const text = this.ask.querySelector('#try');

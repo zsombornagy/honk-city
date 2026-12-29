@@ -46,6 +46,9 @@ export interface ScreenHost {
   coin(): void;
   play(): void;
   wheelSetup(): void;
+  /** Why one cannot change the car now, if there is a reason. */
+  garageClosed(): string | undefined;
+  garage(): void;
   /** Undefined without a job. */
   cancelJob(): (() => void) | undefined;
   jobName(): string | undefined;
@@ -233,7 +236,8 @@ export class Screens {
   pause() {
     const s = this.host.save,
       back = () => this.host.play(),
-      cancelJob = this.host.cancelJob();
+      cancelJob = this.host.cancelJob(),
+      closed = this.host.garageClosed();
     const modes = h('div', { class: 'row' });
     const draw = () =>
       modes.replaceChildren(
@@ -331,6 +335,9 @@ export class Screens {
             button('🗺️ Map', () => this.map(() => this.pause())),
             button('📋 Things to do', () => this.tasks(() => this.pause())),
             button('🏆 Goals', () => this.goals(() => this.pause())),
+            closed
+              ? h('button', { class: 'btn', disabled: true }, `🚗 Cars · ${closed}`)
+              : button('🚗 Cars', () => this.host.garage()),
             button('🎮 Steering wheel', () => this.host.wheelSetup()),
             button('🎁 What’s new', () => this.news(() => this.pause())),
             button('🛟 Back to the road', () => {
@@ -367,7 +374,7 @@ export class Screens {
           h(
             'p',
             {},
-            'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch.',
+            'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch, J and L look around, K look back. You can also drag the world with the mouse.',
           ),
           h('small', {}, `Honk City ${VERSION}`),
         ),

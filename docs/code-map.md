@@ -1,0 +1,319 @@
+# Map of the code
+
+Every source file and what it is for, in the order of the layers from [architecture.md](architecture.md#the-layers). Use it to
+find the place; the comment at the top of each file says more, above all why.
+
+`tests/docs.test.ts` compares this page with the folders. A new file without a line here fails, and so does a line without
+a file.
+
+## `src`
+
+Where everything starts.
+
+| File | What for |
+|---|---|
+| `main.ts` | Loads the font and the surfaces, builds the city, creates the game, and moves the loading bar |
+
+## `src/core`
+
+Small things that everybody may use. No graphics, no browser.
+
+| File | What for |
+|---|---|
+| `clock.ts` | The time of day: sunrise, sunset, how it passes, and the choices in the menu |
+| `controls.ts` | `CarInput`: what a driver does, no matter with which device |
+| `frames.ts` | Measures how long frames take, and makes a short name from the long one of a graphics card |
+| `math.ts` | `clamp`, `lerp`, `damp`, angles, and chance that can be repeated (`makeRng`) |
+| `signal.ts` | Tells several listeners that something happened |
+| `text.ts` | Race times as text, 1:05 |
+
+## `src/graphics`
+
+How things are drawn. Knows nothing about cars or cities.
+
+| File | What for |
+|---|---|
+| `air.ts` | Haze that is warm and bright towards the sun |
+| `batch.ts` | Melts many painted shapes into one, because every single mesh costs time; also text and pictures on a canvas |
+| `daylight.ts` | Colours and strength of all light for each time of day |
+| `lamplight.ts` | The light of hundreds of lamps, kept in small maps |
+| `picture.ts` | From the scene to the screen: dark corners, glow, colours, smooth edges |
+| `rooms.ts` | Rooms behind windows, drawn by a shader without any shapes |
+| `shaders.ts` | Numbers that all shaders share, and a safe way to change the shaders of Three.js |
+| `sky.ts` | Sun, moon, stars, clouds, and what they throw onto shiny things |
+| `textures.ts` | Paints brick, asphalt, grass and the other surfaces when the game loads |
+| `tunnelLight.ts` | Makes it dark in the tunnel and bright at its lamps |
+
+## `src/audio`
+
+What one hears.
+
+| File | What for |
+|---|---|
+| `engine.worklet.ts` | Runs the engine in the thread where the browser calculates sound |
+| `engineModel.ts` | The engine itself, cylinder by cylinder |
+| `engineSound.ts` | Connects the engine to the speakers and to the car |
+| `sea.ts` | Calculates a calm sea of 27 seconds that has no beginning and no end |
+| `sound.ts` | All other sounds: recordings, sounds made in code, volumes, pause |
+
+## `src/input`
+
+What the player wants. See [controls.md](controls.md).
+
+| File | What for |
+|---|---|
+| `bindings.ts` | What each axis and button of a wheel means, how it is read, and the detectors that learn it |
+| `input.ts` | Mixes keyboard, mouse, touch, controllers and the wheel into one set of controls |
+
+## `src/vehicles`
+
+How a car moves and looks. See [driving.md](driving.md).
+
+| File | What for |
+|---|---|
+| `carMesh.ts` | One car on the road: shapes, paint, wheels, wreck and inside |
+| `carParts.ts` | Draws the outside of a car from its numbers in the catalog |
+| `carPhysics.ts` | How a car moves |
+| `cockpit.ts` | What the driver sees: dashboard, gauges, steering wheel, mirror |
+| `cracks.ts` | Cracks in glass |
+| `dents.ts` | Pushes the metal in where the car was hit |
+| `gearbox.ts` | Three ways to change gears, and how hard the engine pushes |
+| `interior.ts` | Seats and what else one sees through the windows |
+| `lampSpots.ts` | Where the lamps of each car are |
+| `loft.ts` | Pulls a skin over curves and cuts windows, doors and wheel arches |
+| `looseMotion.ts` | How a torn-off piece flies, bounces, rolls and comes to rest |
+| `materials.ts` | Glass, chrome, tyres and lamps that all cars share |
+| `wreck.ts` | What a crash does to a car, and the way back when it is mended |
+| `wreckParts.ts` | The same car, sawn into the pieces that can come off |
+
+## `src/vehicles/catalog`
+
+One file for each car: numbers for driving, for the shop, and for the shape.
+
+| File | What for |
+|---|---|
+| `bean.ts` | The first car, small and free |
+| `colors.ts` | Colours of parts that every car has |
+| `icecream.ts` | The ice cream van |
+| `index.ts` | All cars in the order of the garage |
+| `monster.ts` | The monster truck |
+| `parts.ts` | Lamps, seams, strips, air intakes and exhausts to choose from |
+| `pickup.ts` | The pickup, also used by the police |
+| `rocket.ts` | The sports car |
+| `truckTrim.ts` | Grille, lamps and bumpers that the trucks share |
+| `types.ts` | What a car has to say about itself |
+
+## `src/world`
+
+What is in the city, drawn and moving. See [world.md](world.md).
+
+| File | What for |
+|---|---|
+| `blockGrounds.ts` | What lies on the ground of each kind of block |
+| `city.ts` | Draws the plan, block by block |
+| `colliders.ts` | Everything solid, in a grid, so that a car only looks around itself |
+| `countryTraffic.ts` | Drivers on the island, only near the player |
+| `decals.ts` | Cracks, manholes and shade as flat pictures on the ground |
+| `driver.ts` | A calm driver who follows a road, brakes and forgives |
+| `grassField.ts` | Grass that travels with the camera |
+| `greenery.ts` | Shapes of trees and bushes, and how they move in the wind |
+| `materials.ts` | Materials that take their colours from the corners |
+| `motion.ts` | What people, things and cars know about a moving car |
+| `people.ts` | People: walking, leaping aside, rolling over, cheering |
+| `propKinds.ts` | The list of things that can be knocked over |
+| `props.ts` | Knocks them over and puts them back when nobody looks |
+| `roads.ts` | Asphalt, lines, wear and pavements of the city |
+| `scenery.ts` | Rocks and ramps |
+| `traffic.ts` | Drivers in the city |
+| `walks.ts` | The ways that people walk |
+| `water.ts` | Waves and foam |
+
+## `src/world/buildings`
+
+One file for each kind of building.
+
+| File | What for |
+|---|---|
+| `architect.ts` | The toolbox: walls, windows, doors, roofs |
+| `church.ts` | Church and town hall |
+| `colors.ts` | Colours that many buildings share |
+| `far.ts` | Simple shapes for towns in the distance |
+| `farm.ts` | Barn and windmill |
+| `fireStation.ts` | Fire station |
+| `garage.ts` | Greasy Garage |
+| `hospital.ts` | Hospital |
+| `house.ts` | Family houses in four styles |
+| `index.ts` | Which file draws which building |
+| `pizzeria.ts` | Pizza Boing |
+| `policeStation.ts` | Police station |
+| `roadside.ts` | Mountain hut, diner and petrol station |
+| `school.ts` | School |
+| `shop.ts` | Shops with flats above |
+| `sign.ts` | Painted signs whose text always fits |
+| `skyscraper.ts` | Glass towers and the statue |
+| `timber.ts` | Crooked houses of the old town |
+| `tower.ts` | Tall houses in the city |
+
+## `src/world/island`
+
+Draws the big island. See [island.md](island.md).
+
+| File | What for |
+|---|---|
+| `bridges.ts` | Bridges and their railings |
+| `fields.ts` | Corn, wheat and other fields |
+| `forest.ts` | Trees and stones outside of the city |
+| `index.ts` | Puts the island together |
+| `landMaterial.ts` | One material for all ground, from sand to snow |
+| `meadow.ts` | Grass on hills |
+| `rails.ts` | Crash barriers where it goes down |
+| `roadMeshes.ts` | The roads |
+| `settlements.ts` | Builds towns when they come near and takes them down again |
+| `sweep.ts` | Pulls a shape along a road |
+| `terrain.ts` | The ground in pieces, fine nearby and coarse far away |
+| `tunnel.ts` | The tunnel: tube, mouths and lamps |
+| `waters.ts` | Lake and river |
+
+## `src/world/plan`
+
+The city as data. No graphics, so it can be tested in a moment.
+
+| File | What for |
+|---|---|
+| `blocks.ts` | What stands on each kind of block |
+| `cityRoads.ts` | The grid of roads and the way through it |
+| `gardens.ts` | Bushes and paths around houses |
+| `grid.ts` | The measures of the city |
+| `ground.ts` | Height and kind of the ground, everywhere |
+| `index.ts` | What the rest of the game may know about the plan |
+| `layout.ts` | Plans the whole city |
+| `map.ts` | The map of 36 letters |
+| `network.ts` | All roads of the world as one net, and the shortest way |
+| `types.ts` | Words of the plan: block, building, spot |
+
+## `src/world/plan/island`
+
+The big island as data.
+
+| File | What for |
+|---|---|
+| `curve.ts` | Smooth lines through dots |
+| `drawing.ts` | The map drawn by hand, in numbers: coast, mountains, roads, towns |
+| `land.ts` | Height of the land, as the triangles that are drawn |
+| `noise.ts` | Chance that belongs to a place: hills and ridges |
+| `places.ts` | Places to find, and stars |
+| `plants.ts` | What grows where |
+| `roadNet.ts` | Roads, and how they cut into the land |
+| `shape.ts` | Coast, regions, water and distance to the sea |
+| `towns.ts` | Lanes, houses, squares and fields |
+
+## `src/effects`
+
+What flies, burns and glows.
+
+| File | What for |
+|---|---|
+| `debris.ts` | Splinters of a crash |
+| `hose.ts` | Water from the fire engine |
+| `houseFire.ts` | A house on fire |
+| `index.ts` | All effects in one object |
+| `marker.ts` | The glowing ring where one has to stop |
+| `puffs.ts` | Smoke, steam and dust |
+| `shapes.ts` | The star and the arrow |
+
+## `src/rules`
+
+What one can do and what one gets for it. See [rules.md](rules.md).
+
+| File | What for |
+|---|---|
+| `goals.ts` | Goals and their rewards |
+| `releases.ts` | Every version, in words for players |
+| `save.ts` | The saved game: loading, mending, storing |
+| `shop.ts` | Paint and horns of the garage |
+
+## `src/rules/jobs`
+
+One file for each kind of job.
+
+| File | What for |
+|---|---|
+| `ambulance.ts` | Fetch patients without shaking them |
+| `catchThief.ts` | Bump the sock thief |
+| `courses.ts` | Gates and medal times of all races |
+| `duckRescue.ts` | Fetch ducks from all over town |
+| `eggs.ts` | Carry eggs very carefully |
+| `fireBrigade.ts` | Put out fires |
+| `hikers.ts` | Bring lost hikers home |
+| `index.ts` | The list of all jobs |
+| `job.ts` | One round: stops, clock, care |
+| `pizza.ts` | Deliver pizzas |
+| `post.ts` | Parcels for the whole island |
+| `race.ts` | Drive through all gates |
+| `schoolBus.ts` | Collect children |
+| `taxi.ts` | Drive people where they want to go |
+| `types.ts` | What a job has to say about itself |
+
+## `src/ui`
+
+What the player reads and presses.
+
+| File | What for |
+|---|---|
+| `dom.ts` | Makes elements of the page in one line |
+| `frameRate.ts` | The box with the frame rate and the graphics card |
+| `hud.ts` | Everything on the screen while driving |
+| `loading.ts` | The loading screen, and what it says when something fails |
+| `mapScreen.ts` | The big map with names |
+| `screens.ts` | All menus, and moving through them without a mouse |
+| `style.css` | How it all looks, also on phones |
+| `touchControls.ts` | Buttons for phones and tablets |
+| `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
+| `worldMap.ts` | Paints the map that both maps use |
+
+## `src/game`
+
+What happens now. See [architecture.md](architecture.md#the-game-and-its-systems).
+
+| File | What for |
+|---|---|
+| `bowling.ts` | Counts pins |
+| `cameraRig.ts` | All views, looking around, and the mirror |
+| `context.ts` | What every system may use |
+| `explorer.ts` | Finds places on the island |
+| `game.ts` | Creates and connects the parts, and decides their order |
+| `jobDirector.ts` | Runs jobs in the street |
+| `loop.ts` | Calls the game for each frame, or lets it rest |
+| `navigator.ts` | The way to the next stop |
+| `nightLights.ts` | Every lamp that shines at night |
+| `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
+| `passengers.ts` | People who get in and out |
+| `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
+| `policeSystem.ts` | Messages, fines and rewards of the police |
+| `screenHost.ts` | What menus may see and do |
+| `stage.ts` | Scene, camera, light, and the graphics card |
+| `starHunt.ts` | Stars to collect |
+| `stunts.ts` | Jumps, drifts and swimming |
+| `thiefSystem.ts` | The thief as part of a job |
+
+## `src/game/pursuit`
+
+Cars that chase or flee. They know nothing about coins or messages.
+
+| File | What for |
+|---|---|
+| `materials.ts` | Stripes, light bars and bags |
+| `police.ts` | When the police come, when they give up, when they have you |
+| `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
+| `roadCar.ts` | Steering, walls and bumps for all of these cars |
+| `thief.ts` | Picks streets that lead away |
+
+## `src/dev`
+
+Only for development; the build leaves it out.
+
+| File | What for |
+|---|---|
+| `autopilot.ts` | Drivers for the tests: a careful one, a racer and a hunter |
+| `index.ts` | Puts `window.bench` on the page |
+| `testBench.ts` | The one door for tools. See [testing.md](testing.md#the-test-bench) |

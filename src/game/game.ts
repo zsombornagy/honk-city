@@ -58,6 +58,8 @@ import { Stunts } from './stunts';
 import { ThiefSystem } from './thiefSystem';
 
 /** The flight over the city behind the first screen stops after so many seconds without anybody there. */
+/** Seconds without a picture after which nobody can have been driving. */
+const ASLEEP = 3;
 const TITLE_SECONDS = 45;
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
@@ -122,7 +124,7 @@ export class Game implements GameContext {
     this.hud = new Hud(ui, this.layout);
     this.frameRate = new FrameRate(this.stage.card);
     this.hud.root.append(this.frameRate.root);
-    this.people = new People(this.layout, 60);
+    this.people = new People(this.layout, 60, this.ground, (x, z, r, y) => this.obstacles.hit(x, z, r, y));
     this.props = new Props([...this.layout.props, ...planCountry().props]);
     this.stage.scene.add(
       city.group,
@@ -275,6 +277,8 @@ export class Game implements GameContext {
         this.store();
       } else loop.listen();
     });
+    // Another window came in front, for example the one that says that the time at the computer is over for today.
+    addEventListener('blur', () => this.pause());
     // Two tabs with one save: the one that was played last is right, and the other one starts again from there.
     const catchUp = () => {
       if (this.outdated && !document.hidden && document.hasFocus()) location.reload();
@@ -342,18 +346,27 @@ export class Game implements GameContext {
   }
   openWheelSetup() {
     this.loop.wake();
+    const hasStick = (b?: Bindings) => Object.keys(b?.gears ?? {}).length > 0;
+    const useStick = () => {
+      if (this.save.gearMode === 'auto') this.save.gearMode = 'stick';
+    };
+    const keep = (bindings: Bindings) => {
+      // Who has a new gear stick wants to use it. Later it is a choice in the menu.
+      if (hasStick(bindings) && !hasStick(this.save.bindings)) useStick();
+      this.save.bindings = this.input.bindings = bindings;
+      this.applySettings();
+      this.store();
+    };
     const finish = (bindings?: Bindings) => {
       this.wheelSetup = undefined;
       if (bindings) {
-        this.save.bindings = this.input.bindings = bindings;
-        if (Object.keys(bindings.gears).length) this.save.gearMode = 'stick';
-        this.applySettings();
-        this.store();
+        if (hasStick(bindings)) useStick();
+        keep(bindings);
       }
       if (this.hud.visible) this.screens.pause();
       else this.screens.title(!!this.save.bindings);
     };
-    this.wheelSetup = new WheelSetup(this.save.bindings, () => this.save.steerRange, finish);
+    this.wheelSetup = new WheelSetup(this.save.bindings, () => this.save.steerRange, finish, keep);
     this.screens.show(this.wheelSetup.root, () => finish(), 1);
   }
   /** Only the keyboard moves through this screen: a button of the wheel is an answer here. */
@@ -361,6 +374,12 @@ export class Game implements GameContext {
     setup.update(this.input.pads, dt);
     this.screens.refresh();
     this.useMenuKeys(this.input.typedMenuKeys);
+  }
+  /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
+  get garageClosed(): string | undefined {
+    if (this.jobs.current) return 'after this job';
+    if (this.police.police.active) return 'not in a police chase';
+    return this.rescuing ? 'in a moment' : undefined;
   }
   /** Puts the car back on the nearest road. */
   rescue() {
@@ -440,6 +459,11 @@ export class Game implements GameContext {
   // ---- One frame --------------------------------------------------------------------------------
 
   private frame(seconds: number) {
+    // Nothing was drawn for a while: the computer slept, or something stopped the browser.
+    if (seconds > ASLEEP) {
+      this.pause();
+      return;
+    }
     if (this.wheelSetup) {
       this.input.poll(seconds);
       // After a pause one frame can be long, and a pedal has to be seen standing still.

@@ -33,8 +33,31 @@ export interface SteerBinding extends PadRef {
   right: number;
 }
 export type PedalBinding = AxisBinding | ButtonBinding;
+/** One direction of a little cross. Many wheels report it as one axis with a step for each direction. */
+export interface HatBinding extends PadRef {
+  kind: 'hat';
+  index: number;
+  value: number;
+}
+export type PressBinding = ButtonBinding | HatBinding;
+/** Nobody touches the cross: its axis is outside of the usual -1 to 1. */
+const HAT_REST = 1.05;
+/** Eight directions from -1 to 1, and then it begins again: up is -1 and the corner before it is 1. */
+const HAT_CIRCLE = 16 / 7;
 
-export const ACTIONS = ['shiftUp', 'shiftDown', 'horn', 'handbrake', 'camera', 'reset', 'fix', 'menu'] as const;
+export const ACTIONS = [
+  'shiftUp',
+  'shiftDown',
+  'horn',
+  'handbrake',
+  'camera',
+  'reset',
+  'fix',
+  'menu',
+  'lookLeft',
+  'lookRight',
+  'lookBack',
+] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export interface Bindings {
@@ -43,8 +66,8 @@ export interface Bindings {
   brake?: PedalBinding;
   clutch?: PedalBinding;
   /** H-pattern stick: one held button per gear, 'R' for reverse. */
-  gears: Partial<Record<string, ButtonBinding>>;
-  actions: Partial<Record<Action, ButtonBinding>>;
+  gears: Partial<Record<string, PressBinding>>;
+  actions: Partial<Record<Action, PressBinding>>;
 }
 export const emptyBindings = (): Bindings => ({ gears: {}, actions: {} });
 
@@ -74,8 +97,15 @@ export function readSteer(pads: PadFrame[], b: SteerBinding | undefined, range =
   return Math.abs(v) < dead ? 0 : clamp((v - Math.sign(v) * dead) / (1 - dead), -1, 1);
 }
 
-export function readButton(pads: PadFrame[], b: ButtonBinding | undefined): boolean {
-  return !!b && (findPad(pads, b)?.buttons[b.index] ?? 0) > 0.5;
+export function readButton(pads: PadFrame[], b: PressBinding | undefined): boolean {
+  const pad = b && findPad(pads, b);
+  if (!pad) return false;
+  if (b.kind === 'button') return (pad.buttons[b.index] ?? 0) > 0.5;
+  // The two corners next to a direction count as well. 0 is an axis that has said nothing yet.
+  const v = pad.axes[b.index];
+  if (v === undefined || v === 0 || v > HAT_REST) return false;
+  const apart = Math.abs(v - b.value);
+  return Math.min(apart, HAT_CIRCLE - apart) < 0.3;
 }
 
 /** 0 is neutral, -1 is reverse, undefined means there is no H-pattern stick connected. */
@@ -107,6 +137,7 @@ export function standardBindings(pad: PadFrame): Bindings {
       fix: button(1),
       reset: button(8),
       menu: button(9),
+      lookBack: button(11),
     },
   };
 }
@@ -279,13 +310,15 @@ export class PedalDetector {
   }
 }
 
-/** Learns a button: the first one that goes down after the question was asked. */
+/** Learns a button, or a direction of the little cross: the first one that goes down after the question was asked. */
 export class ButtonDetector {
   private down?: Set<string>;
+  /** What each axis said when the question came, and since then. */
+  private axes = new Map<string, { free: boolean; last?: number }>();
 
-  feed(pads: PadFrame[]): ButtonBinding | undefined {
+  feed(pads: PadFrame[]): PressBinding | undefined {
     const now = new Set<string>();
-    let hit: ButtonBinding | undefined;
+    let hit: PressBinding | undefined;
     for (const pad of pads) {
       pad.buttons.forEach((v, index) => {
         if (v <= 0.5) return;
@@ -293,8 +326,28 @@ export class ButtonDetector {
         now.add(k);
         if (this.down && !this.down.has(k)) hit ??= { id: pad.id, n: pad.n, kind: 'button', index };
       });
+      pad.axes.forEach((v, index) => {
+        const value = this.hat(key(pad, index), v);
+        if (value !== undefined) hit ??= { id: pad.id, n: pad.n, kind: 'hat', index, value };
+      });
     }
     this.down = now;
     return hit;
+  }
+  /** Only the cross ever leaves the range from -1 to 1, so it shows what it is when it is let go. */
+  private hat(k: string, v: number): number | undefined {
+    const seen = this.axes.get(k);
+    if (!seen) {
+      // Still held from the question before: wait until it is let go.
+      this.axes.set(k, { free: v === 0 || v > HAT_REST });
+      return undefined;
+    }
+    if (v > HAT_REST) {
+      const { last } = seen;
+      this.axes.set(k, { free: true });
+      return last;
+    }
+    if (seen.free && v !== 0) seen.last = v;
+    return undefined;
   }
 }

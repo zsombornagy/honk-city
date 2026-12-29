@@ -15,6 +15,7 @@ fast? Then the police come. It runs in the browser, with nothing to install.
 | | Keyboard | Wheel |
 |---|---|---|
 | Drive | Arrows or WASD | Wheel and pedals |
+| Look around | J, L and K, or drag with the mouse | Any buttons, for example the little cross |
 | Gears | E up, Q down, Shift clutch | Gear stick or paddles, clutch pedal |
 | Horn, handbrake | H, Space | Buttons you choose |
 | Camera (also from inside the car) | C | A button you choose |

@@ -53,6 +53,12 @@ A goal is a line with a function that looks at the save: `progress: (s) => [s.st
 **counts** things in `save.stats`; goals look at the counts. So the code for fires knows nothing about goals, and a new
 goal about something that is already counted is one line. `suggestion()` picks the next goal to show.
 
+## The garage
+
+A car or horn is bought once and stays. Paint is free. Prices of cars are in the catalog (`price`), those of horns in
+`src/rules/shop.ts`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Game.garageClosed` says why the
+second one is shut during a job, a chase or a rescue; otherwise it would be a way out of a chase.
+
 ## Police and thief
 
 `src/game/pursuit` holds the cars and how they think, without messages or coins. `policeSystem.ts` and `thiefSystem.ts`
@@ -62,7 +68,10 @@ message, a reward or a fine.
 - Speeding for 1.2 s in town (over 90 km/h) starts a chase; a second car comes after 18 s.
 - 70 m away for five seconds, 75 seconds in all, or a visit to the garage ends it well. Standing next to them ends it with
   a fine of at most 10 coins.
-- Police cars follow `route()` until they are close, then drive straight at the player.
+- Police cars follow `route()` until they are 26 m away. Then `PoliceCar.chase` takes over: an officer sees everything a
+  third to two thirds of a second late, and every few seconds has another idea, such as watching from behind, pushing, driving beside or cutting in.
+  Whoever stands still is surrounded. A car that has overtaken then turns around quickly, because one that is slow and far away
+  counts as stuck and starts again somewhere else.
 - The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
 - `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump.
 

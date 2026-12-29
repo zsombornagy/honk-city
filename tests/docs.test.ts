@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '..');
 const DOCS = [
   'README.md',
+  'CLAUDE.md',
   ...readdirSync(join(ROOT, 'docs'))
     .filter((f) => f.endsWith('.md'))
     .map((f) => `docs/${f}`),
@@ -49,5 +50,30 @@ describe.each(DOCS)('%s', (doc) => {
   it('only uses commands that exist', () => {
     const names = [...text.matchAll(/npm run (?:-s )?([\w-]+)/g)].map((m) => m[1]);
     expect(names.filter((name) => !scripts[name])).toEqual([]);
+  });
+});
+
+describe('nothing is forgotten', () => {
+  const read = (doc: string) => readFileSync(join(ROOT, doc), 'utf8');
+
+  it('has a line for every source file in the map of the code', () => {
+    const sections = read('docs/code-map.md').split(/^## /m).slice(1);
+    const map = sections.flatMap((section) => {
+      const folder = section.match(/^`(src[\w/]*)`/)?.[1];
+      return [...section.matchAll(/^\| `([\w.]+)` \| \S/gm)].map((m) => `${folder}/${m[1]}`);
+    });
+    const files = FOLDERS.filter((f) => /\.(ts|css)$/.test(f) && !f.endsWith('.d.ts'));
+    expect(map.sort()).toEqual(files.sort());
+  });
+  it('tells what every test watches', () => {
+    const text = read('docs/testing.md');
+    const tests = readdirSync(join(ROOT, 'tests')).filter((f) => f.endsWith('.test.ts'));
+    expect(tests.filter((f) => !text.includes(`| \`${f}\``) && !text.includes(`, \`${f}\``))).toEqual([]);
+  });
+  it('lists every document', () => {
+    const text = read('docs/README.md');
+    expect(
+      DOCS.filter((d) => d.startsWith('docs/') && d !== 'docs/README.md' && !text.includes(`(${d.slice(5)})`)),
+    ).toEqual([]);
   });
 });

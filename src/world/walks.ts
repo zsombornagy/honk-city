@@ -62,12 +62,26 @@ function lineWalk(points: (Point & { y: number })[]): Walk {
   };
 }
 
+/** Lawns and paving of the island lie on the land like a slab, and the wheels do not feel them. How high is the top? */
+export function slabAt(x: number, z: number): number | undefined {
+  let top: number | undefined;
+  for (const s of planCountry().squares) {
+    const dx = Math.abs(x - s.x),
+      dz = Math.abs(z - s.z);
+    if (s.round ? Math.hypot(dx, dz) > s.w / 2 : dx > s.w / 2 || dz > s.d / 2) continue;
+    // In the middle of the market the land lies lower, under the lane.
+    const y = land.drawn(s.x + (s.round ? 20 : 0), s.z) + (s.round ? 0.13 : s.kind === 'grass' ? 0.18 : 0.14);
+    top = Math.max(top ?? y, y);
+  }
+  return top;
+}
+
 /** Pavements, village streets and the market square of the island. Every walk is there as often as it needs people. */
 export function countryWalks(): Walk[] {
   const all: Walk[] = [];
   for (const s of planCountry().squares) {
     if (s.kind !== 'paving' || s.round) continue;
-    const walk = squareWalk(s, s.w / 2 - 1.7, land.drawn(s.x, s.z) + 0.14);
+    const walk = squareWalk(s, s.w / 2 - 1.7, slabAt(s.x + s.w / 2 - 1.7, s.z)!);
     all.push(walk, walk, walk);
   }
   const market = lineWalk(
@@ -94,7 +108,7 @@ export function countryWalks(): Walk[] {
         l = Math.hypot(q.x - o.x, q.z - o.z),
         x = p.x - ((q.z - o.z) / l) * away,
         z = p.z + ((q.x - o.x) / l) * away;
-      points.push({ x, y: land.open(x, z) + 0.05, z });
+      points.push({ x, y: Math.max(land.open(x, z) + 0.05, slabAt(x, z) ?? -Infinity), z });
     });
     if (points.length > 5) {
       const walk = lineWalk(points);

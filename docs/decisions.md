@@ -212,3 +212,17 @@ fast screen does not need more either: the computer stays cooler and quieter.
 **Instead of** drawing as many as possible, which is what a browser does when nobody asks for anything else.
 **Costs.** On a fast computer with a 144 Hz screen one sees 72 pictures a second, not 144. Quality that was given up only
 comes back when the page is loaded again; the faster rhythm is tried again by itself.
+
+## 30. The police see late
+
+Close to the player, an officer follows what the player did a moment ago, and has a new idea every few seconds: watch from
+behind, push, drive beside, cut in (`PoliceCar.chase`).
+**Why.** Before, each car aimed at a point beside the player at the speed of the player. That is so exact that it looked
+like a rod between the cars.
+**Costs.** They miss a bend now and then, which is part of the fun.
+
+## 31. The game stops when its window is not in front
+
+**Why.** A browser is not told that the time for today is over, that somebody locked the computer, or that a call came in.
+But all of these take the focus away from the game, or stop it for some seconds, and it can see that.
+**Costs.** Looking something up in a second window stops the game as well.

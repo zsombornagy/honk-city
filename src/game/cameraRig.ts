@@ -7,6 +7,9 @@ import type { PlayerCar } from './playerCar';
 /** How far the steering wheel of the car turns with the keyboard; a T248 turns 450 degrees to each side. */
 const KEYBOARD_TURN = 130,
   WHEEL_TURN = 450;
+/** Radians to each side for the head of the driver, and for a look over the shoulder. */
+const HEAD = 1.9,
+  BACK_INSIDE = -2.6;
 const TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
 
@@ -16,6 +19,11 @@ export class CameraRig {
   private yaw = 0;
   /** Small turn of the head into a corner. */
   private glance = 0;
+  /** Where the player looks on purpose: to the left, and up or down. */
+  private look = 0;
+  private tilt = 0;
+  /** Seconds since the player last looked around. */
+  private idle = 0;
   private frames = 0;
   /** The car whose mirror has a picture already. */
   private mirrorOf?: CarMesh;
@@ -28,21 +36,49 @@ export class CameraRig {
   /** Straight behind the car at once, after it was put somewhere else. */
   snap() {
     this.yaw = this.player.physics.yaw;
+    this.look = this.tilt = 0;
   }
   /** The way the player looks, for the arrow. */
   get heading() {
     const { view } = this.game.save;
-    return view === 'inside' || view === 'bonnet' ? this.player.physics.yaw : this.yaw;
+    return (view === 'inside' || view === 'bonnet' ? this.player.physics.yaw : this.yaw) + this.around;
   }
 
   update(dt: number) {
     const { player } = this,
       { hud, save } = this.game;
     player.shake = damp(player.shake, 0, 6, dt);
+    this.lookAround(dt);
     if (!hud.visible) this.flyOverCity();
     else if (save.view === 'inside') this.sitInside(dt);
     else if (save.view === 'bonnet') this.standOnBonnet();
     else this.follow(dt, save.view === 'far');
+  }
+
+  /** A head cannot turn as far as a camera can fly. */
+  private get around() {
+    const { save, input } = this.game;
+    if (!input.look.back) return this.look;
+    return save.view === 'inside' ? BACK_INSIDE : Math.PI;
+  }
+  private lookAround(dt: number) {
+    const { look: wish } = this.game.input,
+      { view } = this.game.save,
+      seated = view === 'inside' || view === 'bonnet';
+    this.idle += dt;
+    if (wish.held) {
+      this.look -= wish.x * 0.006;
+      this.tilt += wish.y * 0.004;
+    }
+    this.look -= wish.turn * (seated ? 2.8 : 1.9) * dt;
+    if (wish.held || wish.turn) this.idle = 0;
+    // The head turns back at once. The camera waits, and beside a parked car it stays.
+    else if (seated ? this.idle > 0.1 : this.idle > 1 && Math.abs(this.player.physics.speed) > 2) {
+      this.look = damp(this.look, 0, 5, dt);
+      this.tilt = damp(this.tilt, 0, 5, dt);
+    }
+    this.look = view === 'inside' ? clamp(this.look, -HEAD, HEAD) : wrapAngle(this.look);
+    this.tilt = seated ? clamp(this.tilt, -0.5, 0.4) : clamp(this.tilt, -0.3, 1);
   }
 
   private flyOverCity() {
@@ -67,7 +103,14 @@ export class CameraRig {
     const fx = Math.sin(c.yaw),
       fz = Math.cos(c.yaw);
     camera.position.set(c.x + fx * forward, c.y + height + this.jolt * 0.4, c.z + fz * forward);
-    camera.lookAt(c.x + fx * 12, c.y + height - 0.75 - c.pitch * 8, c.z + fz * 12);
+    const way = c.yaw + this.around,
+      ahead = Math.cos(this.around),
+      far = 12 - forward;
+    camera.lookAt(
+      c.x + fx * forward + Math.sin(way) * far,
+      c.y + height - 0.75 - c.pitch * 8 * ahead - this.tilt * far,
+      c.z + fz * forward + Math.cos(way) * far,
+    );
     this.widen(68, 82, 45);
   }
   private follow(dt: number, far: boolean) {
@@ -82,8 +125,9 @@ export class CameraRig {
     const moving = c.speed < -1.5 ? c.yaw : Math.hypot(c.vx, c.vz) > 4 ? Math.atan2(c.vx, c.vz) : c.yaw;
     const want = c.yaw + clamp(wrapAngle(moving - c.yaw), -0.5, 0.5) * 0.6;
     this.yaw = wrapAngle(this.yaw + wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)));
-    const cx = Math.sin(this.yaw),
-      cz = Math.cos(this.yaw);
+    const way = this.yaw + this.around,
+      cx = Math.sin(way),
+      cz = Math.cos(way);
     // Come closer instead of looking through a wall.
     let distance = back;
     for (let k = 3; k <= back; k += 0.5)
@@ -93,7 +137,7 @@ export class CameraRig {
       }
     camera.position.set(
       c.x - cx * distance + jx,
-      c.y + up * (0.6 + (0.4 * distance) / back) + jy,
+      c.y + up * (0.6 + (0.4 * distance) / back) + this.tilt * distance + jy,
       c.z - cz * distance + jx,
     );
     // Not in the ground, and in a tunnel not in the ceiling
@@ -102,7 +146,9 @@ export class CameraRig {
       floor = height(p.x, p.z, c.y + 2);
     p.y = Math.max(p.y, floor + 1.3, height((p.x + c.x) / 2, (p.z + c.z) / 2, c.y + 2) + 1.1);
     if (height(p.x, p.z) > floor + 7) p.y = Math.min(p.y, floor + 5.6);
-    camera.lookAt(c.x + cx * 5, c.y + 1.5, c.z + cz * 5);
+    // Ahead of the car while driving; whoever flies around it wants to see the car itself.
+    const ahead = 5 * Math.max(0, Math.cos(this.around));
+    camera.lookAt(c.x + cx * ahead, c.y + 1.5, c.z + cz * ahead);
     this.widen(58, 76, 50);
   }
   /** Eyes of the driver: fixed to the seat, with a small glance into corners. */
@@ -134,7 +180,7 @@ export class CameraRig {
     // The car looks along +z and a camera along -z: half a turn.
     camera.quaternion
       .setFromRotationMatrix(inside.group.matrixWorld)
-      .multiply(TURN.setFromEuler(EULER.set(-0.075, Math.PI + this.glance, 0, 'YXZ')));
+      .multiply(TURN.setFromEuler(EULER.set(-0.075 - this.tilt, Math.PI + this.glance + this.around, 0, 'YXZ')));
     this.widen(62, 68, 45);
   }
 

@@ -97,9 +97,9 @@ An entry in `GROUPS` in `tools/photoList.mjs`, or in `tools/photoListIsland.mjs`
 
 1. Add it to `ACTIONS` in `src/input/bindings.ts` and give it a key in `src/input/input.ts`.
 2. Ask for it in `src/ui/wheelSetup.ts`.
-3. React to it in `Game.useButtons`.
+3. React to it in `Game.useButtons`, or in `Input.poll` when it is held down, as for looking around.
 
-Wheels that are set up already do not have it, so it needs another way as well. The repair button, for example, also
+Wheels that are set up already do not have it until somebody chooses *Change one thing*, so it needs another way as well. The repair button, for example, also
 works with the horn.
 
 ## A new version
@@ -120,6 +120,24 @@ For something that goes on while driving, such as rain or fuel:
 2. Create it in `Game`, and call its `update` at the right place in `updateGame`. [architecture.md](architecture.md#one-frame)
    explains the order.
 3. Rules that can be tested without graphics belong in `src/rules`.
+
+## Done means
+
+A change is finished when all of this is true. Reviews of this project found the same few things again and again; this list is
+made of them.
+
+- **The documents are right.** Read what `docs/` says about the part you changed, and correct it in the same commit. A new file
+  gets a line in [code-map.md](code-map.md), a new test one in [testing.md](testing.md#unit-tests-tests). A choice with another
+  sensible answer gets an entry in [decisions.md](decisions.md). Something from [future-plans.md](future-plans.md) that is done
+  is deleted there.
+- **A test can fail.** It was seen failing without the change, or it does not count.
+- **The layers hold.** Rules without graphics, no circles, systems that ask for each other by name.
+- **Comments say why**, in simple words. What the code does, the code says.
+- **Old saves load**, and an older tab does not destroy what a newer game has stored.
+- **It is there for everybody:** keyboard, wheel, controller and phone; big and small windows; fast and slow screens.
+- **It costs little:** nothing while the game rests, no long frames while driving.
+- **Players hear about it** in `src/rules/releases.ts`, if they can notice it.
+- **Somebody else has looked.** A code review before every release, and its findings are fixed.
 
 ## Growing further
 

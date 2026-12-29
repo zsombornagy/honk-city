@@ -97,6 +97,142 @@ Object.assign(
 say('police', chase);
 assert(!chase.slow && chase.started && chase.caught === 1 && chase.fine === 10 && chase.escapes === 1);
 
+// The police do not hang on the player as if on a rod: they fall back, come close and change sides.
+const loose = await page.evaluate(() => {
+  const { bench } = window;
+  bench.police.stop();
+  bench.stand(bench.island.onWay('Lake Road', 0.2), 20);
+  bench.callPolice();
+  const back = [],
+    side = [];
+  // Pulled along the road at an even speed, so that every change comes from the police.
+  for (let i = 0; i < 60 * 50; i++) {
+    const { x, z, yaw } = bench.island.onWay('Lake Road', 0.2 + i * 0.0002);
+    Object.assign(bench.car, { x, z, yaw, vx: Math.sin(yaw) * 17, vz: Math.cos(yaw) * 17 });
+    bench.tick();
+    const p = bench.police.cars[0];
+    if (!p.visible || p.distance > 24) continue;
+    const dx = p.x - x,
+      dz = p.z - z;
+    back.push(-(dx * Math.sin(yaw) + dz * Math.cos(yaw)));
+    side.push(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+  }
+  const range = (all) => {
+    const s = [...all].sort((a, b) => a - b);
+    return [0.05, 0.5, 0.95].map((q) => Number(s[Math.floor(s.length * q)]?.toFixed(1)));
+  };
+  bench.police.stop();
+  return { near: back.length / 60, back: range(back), side: range(side) };
+});
+// Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
+loose.jumps = await page.evaluate(() => {
+  const { bench } = window;
+  let jumps = 0;
+  for (const ahead of [12, 16, 20, 24]) {
+    const at = bench.island.onWay('Lake Road', 0.5);
+    bench.stand(at);
+    bench.callPolice();
+    const p = bench.police.cars[0];
+    p.place(at.x + Math.sin(at.yaw) * ahead, at.z + Math.cos(at.yaw) * ahead, at.yaw, at.y);
+    for (let i = 0; i < 60 * 6 && bench.police.active; i++) {
+      const { x, z } = p;
+      bench.tick();
+      if (p.visible && Math.hypot(p.x - x, p.z - z) > 5) jumps++;
+    }
+    bench.police.stop();
+  }
+  return jumps;
+});
+say('loose', loose);
+assert.equal(loose.jumps, 0, 'the police do not vanish when somebody stops');
+assert(loose.near > 15, 'the police stay close');
+assert(loose.back[2] - loose.back[0] > 6 && loose.side[2] - loose.side[0] > 3, 'the police move around');
+
+// People leap aside and land on their feet; whoever is bumped turns over. Nobody is ever in the ground.
+const people = await page.evaluate(() => {
+  const { bench } = window;
+  const states = {};
+  let deepest = 0,
+    furthest = 0;
+  const drive = (speed, aside, from) => {
+    for (let n = 0; n < 12; n++) {
+      const all = bench.walkers.filter((p) => p.state === 'walk');
+      const p = all[(n * 7) % all.length];
+      const yaw = n * 0.9;
+      bench.car.place(
+        p.x - Math.sin(yaw) * from + Math.cos(yaw) * aside,
+        p.z - Math.cos(yaw) * from - Math.sin(yaw) * aside,
+        yaw,
+        p.floor + 0.1,
+      );
+      for (let i = 0; i < 60 * 3; i++) {
+        if (i < 60) Object.assign(bench.car, { vx: Math.sin(yaw) * speed, vz: Math.cos(yaw) * speed });
+        bench.tick();
+        const now = bench.look(p.id);
+        states[now.state] = (states[now.state] ?? 0) + 1;
+        deepest = Math.max(deepest, now.under);
+        furthest = Math.max(furthest, Math.hypot(now.x - p.x, now.z - p.z));
+      }
+    }
+  };
+  drive(14, 0.4, 14);
+  // Suddenly there: nobody can jump that fast.
+  drive(24, 0.2, 1.8);
+  // The pavements of Tootopolis lie higher than the ground that wheels feel.
+  let sunk = 0;
+  for (const p of bench.walkers.filter((p) => p.state === 'walk' && Math.hypot(p.x - 930, p.z + 30) < 290)) {
+    const yaw = p.id;
+    bench.car.place(p.x - Math.sin(yaw) * 1.8, p.z - Math.cos(yaw) * 1.8, yaw, p.floor + 0.1);
+    for (let i = 0; i < 60 * 2; i++) {
+      if (i < 20) Object.assign(bench.car, { vx: Math.sin(yaw) * 14, vz: Math.cos(yaw) * 14 });
+      bench.tick();
+      const now = bench.look(p.id);
+      if (Math.hypot(now.x - p.x, now.z - p.z) < 1.2) sunk = Math.max(sunk, p.floor - now.floor);
+    }
+  }
+  return { states, deepest, furthest, sunk };
+});
+say('people', people);
+assert(people.states.jump && people.states.stare && people.states.tumble && people.states.flat);
+assert(people.sunk < 0.03, `${people.sunk.toFixed(2)} m in the pavement`);
+assert(people.deepest < 0.12, `${people.deepest.toFixed(2)} m under the ground`);
+
+// Gears without the clutch: first it crunches, after a while the gearbox gives up, and one button mends it.
+const gears = await page.evaluate(() => {
+  const { bench } = window;
+  bench.changeCar('bean');
+  bench.setGearMode('clutch');
+  bench.stand(bench.island.onWay('Lake Road', 0.5), 12);
+  let n = 0;
+  const change = (clutch) => {
+    n++;
+    const stick = 1 + (n % 3);
+    bench.run(0.1, () => ({ stick, clutch }), false);
+  };
+  for (let i = 0; i < 40; i++) change(1);
+  const careful = bench.damage;
+  n = 0;
+  while (bench.damage < 1 && n < 30) change(0);
+  const log = { careful, crunches: n };
+  bench.clearToasts();
+  bench.fix();
+  bench.run(3, () => ({ stick: 0 }), false);
+  log.after = bench.damage;
+  // The button helps as soon as there is a warning, not only when it is too late.
+  for (let i = 0; i < 5; i++) change(0);
+  bench.tick();
+  log.button = document.querySelector('.fix:not(.hidden)')?.textContent;
+  bench.fix();
+  bench.run(3, () => ({ stick: 0 }), false);
+  for (let i = 0; i < 5; i++) change(0);
+  log.mended = bench.damage === 0;
+  bench.setGearMode('auto');
+  return log;
+});
+say('gears', gears);
+assert(gears.careful === 0 && gears.crunches >= 6 && gears.crunches <= 9 && gears.after === 0);
+assert(gears.button?.includes('Fix') && gears.mended, 'worn gears can be mended');
+
 // Into a wall at full speed, again and again; then one button.
 const crash = await page.evaluate(() => {
   const bench = window.bench,

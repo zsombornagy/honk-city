@@ -43,6 +43,8 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 | `src/game` | What happens now? | `game.ts`, `context.ts` |
 | `src/dev` | How do tools control the game? | `testBench.ts` |
 
+[code-map.md](code-map.md) lists every file.
+
 ## From the page to the first drive
 
 1. `index.html` holds the loading screen with its own small style, so it shows before any script has arrived.
@@ -67,7 +69,7 @@ frame. What the parts do is in the parts.
 | `loop.ts` | Calls the game for every frame, and stops completely in a menu |
 | `pace.ts` | Decides which moments of the screen get a picture, so that all frames have the same length |
 | `playerCar.ts` | The car of the player: moving, colliding, breaking, being repaired |
-| `cameraRig.ts` | The four views, the flight over the city, the mirror |
+| `cameraRig.ts` | The four views, looking around, the flight over the city, the mirror |
 | `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
 | `passengers.ts` | People who wait, jump in and wave goodbye |
 | `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, fines, rewards |

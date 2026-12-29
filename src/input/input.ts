@@ -22,6 +22,9 @@ const KEY_ACTIONS: Record<string, Action> = {
   KeyC: 'camera',
   KeyR: 'reset',
   KeyF: 'fix',
+  KeyJ: 'lookLeft',
+  KeyL: 'lookRight',
+  KeyK: 'lookBack',
   Escape: 'menu',
   KeyM: 'menu',
 };
@@ -55,6 +58,14 @@ export class Input {
   readonly touch = { left: false, right: false, gas: false, brake: false };
   /** Set on a phone or tablet: there is no key to talk about. */
   byTouch = false;
+  /**
+   * Looking around: `turn` is -1 for left and 1 for right, and `x` and `y` are how far the picture was dragged since
+   * the last frame, in pixels.
+   */
+  readonly look = { turn: 0, back: false, held: false, x: 0, y: 0 };
+  private drag = { held: false, x: 0, y: 0 };
+  /** The mouse or finger that drags, and where it was. Other fingers may be on the gas meanwhile. */
+  private dragger = { id: -1, x: 0, y: 0 };
   readonly pressed = new Set<Action>();
   menuKeys: MenuKey[] = [];
   /** Only those from the keyboard, for the screen where the buttons of the wheel are being learnt. */
@@ -81,7 +92,28 @@ export class Input {
       if (e.key === 'Meta') this.keys.clear();
       this.keys.delete(e.code);
     });
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => {
+      this.keys.clear();
+      this.drag.held = false;
+    });
+    // Mouse or finger on the world itself, not on a button
+    addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof HTMLCanvasElement) || e.button !== 0 || this.drag.held) return;
+      this.drag.held = true;
+      this.dragger = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    addEventListener('pointermove', (e) => {
+      const { drag, dragger } = this;
+      if (!drag.held || e.pointerId !== dragger.id) return;
+      drag.x += e.clientX - dragger.x;
+      drag.y += e.clientY - dragger.y;
+      dragger.x = e.clientX;
+      dragger.y = e.clientY;
+    });
+    for (const end of ['pointerup', 'pointercancel'] as const)
+      addEventListener(end, (e) => {
+        if (e.pointerId === this.dragger.id) this.drag.held = false;
+      });
   }
 
   /** One press of a button on the screen. */
@@ -120,6 +152,12 @@ export class Input {
       shiftDown: false,
     };
 
+    const { look } = this;
+    Object.assign(look, this.drag);
+    this.drag.x = this.drag.y = 0;
+    look.turn = Number(k('KeyL')) - Number(k('KeyJ'));
+    look.back = k('KeyK');
+
     this.pressed.clear();
     this.menuKeys = [];
     for (const a of this.tapped) this.pressed.add(a);
@@ -150,6 +188,8 @@ export class Input {
       out.clutch = Math.max(out.clutch, readPedal(pads, b.clutch));
       out.stick ??= readStick(pads, b.gears);
       out.handbrake ||= readButton(pads, b.actions.handbrake);
+      look.turn += Number(readButton(pads, b.actions.lookRight)) - Number(readButton(pads, b.actions.lookLeft));
+      look.back ||= readButton(pads, b.actions.lookBack);
       for (const a of ACTIONS)
         if (edge(`${i}${a}`, readButton(pads, b.actions[a]))) {
           this.pressed.add(a);
@@ -160,8 +200,13 @@ export class Input {
           if (a === 'menu') this.menuKeys.push('back');
         }
     });
+    const { gas, brake, clutch } = this.bindings ?? {};
+    const pedals = new Set([gas, brake, clutch].map((b) => b?.id));
     for (const p of pads)
       if (p.standard) {
+        // The right stick of a game controller. Some wheels call themselves one and have a pedal there.
+        const across = used.has(p.id) || pedals.has(p.id) ? 0 : (p.axes[2] ?? 0);
+        if (Math.abs(across) > 0.2) look.turn += across;
         const map: [number, MenuKey][] = [
           [12, 'prev'],
           [14, 'left'],
@@ -171,6 +216,7 @@ export class Input {
         ];
         for (const [b, key] of map) if (edge(`${p.id}${p.n}d${b}`, (p.buttons[b] ?? 0) > 0.5)) this.menuKeys.push(key);
       }
+    look.turn = clamp(look.turn, -1, 1);
     this.held = now;
     out.shiftUp = this.pressed.has('shiftUp');
     out.shiftDown = this.pressed.has('shiftDown');

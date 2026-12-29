@@ -639,6 +639,14 @@ h3 {
 }
 
 /* Wheel setup */
+.controls .btn {
+  font-size: 16px;
+  padding: 6px 12px;
+}
+.controls .lit {
+  background: var(--green);
+  color: #fff;
+}
 .ask {
   font-size: 29px;
   font-weight: 700;

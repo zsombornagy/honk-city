@@ -81,6 +81,8 @@ export function makeScreenHost(game: Game): ScreenHost {
     coin: () => sound.coin(3),
     play: () => game.play(),
     wheelSetup: () => game.openWheelSetup(),
+    garageClosed: () => game.garageClosed,
+    garage: () => game.openGarage(),
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.rescue(),

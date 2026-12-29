@@ -3,6 +3,7 @@ import {
   ButtonDetector,
   type PadFrame,
   PedalDetector,
+  readButton,
   readPedal,
   readSteer,
   readStick,
@@ -177,6 +178,44 @@ describe('gas and brake on one axis', () => {
     expect(feed(d, 0, -0.8, -1, -1, -0.4, ...stay(0, 20))).toBeUndefined();
     expect(d.unsure).toBe(true);
     expect(feed(d, ...stay(0, 100), -0.5, -1, -0.5, ...stay(0))).toMatchObject({ rest: 0, full: -1 });
+  });
+});
+
+describe('the little cross on a wheel', () => {
+  const LEFT = 5 / 7,
+    UP = -1,
+    REST = 23 / 7;
+  const at = (v: number, buttons: number[] = [0, 0]) => [wheel([0.2, v], buttons)];
+
+  it('is learnt when a direction is let go, also when it never said anything before', () => {
+    for (const before of [0, REST]) {
+      const d = new ButtonDetector();
+      expect(d.feed(at(before))).toBeUndefined();
+      expect(d.feed(at(LEFT))).toBeUndefined();
+      const b = d.feed(at(REST))!;
+      expect(b).toMatchObject({ kind: 'hat', index: 1, value: LEFT });
+      expect(readButton(at(LEFT), b)).toBe(true);
+      expect([UP, REST, 0].map((v) => readButton(at(v), b))).toEqual([false, false, false]);
+    }
+  });
+  it('counts the corners on both sides, also where the numbers jump from 1 to -1', () => {
+    const steps = Array.from({ length: 8 }, (_, i) => -1 + (i * 2) / 7);
+    steps.forEach((value, i) => {
+      const b = { id: wheel([0]).id, n: 0, kind: 'hat' as const, index: 1, value };
+      const on = [...steps, REST, 9 / 7].flatMap((v, j) => (readButton(at(v), b) ? [j] : []));
+      expect(on).toEqual([(i + 7) % 8, i, (i + 1) % 8].sort());
+    });
+  });
+  it('does not answer the next question with a direction that is still held', () => {
+    const d = new ButtonDetector();
+    expect([LEFT, LEFT, REST, REST].map((v) => d.feed(at(v))).find(Boolean)).toBeUndefined();
+    d.feed(at(UP));
+    expect(d.feed(at(REST))).toMatchObject({ value: UP });
+  });
+  it('is not mixed up with wheels and pedals', () => {
+    const d = new ButtonDetector();
+    expect([0, 0.3, 1, -1, 0.5, 1].map((v) => d.feed(at(v))).find(Boolean)).toBeUndefined();
+    expect(d.feed(at(1, [0, 1]))).toMatchObject({ kind: 'button', index: 1 });
   });
 });
 

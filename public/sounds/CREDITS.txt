@@ -1,7 +1,7 @@
 SOUNDS IN HONK CITY
 
 Real recordings and effects from OpenGameArt.org. They were cut, made mono and evened out in volume.
-The other sounds in the game (engines, boings, the duck horn and so on) are made in code.
+The other sounds in the game (engines, the sea, boings, the duck horn and so on) are made in code.
 
 Free for everybody (CC0, public domain):
   start, door, horn, bonnet, lever
@@ -34,8 +34,6 @@ Free for everybody (CC0, public domain):
                              https://opengameart.org/content/12-coin-sound-effects
   gull                       "Solo Seagull Sound Effects" by Rango Mango
                              https://opengameart.org/content/solo-seagull-sound-effects
-  waves                      "Beach Ocean Waves" by jasinski, submitted by qubodup
-                             https://opengameart.org/content/beach-ocean-waves
 
 Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
   skid                       "Car tire squeal skid loop" by audible-edge (Tom Haigh), submitted by qubodup

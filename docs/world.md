@@ -152,7 +152,7 @@ silently.
 |---|---|
 | `driver.ts` | What all drivers in traffic share: steering, braking, sliding away, dents |
 | `traffic.ts` | 16 cars that keep to the right lane, brake for what is ahead, choose a street at each crossing, and slide away when hit |
-| `people.ts`, `walks.ts` | People walk around their block, jump out of the way and cheer when you honk. Nobody gets hurt: they bounce |
+| `people.ts`, `walks.ts` | People walk around their block, leap aside, look after the car and walk back, and cheer when you honk. Nobody gets hurt: whoever is bumped rolls over and gets up |
 | `props.ts` | Cones, bins, pins… Shapes of one kind are drawn together (`InstancedMesh`). They fly, lie down, and return when nobody looks |
 | `propKinds.ts` | Properties of each kind: how much it slows a car, how it sounds, whether it topples others |
 | `colliders.ts` | Houses and trees as boxes and circles, sorted into squares of 24 m, so a car only checks its neighbourhood |
@@ -160,3 +160,28 @@ silently.
 They all see the player as a `MovingBody`: a circle with a speed. None of them knows the car, the jobs or the score.
 What happened comes back as a return value (`TrafficContact`, the speed that is kept) or a callback (`onKnock`,
 `onOuch`, `onHonk`).
+
+## People (`src/world/people.ts`)
+
+Each person is one mesh; all life comes from moving, turning and squashing it. What somebody does is a `State`:
+
+```mermaid
+stateDiagram-v2
+  walk --> cheer: horn close by
+  cheer --> walk
+  walk --> jump: a car comes this way
+  jump --> stare: lands on the feet
+  stare --> walk: walks back to the pavement
+  walk --> tumble: bumped
+  tumble --> flat: comes to rest
+  flat --> walk
+```
+
+The picture shows the usual way. Whoever cheers or stares can leap or be bumped as well.
+
+- **Leaping** is upright and to the side, away from the path of the car, and never through a house.
+- **Tumbling** turns around the middle of the body, not around the feet. `CORNERS` lists what can touch the ground: feet, hands,
+  belly, head and hat. `lowest` keeps all of them above it. Before, somebody who was head down was in the ground.
+- While off their walk, everybody stands on the real ground, also on a slope. Lawns and paving of the island lie on the land
+  like slabs that the wheels do not feel, so `slabAt` in `src/world/walks.ts` knows their height.
+- Whoever is further away than 800 m stands still, and nobody notices.

@@ -312,7 +312,7 @@ if (plans[part]) {
       ask();
       push(s, b);
     }
-    for (const b of [1, 0, 3, 4, 5, 6, 8, 9]) {
+    for (const b of [1, 0, 3, 4, 5, 6, 8, 9, 10, 11, 12]) {
       ask();
       push(w, b);
     }

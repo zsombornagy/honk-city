@@ -223,6 +223,87 @@ await check('the frame rate can be shown', async () => {
   });
 });
 
+await check('one can look around the car, and the camera comes back', async () => {
+  const side = () =>
+    page.evaluate(() => {
+      const { eye, car } = window.bench;
+      const yaw = Math.atan2(car.x - eye.x, car.z - eye.z) - car.yaw;
+      return Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    });
+  const run = (seconds, speed = 0) =>
+    page.evaluate(
+      ([seconds, speed]) => {
+        const { bench } = window;
+        for (let i = 0; i < seconds * 60; i++) {
+          Object.assign(bench.car, { vx: Math.sin(bench.car.yaw) * speed, vz: Math.cos(bench.car.yaw) * speed });
+          bench.tick();
+        }
+      },
+      [seconds, speed],
+    );
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.save.view = 'behind';
+    bench.stand(bench.island.onWay('Lake Road', 0.5));
+  });
+  await run(0.5);
+  assert(Math.abs(await side()) < 0.1);
+  await page.keyboard.down('j');
+  await run(0.8);
+  await page.keyboard.up('j');
+  await run(3);
+  assert((await side()) > 1.2, 'beside a parked car it stays');
+  await run(3, 12);
+  assert(Math.abs(await side()) < 0.15, 'while driving it comes back');
+  await page.keyboard.down('k');
+  await run(0.1);
+  assert(Math.abs(await side()) > 3);
+  await page.keyboard.up('k');
+  // Dragging the world with the mouse
+  await page.mouse.move(640, 300);
+  await page.mouse.down();
+  await page.mouse.move(840, 300, { steps: 4 });
+  await run(0.1);
+  await page.mouse.up();
+  assert(Math.abs((await side()) + 1.2) < 0.2, `${await side()}`);
+});
+
+await check('the game stops when another window comes in front', async () => {
+  const states = await page.evaluate(() => {
+    window.bench.play();
+    const before = window.bench.playing;
+    dispatchEvent(new Event('blur'));
+    return [before, window.bench.playing];
+  });
+  assert.deepEqual(states, [true, false]);
+  assert.equal(await heading(), 'Break time');
+});
+
+await check('the car can be changed from the menu, but not during a job', async () => {
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.pause();
+  });
+  await find('Cars');
+  await press('Enter');
+  assert.match(await heading(), /Greasy Garage/);
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.startJob('pizza');
+    bench.pause();
+  });
+  assert.equal(await page.getByText('Cars · after this job').isDisabled(), true);
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.endJob?.();
+  });
+  await reopen();
+  if (await page.getByText('Stop this job').count()) await page.getByText('Stop this job').click();
+});
+
 await check('touching Cmd does not leave the gas on', async () => {
   await page.evaluate(() => {
     window.bench.play();

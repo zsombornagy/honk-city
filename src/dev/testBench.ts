@@ -61,6 +61,15 @@ export class TestBench {
   get people() {
     return this.game.people.walkers;
   }
+  get walkers() {
+    return this.game.people.inspect();
+  }
+  look(id: number) {
+    return this.game.people.inspect(id)[0];
+  }
+  callPolice() {
+    this.game.police.police.call(this.game.player.chaseBody);
+  }
   get path() {
     return this.game.navigator.path;
   }

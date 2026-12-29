@@ -15,6 +15,8 @@ import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
 /** Physics always moves in steps of this many seconds, so the car drives the same on every computer. */
 const STEP = 1 / 120;
+/** Seven changes without the clutch in a row. */
+const GEAR_WEAR = 0.15;
 /** Crashes below this speed only make a noise. */
 const HARMLESS = 4.5;
 const REPAIR_SECONDS = 1.4,
@@ -40,6 +42,8 @@ export class PlayerCar {
   mesh: CarMesh;
   /** 0 is new, 1 is broken: the car stops until somebody presses the button. */
   damage = 0;
+  /** 0 is new, at 1 the gearbox breaks. */
+  private gearWear = 0;
   /** Shakes the camera, 0..1. */
   shake = 0;
   /** Presses the car together for a moment, after a landing. */
@@ -100,7 +104,7 @@ export class PlayerCar {
   }
   /** Takes the car and the paint that are chosen in the save. */
   change() {
-    this.damage = this.repairTime = 0;
+    this.damage = this.repairTime = this.gearWear = 0;
     this.physics.spec = carSpec(this.game.save.car);
     this.mesh.dispose();
     this.mesh = this.makeMesh();
@@ -165,12 +169,48 @@ export class PlayerCar {
   }
   private hearGears() {
     const { gearbox, speed, spec } = this.physics,
-      { sound, hud, save } = this.game;
-    if (gearbox.grind) {
-      sound.grind();
-      hud.toast('😬 Crunch!', 'Press the clutch while you change gears.', false, 2);
-    } else if (gearbox.shifted) sound.shift();
+      { sound, save } = this.game;
+    if (gearbox.grind) this.wearGears();
+    else if (gearbox.shifted) {
+      sound.shift();
+      // Good changes are forgiven some old ones.
+      if (gearbox.mode === 'clutch') this.gearWear = Math.max(0, this.gearWear - 0.04);
+    }
     if (gearbox.mode !== 'auto' && gearbox.gear === 6 && speed > spec.gears[4] * 0.8) save.stats.sixth = 1;
+  }
+
+  /** Time to say so, and to offer the repair button. */
+  private get gearsWorn() {
+    return this.gearWear > 0.5;
+  }
+  /** Teeth of the gearbox that are left: every change without the clutch costs some, and in the end it breaks. */
+  private wearGears() {
+    const { effects, hud, sound } = this.game,
+      c = this.physics;
+    if (this.broken || this.repairing) return;
+    sound.grind();
+    this.gearWear += GEAR_WEAR;
+    if (this.gearWear < 1) {
+      const often = this.gearsWorn;
+      hud.toast(
+        often ? '😖 CRUNCH! The gearbox will not take this much longer' : '😬 Crunch!',
+        'Press the clutch while you change gears.',
+        often,
+        2.4,
+      );
+      return;
+    }
+    this.damage = 1;
+    this.shake = 0.6;
+    sound.knock(true);
+    sound.breakDown();
+    for (let i = 0; i < 10; i++) effects.puffs.add(c.x, c.y + 0.3 + i * 0.05, c.z, 1.3, i % 2 ? SMOKE : STEAM, 1.6);
+    hud.toast(
+      '⚙️ The gearbox is broken!',
+      'Too many gears without the clutch. One button and it is as good as new.',
+      true,
+      5,
+    );
   }
 
   // ---- Collisions -------------------------------------------------------------------------------
@@ -281,13 +321,14 @@ export class PlayerCar {
   }
   /** One button mends everything, for free. */
   repair() {
-    if (!this.damage || this.repairing) return;
+    if ((!this.damage && !this.gearWear) || this.repairing) return;
     this.repairTime = REPAIR_SECONDS;
     this.game.sound.repair();
     if (this.damage > 0.25) this.game.save.stats.repairs++;
   }
   /** Without waiting: the garage does it. */
   repairAtOnce() {
+    this.gearWear = 0;
     if (!this.damage) return;
     this.mesh.repair();
     this.damage = this.repairTime = 0;
@@ -315,7 +356,7 @@ export class PlayerCar {
     // The car is whole again while the dust still hides it.
     if (before > WHOLE_AGAIN && this.repairTime <= WHOLE_AGAIN) {
       this.mesh.repair();
-      this.damage = 0;
+      this.damage = this.gearWear = 0;
     }
     if (this.repairTime <= 0) {
       this.repairTime = 0;
@@ -363,7 +404,7 @@ export class PlayerCar {
         ? input.byTouch && !wheel
           ? '🔧 Tap to fix the car'
           : `🔧 Press ${key} to fix the car`
-        : this.damage > 0.12
+        : this.damage > 0.12 || this.gearsWorn
           ? wheel || input.byTouch
             ? '🔧 Fix'
             : '🔧 Fix (F)'

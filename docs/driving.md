@@ -13,32 +13,7 @@ flowchart LR
 
 `CarInput` in `src/core/controls.ts` is the only thing the car knows about devices.
 
-## Steering wheels (`src/input`)
-
-A wheel is not a gamepad. The browser reports numbered axes and buttons without names, and it differs from model to
-model. So the game **asks and watches**: "turn left", "press the gas". The three detectors in `bindings.ts` find the
-number that moved. The result, `Bindings`, is saved.
-
-Things that would otherwise go wrong, all covered by tests with pretend devices:
-
-| Trap | Answer |
-|---|---|
-| Pedals rest at 1 or -1, not at 0 | `rest` and `full` are learnt for each pedal |
-| Chrome says exactly 0 until an axis first moves: "gas half pressed" | 0 counts as "no news" for a pedal that rests at ±1 |
-| The first event of a pedal looks like a quick turn of a wheel | A wheel has to pass through values in the middle |
-| Gas and brake can be one axis that rests in the middle and goes to two sides | Each pedal takes only its own half; both at once cancel each other in the wheel itself |
-| Nobody saw where a pedal rests, because it was pressed before its first value came | It has to come back from the other end and stay there; when that is not clear, the screen asks for the foot to be taken off |
-| Stick and pedals have their own USB cable | Every binding remembers its device; all devices are read together |
-| Two devices with the same name | `n` counts devices with the same name |
-| The wheel is not straight when the question comes | Only the direction of the movement counts, never the position |
-| Full lock is 450° away | `steerRange` says which part of the turn is enough |
-
-All devices work at the same time and the strongest signal wins. Nothing has to be switched over: somebody can help with
-the keyboard while another person holds the wheel. Browsers offer no force feedback for wheels.
-
-In menus the paddles move the selection and the horn chooses, so nobody has to let go of the wheel. On a slider the horn
-takes hold of it, the paddles move it, and the horn lets go. While a wheel is being set up only the keyboard moves through
-the screen, because every button of the wheel is an answer there.
+How a wheel, a pedal or a key becomes one of its numbers is told in [controls.md](controls.md).
 
 ## Physics (`src/vehicles/carPhysics.ts`)
 
@@ -58,6 +33,10 @@ screen has frames without a step, so a gear change waits in `PlayerCar` until a 
 The gearbox has three modes. `auto` shifts by itself, `stick` follows the stick or the paddles, and `clutch` also wants the
 clutch pressed, and crunches if it is not. A high gear at walking speed has little power, so choosing the right gear
 matters.
+
+Every crunch wears the gearbox (`wearGears` in `src/game/playerCar.ts`). After about seven it breaks, and the car stops
+until the repair button is pressed. After half of that the message gets louder. Changes with the clutch make up for some of
+it, and every repair makes it new; the button is there from that moment on. The other two modes never wear it.
 
 ## Collisions and damage (`src/game/playerCar.ts`)
 
@@ -132,10 +111,35 @@ looking through a wall. Inside, the eyes are fixed to the car and the wheel on t
 real one. The mirror is a second, small picture of the city. It is drawn every other frame, or every fourth on slow
 computers.
 
+**Looking around.** `Input.look` says what the player wants, and the rig turns it into an angle to the left (`look`) and up or
+down (`tilt`). Both are added to the direction of whatever view is on, so there is no extra view for it.
+
+| | Outside | Inside and on the bonnet |
+|---|---|---|
+| Hold left or right | The camera flies around the car | The head turns, inside not further than a neck allows |
+| Let go | It waits a second, then comes back while the car drives; beside a parked car it stays | It comes back at once |
+| Hold back | From the front, at once | Over the shoulder |
+
+The arrow to the next stop uses `heading`, which includes the look, so it still points the right way.
+
+**Between two steps.** The physics runs in fixed steps, and a picture nearly always falls between two of them.
+`PlayerCar.atThisMoment` moves the car on by the missing part of a step while the world is shown, and puts it back
+afterwards. [smooth-frames.md](smooth-frames.md) says why that matters more than the frame rate.
+
 ## Sound (`src/audio/sound.ts`)
 
 Most sounds are recordings. Until one has arrived, or if it is missing, a sound made in code is played instead, so the game
 never waits for sound. Browsers allow sound only after a click or a key: `start()` can be called as often as you like.
+
+### Around the car
+
+`Sound.place` mixes the surroundings from three numbers between 0 and 1: how near the sea is, how big the town is, and how much
+night it is. They change the volume of the city, the sea, gulls, birds and crickets.
+
+The **sea** (`src/audio/sea.ts`) is calculated once, after the recordings have arrived, and then repeats about every 27 seconds. Five waves of
+different length and strength each do three things: a deep roll comes in, it gets brighter while it breaks, and the hiss of the
+foam runs back a moment later. A murmur below never stops. A recording did this before, but it was twelve seconds long with a
+hole in it, and too loud. `tests/sea.test.ts` checks that waves come and go without holes or bangs.
 
 ### The engine (`src/audio/engineModel.ts`)
 

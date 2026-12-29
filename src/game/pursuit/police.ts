@@ -27,7 +27,7 @@ export type ChaseEvent = 'start' | 'escaped' | 'bored' | 'caught' | undefined;
  */
 export class Police {
   readonly group = new THREE.Group();
-  readonly cars = [new PoliceCar(), new PoliceCar()];
+  readonly cars = [new PoliceCar(0.35), new PoliceCar(0.6)];
   active = false;
   /** How close the player is to getting away, 0..1. */
   escaped = 0;
@@ -56,6 +56,11 @@ export class Police {
     this.speeding = this.escaped = this.caught = 0;
     for (const c of this.cars) c.visible = false;
   }
+  call(p: PlayerBody) {
+    this.active = true;
+    this.time = this.escaped = this.caught = 0;
+    this.enter(this.cars[0], p);
+  }
   private enter(c: PoliceCar, p: PlayerBody) {
     // Out of a side street behind the player: the crossing that is far enough and least ahead.
     let best = Infinity,
@@ -76,6 +81,7 @@ export class Police {
     c.place(x, z, Math.atan2(to.x - x, to.z - z), y);
     c.speed = Math.max(16, Math.hypot(p.vx, p.vz) * 0.8);
     c.stuck = 0;
+    c.forget();
     c.distance = Math.hypot(x - p.x, z - p.z);
     c.visible = true;
   }
@@ -89,9 +95,7 @@ export class Police {
           ? this.speeding + dt
           : Math.max(0, this.speeding - dt * 2);
       if (this.speeding < 1.2 || this.calm > 0) return undefined;
-      this.active = true;
-      this.time = this.escaped = this.caught = 0;
-      this.enter(this.cars[0], p);
+      this.call(p);
       return 'start';
     }
     this.time += dt;
@@ -103,18 +107,16 @@ export class Police {
       const d = Math.hypot(p.x - c.x, p.z - c.z);
       c.distance = d;
       near = Math.min(near, d);
-      const path = route(c, p, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) });
-      // Close by they come straight at you, one on each side. Otherwise they keep to the roads.
-      const side = (i ? 1 : -1) * 2.4,
-        fx = Math.sin(p.yaw),
-        fz = Math.cos(p.yaw);
-      const aim =
-        d < 26
-          ? { x: p.x + p.vx * 0.25 - fz * side, z: p.z + p.vz * 0.25 + fx * side }
-          : (path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11) ?? p);
-      const way = d < 26 ? d : pathLength(path);
-      const want = d < 9 ? Math.min(20, speed + 1) : clamp(speed + 3 + way * 0.07, 14, 36);
-      c.drive(aim, want, dt, around, time);
+      // Close by they come straight at you. Otherwise they keep to the roads.
+      if (d < 26) {
+        const { aim, want } = c.chase(p, time, dt);
+        c.drive(aim, want, dt, around, time);
+      } else {
+        c.forget();
+        const path = route(c, p, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }),
+          aim = path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11) ?? p;
+        c.drive(aim, clamp(speed + 3 + pathLength(path) * 0.07, 14, 36), dt, around, time);
+      }
       c.flash(time + i);
       for (const o of this.cars)
         if (o !== c && o.visible) {

@@ -1,13 +1,16 @@
-import { clamp, damp } from '../core/math';
+import { clamp, damp, makeRng } from '../core/math';
 import type { EngineVoice } from './engineModel';
 import { type EngineDrive, EngineSound } from './engineSound';
+import { seaSound } from './sea';
 
 export type { EngineVoice } from './engineModel';
 
 export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 
 /** Recorded sounds in public/sounds; CREDITS.txt there says who made them. */
-const LOOPS = ['skid', 'siren', 'hose', 'fire', 'city', 'waves'] as const;
+const RECORDED_LOOPS = ['skid', 'siren', 'hose', 'fire', 'city'] as const;
+/** The sea is calculated: a short recording of it sounds like a machine after a minute. */
+const LOOPS = [...RECORDED_LOOPS, 'waves'] as const;
 const SHOTS = [
   'start',
   'door',
@@ -74,7 +77,7 @@ export class Sound {
 
   /** Fetches the recordings. Nothing waits for them. */
   load() {
-    for (const n of [...LOOPS, ...SHOTS]) {
+    for (const n of [...RECORDED_LOOPS, ...SHOTS]) {
       this.files.set(
         n,
         fetch(`${import.meta.env.BASE_URL}sounds/${n}.mp3`)
@@ -93,21 +96,27 @@ export class Sound {
         const data = await file,
           b = data && (await c.decodeAudioData(data).catch(() => undefined));
         if (!b) return;
-        if (!(LOOPS as readonly string[]).includes(n)) {
-          this.shots.set(n, b);
-          return;
-        }
-        const source = c.createBufferSource(),
-          gain = c.createGain();
-        source.buffer = seamless(c, b);
-        source.loop = true;
-        gain.gain.value = 0;
-        source.connect(gain).connect(this.out);
-        source.start();
-        this.loops.set(n, { source, gain });
+        if ((RECORDED_LOOPS as readonly string[]).includes(n)) this.addLoop(c, n, b);
+        else this.shots.set(n, b);
       }),
     );
+    const rate = 24000,
+      sea = seaSound(rate, makeRng(5)),
+      b = c.createBuffer(1, sea.length, rate);
+    b.copyToChannel(sea, 0);
+    this.addLoop(c, 'waves', b);
     this.play('start', 0.4);
+  }
+  /** Silent until somebody asks for it. */
+  private addLoop(c: AudioContext, name: string, b: AudioBuffer) {
+    const source = c.createBufferSource(),
+      gain = c.createGain();
+    source.buffer = seamless(c, b);
+    source.loop = true;
+    gain.gain.value = 0;
+    source.connect(gain).connect(this.out);
+    source.start();
+    this.loops.set(name, { source, gain });
   }
   // For the tests: which recordings are ready, whether sound is running, and how loud everything is.
   get ready() {
@@ -151,7 +160,8 @@ export class Sound {
   /** Traffic far away in town, waves and seagulls at the beach, birds by day and crickets at night. All from 0 to 1. */
   place({ sea: coast, town, night }: { sea: number; town: number; night: number }, dt: number) {
     this.level('city', (0.025 + 0.075 * town) * (1 - coast) * (1 - 0.55 * night), dt);
-    this.level('waves', 0.5 * coast, dt);
+    // Softer already a few steps from the water, and never louder than the engine.
+    this.level('waves', 0.15 * coast * coast, dt);
     this.chirpIn -= dt;
     if (this.chirpIn < 0) {
       this.chirpIn = 0.55 + Math.random() * 1.1;

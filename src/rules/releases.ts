@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.2.0',
+    date: '2026-12-29',
+    title: 'Look around!',
+    news: [
+      { icon: '👀', text: 'Look around the car or inside it: J, L and K, the mouse, or buttons on your wheel.' },
+      { icon: '🎮', text: 'Change a single button of your wheel without doing the whole setup again.' },
+      { icon: '🚗', text: 'Change your car, paint and horn from the menu. New cars cost coins, and they stay yours.' },
+      { icon: '⚙️', text: 'Too many gears without the clutch break the gearbox. Listen for the crunch!' },
+      { icon: '🚓', text: 'The police drive like people: they push, fall back, overtake, and miss a bend.' },
+      { icon: '🤸', text: 'People leap out of the way, shake their heads and walk on.' },
+      { icon: '🌊', text: 'A calmer sea, and the game waits when another window comes in front.' },
+    ],
+  },
+  {
     version: '2.1.0',
     date: '2026-12-29',
     title: 'Smooth as butter',
