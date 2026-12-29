@@ -58,7 +58,8 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 6. `game.start()` lets the graphics card prepare all materials, draws once from the outside and once through the mirror,
    and starts the loop. Sounds load after this; nothing waits for them.
 
-If any step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar. On a map from a
+If the first script does not arrive, a few lines inside `index.html` say so and offer *Try again*, because nothing else is there to do
+it. They also speak up when nothing has happened for 25 seconds. If any later step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar. On a map from a
 file, the game goes back to Honk City instead and says why.
 
 ## The game and its systems

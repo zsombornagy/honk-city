@@ -76,5 +76,38 @@ const run = async (name, { noWebgl = false, slow = false } = {}) => {
 // The timing run goes alone, the other two may share the computer.
 await run('fast');
 await Promise.all([run('slow connection', { slow: true }), run('no 3D', { noWebgl: true })]);
+/** Files that get lost on the way: the page has to say so, and one click has to help. */
+const lost = async (name, pattern, says) => {
+  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage();
+  await page.route(pattern, (route) => route.abort());
+  await page.goto(url, { waitUntil: 'commit' });
+  await page.getByText(says).waitFor({ timeout: 10000 });
+  await page.unroute(pattern);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByText('Drive!').waitFor({ timeout: 40000 });
+  await page.locator('#loading').waitFor({ state: 'detached' });
+  console.log(name, 'is told, and trying again helps');
+  await browser.close();
+};
+await Promise.all([
+  lost('a lost first script', '**/assets/index-*.js', 'The game did not arrive'),
+  lost('a lost second script', '**/assets/start-*.js', 'A part of the game did not arrive'),
+]);
+/** A file that neither comes nor fails. The clock of the page runs faster here. */
+{
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.clock.install();
+  await page.route('**/assets/index-*.js', () => {});
+  await page.goto(url, { waitUntil: 'commit' });
+  await page.locator('#loading button').waitFor({ state: 'attached' });
+  assert(!(await page.locator('#loading button').isVisible()), 'nobody is told too early');
+  await page.clock.runFor(26000);
+  await page.getByText('This takes long').waitFor({ timeout: 5000 });
+  assert(await page.locator('#loading button').isVisible());
+  console.log('a script that never comes is told as well');
+  await browser.close();
+}
 console.log('Loading screen good');
 await server.close();
