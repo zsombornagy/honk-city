@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
 import type { MovingBody } from './motion';
-import { KERB, type Prop, type PropKind } from './plan';
+import { CITY_HALF, KERB, type Prop, type PropKind } from './plan';
 import { PROPS } from './propKinds';
 import { dropMaterial } from './water';
 
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
 
+/** Things on the island are drawn in groups: one for every square of this size, in metres. */
+const PART = 200;
 const RETURNS = { after: 25, away: 70 };
 
 interface Item {
@@ -39,6 +41,7 @@ export function duckMesh(): THREE.Mesh {
 export class Props {
   readonly group = new THREE.Group();
   private items: Item[] = [];
+  private readonly parts: { mesh: THREE.Object3D; x: number; z: number; sight: number }[] = [];
   private jets: { x: number; y: number; z: number; t: number }[] = [];
   private spray: THREE.Points;
   onKnock: (kind: PropKind, speed: number) => void = () => {};
@@ -47,41 +50,60 @@ export class Props {
 
   constructor(props: readonly Prop[]) {
     for (const kind of Object.keys(PROPS) as PropKind[]) {
-      const list = props.filter((p) => p.kind === kind),
-        b = new Batch();
+      const b = new Batch(),
+        parts = new Map<string, Prop[]>();
       PROPS[kind].draw(b);
-      const mesh = new THREE.InstancedMesh(b.geometry()!, material, list.length);
-      mesh.castShadow = true;
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      list.forEach((p, index) => {
-        const item: Item = {
-          kind,
-          index,
-          mesh,
-          home: p,
-          floor: p.y ?? 0,
-          x: p.x,
-          y: KERB,
-          z: p.z,
-          vx: 0,
-          vy: 0,
-          vz: 0,
-          q: new THREE.Quaternion(),
-          axis: new THREE.Vector3(1, 0, 0),
-          spin: 0,
-          state: 'home',
-          time: 0,
-        };
-        this.putBack(item);
-        this.items.push(item);
-      });
+      const shape = b.geometry()!;
+      for (const p of props) {
+        if (p.kind !== kind) continue;
+        const key = p.y === undefined ? 'city' : `${Math.floor(p.x / PART)},${Math.floor(p.z / PART)}`;
+        parts.set(key, [...(parts.get(key) ?? []), p]);
+      }
+      for (const [key, list] of parts) this.addPart(kind, shape, list, key === 'city');
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(240 * 3), 3));
     this.spray = new THREE.Points(g, dropMaterial(0.32));
     this.spray.frustumCulled = false;
     this.group.add(this.spray);
+  }
+  private addPart(kind: PropKind, shape: THREE.BufferGeometry, list: Prop[], city: boolean) {
+    const mesh = new THREE.InstancedMesh(shape, material, list.length);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    this.parts.push({
+      mesh,
+      x: city ? 0 : (Math.floor(list[0].x / PART) + 0.5) * PART,
+      z: city ? 0 : (Math.floor(list[0].z / PART) + 0.5) * PART,
+      sight: city ? CITY_HALF + 300 : PART / 2 + 230,
+    });
+    list.forEach((p, index) => {
+      const item: Item = {
+        kind,
+        index,
+        mesh,
+        home: p,
+        floor: p.y ?? 0,
+        x: p.x,
+        y: KERB,
+        z: p.z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        q: new THREE.Quaternion(),
+        axis: new THREE.Vector3(1, 0, 0),
+        spin: 0,
+        state: 'home',
+        time: 0,
+      };
+      this.putBack(item);
+      this.items.push(item);
+    });
+  }
+  /** Only the things of towns near by are drawn. */
+  show(eye: { x: number; z: number }) {
+    for (const p of this.parts) p.mesh.visible = Math.max(Math.abs(p.x - eye.x), Math.abs(p.z - eye.z)) < p.sight;
   }
 
   /** Where the things of one kind stand that nobody has knocked over. */

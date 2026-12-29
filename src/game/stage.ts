@@ -123,7 +123,9 @@ export class Stage {
   /** Slow graphics card: draw fewer pixels rather than fewer frames. `seconds` is how long the last frame took. */
   adapt(seconds: number, time: number) {
     if (document.hidden || seconds > 0.5) return;
-    this.frameTime = damp(this.frameTime, seconds, 0.7, Math.min(seconds, 0.1));
+    // One long frame, as after a jump to another town, does not make a slow computer: it counts like a short one.
+    const counted = Math.min(seconds, 0.05);
+    this.frameTime = damp(this.frameTime, counted, 0.7, counted);
     if (time < 4 || this.frameTime < 0.024) return;
     if (this.picture.shade) {
       this.picture.shade = false;

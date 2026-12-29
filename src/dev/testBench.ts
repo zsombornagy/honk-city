@@ -197,6 +197,7 @@ export class TestBench {
     stage.camera.lookAt(...at);
     stage.camera.updateMatrixWorld();
     this.game.city.island.update(stage.camera.position, this.time);
+    this.game.props.show(stage.camera.position);
     stage.lightAround(...at);
     this.game.nightLights.update();
     navigator.hideArrow();
