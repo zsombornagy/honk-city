@@ -1,5 +1,7 @@
 # The city
 
+This page is about Honk City itself, its streets and its light. The land around it is described in [island.md](island.md).
+
 The city exists twice: as a **plan**, which is plain data, and as a **drawing** of that plan. Everything that decides
 something (jobs, traffic, physics, the map in the corner) reads the plan. The drawing is only looked at.
 
@@ -46,9 +48,10 @@ every block after it. That is allowed, but it is a change of the city: the snaps
 
 ### Finding the way
 
-`route(from, to, heading)` has no search algorithm. The road grid has no gaps, so the shortest way between two crossings
-has at most one corner: it is enough to compare the ends of both streets. `heading` makes turning around more expensive.
-A city with missing roads would need a real search here; the signature could stay.
+Inside the city `route(from, to, heading)` needs no search. The road grid has no gaps, so the shortest way between two
+crossings has at most one corner: it is enough to compare the ends of both streets. `heading` makes turning around more
+expensive. As soon as one end lies outside of the city, the same function searches in `NETWORK` (`network.ts`), a graph of
+all roads with the bridges in between.
 
 ## The drawing
 
@@ -146,8 +149,9 @@ silently.
 
 | File | How it works |
 |---|---|
+| `driver.ts` | What all drivers in traffic share: steering, braking, sliding away, dents |
 | `traffic.ts` | 16 cars that keep to the right lane, brake for what is ahead, choose a street at each crossing, and slide away when hit |
-| `people.ts` | People walk around their block, jump out of the way and cheer when you honk. Nobody gets hurt: they bounce |
+| `people.ts`, `walks.ts` | People walk around their block, jump out of the way and cheer when you honk. Nobody gets hurt: they bounce |
 | `props.ts` | Cones, bins, pins… Shapes of one kind are drawn together (`InstancedMesh`). They fly, lie down, and return when nobody looks |
 | `propKinds.ts` | Properties of each kind: how much it slows a car, how it sounds, whether it topples others |
 | `colliders.ts` | Houses and trees as boxes and circles, sorted into squares of 24 m, so a car only checks its neighbourhood |

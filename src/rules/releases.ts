@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.0.0',
+    date: '2026-12-29',
+    title: 'The big island',
+    news: [
+      { icon: '🌉', text: 'Three bridges lead out of Honk City, to an island twenty times as big!' },
+      { icon: '🏔️', text: 'Climb hairpins up to the snow, race through a tunnel, a forest, a desert and a canyon.' },
+      { icon: '🏙️', text: 'Visit Tootopolis and its towers, old Crumbleton behind its wall, and five villages.' },
+      { icon: '🗺️', text: 'Find 14 places. Open the map in the menu and jump to any place you have found.' },
+      { icon: '🥾', text: 'New jobs: bring parcels far away, carry eggs, and save hikers who got lost.' },
+      { icon: '🏁', text: 'Four new races, 20 more stars and 10 more goals.' },
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-29',
     title: 'Good night, Honk City',

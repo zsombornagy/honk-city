@@ -45,7 +45,8 @@ An arcade car in about 160 lines instead of a physics library:
 - Speed is split into **forward** and **sideways**. The gearbox pushes forward; the tyres remove sideways speed, but only
   up to a limit. What is left is a slide. The handbrake lowers the limit.
 - The steering angle gets smaller with speed, so the car can be controlled at 130 km/h with arrow keys.
-- The ground is a function `height(x, z)`. Ramps are heights in it. A car takes off when the ground falls away faster than
+- On hills the car is pulled down the slope, and it leans sideways with the ground.
+- The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than
   gravity pulls. Kerbs are too steep to count as ramps.
 
 It runs in fixed steps of 1/120 s, whatever the frame rate is. The same input gives the same drive on every computer,

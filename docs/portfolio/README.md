@@ -2,12 +2,12 @@
 
 **Name:** Honk City
 
-**Card:** Deliver pizza, put out fires and run from the police in a silly 3D city, with a real steering wheel, in the browser.
+**Card:** Deliver pizza, race up a mountain and run from the police on a silly 3D island, with a real steering wheel, in the browser.
 
 **Description:** I designed Honk City and built it with AI, using Claude Code. It is a 3D driving game that
 runs in the browser and supports steering wheels, pedals and separate gear sticks, which it learns by asking the
-player to move each one. The city, cars and people are made in code, without any model or picture files, and so are
-the engine sounds; the other sounds are free recordings. There are eight kinds of jobs, cars that fall apart in crashes, and a view from the driver's seat. A
+player to move each one. The city, the big island around it, cars and people are made in code, without any model or picture files, and so are
+the engine sounds; the other sounds are free recordings. There are ten kinds of jobs, seven races, mountains, a desert and two more towns to discover, cars that fall apart in crashes, and a view from the driver's seat. A
 robot driver plays the game to test it.
 
 **Link:** https://zsombornagy.github.io/honk-city/ (Play in the browser)
@@ -21,4 +21,6 @@ robot driver plays the game to test it.
 | `inside.webp` | The view from the driver's seat, with a steering wheel, gauges, a mirror and red dice. |
 | `police.webp` | A police car with flashing lights chases a red sports car. |
 | `night.webp` | A yellow car drives along the sea at night, headlights on, under a full moon. |
+| `mountain.webp` | A yellow car on a hairpin road high above a valley, with a city on the horizon. |
+| `oldtown.webp` | A narrow lane between timber houses in the evening, with lit windows. |
 | `garage.webp` | The garage menu with five cars, paint colours and horns. |

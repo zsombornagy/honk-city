@@ -100,6 +100,26 @@ await page.evaluate(() => {
 });
 await clean();
 await shot('docs/images/night.jpg');
+
+/** Driving on a road of the big island. */
+const onIsland = async (name, road, part, h, car, seconds = 1.2, speed = 14) => {
+  await page.evaluate(
+    ([road, part, h, car, seconds, speed]) => {
+      const { bench } = window;
+      bench.changeCar(car);
+      bench.setHour(h);
+      bench.stand(bench.island.onWay(road, part), speed);
+      bench.run(seconds, () => ({ gas: 0.4 }), false);
+    },
+    [road, part, h, car, seconds, speed],
+  );
+  // The houses near by are built one by one.
+  for (let i = 0; i < 40; i++) await page.evaluate(() => window.bench.run(0.005));
+  await clean();
+  await shot(`docs/images/${name}.jpg`);
+};
+await onIsland('mountain', 'Yodel Climb', 0.73, 17.2, 'bean', 0.4);
+await onIsland('oldtown', 'Clock Lane', 0.12, 19.4, 'bean', 0.6, 5);
 await hour(17.2);
 
 await page.evaluate(() => {
@@ -120,6 +140,8 @@ for (const [name, from] of [
   ['inside', 'docs/images/inside.jpg'],
   ['police', 'docs/images/police.jpg'],
   ['night', 'docs/images/night.jpg'],
+  ['mountain', 'docs/images/mountain.jpg'],
+  ['oldtown', 'docs/images/oldtown.jpg'],
 ]) {
   const jpeg = (await readFile(from)).toString('base64');
   const webp = await page.evaluate(async (data) => {

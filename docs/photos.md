@@ -1,6 +1,6 @@
 # Photo album
 
-What the game looks like: the city, the cars and the people, at 4 times of the day next to each other.
+What the game looks like: the city, the big island, the cars and the people, at 4 times of the day next to each other.
 
 **See something you do not like?** Every photo has its name below it. Double-click the name to select all of it, copy
 it, and say what is wrong: "`car_bean_front_night`: the lamps are too bright". Without the time at the end,
@@ -28,6 +28,15 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Other cars](#other-cars)
 - [Broken cars](#broken-cars)
 - [People](#people)
+- [The big island](#the-big-island)
+- [Bridges and the tunnel](#bridges-and-the-tunnel)
+- [Mountains](#mountains)
+- [Forest, water and fields](#forest-water-and-fields)
+- [Desert](#desert)
+- [Tootopolis](#tootopolis)
+- [Old Crumbleton](#old-crumbleton)
+- [Villages](#villages)
+- [Driving on the island](#driving-on-the-island)
 
 ## The whole city
 
@@ -813,3 +822,735 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![Somebody who likes your horn](photos/people_cheer_dawn.webp)](photos/people_cheer_dawn.webp) | [![Somebody who likes your horn](photos/people_cheer_day.webp)](photos/people_cheer_day.webp) | [![Somebody who likes your horn](photos/people_cheer_evening.webp)](photos/people_cheer_evening.webp) | [![Somebody who likes your horn](photos/people_cheer_night.webp)](photos/people_cheer_night.webp) |
 | `people_cheer_dawn` | `people_cheer_day` | `people_cheer_evening` | `people_cheer_night` |
+
+## The big island
+
+### From the south
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From the south](photos/isle_from_south_dawn.webp)](photos/isle_from_south_dawn.webp) | [![From the south](photos/isle_from_south_day.webp)](photos/isle_from_south_day.webp) | [![From the south](photos/isle_from_south_evening.webp)](photos/isle_from_south_evening.webp) | [![From the south](photos/isle_from_south_night.webp)](photos/isle_from_south_night.webp) |
+| `isle_from_south_dawn` | `isle_from_south_day` | `isle_from_south_evening` | `isle_from_south_night` |
+
+### From the east
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From the east](photos/isle_from_east_dawn.webp)](photos/isle_from_east_dawn.webp) | [![From the east](photos/isle_from_east_day.webp)](photos/isle_from_east_day.webp) | [![From the east](photos/isle_from_east_evening.webp)](photos/isle_from_east_evening.webp) | [![From the east](photos/isle_from_east_night.webp)](photos/isle_from_east_night.webp) |
+| `isle_from_east_dawn` | `isle_from_east_day` | `isle_from_east_evening` | `isle_from_east_night` |
+
+### From the north
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From the north](photos/isle_from_north_dawn.webp)](photos/isle_from_north_dawn.webp) | [![From the north](photos/isle_from_north_day.webp)](photos/isle_from_north_day.webp) | [![From the north](photos/isle_from_north_evening.webp)](photos/isle_from_north_evening.webp) | [![From the north](photos/isle_from_north_night.webp)](photos/isle_from_north_night.webp) |
+| `isle_from_north_dawn` | `isle_from_north_day` | `isle_from_north_evening` | `isle_from_north_night` |
+
+### From the west
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From the west](photos/isle_from_west_dawn.webp)](photos/isle_from_west_dawn.webp) | [![From the west](photos/isle_from_west_day.webp)](photos/isle_from_west_day.webp) | [![From the west](photos/isle_from_west_evening.webp)](photos/isle_from_west_evening.webp) | [![From the west](photos/isle_from_west_night.webp)](photos/isle_from_west_night.webp) |
+| `isle_from_west_dawn` | `isle_from_west_day` | `isle_from_west_evening` | `isle_from_west_night` |
+
+### Straight down
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Straight down](photos/isle_from_above_dawn.webp)](photos/isle_from_above_dawn.webp) | [![Straight down](photos/isle_from_above_day.webp)](photos/isle_from_above_day.webp) | [![Straight down](photos/isle_from_above_evening.webp)](photos/isle_from_above_evening.webp) | [![Straight down](photos/isle_from_above_night.webp)](photos/isle_from_above_night.webp) |
+| `isle_from_above_dawn` | `isle_from_above_day` | `isle_from_above_evening` | `isle_from_above_night` |
+
+### Honk City in its bay
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Honk City in its bay](photos/isle_bay_dawn.webp)](photos/isle_bay_dawn.webp) | [![Honk City in its bay](photos/isle_bay_day.webp)](photos/isle_bay_day.webp) | [![Honk City in its bay](photos/isle_bay_evening.webp)](photos/isle_bay_evening.webp) | [![Honk City in its bay](photos/isle_bay_night.webp)](photos/isle_bay_night.webp) |
+| `isle_bay_dawn` | `isle_bay_day` | `isle_bay_evening` | `isle_bay_night` |
+
+### Seen from the beach of Honk City
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Seen from the beach of Honk City](photos/isle_from_city_dawn.webp)](photos/isle_from_city_dawn.webp) | [![Seen from the beach of Honk City](photos/isle_from_city_day.webp)](photos/isle_from_city_day.webp) | [![Seen from the beach of Honk City](photos/isle_from_city_evening.webp)](photos/isle_from_city_evening.webp) | [![Seen from the beach of Honk City](photos/isle_from_city_night.webp)](photos/isle_from_city_night.webp) |
+| `isle_from_city_dawn` | `isle_from_city_day` | `isle_from_city_evening` | `isle_from_city_night` |
+
+### The view from Muffin Top
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The view from Muffin Top](photos/isle_from_summit_dawn.webp)](photos/isle_from_summit_dawn.webp) | [![The view from Muffin Top](photos/isle_from_summit_day.webp)](photos/isle_from_summit_day.webp) | [![The view from Muffin Top](photos/isle_from_summit_evening.webp)](photos/isle_from_summit_evening.webp) | [![The view from Muffin Top](photos/isle_from_summit_night.webp)](photos/isle_from_summit_night.webp) |
+| `isle_from_summit_dawn` | `isle_from_summit_day` | `isle_from_summit_evening` | `isle_from_summit_night` |
+
+## Bridges and the tunnel
+
+### North Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![North Bridge](photos/bridge_north_dawn.webp)](photos/bridge_north_dawn.webp) | [![North Bridge](photos/bridge_north_day.webp)](photos/bridge_north_day.webp) | [![North Bridge](photos/bridge_north_evening.webp)](photos/bridge_north_evening.webp) | [![North Bridge](photos/bridge_north_night.webp)](photos/bridge_north_night.webp) |
+| `bridge_north_dawn` | `bridge_north_day` | `bridge_north_evening` | `bridge_north_night` |
+
+### On the North Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the North Bridge](photos/bridge_north_road_dawn.webp)](photos/bridge_north_road_dawn.webp) | [![On the North Bridge](photos/bridge_north_road_day.webp)](photos/bridge_north_road_day.webp) | [![On the North Bridge](photos/bridge_north_road_evening.webp)](photos/bridge_north_road_evening.webp) | [![On the North Bridge](photos/bridge_north_road_night.webp)](photos/bridge_north_road_night.webp) |
+| `bridge_north_road_dawn` | `bridge_north_road_day` | `bridge_north_road_evening` | `bridge_north_road_night` |
+
+### East Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![East Bridge](photos/bridge_east_dawn.webp)](photos/bridge_east_dawn.webp) | [![East Bridge](photos/bridge_east_day.webp)](photos/bridge_east_day.webp) | [![East Bridge](photos/bridge_east_evening.webp)](photos/bridge_east_evening.webp) | [![East Bridge](photos/bridge_east_night.webp)](photos/bridge_east_night.webp) |
+| `bridge_east_dawn` | `bridge_east_day` | `bridge_east_evening` | `bridge_east_night` |
+
+### On the East Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the East Bridge](photos/bridge_east_road_dawn.webp)](photos/bridge_east_road_dawn.webp) | [![On the East Bridge](photos/bridge_east_road_day.webp)](photos/bridge_east_road_day.webp) | [![On the East Bridge](photos/bridge_east_road_evening.webp)](photos/bridge_east_road_evening.webp) | [![On the East Bridge](photos/bridge_east_road_night.webp)](photos/bridge_east_road_night.webp) |
+| `bridge_east_road_dawn` | `bridge_east_road_day` | `bridge_east_road_evening` | `bridge_east_road_night` |
+
+### West Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![West Bridge](photos/bridge_west_dawn.webp)](photos/bridge_west_dawn.webp) | [![West Bridge](photos/bridge_west_day.webp)](photos/bridge_west_day.webp) | [![West Bridge](photos/bridge_west_evening.webp)](photos/bridge_west_evening.webp) | [![West Bridge](photos/bridge_west_night.webp)](photos/bridge_west_night.webp) |
+| `bridge_west_dawn` | `bridge_west_day` | `bridge_west_evening` | `bridge_west_night` |
+
+### On the West Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the West Bridge](photos/bridge_west_road_dawn.webp)](photos/bridge_west_road_dawn.webp) | [![On the West Bridge](photos/bridge_west_road_day.webp)](photos/bridge_west_road_day.webp) | [![On the West Bridge](photos/bridge_west_road_evening.webp)](photos/bridge_west_road_evening.webp) | [![On the West Bridge](photos/bridge_west_road_night.webp)](photos/bridge_west_road_night.webp) |
+| `bridge_west_road_dawn` | `bridge_west_road_day` | `bridge_west_road_evening` | `bridge_west_road_night` |
+
+### Over the river
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Over the river](photos/bridge_river_dawn.webp)](photos/bridge_river_dawn.webp) | [![Over the river](photos/bridge_river_day.webp)](photos/bridge_river_day.webp) | [![Over the river](photos/bridge_river_evening.webp)](photos/bridge_river_evening.webp) | [![Over the river](photos/bridge_river_night.webp)](photos/bridge_river_night.webp) |
+| `bridge_river_dawn` | `bridge_river_day` | `bridge_river_evening` | `bridge_river_night` |
+
+### Canyon Bridge from the side
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Canyon Bridge from the side](photos/bridge_canyon_dawn.webp)](photos/bridge_canyon_dawn.webp) | [![Canyon Bridge from the side](photos/bridge_canyon_day.webp)](photos/bridge_canyon_day.webp) | [![Canyon Bridge from the side](photos/bridge_canyon_evening.webp)](photos/bridge_canyon_evening.webp) | [![Canyon Bridge from the side](photos/bridge_canyon_night.webp)](photos/bridge_canyon_night.webp) |
+| `bridge_canyon_dawn` | `bridge_canyon_day` | `bridge_canyon_evening` | `bridge_canyon_night` |
+
+### Canyon Bridge from the canyon
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Canyon Bridge from the canyon](photos/bridge_canyon_below_dawn.webp)](photos/bridge_canyon_below_dawn.webp) | [![Canyon Bridge from the canyon](photos/bridge_canyon_below_day.webp)](photos/bridge_canyon_below_day.webp) | [![Canyon Bridge from the canyon](photos/bridge_canyon_below_evening.webp)](photos/bridge_canyon_below_evening.webp) | [![Canyon Bridge from the canyon](photos/bridge_canyon_below_night.webp)](photos/bridge_canyon_below_night.webp) |
+| `bridge_canyon_below_dawn` | `bridge_canyon_below_day` | `bridge_canyon_below_evening` | `bridge_canyon_below_night` |
+
+### Into the Mole Tunnel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Into the Mole Tunnel](photos/tunnel_mouth_dawn.webp)](photos/tunnel_mouth_dawn.webp) | [![Into the Mole Tunnel](photos/tunnel_mouth_day.webp)](photos/tunnel_mouth_day.webp) | [![Into the Mole Tunnel](photos/tunnel_mouth_evening.webp)](photos/tunnel_mouth_evening.webp) | [![Into the Mole Tunnel](photos/tunnel_mouth_night.webp)](photos/tunnel_mouth_night.webp) |
+| `tunnel_mouth_dawn` | `tunnel_mouth_day` | `tunnel_mouth_evening` | `tunnel_mouth_night` |
+
+### In the Mole Tunnel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![In the Mole Tunnel](photos/tunnel_inside_dawn.webp)](photos/tunnel_inside_dawn.webp) | [![In the Mole Tunnel](photos/tunnel_inside_day.webp)](photos/tunnel_inside_day.webp) | [![In the Mole Tunnel](photos/tunnel_inside_evening.webp)](photos/tunnel_inside_evening.webp) | [![In the Mole Tunnel](photos/tunnel_inside_night.webp)](photos/tunnel_inside_night.webp) |
+| `tunnel_inside_dawn` | `tunnel_inside_day` | `tunnel_inside_evening` | `tunnel_inside_night` |
+
+### The desert at the end of the tunnel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The desert at the end of the tunnel](photos/tunnel_out_dawn.webp)](photos/tunnel_out_dawn.webp) | [![The desert at the end of the tunnel](photos/tunnel_out_day.webp)](photos/tunnel_out_day.webp) | [![The desert at the end of the tunnel](photos/tunnel_out_evening.webp)](photos/tunnel_out_evening.webp) | [![The desert at the end of the tunnel](photos/tunnel_out_night.webp)](photos/tunnel_out_night.webp) |
+| `tunnel_out_dawn` | `tunnel_out_day` | `tunnel_out_evening` | `tunnel_out_night` |
+
+## Mountains
+
+### All the bends of Yodel Climb
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![All the bends of Yodel Climb](photos/mountain_bends_dawn.webp)](photos/mountain_bends_dawn.webp) | [![All the bends of Yodel Climb](photos/mountain_bends_day.webp)](photos/mountain_bends_day.webp) | [![All the bends of Yodel Climb](photos/mountain_bends_evening.webp)](photos/mountain_bends_evening.webp) | [![All the bends of Yodel Climb](photos/mountain_bends_night.webp)](photos/mountain_bends_night.webp) |
+| `mountain_bends_dawn` | `mountain_bends_day` | `mountain_bends_evening` | `mountain_bends_night` |
+
+### The bends from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The bends from above](photos/mountain_bends_above_dawn.webp)](photos/mountain_bends_above_dawn.webp) | [![The bends from above](photos/mountain_bends_above_day.webp)](photos/mountain_bends_above_day.webp) | [![The bends from above](photos/mountain_bends_above_evening.webp)](photos/mountain_bends_above_evening.webp) | [![The bends from above](photos/mountain_bends_above_night.webp)](photos/mountain_bends_above_night.webp) |
+| `mountain_bends_above_dawn` | `mountain_bends_above_day` | `mountain_bends_above_evening` | `mountain_bends_above_night` |
+
+### Around a hairpin
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Around a hairpin](photos/mountain_hairpin_dawn.webp)](photos/mountain_hairpin_dawn.webp) | [![Around a hairpin](photos/mountain_hairpin_day.webp)](photos/mountain_hairpin_day.webp) | [![Around a hairpin](photos/mountain_hairpin_evening.webp)](photos/mountain_hairpin_evening.webp) | [![Around a hairpin](photos/mountain_hairpin_night.webp)](photos/mountain_hairpin_night.webp) |
+| `mountain_hairpin_dawn` | `mountain_hairpin_day` | `mountain_hairpin_evening` | `mountain_hairpin_night` |
+
+### The valley over the guardrail
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The valley over the guardrail](photos/mountain_rail_dawn.webp)](photos/mountain_rail_dawn.webp) | [![The valley over the guardrail](photos/mountain_rail_day.webp)](photos/mountain_rail_day.webp) | [![The valley over the guardrail](photos/mountain_rail_evening.webp)](photos/mountain_rail_evening.webp) | [![The valley over the guardrail](photos/mountain_rail_night.webp)](photos/mountain_rail_night.webp) |
+| `mountain_rail_dawn` | `mountain_rail_day` | `mountain_rail_evening` | `mountain_rail_night` |
+
+### On Muffin Pass
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On Muffin Pass](photos/mountain_pass_dawn.webp)](photos/mountain_pass_dawn.webp) | [![On Muffin Pass](photos/mountain_pass_day.webp)](photos/mountain_pass_day.webp) | [![On Muffin Pass](photos/mountain_pass_evening.webp)](photos/mountain_pass_evening.webp) | [![On Muffin Pass](photos/mountain_pass_night.webp)](photos/mountain_pass_night.webp) |
+| `mountain_pass_dawn` | `mountain_pass_day` | `mountain_pass_evening` | `mountain_pass_night` |
+
+### Down to the desert
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Down to the desert](photos/mountain_pass_down_dawn.webp)](photos/mountain_pass_down_dawn.webp) | [![Down to the desert](photos/mountain_pass_down_day.webp)](photos/mountain_pass_down_day.webp) | [![Down to the desert](photos/mountain_pass_down_evening.webp)](photos/mountain_pass_down_evening.webp) | [![Down to the desert](photos/mountain_pass_down_night.webp)](photos/mountain_pass_down_night.webp) |
+| `mountain_pass_down_dawn` | `mountain_pass_down_day` | `mountain_pass_down_evening` | `mountain_pass_down_night` |
+
+### The track to the top
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The track to the top](photos/mountain_track_dawn.webp)](photos/mountain_track_dawn.webp) | [![The track to the top](photos/mountain_track_day.webp)](photos/mountain_track_day.webp) | [![The track to the top](photos/mountain_track_evening.webp)](photos/mountain_track_evening.webp) | [![The track to the top](photos/mountain_track_night.webp)](photos/mountain_track_night.webp) |
+| `mountain_track_dawn` | `mountain_track_day` | `mountain_track_evening` | `mountain_track_night` |
+
+### In the snow
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![In the snow](photos/mountain_snow_dawn.webp)](photos/mountain_snow_dawn.webp) | [![In the snow](photos/mountain_snow_day.webp)](photos/mountain_snow_day.webp) | [![In the snow](photos/mountain_snow_evening.webp)](photos/mountain_snow_evening.webp) | [![In the snow](photos/mountain_snow_night.webp)](photos/mountain_snow_night.webp) |
+| `mountain_snow_dawn` | `mountain_snow_day` | `mountain_snow_evening` | `mountain_snow_night` |
+
+### Muffin Top from the valley
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Muffin Top from the valley](photos/mountain_peak_dawn.webp)](photos/mountain_peak_dawn.webp) | [![Muffin Top from the valley](photos/mountain_peak_day.webp)](photos/mountain_peak_day.webp) | [![Muffin Top from the valley](photos/mountain_peak_evening.webp)](photos/mountain_peak_evening.webp) | [![Muffin Top from the valley](photos/mountain_peak_night.webp)](photos/mountain_peak_night.webp) |
+| `mountain_peak_dawn` | `mountain_peak_day` | `mountain_peak_evening` | `mountain_peak_night` |
+
+## Forest, water and fields
+
+### Pine Road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Pine Road](photos/forest_road_dawn.webp)](photos/forest_road_dawn.webp) | [![Pine Road](photos/forest_road_day.webp)](photos/forest_road_day.webp) | [![Pine Road](photos/forest_road_evening.webp)](photos/forest_road_evening.webp) | [![Pine Road](photos/forest_road_night.webp)](photos/forest_road_night.webp) |
+| `forest_road_dawn` | `forest_road_day` | `forest_road_evening` | `forest_road_night` |
+
+### Mushroom Road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Mushroom Road](photos/forest_mushroom_dawn.webp)](photos/forest_mushroom_dawn.webp) | [![Mushroom Road](photos/forest_mushroom_day.webp)](photos/forest_mushroom_day.webp) | [![Mushroom Road](photos/forest_mushroom_evening.webp)](photos/forest_mushroom_evening.webp) | [![Mushroom Road](photos/forest_mushroom_night.webp)](photos/forest_mushroom_night.webp) |
+| `forest_mushroom_dawn` | `forest_mushroom_day` | `forest_mushroom_evening` | `forest_mushroom_night` |
+
+### Between the trees
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Between the trees](photos/forest_inside_dawn.webp)](photos/forest_inside_dawn.webp) | [![Between the trees](photos/forest_inside_day.webp)](photos/forest_inside_day.webp) | [![Between the trees](photos/forest_inside_evening.webp)](photos/forest_inside_evening.webp) | [![Between the trees](photos/forest_inside_night.webp)](photos/forest_inside_night.webp) |
+| `forest_inside_dawn` | `forest_inside_day` | `forest_inside_evening` | `forest_inside_night` |
+
+### Over the forest
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Over the forest](photos/forest_above_dawn.webp)](photos/forest_above_dawn.webp) | [![Over the forest](photos/forest_above_day.webp)](photos/forest_above_day.webp) | [![Over the forest](photos/forest_above_evening.webp)](photos/forest_above_evening.webp) | [![Over the forest](photos/forest_above_night.webp)](photos/forest_above_night.webp) |
+| `forest_above_dawn` | `forest_above_day` | `forest_above_evening` | `forest_above_night` |
+
+### The forest track
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The forest track](photos/forest_track_dawn.webp)](photos/forest_track_dawn.webp) | [![The forest track](photos/forest_track_day.webp)](photos/forest_track_day.webp) | [![The forest track](photos/forest_track_evening.webp)](photos/forest_track_evening.webp) | [![The forest track](photos/forest_track_night.webp)](photos/forest_track_night.webp) |
+| `forest_track_dawn` | `forest_track_day` | `forest_track_evening` | `forest_track_night` |
+
+### At the shore of Lake Splosh
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![At the shore of Lake Splosh](photos/lake_shore_dawn.webp)](photos/lake_shore_dawn.webp) | [![At the shore of Lake Splosh](photos/lake_shore_day.webp)](photos/lake_shore_day.webp) | [![At the shore of Lake Splosh](photos/lake_shore_evening.webp)](photos/lake_shore_evening.webp) | [![At the shore of Lake Splosh](photos/lake_shore_night.webp)](photos/lake_shore_night.webp) |
+| `lake_shore_dawn` | `lake_shore_day` | `lake_shore_evening` | `lake_shore_night` |
+
+### Lake Splosh from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Lake Splosh from above](photos/lake_above_dawn.webp)](photos/lake_above_dawn.webp) | [![Lake Splosh from above](photos/lake_above_day.webp)](photos/lake_above_day.webp) | [![Lake Splosh from above](photos/lake_above_evening.webp)](photos/lake_above_evening.webp) | [![Lake Splosh from above](photos/lake_above_night.webp)](photos/lake_above_night.webp) |
+| `lake_above_dawn` | `lake_above_day` | `lake_above_evening` | `lake_above_night` |
+
+### The river
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The river](photos/river_above_dawn.webp)](photos/river_above_dawn.webp) | [![The river](photos/river_above_day.webp)](photos/river_above_day.webp) | [![The river](photos/river_above_evening.webp)](photos/river_above_evening.webp) | [![The river](photos/river_above_night.webp)](photos/river_above_night.webp) |
+| `river_above_dawn` | `river_above_day` | `river_above_evening` | `river_above_night` |
+
+### On the river bank
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the river bank](photos/river_low_dawn.webp)](photos/river_low_dawn.webp) | [![On the river bank](photos/river_low_day.webp)](photos/river_low_day.webp) | [![On the river bank](photos/river_low_evening.webp)](photos/river_low_evening.webp) | [![On the river bank](photos/river_low_night.webp)](photos/river_low_night.webp) |
+| `river_low_dawn` | `river_low_day` | `river_low_evening` | `river_low_night` |
+
+### Where the river meets the sea
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Where the river meets the sea](photos/river_mouth_dawn.webp)](photos/river_mouth_dawn.webp) | [![Where the river meets the sea](photos/river_mouth_day.webp)](photos/river_mouth_day.webp) | [![Where the river meets the sea](photos/river_mouth_evening.webp)](photos/river_mouth_evening.webp) | [![Where the river meets the sea](photos/river_mouth_night.webp)](photos/river_mouth_night.webp) |
+| `river_mouth_dawn` | `river_mouth_day` | `river_mouth_evening` | `river_mouth_night` |
+
+### A beach on the island
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A beach on the island](photos/coast_beach_dawn.webp)](photos/coast_beach_dawn.webp) | [![A beach on the island](photos/coast_beach_day.webp)](photos/coast_beach_day.webp) | [![A beach on the island](photos/coast_beach_evening.webp)](photos/coast_beach_evening.webp) | [![A beach on the island](photos/coast_beach_night.webp)](photos/coast_beach_night.webp) |
+| `coast_beach_dawn` | `coast_beach_day` | `coast_beach_evening` | `coast_beach_night` |
+
+### Fields of Cabbage Corner
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Fields of Cabbage Corner](photos/fields_above_dawn.webp)](photos/fields_above_dawn.webp) | [![Fields of Cabbage Corner](photos/fields_above_day.webp)](photos/fields_above_day.webp) | [![Fields of Cabbage Corner](photos/fields_above_evening.webp)](photos/fields_above_evening.webp) | [![Fields of Cabbage Corner](photos/fields_above_night.webp)](photos/fields_above_night.webp) |
+| `fields_above_dawn` | `fields_above_day` | `fields_above_evening` | `fields_above_night` |
+
+### Between sunflowers and wheat
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Between sunflowers and wheat](photos/fields_ground_dawn.webp)](photos/fields_ground_dawn.webp) | [![Between sunflowers and wheat](photos/fields_ground_day.webp)](photos/fields_ground_day.webp) | [![Between sunflowers and wheat](photos/fields_ground_evening.webp)](photos/fields_ground_evening.webp) | [![Between sunflowers and wheat](photos/fields_ground_night.webp)](photos/fields_ground_night.webp) |
+| `fields_ground_dawn` | `fields_ground_day` | `fields_ground_evening` | `fields_ground_night` |
+
+### Grass, bushes and hills
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Grass, bushes and hills](photos/meadow_ground_dawn.webp)](photos/meadow_ground_dawn.webp) | [![Grass, bushes and hills](photos/meadow_ground_day.webp)](photos/meadow_ground_day.webp) | [![Grass, bushes and hills](photos/meadow_ground_evening.webp)](photos/meadow_ground_evening.webp) | [![Grass, bushes and hills](photos/meadow_ground_night.webp)](photos/meadow_ground_night.webp) |
+| `meadow_ground_dawn` | `meadow_ground_day` | `meadow_ground_evening` | `meadow_ground_night` |
+
+## Desert
+
+### Mesa Road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Mesa Road](photos/desert_road_dawn.webp)](photos/desert_road_dawn.webp) | [![Mesa Road](photos/desert_road_day.webp)](photos/desert_road_day.webp) | [![Mesa Road](photos/desert_road_evening.webp)](photos/desert_road_evening.webp) | [![Mesa Road](photos/desert_road_night.webp)](photos/desert_road_night.webp) |
+| `desert_road_dawn` | `desert_road_day` | `desert_road_evening` | `desert_road_night` |
+
+### The desert from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The desert from above](photos/desert_above_dawn.webp)](photos/desert_above_dawn.webp) | [![The desert from above](photos/desert_above_day.webp)](photos/desert_above_day.webp) | [![The desert from above](photos/desert_above_evening.webp)](photos/desert_above_evening.webp) | [![The desert from above](photos/desert_above_night.webp)](photos/desert_above_night.webp) |
+| `desert_above_dawn` | `desert_above_day` | `desert_above_evening` | `desert_above_night` |
+
+### A table mountain
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A table mountain](photos/desert_mesa_dawn.webp)](photos/desert_mesa_dawn.webp) | [![A table mountain](photos/desert_mesa_day.webp)](photos/desert_mesa_day.webp) | [![A table mountain](photos/desert_mesa_evening.webp)](photos/desert_mesa_evening.webp) | [![A table mountain](photos/desert_mesa_night.webp)](photos/desert_mesa_night.webp) |
+| `desert_mesa_dawn` | `desert_mesa_day` | `desert_mesa_evening` | `desert_mesa_night` |
+
+### Dunes and cacti
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Dunes and cacti](photos/desert_dunes_dawn.webp)](photos/desert_dunes_dawn.webp) | [![Dunes and cacti](photos/desert_dunes_day.webp)](photos/desert_dunes_day.webp) | [![Dunes and cacti](photos/desert_dunes_evening.webp)](photos/desert_dunes_evening.webp) | [![Dunes and cacti](photos/desert_dunes_night.webp)](photos/desert_dunes_night.webp) |
+| `desert_dunes_dawn` | `desert_dunes_day` | `desert_dunes_evening` | `desert_dunes_night` |
+
+### The canyon from its edge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The canyon from its edge](photos/desert_canyon_dawn.webp)](photos/desert_canyon_dawn.webp) | [![The canyon from its edge](photos/desert_canyon_day.webp)](photos/desert_canyon_day.webp) | [![The canyon from its edge](photos/desert_canyon_evening.webp)](photos/desert_canyon_evening.webp) | [![The canyon from its edge](photos/desert_canyon_night.webp)](photos/desert_canyon_night.webp) |
+| `desert_canyon_dawn` | `desert_canyon_day` | `desert_canyon_evening` | `desert_canyon_night` |
+
+### On the floor of the canyon
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the floor of the canyon](photos/desert_canyon_floor_dawn.webp)](photos/desert_canyon_floor_dawn.webp) | [![On the floor of the canyon](photos/desert_canyon_floor_day.webp)](photos/desert_canyon_floor_day.webp) | [![On the floor of the canyon](photos/desert_canyon_floor_evening.webp)](photos/desert_canyon_floor_evening.webp) | [![On the floor of the canyon](photos/desert_canyon_floor_night.webp)](photos/desert_canyon_floor_night.webp) |
+| `desert_canyon_floor_dawn` | `desert_canyon_floor_day` | `desert_canyon_floor_evening` | `desert_canyon_floor_night` |
+
+### Hot Tyre Speedway
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Hot Tyre Speedway](photos/desert_speedway_dawn.webp)](photos/desert_speedway_dawn.webp) | [![Hot Tyre Speedway](photos/desert_speedway_day.webp)](photos/desert_speedway_day.webp) | [![Hot Tyre Speedway](photos/desert_speedway_evening.webp)](photos/desert_speedway_evening.webp) | [![Hot Tyre Speedway](photos/desert_speedway_night.webp)](photos/desert_speedway_night.webp) |
+| `desert_speedway_dawn` | `desert_speedway_day` | `desert_speedway_evening` | `desert_speedway_night` |
+
+### The speedway from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The speedway from above](photos/desert_speedway_above_dawn.webp)](photos/desert_speedway_above_dawn.webp) | [![The speedway from above](photos/desert_speedway_above_day.webp)](photos/desert_speedway_above_day.webp) | [![The speedway from above](photos/desert_speedway_above_evening.webp)](photos/desert_speedway_above_evening.webp) | [![The speedway from above](photos/desert_speedway_above_night.webp)](photos/desert_speedway_above_night.webp) |
+| `desert_speedway_above_dawn` | `desert_speedway_above_day` | `desert_speedway_above_evening` | `desert_speedway_above_night` |
+
+## Tootopolis
+
+### Tootopolis from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Tootopolis from above](photos/toot_above_dawn.webp)](photos/toot_above_dawn.webp) | [![Tootopolis from above](photos/toot_above_day.webp)](photos/toot_above_day.webp) | [![Tootopolis from above](photos/toot_above_evening.webp)](photos/toot_above_evening.webp) | [![Tootopolis from above](photos/toot_above_night.webp)](photos/toot_above_night.webp) |
+| `toot_above_dawn` | `toot_above_day` | `toot_above_evening` | `toot_above_night` |
+
+### The skyline from the river
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The skyline from the river](photos/toot_skyline_dawn.webp)](photos/toot_skyline_dawn.webp) | [![The skyline from the river](photos/toot_skyline_day.webp)](photos/toot_skyline_day.webp) | [![The skyline from the river](photos/toot_skyline_evening.webp)](photos/toot_skyline_evening.webp) | [![The skyline from the river](photos/toot_skyline_night.webp)](photos/toot_skyline_night.webp) |
+| `toot_skyline_dawn` | `toot_skyline_day` | `toot_skyline_evening` | `toot_skyline_night` |
+
+### Arriving over the East Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Arriving over the East Bridge](photos/toot_from_road_dawn.webp)](photos/toot_from_road_dawn.webp) | [![Arriving over the East Bridge](photos/toot_from_road_day.webp)](photos/toot_from_road_day.webp) | [![Arriving over the East Bridge](photos/toot_from_road_evening.webp)](photos/toot_from_road_evening.webp) | [![Arriving over the East Bridge](photos/toot_from_road_night.webp)](photos/toot_from_road_night.webp) |
+| `toot_from_road_dawn` | `toot_from_road_day` | `toot_from_road_evening` | `toot_from_road_night` |
+
+### Between the towers
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Between the towers](photos/toot_above_roofs_dawn.webp)](photos/toot_above_roofs_dawn.webp) | [![Between the towers](photos/toot_above_roofs_day.webp)](photos/toot_above_roofs_day.webp) | [![Between the towers](photos/toot_above_roofs_evening.webp)](photos/toot_above_roofs_evening.webp) | [![Between the towers](photos/toot_above_roofs_night.webp)](photos/toot_above_roofs_night.webp) |
+| `toot_above_roofs_dawn` | `toot_above_roofs_day` | `toot_above_roofs_evening` | `toot_above_roofs_night` |
+
+### Glass Street
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Glass Street](photos/toot_street_dawn.webp)](photos/toot_street_dawn.webp) | [![Glass Street](photos/toot_street_day.webp)](photos/toot_street_day.webp) | [![Glass Street](photos/toot_street_evening.webp)](photos/toot_street_evening.webp) | [![Glass Street](photos/toot_street_night.webp)](photos/toot_street_night.webp) |
+| `toot_street_dawn` | `toot_street_day` | `toot_street_evening` | `toot_street_night` |
+
+### Rocket Avenue
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Rocket Avenue](photos/toot_avenue_dawn.webp)](photos/toot_avenue_dawn.webp) | [![Rocket Avenue](photos/toot_avenue_day.webp)](photos/toot_avenue_day.webp) | [![Rocket Avenue](photos/toot_avenue_evening.webp)](photos/toot_avenue_evening.webp) | [![Rocket Avenue](photos/toot_avenue_night.webp)](photos/toot_avenue_night.webp) |
+| `toot_avenue_dawn` | `toot_avenue_day` | `toot_avenue_evening` | `toot_avenue_night` |
+
+### On the pavement
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the pavement](photos/toot_pavement_dawn.webp)](photos/toot_pavement_dawn.webp) | [![On the pavement](photos/toot_pavement_day.webp)](photos/toot_pavement_day.webp) | [![On the pavement](photos/toot_pavement_evening.webp)](photos/toot_pavement_evening.webp) | [![On the pavement](photos/toot_pavement_night.webp)](photos/toot_pavement_night.webp) |
+| `toot_pavement_dawn` | `toot_pavement_day` | `toot_pavement_evening` | `toot_pavement_night` |
+
+### At the foot of Toot Tower
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![At the foot of Toot Tower](photos/toot_tower_door_dawn.webp)](photos/toot_tower_door_dawn.webp) | [![At the foot of Toot Tower](photos/toot_tower_door_day.webp)](photos/toot_tower_door_day.webp) | [![At the foot of Toot Tower](photos/toot_tower_door_evening.webp)](photos/toot_tower_door_evening.webp) | [![At the foot of Toot Tower](photos/toot_tower_door_night.webp)](photos/toot_tower_door_night.webp) |
+| `toot_tower_door_dawn` | `toot_tower_door_day` | `toot_tower_door_evening` | `toot_tower_door_night` |
+
+### Toot Tower
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Toot Tower](photos/toot_tower_dawn.webp)](photos/toot_tower_dawn.webp) | [![Toot Tower](photos/toot_tower_day.webp)](photos/toot_tower_day.webp) | [![Toot Tower](photos/toot_tower_evening.webp)](photos/toot_tower_evening.webp) | [![Toot Tower](photos/toot_tower_night.webp)](photos/toot_tower_night.webp) |
+| `toot_tower_dawn` | `toot_tower_day` | `toot_tower_evening` | `toot_tower_night` |
+
+### Glass and steel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Glass and steel](photos/toot_glass_dawn.webp)](photos/toot_glass_dawn.webp) | [![Glass and steel](photos/toot_glass_day.webp)](photos/toot_glass_day.webp) | [![Glass and steel](photos/toot_glass_evening.webp)](photos/toot_glass_evening.webp) | [![Glass and steel](photos/toot_glass_night.webp)](photos/toot_glass_night.webp) |
+| `toot_glass_dawn` | `toot_glass_day` | `toot_glass_evening` | `toot_glass_night` |
+
+### The Golden Duck
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The Golden Duck](photos/toot_duck_dawn.webp)](photos/toot_duck_dawn.webp) | [![The Golden Duck](photos/toot_duck_day.webp)](photos/toot_duck_day.webp) | [![The Golden Duck](photos/toot_duck_evening.webp)](photos/toot_duck_evening.webp) | [![The Golden Duck](photos/toot_duck_night.webp)](photos/toot_duck_night.webp) |
+| `toot_duck_dawn` | `toot_duck_day` | `toot_duck_evening` | `toot_duck_night` |
+
+## Old Crumbleton
+
+### Old Crumbleton from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Old Crumbleton from above](photos/old_above_dawn.webp)](photos/old_above_dawn.webp) | [![Old Crumbleton from above](photos/old_above_day.webp)](photos/old_above_day.webp) | [![Old Crumbleton from above](photos/old_above_evening.webp)](photos/old_above_evening.webp) | [![Old Crumbleton from above](photos/old_above_night.webp)](photos/old_above_night.webp) |
+| `old_above_dawn` | `old_above_day` | `old_above_evening` | `old_above_night` |
+
+### Outside the wall
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Outside the wall](photos/old_wall_dawn.webp)](photos/old_wall_dawn.webp) | [![Outside the wall](photos/old_wall_day.webp)](photos/old_wall_day.webp) | [![Outside the wall](photos/old_wall_evening.webp)](photos/old_wall_evening.webp) | [![Outside the wall](photos/old_wall_night.webp)](photos/old_wall_night.webp) |
+| `old_wall_dawn` | `old_wall_day` | `old_wall_evening` | `old_wall_night` |
+
+### Through the South Gate
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the South Gate](photos/old_gate_dawn.webp)](photos/old_gate_dawn.webp) | [![Through the South Gate](photos/old_gate_day.webp)](photos/old_gate_day.webp) | [![Through the South Gate](photos/old_gate_evening.webp)](photos/old_gate_evening.webp) | [![Through the South Gate](photos/old_gate_night.webp)](photos/old_gate_night.webp) |
+| `old_gate_dawn` | `old_gate_day` | `old_gate_evening` | `old_gate_night` |
+
+### Baker Lane
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Baker Lane](photos/old_lane_dawn.webp)](photos/old_lane_dawn.webp) | [![Baker Lane](photos/old_lane_day.webp)](photos/old_lane_day.webp) | [![Baker Lane](photos/old_lane_evening.webp)](photos/old_lane_evening.webp) | [![Baker Lane](photos/old_lane_night.webp)](photos/old_lane_night.webp) |
+| `old_lane_dawn` | `old_lane_day` | `old_lane_evening` | `old_lane_night` |
+
+### Candle Lane
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Candle Lane](photos/old_ring_dawn.webp)](photos/old_ring_dawn.webp) | [![Candle Lane](photos/old_ring_day.webp)](photos/old_ring_day.webp) | [![Candle Lane](photos/old_ring_evening.webp)](photos/old_ring_evening.webp) | [![Candle Lane](photos/old_ring_night.webp)](photos/old_ring_night.webp) |
+| `old_ring_dawn` | `old_ring_day` | `old_ring_evening` | `old_ring_night` |
+
+### The market square
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The market square](photos/old_market_dawn.webp)](photos/old_market_dawn.webp) | [![The market square](photos/old_market_day.webp)](photos/old_market_day.webp) | [![The market square](photos/old_market_evening.webp)](photos/old_market_evening.webp) | [![The market square](photos/old_market_night.webp)](photos/old_market_night.webp) |
+| `old_market_dawn` | `old_market_day` | `old_market_evening` | `old_market_night` |
+
+### The town hall
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The town hall](photos/old_town_hall_dawn.webp)](photos/old_town_hall_dawn.webp) | [![The town hall](photos/old_town_hall_day.webp)](photos/old_town_hall_day.webp) | [![The town hall](photos/old_town_hall_evening.webp)](photos/old_town_hall_evening.webp) | [![The town hall](photos/old_town_hall_night.webp)](photos/old_town_hall_night.webp) |
+| `old_town_hall_dawn` | `old_town_hall_day` | `old_town_hall_evening` | `old_town_hall_night` |
+
+### Bell Church
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Bell Church](photos/old_church_dawn.webp)](photos/old_church_dawn.webp) | [![Bell Church](photos/old_church_day.webp)](photos/old_church_day.webp) | [![Bell Church](photos/old_church_evening.webp)](photos/old_church_evening.webp) | [![Bell Church](photos/old_church_night.webp)](photos/old_church_night.webp) |
+| `old_church_dawn` | `old_church_day` | `old_church_evening` | `old_church_night` |
+
+### Timber houses
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Timber houses](photos/old_timber_dawn.webp)](photos/old_timber_dawn.webp) | [![Timber houses](photos/old_timber_day.webp)](photos/old_timber_day.webp) | [![Timber houses](photos/old_timber_evening.webp)](photos/old_timber_evening.webp) | [![Timber houses](photos/old_timber_night.webp)](photos/old_timber_night.webp) |
+| `old_timber_dawn` | `old_timber_day` | `old_timber_evening` | `old_timber_night` |
+
+## Villages
+
+### Cabbage Corner
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Cabbage Corner](photos/village_cabbage_dawn.webp)](photos/village_cabbage_dawn.webp) | [![Cabbage Corner](photos/village_cabbage_day.webp)](photos/village_cabbage_day.webp) | [![Cabbage Corner](photos/village_cabbage_evening.webp)](photos/village_cabbage_evening.webp) | [![Cabbage Corner](photos/village_cabbage_night.webp)](photos/village_cabbage_night.webp) |
+| `village_cabbage_dawn` | `village_cabbage_day` | `village_cabbage_evening` | `village_cabbage_night` |
+
+### Cabbage Corner from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Cabbage Corner from above](photos/village_cabbage_above_dawn.webp)](photos/village_cabbage_above_dawn.webp) | [![Cabbage Corner from above](photos/village_cabbage_above_day.webp)](photos/village_cabbage_above_day.webp) | [![Cabbage Corner from above](photos/village_cabbage_above_evening.webp)](photos/village_cabbage_above_evening.webp) | [![Cabbage Corner from above](photos/village_cabbage_above_night.webp)](photos/village_cabbage_above_night.webp) |
+| `village_cabbage_above_dawn` | `village_cabbage_above_day` | `village_cabbage_above_evening` | `village_cabbage_above_night` |
+
+### Cabbage Chapel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Cabbage Chapel](photos/village_church_dawn.webp)](photos/village_church_dawn.webp) | [![Cabbage Chapel](photos/village_church_day.webp)](photos/village_church_day.webp) | [![Cabbage Chapel](photos/village_church_evening.webp)](photos/village_church_evening.webp) | [![Cabbage Chapel](photos/village_church_night.webp)](photos/village_church_night.webp) |
+| `village_church_dawn` | `village_church_day` | `village_church_evening` | `village_church_night` |
+
+### A barn
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A barn](photos/village_barn_dawn.webp)](photos/village_barn_dawn.webp) | [![A barn](photos/village_barn_day.webp)](photos/village_barn_day.webp) | [![A barn](photos/village_barn_evening.webp)](photos/village_barn_evening.webp) | [![A barn](photos/village_barn_night.webp)](photos/village_barn_night.webp) |
+| `village_barn_dawn` | `village_barn_day` | `village_barn_evening` | `village_barn_night` |
+
+### Eggs & Legs
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Eggs & Legs](photos/village_eggs_dawn.webp)](photos/village_eggs_dawn.webp) | [![Eggs & Legs](photos/village_eggs_day.webp)](photos/village_eggs_day.webp) | [![Eggs & Legs](photos/village_eggs_evening.webp)](photos/village_eggs_evening.webp) | [![Eggs & Legs](photos/village_eggs_night.webp)](photos/village_eggs_night.webp) |
+| `village_eggs_dawn` | `village_eggs_day` | `village_eggs_evening` | `village_eggs_night` |
+
+### Pondside
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Pondside](photos/village_pondside_dawn.webp)](photos/village_pondside_dawn.webp) | [![Pondside](photos/village_pondside_day.webp)](photos/village_pondside_day.webp) | [![Pondside](photos/village_pondside_evening.webp)](photos/village_pondside_evening.webp) | [![Pondside](photos/village_pondside_night.webp)](photos/village_pondside_night.webp) |
+| `village_pondside_dawn` | `village_pondside_day` | `village_pondside_evening` | `village_pondside_night` |
+
+### Pondside from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Pondside from above](photos/village_pondside_above_dawn.webp)](photos/village_pondside_above_dawn.webp) | [![Pondside from above](photos/village_pondside_above_day.webp)](photos/village_pondside_above_day.webp) | [![Pondside from above](photos/village_pondside_above_evening.webp)](photos/village_pondside_above_evening.webp) | [![Pondside from above](photos/village_pondside_above_night.webp)](photos/village_pondside_above_night.webp) |
+| `village_pondside_above_dawn` | `village_pondside_above_day` | `village_pondside_above_evening` | `village_pondside_above_night` |
+
+### The Wet Duck
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The Wet Duck](photos/village_wet_duck_dawn.webp)](photos/village_wet_duck_dawn.webp) | [![The Wet Duck](photos/village_wet_duck_day.webp)](photos/village_wet_duck_day.webp) | [![The Wet Duck](photos/village_wet_duck_evening.webp)](photos/village_wet_duck_evening.webp) | [![The Wet Duck](photos/village_wet_duck_night.webp)](photos/village_wet_duck_night.webp) |
+| `village_wet_duck_dawn` | `village_wet_duck_day` | `village_wet_duck_evening` | `village_wet_duck_night` |
+
+### Windmill End
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Windmill End](photos/village_windmill_dawn.webp)](photos/village_windmill_dawn.webp) | [![Windmill End](photos/village_windmill_day.webp)](photos/village_windmill_day.webp) | [![Windmill End](photos/village_windmill_evening.webp)](photos/village_windmill_evening.webp) | [![Windmill End](photos/village_windmill_night.webp)](photos/village_windmill_night.webp) |
+| `village_windmill_dawn` | `village_windmill_day` | `village_windmill_evening` | `village_windmill_night` |
+
+### Windmill End from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Windmill End from above](photos/village_windmill_above_dawn.webp)](photos/village_windmill_above_dawn.webp) | [![Windmill End from above](photos/village_windmill_above_day.webp)](photos/village_windmill_above_day.webp) | [![Windmill End from above](photos/village_windmill_above_evening.webp)](photos/village_windmill_above_evening.webp) | [![Windmill End from above](photos/village_windmill_above_night.webp)](photos/village_windmill_above_night.webp) |
+| `village_windmill_above_dawn` | `village_windmill_above_day` | `village_windmill_above_evening` | `village_windmill_above_night` |
+
+### A windmill
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A windmill](photos/village_mill_dawn.webp)](photos/village_mill_dawn.webp) | [![A windmill](photos/village_mill_day.webp)](photos/village_mill_day.webp) | [![A windmill](photos/village_mill_evening.webp)](photos/village_mill_evening.webp) | [![A windmill](photos/village_mill_night.webp)](photos/village_mill_night.webp) |
+| `village_mill_dawn` | `village_mill_day` | `village_mill_evening` | `village_mill_night` |
+
+### Dusty Spoon
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Dusty Spoon](photos/village_dusty_dawn.webp)](photos/village_dusty_dawn.webp) | [![Dusty Spoon](photos/village_dusty_day.webp)](photos/village_dusty_day.webp) | [![Dusty Spoon](photos/village_dusty_evening.webp)](photos/village_dusty_evening.webp) | [![Dusty Spoon](photos/village_dusty_night.webp)](photos/village_dusty_night.webp) |
+| `village_dusty_dawn` | `village_dusty_day` | `village_dusty_evening` | `village_dusty_night` |
+
+### Dusty Spoon from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Dusty Spoon from above](photos/village_dusty_above_dawn.webp)](photos/village_dusty_above_dawn.webp) | [![Dusty Spoon from above](photos/village_dusty_above_day.webp)](photos/village_dusty_above_day.webp) | [![Dusty Spoon from above](photos/village_dusty_above_evening.webp)](photos/village_dusty_above_evening.webp) | [![Dusty Spoon from above](photos/village_dusty_above_night.webp)](photos/village_dusty_above_night.webp) |
+| `village_dusty_above_dawn` | `village_dusty_above_day` | `village_dusty_above_evening` | `village_dusty_above_night` |
+
+### The diner
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The diner](photos/village_diner_dawn.webp)](photos/village_diner_dawn.webp) | [![The diner](photos/village_diner_day.webp)](photos/village_diner_day.webp) | [![The diner](photos/village_diner_evening.webp)](photos/village_diner_evening.webp) | [![The diner](photos/village_diner_night.webp)](photos/village_diner_night.webp) |
+| `village_diner_dawn` | `village_diner_day` | `village_diner_evening` | `village_diner_night` |
+
+### Glug Glug Fuel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Glug Glug Fuel](photos/village_fuel_dawn.webp)](photos/village_fuel_dawn.webp) | [![Glug Glug Fuel](photos/village_fuel_day.webp)](photos/village_fuel_day.webp) | [![Glug Glug Fuel](photos/village_fuel_evening.webp)](photos/village_fuel_evening.webp) | [![Glug Glug Fuel](photos/village_fuel_night.webp)](photos/village_fuel_night.webp) |
+| `village_fuel_dawn` | `village_fuel_day` | `village_fuel_evening` | `village_fuel_night` |
+
+### Yodel Hut
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Yodel Hut](photos/village_alp_dawn.webp)](photos/village_alp_dawn.webp) | [![Yodel Hut](photos/village_alp_day.webp)](photos/village_alp_day.webp) | [![Yodel Hut](photos/village_alp_evening.webp)](photos/village_alp_evening.webp) | [![Yodel Hut](photos/village_alp_night.webp)](photos/village_alp_night.webp) |
+| `village_alp_dawn` | `village_alp_day` | `village_alp_evening` | `village_alp_night` |
+
+### Yodel Hut from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Yodel Hut from above](photos/village_alp_above_dawn.webp)](photos/village_alp_above_dawn.webp) | [![Yodel Hut from above](photos/village_alp_above_day.webp)](photos/village_alp_above_day.webp) | [![Yodel Hut from above](photos/village_alp_above_evening.webp)](photos/village_alp_above_evening.webp) | [![Yodel Hut from above](photos/village_alp_above_night.webp)](photos/village_alp_above_night.webp) |
+| `village_alp_above_dawn` | `village_alp_above_day` | `village_alp_above_evening` | `village_alp_above_night` |
+
+### The hut itself
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The hut itself](photos/village_hut_dawn.webp)](photos/village_hut_dawn.webp) | [![The hut itself](photos/village_hut_day.webp)](photos/village_hut_day.webp) | [![The hut itself](photos/village_hut_evening.webp)](photos/village_hut_evening.webp) | [![The hut itself](photos/village_hut_night.webp)](photos/village_hut_night.webp) |
+| `village_hut_dawn` | `village_hut_day` | `village_hut_evening` | `village_hut_night` |
+
+## Driving on the island
+
+### Over the North Bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Over the North Bridge](photos/trip_bridge_dawn.webp)](photos/trip_bridge_dawn.webp) | [![Over the North Bridge](photos/trip_bridge_day.webp)](photos/trip_bridge_day.webp) | [![Over the North Bridge](photos/trip_bridge_evening.webp)](photos/trip_bridge_evening.webp) | [![Over the North Bridge](photos/trip_bridge_night.webp)](photos/trip_bridge_night.webp) |
+| `trip_bridge_dawn` | `trip_bridge_day` | `trip_bridge_evening` | `trip_bridge_night` |
+
+### Up the mountain, from inside
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Up the mountain, from inside](photos/trip_climb_inside_dawn.webp)](photos/trip_climb_inside_dawn.webp) | [![Up the mountain, from inside](photos/trip_climb_inside_day.webp)](photos/trip_climb_inside_day.webp) | [![Up the mountain, from inside](photos/trip_climb_inside_evening.webp)](photos/trip_climb_inside_evening.webp) | [![Up the mountain, from inside](photos/trip_climb_inside_night.webp)](photos/trip_climb_inside_night.webp) |
+| `trip_climb_inside_dawn` | `trip_climb_inside_day` | `trip_climb_inside_evening` | `trip_climb_inside_night` |
+
+### Up the mountain
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Up the mountain](photos/trip_climb_dawn.webp)](photos/trip_climb_dawn.webp) | [![Up the mountain](photos/trip_climb_day.webp)](photos/trip_climb_day.webp) | [![Up the mountain](photos/trip_climb_evening.webp)](photos/trip_climb_evening.webp) | [![Up the mountain](photos/trip_climb_night.webp)](photos/trip_climb_night.webp) |
+| `trip_climb_dawn` | `trip_climb_day` | `trip_climb_evening` | `trip_climb_night` |
+
+### Through the tunnel
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the tunnel](photos/trip_tunnel_dawn.webp)](photos/trip_tunnel_dawn.webp) | [![Through the tunnel](photos/trip_tunnel_day.webp)](photos/trip_tunnel_day.webp) | [![Through the tunnel](photos/trip_tunnel_evening.webp)](photos/trip_tunnel_evening.webp) | [![Through the tunnel](photos/trip_tunnel_night.webp)](photos/trip_tunnel_night.webp) |
+| `trip_tunnel_dawn` | `trip_tunnel_day` | `trip_tunnel_evening` | `trip_tunnel_night` |
+
+### Through the canyon
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the canyon](photos/trip_canyon_dawn.webp)](photos/trip_canyon_dawn.webp) | [![Through the canyon](photos/trip_canyon_day.webp)](photos/trip_canyon_day.webp) | [![Through the canyon](photos/trip_canyon_evening.webp)](photos/trip_canyon_evening.webp) | [![Through the canyon](photos/trip_canyon_night.webp)](photos/trip_canyon_night.webp) |
+| `trip_canyon_dawn` | `trip_canyon_day` | `trip_canyon_evening` | `trip_canyon_night` |
+
+### Through the snow
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the snow](photos/trip_snow_dawn.webp)](photos/trip_snow_dawn.webp) | [![Through the snow](photos/trip_snow_day.webp)](photos/trip_snow_day.webp) | [![Through the snow](photos/trip_snow_evening.webp)](photos/trip_snow_evening.webp) | [![Through the snow](photos/trip_snow_night.webp)](photos/trip_snow_night.webp) |
+| `trip_snow_dawn` | `trip_snow_day` | `trip_snow_evening` | `trip_snow_night` |
+
+### Through the forest
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the forest](photos/trip_forest_dawn.webp)](photos/trip_forest_dawn.webp) | [![Through the forest](photos/trip_forest_day.webp)](photos/trip_forest_day.webp) | [![Through the forest](photos/trip_forest_evening.webp)](photos/trip_forest_evening.webp) | [![Through the forest](photos/trip_forest_night.webp)](photos/trip_forest_night.webp) |
+| `trip_forest_dawn` | `trip_forest_day` | `trip_forest_evening` | `trip_forest_night` |
+
+### Through the old town
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through the old town](photos/trip_old_town_dawn.webp)](photos/trip_old_town_dawn.webp) | [![Through the old town](photos/trip_old_town_day.webp)](photos/trip_old_town_day.webp) | [![Through the old town](photos/trip_old_town_evening.webp)](photos/trip_old_town_evening.webp) | [![Through the old town](photos/trip_old_town_night.webp)](photos/trip_old_town_night.webp) |
+| `trip_old_town_dawn` | `trip_old_town_day` | `trip_old_town_evening` | `trip_old_town_night` |
+
+### Through Tootopolis
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Through Tootopolis](photos/trip_new_town_dawn.webp)](photos/trip_new_town_dawn.webp) | [![Through Tootopolis](photos/trip_new_town_day.webp)](photos/trip_new_town_day.webp) | [![Through Tootopolis](photos/trip_new_town_evening.webp)](photos/trip_new_town_evening.webp) | [![Through Tootopolis](photos/trip_new_town_night.webp)](photos/trip_new_town_night.webp) |
+| `trip_new_town_dawn` | `trip_new_town_day` | `trip_new_town_evening` | `trip_new_town_night` |
+
+### A race on the speedway
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A race on the speedway](photos/trip_race_dawn.webp)](photos/trip_race_dawn.webp) | [![A race on the speedway](photos/trip_race_day.webp)](photos/trip_race_day.webp) | [![A race on the speedway](photos/trip_race_evening.webp)](photos/trip_race_evening.webp) | [![A race on the speedway](photos/trip_race_night.webp)](photos/trip_race_night.webp) |
+| `trip_race_dawn` | `trip_race_day` | `trip_race_evening` | `trip_race_night` |
+
+### A lost hiker
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A lost hiker](photos/trip_hiker_dawn.webp)](photos/trip_hiker_dawn.webp) | [![A lost hiker](photos/trip_hiker_day.webp)](photos/trip_hiker_day.webp) | [![A lost hiker](photos/trip_hiker_evening.webp)](photos/trip_hiker_evening.webp) | [![A lost hiker](photos/trip_hiker_night.webp)](photos/trip_hiker_night.webp) |
+| `trip_hiker_dawn` | `trip_hiker_day` | `trip_hiker_evening` | `trip_hiker_night` |
+
+### A car in Tootopolis
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A car in Tootopolis](photos/trip_traffic_dawn.webp)](photos/trip_traffic_dawn.webp) | [![A car in Tootopolis](photos/trip_traffic_day.webp)](photos/trip_traffic_day.webp) | [![A car in Tootopolis](photos/trip_traffic_evening.webp)](photos/trip_traffic_evening.webp) | [![A car in Tootopolis](photos/trip_traffic_night.webp)](photos/trip_traffic_night.webp) |
+| `trip_traffic_dawn` | `trip_traffic_day` | `trip_traffic_evening` | `trip_traffic_night` |
+
+### People of Tootopolis
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![People of Tootopolis](photos/trip_people_dawn.webp)](photos/trip_people_dawn.webp) | [![People of Tootopolis](photos/trip_people_day.webp)](photos/trip_people_day.webp) | [![People of Tootopolis](photos/trip_people_evening.webp)](photos/trip_people_evening.webp) | [![People of Tootopolis](photos/trip_people_night.webp)](photos/trip_people_night.webp) |
+| `trip_people_dawn` | `trip_people_day` | `trip_people_evening` | `trip_people_night` |

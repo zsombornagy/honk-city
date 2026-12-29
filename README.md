@@ -1,8 +1,8 @@
 # Honk City
 
-A silly little city to drive around in, made for steering wheels. Deliver pizza, drive a taxi, put out fires,
-catch the sock thief, race for gold, bowl with your car, find 20 stars and spend the money in the garage. Too fast?
-Then the police come. It runs in the browser, with nothing to install.
+A silly little city on a big island to drive around in, made for steering wheels. Deliver pizza, drive a taxi, put out
+fires, catch the sock thief, race up a mountain, bowl with your car, find 40 stars and spend the money in the garage. Too
+fast? Then the police come. It runs in the browser, with nothing to install.
 
 **Play: https://zsombornagy.github.io/honk-city/**
 
@@ -34,9 +34,13 @@ feedback: browsers do not offer it for wheels.
 
 ## Things to do
 
-Eight jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the
-thief, and three races with medals. *Menu → Things to do* lists them and shows the way. There are also ten giant
-bowling pins at the end of a jump, stars in hidden places, and 34 goals.
+Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
+parcels, eggs that break, and hikers who got lost. There are also seven races with medals, ten giant bowling pins at the
+end of a jump, stars in hidden places, and 43 goals. *Menu → Things to do* lists them and shows the way.
+
+- **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
+  and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
+  villages. Places that you found are on the map (*Menu → Map*), and one click takes you there.
 
 - **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
   10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
@@ -49,6 +53,10 @@ bowling pins at the end of a jump, stars in hidden places, and 34 goals.
 ![The police are coming](docs/images/police.jpg)
 
 ![Driving home along the sea at night](docs/images/night.jpg)
+
+![Up the mountain](docs/images/mountain.jpg)
+
+![Old Crumbleton in the evening](docs/images/oldtown.jpg)
 
 **[The photo album](docs/photos.md)** shows every place, car and person at four times of the day.
 
@@ -65,7 +73,7 @@ A new job, car or building is one file and one line in a list.
 **[How it is built](docs/README.md)** explains everything for engineers: the architecture, the world, the driving, the
 rules, the tests, recipes for new things, and the reasons behind the decisions.
 
-Six ideas worth a look:
+Seven ideas worth a look:
 
 - **A wheel is not a gamepad.** Browsers give a wheel numbered axes without names, pedals rest at 1 instead
   of 0, and an axis reads 0 until it first moves, which looks like a half pressed gas pedal.
@@ -73,6 +81,9 @@ Six ideas worth a look:
 - **Cars and houses from a few numbers.** A car body is a handful of curves (`src/vehicles/loft.ts`) from which arches,
   windows, pillars and door gaps follow. Facades are painted as colour, height and material at the same time
   (`src/graphics/textures.ts`), so light catches every brick and window frame.
+- **An island from one page of numbers.** Coast, peaks, towns and roads are drawn by hand in
+  `src/world/plan/island/drawing.ts`. Rules cut the roads into the hills and add houses, guardrails and 16,000 trees, and
+  tests drive along every lane. Only what is near is built in detail. [How it works](docs/island.md).
 - **Cars that fall apart.** Every corner near a crash is pushed in, and the car is sawn into pieces that hang, drag
   and fly off (`src/vehicles/wreck.ts`). A repair lets them fly back.
 - **A day in shaders.** Sun, moon, haze and stars from one small table, three hundred lamps painted into a single map of
@@ -92,6 +103,7 @@ npm test           # physics, gearbox, city plan, jobs, saves, layers and wheel 
 npm run check      # format and lint rules (npm run format repairs most of them)
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
+npm run island     # robots on the big island: races, jobs, places, bridges, police
 npm run controls   # menus with keys only, two tabs, fast screens
 npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
 npm run photos     # the photo album in docs/photos.md: everything at four times of the day

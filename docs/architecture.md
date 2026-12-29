@@ -36,7 +36,7 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 | `src/audio` | What does it sound like? | `sound.ts` |
 | `src/input` | What does the player want to do? | `bindings.ts`, `input.ts` |
 | `src/vehicles` | How does a car move and look? | `carPhysics.ts`, `catalog/bean.ts` |
-| `src/world` | What is in the city? | `plan/map.ts`, `plan/blocks.ts`, `city.ts` |
+| `src/world` | What is in the city and on the island? | `plan/map.ts`, `plan/island/drawing.ts`, `city.ts` |
 | `src/effects` | What flies, burns and glows? | `index.ts` |
 | `src/rules` | What can you do, and what do you get for it? | `jobs/types.ts`, `jobs/pizza.ts`, `save.ts` |
 | `src/ui` | What does the player read and press? | `hud.ts`, `screens.ts` |
@@ -47,7 +47,7 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 
 1. `index.html` holds the loading screen with its own small style, so it shows before any script has arrived.
 2. `src/main.ts` loads the font (signs in the city are painted with it), then paints the surfaces: brick, grass, asphalt.
-3. `makeLayout()` plans the city as data. `City.build()` draws it. It is a generator: after every few blocks it hands
+3. `makeLayout()` plans the city as data. `City.build()` draws it, and then the big island. It is a generator: after every few blocks it hands
    back control, so the loading bar moves and the page never freezes for long.
 4. `new Game(canvas, ui, city)` creates every system and connects them.
 5. In development only, `openTestBench` puts `window.bench` on the page. The build leaves this folder out.
@@ -73,6 +73,7 @@ frame. What the parts do is in the parts.
 | `navigator.ts` | The way to the next stop: line, arrow and pins on the map |
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
+| `explorer.ts` | Which places of the island were found |
 | `screenHost.ts` | Everything that menus can see and do |
 
 ### The context

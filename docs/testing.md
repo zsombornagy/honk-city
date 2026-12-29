@@ -10,8 +10,9 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
 | `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks | 10 s | no |
+| `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
-| `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 40 s | no |
+| `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
 | `npm run loading` | The loading screen: fast, slow, and without 3D (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build) | 20 s | no |
 
@@ -32,6 +33,8 @@ cannot reach, add it there first and see it fail.
 | `save.test.ts` | Migration steps, broken saves, a browser that refuses to store |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
+| `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
+| `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
@@ -61,9 +64,9 @@ Because the bench is the only door, the inside of the game can be rebuilt withou
 
 ## The photo album
 
-[photos.md](photos.md) shows the city, the cars and the people at four times of the day, next to each other. Each photo has a name to
+[photos.md](photos.md) shows the city, the island, the cars and the people at four times of the day, next to each other. Each photo has a name to
 copy. `npm run photos` takes them all again and writes the page; `npm run photos -- car_bean` only those whose name
-starts like this. The list is `tools/photoList.mjs`: a new photo is one entry there. Never give an old name to a
+starts like this. The list is `tools/photoList.mjs` with `tools/photoListIsland.mjs`: a new photo is one entry there. Never give an old name to a
 different photo, because people use the names to talk about them.
 
 Every scene starts with a new game, a fixed clock and fixed chance. Graphics cards still round a little differently each
@@ -99,6 +102,7 @@ npm run check && npm test && npm run build
 npm run playtest
 npm run events
 npm run controls
+npm run island
 ```
 
 GitHub Actions runs the first line again and then publishes. If it fails, the old version stays online.

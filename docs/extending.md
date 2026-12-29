@@ -37,8 +37,8 @@ done.
 
 ## A new race
 
-One entry in `COURSES` in `src/rules/jobs/courses.ts`. Gates are crossings, `[0, 0]` is the north-west corner. The
-arrow finds the way between gates, and medal times follow from the length and the speeds.
+One entry in `COURSES` in `src/rules/jobs/courses.ts`. With `inCity` gates are crossings, `[0, 0]` is the north-west
+corner. With `onIsland` they are places on named roads. The arrow finds the way between gates, and medal times follow from the length and the speeds.
 
 ## A new goal
 
@@ -73,6 +73,10 @@ It gets an obstacle, an address and a place on the small map by itself.
 
 The snapshot of the plan changes, because later blocks get other random numbers. Look at the city, then update it.
 
+## Something new on the island
+
+Roads, mountains, villages, places and stars: see the table in [island.md](island.md#change-something).
+
 ## A new prop
 
 `PropKind` in `src/world/plan/types.ts`, its properties and shape in `src/world/propKinds.ts`, and `prop('kind', x, z)` in a
@@ -87,7 +91,7 @@ should shine by itself multiplies its `totalEmissiveRadiance` with `townLamps`, 
 
 ## A new photo
 
-An entry in `GROUPS` in `tools/photoList.mjs`, then `npm run photos -- its_name`. The page is written again as well.
+An entry in `GROUPS` in `tools/photoList.mjs`, or in `tools/photoListIsland.mjs` for the big island, then `npm run photos -- its_name`. The page is written again as well.
 
 ## A new button
 
@@ -123,9 +127,8 @@ Where today's design would need to change first:
 
 | Wish | What to do |
 |---|---|
-| A bigger city | `BLOCKS` and `MAP`. Then hide or load blocks by distance: today the whole city is always there |
-| Bent roads, bridges, tunnels | `route()`, `onRoad()` and the lanes of the traffic assume a full grid. Replace the grid with a graph of roads behind the same functions |
-| Several cities | `makeLayout()` reads `MAP` directly, as do `blockAt` and the measures in `grid.ts`. Turn them into a parameter |
+| A bigger city | `BLOCKS` and `MAP`. Then hide or load blocks by distance, as the towns of the island do: Honk City itself is always there |
+| Honk City twice | `makeLayout()` reads `MAP` directly, as do `blockAt` and the measures in `grid.ts`. Turn them into a parameter |
 | Playing together | Physics is repeatable for the same input, but traffic, people and jobs use `Math.random`. They would need seeds |
 | Other languages | Texts are in the definitions and in `src/ui`. Replace them with keys |
 | Stories | A `JobDefinition` that depends on the save: `startsAt` and `plan` get the layout only, so pass the save as well |

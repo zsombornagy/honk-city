@@ -29,7 +29,7 @@ The director never asks "is this the pizza job?". It asks for properties: `fragi
 
 | Task | Arrived when | Used by |
 |---|---|---|
-| `deliver`, `pickup`, `dropoff` | The car stands in the ring | Pizza, taxi, school bus, ambulance, ducks |
+| `deliver`, `pickup`, `dropoff` | The car stands in the ring | Pizza, taxi, school bus, ambulance, ducks, post, eggs, hikers |
 | `hose` | It stands long enough for the fire to go out | Fire brigade |
 | `through` | It drives through | Races |
 | `ram` | It bumps into the car that is the stop | Thief |
@@ -44,7 +44,7 @@ The director never asks "is this the pizza job?". It asks for properties: `fragi
 
 ### Races
 
-`COURSES` in `courses.ts` lists crossings. `race()` turns each course into a job definition, so a race is an ordinary job
+`COURSES` in `courses.ts` lists gates: crossings in the city, places on roads on the island. `race()` turns each course into a job definition, so a race is an ordinary job
 with a `course`. Medal times are worked out from the length and an average speed: a new course needs no tuning by hand.
 
 ## Goals (`src/rules/goals.ts`)
@@ -75,7 +75,7 @@ message, a reward or a fine.
 - **New fields are free.** `load()` lays the save over a new game, so whatever is missing starts at its default.
 - **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
   from any old version. A step that players already have must never change.
-- **Ids are for ever.** Cars, horns, goals, courses, views and gear modes are stored by id. Change the text on the screen
+- **Ids are for ever.** Cars, horns, goals, courses, places, views and gear modes are stored by id. Change the text on the screen
   as you like, not the id. Stars are stored by their number, so new ones belong at the end of the list.
 
 `tests/fixtures/save-2026-12.json` is a save from an older game, with a wheel that was set up in it. It has to load for

@@ -289,6 +289,9 @@ export class Game implements GameContext {
     return !this.playing && !this.wheelSetup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
   }
 
+  /** Whether a new driver has heard where to begin. Once is enough, also after a pause. */
+  private greeted = false;
+
   play() {
     this.screens.close();
     this.playing = true;
@@ -296,8 +299,10 @@ export class Game implements GameContext {
     this.hud.show();
     this.sound.start();
     this.sound.pause(false);
-    if (this.save.stats.pizzas === 0 && !this.jobs.current)
+    if (this.save.stats.pizzas === 0 && !this.jobs.current && !this.greeted) {
+      this.greeted = true;
       this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
+    }
   }
   pause() {
     if (!this.playing) return;

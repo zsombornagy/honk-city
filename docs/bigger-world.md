@@ -1,6 +1,17 @@
 # Honk City: ways to a world 20 times bigger
 
-A plan from 29 December 2026, written for version 1.6.0. Nothing of it has been decided yet.
+**Decided and built: way C, released as version 2.0.0.** [island.md](island.md) describes the result. The rest of this page is
+the plan as it was written on 29 December 2026 for version 1.6.0, because it says why.
+
+## What came of it
+
+| Question | Answer |
+| --- | --- |
+| Which way? | C, a map drawn by hand and filled in by rules |
+| How big? | About 2.5 km across, 23 km of roads |
+| Does Honk City stay unchanged? | Yes. It lies on its own island in a bay, joined by three bridges. The plan had it inside the big land, but then its beaches, jumps and pins would have lost the sea around them |
+| In steps? | No: all steps went out together, because the player asked for all of it at once |
+| Which computer? | Still open. Everything was measured on the development computer only |
 
 ## Recommendation
 
@@ -172,8 +183,8 @@ Each step is a release that can be played.
 
 ## Decisions to make
 
-- [ ] **Which way?** Suggested: C.
-- [ ] **20 times the land, or 20 times as wide?** Suggested: the land, 2.4 km across.
-- [ ] **Does Honk City stay unchanged?** Suggested: yes, so saved games, stars and races keep working.
-- [ ] **What comes first after the foundations?** Suggested: the mountain, because it tests the hardest new thing, driving on slopes.
+- [x] **Which way?** Suggested: C.
+- [x] **20 times the land, or 20 times as wide?** Suggested: the land, 2.4 km across.
+- [x] **Does Honk City stay unchanged?** Suggested: yes, so saved games, stars and races keep working.
+- [x] **What comes first after the foundations?** Suggested: the mountain, because it tests the hardest new thing, driving on slopes. In the end all of it came at once.
 - [ ] **Which computer must run it smoothly?** Open: the model and graphics card of the player's computer.

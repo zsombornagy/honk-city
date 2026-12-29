@@ -186,7 +186,7 @@ export class Screens {
           h(
             'div',
             { class: 'lead' },
-            'Deliver pizza, put out fires, catch the thief, win races and jump off everything. Best with a steering wheel.',
+            'Deliver pizza, catch the thief, race up the mountain and jump off everything. Best with a steering wheel.',
           ),
           h(
             'div',

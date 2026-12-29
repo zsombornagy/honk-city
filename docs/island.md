@@ -1,0 +1,125 @@
+# The big island
+
+Around Honk City lies an island of about 2.5 km from side to side: mountains with a serpentine road, a tunnel, a forest,
+a lake and a river, a desert with a canyon, Tootopolis with its towers, old Crumbleton behind a wall, and five villages.
+23 km of roads, 14 places to find.
+
+![The island from above](photos/isle_from_above_day.webp)
+
+[bigger-world.md](bigger-world.md) compares the ways to a bigger world. This is way C: **the map is drawn by hand, and
+rules fill it in**.
+
+```mermaid
+flowchart LR
+  D["drawing.ts<br>coast, peaks, towns, roads<br>as short lists of numbers"] --> S["shape.ts<br>wild land: a height for each point"]
+  D --> R["roadNet.ts<br>smooth roads with heights,<br>bridges and tunnels"]
+  S --> L["land.ts<br>land with roads cut into it"]
+  R --> L
+  L --> T["towns.ts, plants.ts, places.ts<br>houses, trees, sights"]
+  L --> W["wheels, robots, jobs, map"]
+  T --> V["src/world/island<br>what one sees"]
+  L --> V
+```
+
+## Honk City is an island of its own
+
+The old city was not moved or changed. It lies in a bay and three bridges join it to the big land.
+
+**Why.** Its beaches, jumps, pins, stars and races depend on the sea around it and on flat ground, and saved games
+remember stars and medals. So everything old stays exactly right, and the tests can prove it: the fingerprint of the city in
+`tests/golden.test.ts` is the one of version 1.7.0. **The price:** two kinds of roads, the grid of the city and the free
+roads outside, live side by side. `atHonkCity(x, z)` says which one counts.
+
+## The plan (`src/world/plan/island`)
+
+No graphics here, so everything below runs in a unit test.
+
+| File | Holds |
+|---|---|
+| `drawing.ts` | **The map.** Coast, peaks, lake, river, canyon, table mountains, towns, and all roads as `NODES` and `WAYS` |
+| `curve.ts`, `noise.ts` | Smooth lines through dots; hills and ridges from numbers |
+| `shape.ts` | `wildHeight(x, z)`: the land without roads. `inRegion`: how much forest, desert or mountain is here |
+| `roadNet.ts` | Roads as points with heights; `near`, `overAt` (bridge or tunnel), and how a road shapes the land around it |
+| `land.ts` | `land.height(x, z, y)` and `land.surface(x, z, y)`: what a wheel feels |
+| `towns.ts` | `planCountry()`: houses, squares, gates, walls, street lamps, fields |
+| `plants.ts` | What grows where, in squares of ground that are planned when somebody comes near |
+| `places.ts` | `onWay(name, part)`, the 14 `PLACES`, the 20 `ISLAND_STARS` |
+
+`NETWORK` in `src/world/plan/network.ts` joins the grid of the city and the free roads to one graph. `route()` searches in it, so
+an arrow, a police car or a robot finds its way from a pizzeria to a mountain hut.
+
+### Heights
+
+- **Two floors.** `land.height(x, z, y)` wants to know how high the wheel is at the moment. On a bridge it answers with the
+  bridge, below it with the river; in the mountain with the tunnel, on top with the meadow.
+- **Roads cut the land.** A road follows the land, but never steeper than 8.5 %, unless its two ends leave no choice: bridges reach
+  13 %, the track to the summit 15 %. Near it the
+  land is pulled up or down to the road, which makes the rock faces beside the bends.
+- **One set of triangles.** The land is drawn as squares of 4 m, each in two triangles. The physics uses the same
+  triangles. No car sinks into a hill or floats above it.
+
+### What rules do, and what the hand does
+
+By hand: where a mountain, a town or a bend is, names, signs, sights. By rules: every tree and stone, the houses along a
+street, fields, guardrails (where the ground drops away beside the road), heights of roads.
+
+Regions blend into each other over some 150 m, and their borders wind: `inRegion` moves the point it is asked about with
+two sizes of noise.
+
+## The drawing (`src/world/island`)
+
+Everything on the island at once would be far too much, so each part has its own way to be cheap:
+
+| What | Near | Far |
+|---|---|---|
+| Land (`terrain.ts`) | Squares of 4 m, laid while driving | Coarse squares of the whole island, always there, with holes where fine ones lie |
+| Houses (`settlements.ts`) | Built one per frame from 250 m on, taken down at 330 m | Simple boxes in the colour of the house, with lit windows |
+| Trees (`forest.ts`) | Twigs up to 110 m | Two crossed pictures, painted at the start from the real tree |
+| Fields (`fields.ts`), grass (`meadow.ts`) | Every plant | The colour of the ground |
+| Street things (`props.ts`) | Groups of 200 m | Nothing |
+| Roads, bridges, tunnel, rails | Always there | Always there |
+
+`landMaterial.ts` decides the look of the ground from height, slope and region: grass, forest floor, sand, rock on steep
+places, snow above 165 m. It also leaves out the ground in front of the tunnel mouths.
+
+After a jump from the map, and for photos, everything near is built at once behind a dark screen.
+
+`waters.ts` lays one flat sheet over the lake and a sloping ribbon along the river. Both are wider than the water: the
+banks cut them to size.
+
+## Life
+
+- **Traffic** (`countryTraffic.ts`): 18 cars for the whole island. They appear 170 to 330 m from the player and vanish when
+  they are 400 m away, so there is always somebody on the road. `Driver` in `driver.ts` is what they share with the cars of the city.
+- **People** walk along `countryWalks` in towns and villages.
+- **Police** comes from the nearest place it could wait. Fast driving is only forbidden in towns.
+- **Lamps**: there is one map of lamp light, painted for the town that is nearest. See [world.md](world.md#day-and-night).
+- **Sound**: `Sound.place` mixes sea, town, birds and crickets for where one is, and the tunnel gives an echo.
+
+## The map and quick travel
+
+`WorldMap` (`src/ui/worldMap.ts`) paints the world once on a big sheet of paper. The round map in the corner and the map
+screen show parts of it. `Explorer` in the game notes a place when the player comes close to it. A place that was found can be
+clicked on the map, and the car is there. The others are a question mark with a hint, and the arrow leads there.
+
+## Change something
+
+| Wish | Where |
+|---|---|
+| Move a road or bend it | `via` in `WAYS` |
+| A new road | Two `NODES` (or old ones) and a line in `WAYS`. The name has to be new |
+| A mountain, a table mountain | `PEAKS`, `MESAS` |
+| A village | `TOWNS`, and its houses in `towns.ts` |
+| A place to find | `PLACES`. Its `id` is stored in saved games: choose it once |
+| A star | At the **end** of `ISLAND_STARS`: saved games know stars by their number |
+| A race | `onIsland` in `src/rules/jobs/courses.ts`, with places from `onWay` |
+
+Then run `npm test`: the tests drive along every lane, and complain about roads that are too steep, houses on roads, trees in
+houses, and stops that cannot be reached. `npm run island` lets robots play there. `npm run photos` shows it.
+
+## Limits
+
+- Roads can only cross on the ground at a node, and there is only one floor above and below.
+- The shader of the land knows one tunnel at a time.
+- Trees far away do not move in the wind and are lit a little more simply.
+- Land, roads and the simple houses are made while loading. Twice the island would take twice as long.

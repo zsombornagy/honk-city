@@ -174,9 +174,28 @@ direction. A long bridge over a road would need a second map.
 
 ## 25. Photos with names instead of descriptions
 
-`npm run photos` takes over 400 small photos and writes [photos.md](photos.md), where each has a name to copy.
+`npm run photos` takes over 800 small photos and writes [photos.md](photos.md), where each has a name to copy.
 **Why.** "The third house looks odd in the evening" is hard to find, `house_c_evening` is not. After a change git shows
 which photos are different, also where nobody expected it.
 **Instead of** a test that fails when a picture changes: most changes of pictures are wanted, and graphics cards round differently.
-**Costs.** About 11 MB in the repository, and more with each change of the light, because then all photos are new. If that
+**Costs.** About 20 MB in the repository, and more with each change of the light, because then all photos are new. If that
 becomes too much, take the photos before a release only.
+
+## 26. A bigger world drawn by hand and filled in by rules
+
+One map in numbers (`src/world/plan/island/drawing.ts`), from which the land, roads, towns and forests follow.
+**Why.** Good bends, views and jumps are put there on purpose, but nobody has to place 16,000 trees.
+**Instead of** five other ways, compared in [bigger-world.md](bigger-world.md).
+**Costs.** Moving one number can move a tree or a stone somewhere else. Tests that drive along every road catch what matters.
+
+## 27. The old city stays an island
+
+Honk City keeps its grid, its beaches and its sea, and bridges lead to the new land.
+**Why.** Saved games, medals and stars stay right, and a test can prove that nothing in it changed.
+**Instead of** melting it into the new land, or building it again with free roads.
+**Costs.** Two kinds of roads and two kinds of traffic. `route()` and `Driver` hide most of the difference.
+
+## 28. The wheels feel the triangles that are drawn
+
+**Why.** The usual way, a smooth formula for the physics and triangles for the eye, makes cars sink into hills or hover.
+**Costs.** The land has corners every 4 m, and at high speed one can feel them a little. The car smooths that.
