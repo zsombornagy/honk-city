@@ -226,3 +226,13 @@ like a rod between the cars.
 **Why.** A browser is not told that the time for today is over, that somebody locked the computer, or that a call came in.
 But all of these take the focus away from the game, or stop it for some seconds, and it can see that.
 **Costs.** Looking something up in a second window stops the game as well.
+
+## 32. Surprises that are not announced
+
+Some things in the world have no job, no pin and no goal. The news of a version may say that there are surprises, never
+which ones. The menu speaks of them after the first one is found, and does not say how many are missing.
+**Why.** Everything else in the game tells the player where to go. Finding something that nobody mentioned feels different, and
+it gives a reason to leave the road.
+**Instead of** a list with a counter, which would turn them into one more task.
+**Costs.** Many players will miss most of them. And the documents have to warn before they tell: the details are only in
+[surprises.md](surprises.md).

@@ -6,6 +6,16 @@ export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens
 export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
 export * from './island/drawing';
+export {
+  type CatPlace,
+  catPlaces,
+  type Discovery,
+  fromYard,
+  HIDEOUTS,
+  inHideout,
+  inYard,
+  YARD,
+} from './island/hideouts';
 export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
 export { ISLAND_STARS, onWay, PLACES, type Place, type Stand, wayByName } from './island/places';
 export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';

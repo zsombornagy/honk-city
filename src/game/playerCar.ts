@@ -9,7 +9,7 @@ import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import { crashAt } from '../vehicles/wreck';
 import type { TrafficContact } from '../world/driver';
-import type { MovingBody } from '../world/motion';
+import type { Contact, MovingBody } from '../world/motion';
 import type { GameContext } from './context';
 import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
@@ -258,6 +258,17 @@ export class PlayerCar {
     this.bump({ speed: into, nx, nz, harm: 0.7 });
     this.dentOther(mesh, yaw, nx, nz, into, vx, vz);
     if (into > 3) this.game.sound.horn('beep', 0.4);
+  }
+  /** Something that moves and does not mind being hit, such as a train: only the car of the player is pushed. */
+  hitThing({ nx, nz, depth, vx, vz }: Contact & { vx: number; vz: number }) {
+    const c = this.physics,
+      into = -((c.vx - vx) * nx + (c.vz - vz) * nz);
+    c.x += nx * depth;
+    c.z += nz * depth;
+    if (into <= 0) return;
+    c.vx += nx * into * 1.25;
+    c.vz += nz * into * 1.25;
+    this.bump({ speed: into, nx, nz, harm: 0.7 });
   }
   /** Police or thief; returns how fast they hit each other. */
   hitChaser(hit: ChaseContact | undefined, harm: number): number {

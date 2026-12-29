@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.3.0',
+    date: '2026-12-29',
+    title: 'Off the road',
+    news: [
+      { icon: '🎮', text: 'Game controllers steer softly, and half a trigger is half the gas.' },
+      { icon: '🔤', text: 'The menu shows what each button of your controller does, with its real name.' },
+      { icon: '📳', text: 'Controllers shake in a crash. You can switch that off in the menu.' },
+      { icon: '🕹️', text: 'Move through the menus with the left stick, and look up and down with the right one.' },
+      { icon: '🎁', text: 'And there are some surprises out there. We will not say more.' },
+    ],
+  },
+  {
     version: '2.2.0',
     date: '2026-12-29',
     title: 'Look around!',

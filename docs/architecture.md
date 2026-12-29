@@ -77,6 +77,7 @@ frame. What the parts do is in the parts.
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
 | `explorer.ts` | Which places of the island were found |
+| `surprises.ts` | What is found without being announced: messages, coins, the mail at night |
 | `screenHost.ts` | Everything that menus can see and do |
 
 ### The context
@@ -131,7 +132,7 @@ The order in `updateGame` matters:
 
 1. **The car first.** Everybody else reacts to where it is now, not to where it was.
 2. **Traffic, police, thief.** Whatever can touch the car, before anything asks about its speed or damage.
-3. **Damage, props, stunts, stars.** Consequences of the movement.
+3. **Damage, props, stunts, stars, surprises.** Consequences of the movement. Surprises can slow the car down as well.
 4. **Jobs, then the navigator, then the ring at the target.** An arrival changes the next stop, so the way comes after
    it. A thief moves along with its stop, so the ring comes last.
 5. **Goals.** After everything that counts something.

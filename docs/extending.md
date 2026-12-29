@@ -77,6 +77,10 @@ The snapshot of the plan changes, because later blocks get other random numbers.
 
 Roads, mountains, villages, places and stars: see the table in [island.md](island.md#change-something).
 
+## A new surprise
+
+See [surprises.md](surprises.md#a-new-one). It contains spoilers.
+
 ## A new prop
 
 `PropKind` in `src/world/plan/types.ts`, its properties and shape in `src/world/propKinds.ts`, and `prop('kind', x, z)` in a

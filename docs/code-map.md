@@ -175,6 +175,21 @@ Draws the big island. See [island.md](island.md).
 | `tunnel.ts` | The tunnel: tube, mouths and lamps |
 | `waters.ts` | Lake and river |
 
+## `src/world/hideouts`
+
+Things to stumble upon. Spoilers are in [surprises.md](surprises.md).
+
+| File | What for |
+|---|---|
+| `bricks.ts` | A playroom for giants |
+| `cats.ts` | Small ones and a big one |
+| `cubes.ts` | A meadow without anything round |
+| `index.ts` | All of them in one object, which reports what was found |
+| `looseBlocks.ts` | Walls that fall apart when a car drives through, and build themselves up again |
+| `owl.ts` | The mail at night |
+| `train.ts` | The toy train, its track and its station |
+| `yard.ts` | A yard without a gate |
+
 ## `src/world/plan`
 
 The city as data. No graphics, so it can be tested in a moment.
@@ -200,6 +215,7 @@ The big island as data.
 |---|---|
 | `curve.ts` | Smooth lines through dots |
 | `drawing.ts` | The map drawn by hand, in numbers: coast, mountains, roads, towns |
+| `hideouts.ts` | Where the [surprises](surprises.md) are |
 | `land.ts` | Height of the land, as the triangles that are drawn |
 | `noise.ts` | Chance that belongs to a place: hills and ridges |
 | `places.ts` | Places to find, and stars |
@@ -232,6 +248,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
 | `shop.ts` | Paint and horns of the garage |
+| `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 
 ## `src/rules/jobs`
 
@@ -295,6 +312,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |
 | `stunts.ts` | Jumps, drifts and swimming |
+| `surprises.ts` | Tells the player when a surprise is found, and when the mail comes |
 | `thiefSystem.ts` | The thief as part of a job |
 
 ## `src/game/pursuit`

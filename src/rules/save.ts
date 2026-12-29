@@ -54,6 +54,9 @@ export interface Save {
   goals: string[];
   /** Places of the big island that the player has been to. */
   found: string[];
+  /** What was found without anybody saying that it is there, and how many letters came. */
+  surprises: string[];
+  letters: number;
   gearMode: GearMode;
   steerRange: number;
   volume: number;
@@ -119,6 +122,8 @@ export const newSave = (): Save => ({
   times: {},
   goals: [],
   found: [],
+  surprises: [],
+  letters: 0,
   gearMode: 'auto',
   steerRange: 0.35,
   volume: 0.7,
@@ -221,6 +226,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   times: table(count),
   goals: list(text),
   found: list(text),
+  surprises: list(text),
+  letters: count,
   gearMode: oneOf(names(GEARS)),
   steerRange: number(0.01, 1),
   volume: number(0, 1),

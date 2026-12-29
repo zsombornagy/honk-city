@@ -61,6 +61,10 @@ export class TestBench {
   get people() {
     return this.game.people.walkers;
   }
+  /** The things that nobody talks about. */
+  get hideouts() {
+    return this.game.surprises.hideouts;
+  }
   get walkers() {
     return this.game.people.inspect();
   }
@@ -230,6 +234,7 @@ export class TestBench {
     stage.camera.updateMatrixWorld();
     this.game.city.island.update(stage.camera.position, this.time, true);
     this.game.props.show(stage.camera.position);
+    this.game.surprises.hideouts.show(stage.camera.position);
     stage.lightAround(...at);
     this.game.nightLights.update();
     navigator.hideArrow();

@@ -42,7 +42,7 @@ const reopen = () =>
   });
 
 await check('sounds arrive although somebody clicked while loading', () =>
-  page.waitForFunction(() => window.bench.sounds.length >= 28, undefined, { timeout: 4000 }),
+  page.waitForFunction(() => window.bench.sounds.length >= 31, undefined, { timeout: 4000 }),
 );
 
 await check('a finished job does not start again by itself', async () => {

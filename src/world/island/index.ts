@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
-import { Plants, planCountry } from '../plan';
+import { inHideout, Plants, planCountry } from '../plan';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
@@ -17,7 +17,7 @@ import { makeWaters } from './waters';
 const AT_ONCE = 110;
 
 /** What grows where. Planned once, for the eyes and for the wheels. */
-export const plants = new Plants(planCountry().taken, planCountry().trees);
+export const plants = new Plants((x, z) => inHideout(x, z) || planCountry().taken(x, z), planCountry().trees);
 
 /** Everything that one sees of the big island. */
 export class Island {

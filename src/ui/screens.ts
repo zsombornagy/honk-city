@@ -56,6 +56,8 @@ export interface ScreenHost {
   setVolume(v: number): void;
   /** What the buttons of the connected game controller do. */
   controllerHelp(): string | undefined;
+  /** What was found out there. Undefined as long as that is nothing: then the menu does not speak of it. */
+  surprises(): { found: { icon: string; name: string; text: string }[]; all: boolean } | undefined;
   /** Lets it shake once, to try it. */
   rumble(): void;
 }
@@ -241,7 +243,8 @@ export class Screens {
     const s = this.host.save,
       back = () => this.host.play(),
       cancelJob = this.host.cancelJob(),
-      closed = this.host.garageClosed();
+      closed = this.host.garageClosed(),
+      surprises = this.host.surprises();
     const modes = h('div', { class: 'row' });
     const draw = () =>
       modes.replaceChildren(
@@ -344,6 +347,7 @@ export class Screens {
             button('🗺️ Map', () => this.map(() => this.pause())),
             button('📋 Things to do', () => this.tasks(() => this.pause())),
             button('🏆 Goals', () => this.goals(() => this.pause())),
+            !!surprises && button('🔎 Surprises', () => this.surprises(() => this.pause())),
             closed
               ? h('button', { class: 'btn', disabled: true }, `🚗 Cars · ${closed}`)
               : button('🚗 Cars', () => this.host.garage()),
@@ -542,6 +546,39 @@ export class Screens {
               h('b', {}, done ? 'Done!' : `${Math.min(n, max)}/${max} · `, !done && coins(g.reward)),
             );
           }),
+        ),
+      ),
+      back,
+    );
+  }
+
+  /** What was found without being asked to. Not how much there is: that would be half of the fun. */
+  surprises(back: () => void) {
+    const { found = [], all = false } = this.host.surprises() ?? {},
+      row = (icon: string, name: string, text: string) =>
+        h(
+          'div',
+          { class: 'task' },
+          h('span', { class: 'icon' }, icon),
+          h('div', {}, h('b', {}, name), h('small', {}, text)),
+        );
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h(
+            'div',
+            { class: 'row', style: 'justify-content:space-between' },
+            h('h2', {}, 'Surprises'),
+            button('Back', back, 'main'),
+          ),
+          ...found.map((s) => row(s.icon, s.name, s.text)),
+          all
+            ? row('🎉', 'You have found them all!', 'Now you know more than most people here.')
+            : row('❓', '…', 'There is more out there.'),
         ),
       ),
       back,

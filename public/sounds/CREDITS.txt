@@ -34,6 +34,8 @@ Free for everybody (CC0, public domain):
                              https://opengameart.org/content/12-coin-sound-effects
   gull                       "Solo Seagull Sound Effects" by Rango Mango
                              https://opengameart.org/content/solo-seagull-sound-effects
+  meow, mew, purr            "Cat Purr & Meow" by Kerzoven
+                             https://opengameart.org/content/cat-purr-meow
 
 Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
   skid                       "Car tire squeal skid loop" by audible-edge (Tom Haigh), submitted by qubodup

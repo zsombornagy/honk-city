@@ -43,6 +43,7 @@ No graphics here, so everything below runs in a unit test.
 | `land.ts` | `land.height(x, z, y)` and `land.surface(x, z, y)`: what a wheel feels |
 | `towns.ts` | `planCountry()`: houses, squares, gates, walls, street lamps, fields |
 | `plants.ts` | What grows where, in squares of ground that are planned when somebody comes near |
+| `hideouts.ts` | What nobody announces. Spoilers in [surprises.md](surprises.md) |
 | `places.ts` | `onWay(name, part)`, the 14 `PLACES`, the 20 `ISLAND_STARS` |
 
 `NETWORK` in `src/world/plan/network.ts` joins the grid of the city and the free roads to one graph. `route()` searches in it, so

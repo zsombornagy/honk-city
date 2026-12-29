@@ -336,10 +336,10 @@ assert(
 
 // Sounds need a real click first.
 await page.mouse.click(600, 300);
-await page.waitForFunction(() => window.bench.sounds.length >= 28, undefined, { timeout: 8000 }).catch(() => {});
+await page.waitForFunction(() => window.bench.sounds.length >= 31, undefined, { timeout: 8000 }).catch(() => {});
 const sounds = await page.evaluate(() => window.bench.sounds.length);
 say('sounds ready', sounds);
-assert.equal(sounds, 28, '27 recordings and the engine');
+assert.equal(sounds, 31, '30 recordings and the engine');
 
 // What the review of the wrecks found. The sound has to run for some of it.
 const details = await page.evaluate(() => {

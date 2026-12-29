@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GrassField } from '../grassField';
-import { atHonkCity, freshWater, GRID, inRegion, land, planCountry, SEA, SNOW_LINE } from '../plan';
+import { atHonkCity, freshWater, GRID, inRegion, inYard, land, planCountry, SEA, SNOW_LINE } from '../plan';
 import { DRAWN } from './terrain';
 
 /** Corners of the map of the ground around the camera, on each side. */
@@ -60,6 +60,7 @@ export class Meadow {
           inRegion('desert', x, z) < 0.4 &&
           !land.roads.near(x, z, 2.2) &&
           !this.paved(x, z) &&
+          !inYard(x, z) &&
           freshWater(x, z) === undefined;
         const at = (j * CORNERS + i) * 2;
         this.data[at] = half(grows ? 1 : 0);

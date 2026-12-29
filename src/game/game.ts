@@ -55,6 +55,7 @@ import { makeScreenHost } from './screenHost';
 import { Stage } from './stage';
 import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
+import { Surprises } from './surprises';
 import { ThiefSystem } from './thiefSystem';
 
 /** Seconds without a picture after which nobody can have been driving. */
@@ -96,6 +97,7 @@ export class Game implements GameContext {
   private readonly bowling: Bowling;
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
+  readonly surprises: Surprises;
   readonly screens: Screens;
   private readonly frameRate: FrameRate;
 
@@ -147,6 +149,7 @@ export class Game implements GameContext {
     this.bowling = new Bowling(this);
     this.stars = new StarHunt(this, this.player);
     this.explorer = new Explorer(this, this.player, this.jobs);
+    this.surprises = new Surprises(this, this.player);
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
@@ -459,6 +462,7 @@ export class Game implements GameContext {
       }
       save.stats.honks++;
       this.people.cheer(player.physics.x, player.physics.z);
+      this.surprises.honk();
     }
   }
 
@@ -516,6 +520,7 @@ export class Game implements GameContext {
     this.stunts.update(dt, speed);
     this.stars.update();
     this.explorer.update();
+    this.surprises.update(dt, speed, !jobs.current && !police.police.active);
     jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();
@@ -595,6 +600,7 @@ export class Game implements GameContext {
     }
     this.city.update(time, stage.camera.position, c);
     this.props.show(stage.camera.position);
+    this.surprises.hideouts.show(stage.camera.position);
     this.effects.update(dt, time);
     this.stars.animate(time);
     this.jobs.animate(dt, time);

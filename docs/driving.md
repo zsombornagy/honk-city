@@ -129,7 +129,7 @@ afterwards. [smooth-frames.md](smooth-frames.md) says why that matters more than
 ## Sound (`src/audio/sound.ts`)
 
 Most sounds are recordings. Until one has arrived, or if it is missing, a sound made in code is played instead, so the game
-never waits for sound. Browsers allow sound only after a click or a key: `start()` can be called as often as you like.
+never waits for sound. (Whistle, hoot and other small noises of `Sound.surprise` are always made in code.) Browsers allow sound only after a click or a key: `start()` can be called as often as you like.
 
 ### Around the car
 

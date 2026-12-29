@@ -59,6 +59,12 @@ A car or horn is bought once and stays. Paint is free. Prices of cars are in the
 `src/rules/shop.ts`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Game.garageClosed` says why the
 second one is shut during a job, a chase or a rescue; otherwise it would be a way out of a chase.
 
+## Surprises (`src/rules/surprises.ts`)
+
+Some things are never announced: no goal, no pin and no line in the news speaks of them. Each pays a few coins when it is
+found first, and from then on a page in the menu lists it. What they are is on a page of its own, because it spoils the fun:
+[surprises.md](surprises.md).
+
 ## Police and thief
 
 `src/game/pursuit` holds the cars and how they think, without messages or coins. `policeSystem.ts` and `thiefSystem.ts`
@@ -86,7 +92,7 @@ message, a reward or a fine.
   TypeScript asks for a check in `CHECKS` for each one.
 - **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
   from any old version. A step that players already have must never change.
-- **Ids are for ever.** Cars, horns, goals, courses, places, views and gear modes are stored by id. Change the text on the screen
+- **Ids are for ever.** Cars, horns, goals, courses, places, surprises, views and gear modes are stored by id. Change the text on the screen
   as you like, not the id. Stars are stored by their number, so new ones belong at the end of the list.
 
 `tests/fixtures/save-2026-12.json` is a save from an older game, with a wheel that was set up in it. It has to load for

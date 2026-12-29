@@ -8,7 +8,7 @@ export type { EngineVoice } from './engineModel';
 export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 
 /** Recorded sounds in public/sounds; CREDITS.txt there says who made them. */
-const RECORDED_LOOPS = ['skid', 'siren', 'hose', 'fire', 'city'] as const;
+const RECORDED_LOOPS = ['skid', 'siren', 'hose', 'fire', 'city', 'purr'] as const;
 /** The sea is calculated: a short recording of it sounds like a machine after a minute. */
 const LOOPS = [...RECORDED_LOOPS, 'waves'] as const;
 const SHOTS = [
@@ -33,6 +33,8 @@ const SHOTS = [
   'spring',
   'plop',
   'gull',
+  'meow',
+  'mew',
 ] as const;
 type Loop = (typeof LOOPS)[number];
 type Shot = (typeof SHOTS)[number];
@@ -354,6 +356,51 @@ export class Sound {
       if (!this.play('tools', 0.5, 0.9 + i * 0.15, d)) this.tone('square', 700 + i * 200, 700, 0.05, 0.1, d);
     this.play('bonnet', 0.5, 1, 0.75);
     this.play('start', 0.45, 1.1, 0.95);
+  }
+
+  /** What belongs to the things that nobody talks about. */
+  surprise(name: 'meow' | 'mew' | 'whistle' | 'hoot' | 'whoosh' | 'sweep' | 'clack' | 'clonk', volume: number) {
+    const rate = 0.9 + Math.random() * 0.25;
+    switch (name) {
+      case 'meow':
+      case 'mew':
+        if (!this.play(name, 0.6 * volume, rate)) this.tone('triangle', 520, 700, 0.3, 0.15 * volume);
+        break;
+      case 'whistle':
+        // Three pipes that belong together, and steam. Short, and then long.
+        for (const [at, long] of [
+          [0, 0.22],
+          [0.32, 0.75],
+        ])
+          for (const f of [587, 740, 880]) {
+            this.tone('sine', f * 0.97, f, long, 0.075 * volume, at);
+            this.tone('triangle', f * 1.94, f * 2, long, 0.014 * volume, at);
+          }
+        this.burst(5200, 1.1, 0.07 * volume, 'highpass');
+        break;
+      case 'hoot':
+        for (const [at, long] of [
+          [0, 0.22],
+          [0.42, 0.12],
+          [0.6, 0.5],
+        ])
+          this.tone('sine', 375, 335, long, 0.2 * volume, at);
+        break;
+      case 'whoosh':
+        this.burst(1500, 0.7, 0.35 * volume, 'bandpass');
+        for (const [i, f] of [784, 988, 1175, 1568].entries()) this.tone('sine', f, f, 0.4, 0.06 * volume, i * 0.07);
+        break;
+      case 'sweep':
+        this.burst(3600, 0.3, 0.09 * volume, 'bandpass');
+        break;
+      case 'clack':
+        this.tone('square', 1500 * rate, 900 * rate, 0.03, 0.07 * volume);
+        if (!this.play('wood', 0.3 * volume, 1.7 * rate)) this.burst(3000, 0.06, 0.2 * volume, 'bandpass');
+        break;
+      case 'clonk':
+        if (!this.play('wood', 0.45 * volume, 0.75 * rate)) this.burst(900, 0.1, 0.25 * volume);
+        break;
+    }
   }
 
   /** The horn comes back from the walls of a tunnel. */

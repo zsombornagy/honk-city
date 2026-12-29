@@ -92,6 +92,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       const { connectedController: id } = game.input;
       return id === undefined ? undefined : controllerHelp(id);
     },
+    surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
   };
 }
