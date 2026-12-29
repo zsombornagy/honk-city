@@ -93,6 +93,8 @@ export interface Star {
   x: number;
   y: number;
   z: number;
+  /** How the save calls it. Without one it is the number in the list, as in Honk City. */
+  id?: number;
 }
 
 /** Places that jobs need. Every one of them belongs to a block in the map. */

@@ -49,6 +49,8 @@ export interface PlaceMap {
   woods: Spot2[][];
   fields: Spot2[][];
   ponds: Spot2[][];
+  /** Land in ponds. */
+  islands?: Spot2[][];
   /** From the spring to the mouth. */
   rivers: { wide: number; line: Spot2[] }[];
 }
@@ -88,7 +90,7 @@ export function readPlace(data: unknown): PlaceMap {
   need(/^[a-z0-9-]{1,60}$/.test(map.id), 'The map has no proper id.');
   need(typeof map.name === 'string' && map.name.length > 0 && map.name.length < 80, 'The map has no name.');
   need(typeof map.credits === 'string' && map.credits.length < 300, 'The map does not say who made it.');
-  const { land, heights, nodes, roads, buildings, woods, fields, ponds, rivers } = map;
+  const { land, heights, nodes, roads, buildings, woods, fields, ponds, islands = [], rivers } = map;
   need(
     !!land && [land.west, land.east, land.north, land.south].every((v) => isNumber(v, FARTHEST)),
     'The map has no edges, or it is too big.',
@@ -135,7 +137,7 @@ export function readPlace(data: unknown): PlaceMap {
         isText(b.address),
       'A house of the map is damaged.',
     );
-  for (const shapes of [woods, fields, ponds])
+  for (const shapes of [woods, fields, ponds, islands])
     need(Array.isArray(shapes) && shapes.every((s) => isLine(s, 3)), 'The land of the map is damaged.');
   need(
     Array.isArray(rivers) && rivers.every((r) => isNumber(r.wide, 200) && r.wide > 0 && isLine(r.line, 2)),

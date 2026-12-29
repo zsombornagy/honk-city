@@ -148,3 +148,11 @@ export function boxAround(shape) {
   }
   return best;
 }
+export function isInside(shape, [x, z]) {
+  let inside = false;
+  shape.forEach(([bx, bz], i) => {
+    const [ax, az] = shape.at(i - 1);
+    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+  });
+  return inside;
+}

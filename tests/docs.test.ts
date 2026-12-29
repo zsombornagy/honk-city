@@ -67,7 +67,7 @@ describe('nothing is forgotten', () => {
   });
   it('tells what every test watches', () => {
     const text = read('docs/testing.md');
-    const tests = readdirSync(join(ROOT, 'tests')).filter((f) => f.endsWith('.test.ts'));
+    const tests = readdirSync(join(ROOT, 'tests')).filter((f) => /\.test\.(ts|mjs)$/.test(f));
     expect(tests.filter((f) => !text.includes(`| \`${f}\``) && !text.includes(`, \`${f}\``))).toEqual([]);
   });
   it('lists every document', () => {

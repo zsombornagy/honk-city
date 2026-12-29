@@ -1,8 +1,11 @@
 // Frames per second and loading time of the built game, driving through the middle of town: once from
-// behind the car and once from inside, where the mirror draws the city a second time.
+// behind the car and once from inside, where the mirror draws the city a second time. With the name of a map file, there.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
+const file = process.argv[2],
+  name = file && JSON.parse(readFileSync(file, 'utf8')).name;
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' });
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 for (const view of ['behind', 'inside']) {
@@ -10,9 +13,21 @@ for (const view of ['behind', 'inside']) {
   await page.addInitScript((view) => localStorage.setItem('honk-city', JSON.stringify({ view, version: 2 })), view);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  const start = Date.now();
+  let start = Date.now();
   await page.goto(server.resolvedUrls.local[0]);
   await page.getByText('Drive!').waitFor();
+  if (file) {
+    await page.getByRole('button', { name: '🌍 Maps' }).click();
+    await page.locator('input[type=file]').setInputFiles(file);
+    await page.getByText(`${name} is here`).waitFor();
+    await page.evaluate(() => {
+      window.old = true;
+    });
+    start = Date.now();
+    await page.locator('.task', { hasText: name }).getByRole('button', { name: 'Drive there' }).click();
+    await page.waitForFunction(() => !window.old);
+    await page.getByText('Drive!').waitFor();
+  }
   const load = Date.now() - start;
   await page.getByText('Drive!').click();
   await page.keyboard.down('ArrowUp');

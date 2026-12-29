@@ -40,7 +40,9 @@ export function standBefore(x: number, z: number, metres: number): Stand | undef
     { points, length, half } = road,
     side = Math.sin(stop.yaw!) * dx + Math.cos(stop.yaw!) * dz > 0 ? 1 : -1,
     // Where the street begins too close behind, one comes from the other end.
-    way = side > 0 ? (s > metres + 6 || s > length / 2 ? 1 : -1) : length - s > metres + 6 || s < length / 2 ? -1 : 1,
+    turned =
+      side > 0 ? (s > metres + 6 || s > length / 2 ? 1 : -1) : length - s > metres + 6 || s < length / 2 ? -1 : 1,
+    way = road.oneWay ? 1 : turned,
     from = Math.min(length - 5, Math.max(5, s - way * metres)),
     i = Math.max(
       1,
@@ -64,7 +66,7 @@ const idOf = ({ use, name, building }: Named) =>
   `${use}-${(name ?? `${Math.round(building.x)}-${Math.round(building.z)}`)
     .normalize('NFD')
     .replace(/ł/gi, 'l')
-    .replace(/[^a-z0-9]+/gi, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
     .toLowerCase()}`;
 
 /** What there is to find on the map of a real place: its church, its school, its shops. */
@@ -89,6 +91,12 @@ export function placeSights(): Place[] {
   return all;
 }
 
+/**
+ * A number for the save, made of the place in steps of 10 m. When a map is made again, its list of stars may have another
+ * order, and a found one has to stay found.
+ */
+const starId = (x: number, z: number) => (Math.round(x / 10) + 1000) * 10_000 + Math.round(z / 10) + 1000;
+
 /** Stars beside field tracks, behind houses and at the ends of roads: spread over the whole map. */
 export function placeStars(): Star[] {
   const { taken, trees, buildings } = planPlace(),
@@ -105,17 +113,20 @@ export function placeStars(): Star[] {
       );
   const spots = land.roads.roads
       .filter((r) => r.length > 90 && r.kind !== 'motorway' && r.kind !== 'slip')
-      .flatMap((road, k) => {
-        const i = Math.floor(road.points.length * (0.3 + chance(k, 1, 55) * 0.4)),
+      .flatMap((road) => {
+        // Chance belongs to the place, so that a new street elsewhere on the map moves no star here.
+        const middle = road.points[road.points.length >> 1],
+          luck = (n: number) => chance(Math.round(middle.x / 10), Math.round(middle.z / 10), 55 + n),
+          i = Math.floor(road.points.length * (0.3 + luck(1) * 0.4)),
           p = road.points[i],
           q = road.points[i + 1] ?? p,
           l = Math.hypot(q.x - p.x, q.z - p.z) || 1,
-          off = (road.half + 6 + chance(k, 2, 55) * 14) * (chance(k, 3, 55) < 0.5 ? -1 : 1),
+          off = (road.half + 6 + luck(2) * 14) * (luck(3) < 0.5 ? -1 : 1),
           x = p.x - ((q.z - p.z) / l) * off,
           z = p.z + ((q.x - p.x) / l) * off;
         return p.over || isWet(x, z) || !clear(x, z) || land.roads.near(x, z, 2)
           ? []
-          : [{ x, y: land.height(x, z) + 1.3, z }];
+          : [{ x, y: land.height(x, z) + 1.3, z, id: starId(x, z) }];
       }),
     chosen: Star[] = [];
   // Always the one that is furthest from all the others

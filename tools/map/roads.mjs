@@ -25,6 +25,7 @@ const CLOSE = 14;
 const OVER_ROAD = { rise: 6.4, half: 95 },
   OVER_RIVER = { rise: 1.2, half: 12 };
 
+const is = (tag) => !!tag && tag !== 'no';
 /** Ten centimetres are enough for a map. */
 const tenth = (v) => Math.round(v * 10) / 10;
 /** One end of a line at another place. */
@@ -38,15 +39,18 @@ export function planRoads(ways, rivers, land) {
     .filter((w) => KINDS[w.tags.highway] && w.tags.area !== 'yes' && w.tags.access !== 'private')
     .map((w) => {
       const back = w.tags.oneway === '-1',
-        kind = KINDS[w.tags.highway],
+        // Only a motorway has one direction without saying so. A big road with both on one strip is an ordinary road.
+        oneWay = back || w.tags.oneway === 'yes' || (w.tags.highway === 'motorway' && w.tags.oneway !== 'no'),
+        big = KINDS[w.tags.highway],
+        kind = big === 'motorway' && !oneWay ? 'road' : big,
         round = ['roundabout', 'circular'].includes(w.tags.junction),
         dots = w.dots.map((at, i) => ({ at, id: w.nodes[i] }));
       return {
         name: w.tags.name ?? w.tags.ref ?? '',
         kind,
-        oneWay: round || back || w.tags.oneway === 'yes' || kind === 'motorway' || undefined,
+        oneWay: round || oneWay || undefined,
         dots: back ? dots.reverse() : dots,
-        level: Number(w.tags.layer ?? (w.tags.bridge && w.tags.bridge !== 'no' ? 1 : 0)) || 0,
+        level: Number(w.tags.layer ?? (is(w.tags.bridge) ? 1 : is(w.tags.tunnel) ? -1 : 0)) || 0,
       };
     });
   for (const r of roads)
@@ -105,15 +109,18 @@ export function planRoads(ways, rivers, land) {
           if (q.oneWay) continue;
           q = turn(q);
         }
-        // What is above something else stays marked, also in the longer street.
-        const high = [...(p.high ?? []), ...(q.high ?? [])];
+        // What is above or below something else stays marked, also in the longer street.
+        const levels = [...p.levels, ...q.levels];
         pieces = pieces.filter((x) => !two.includes(x));
-        pieces.push({ ...p, line: [...p.line, ...q.line.slice(1)], b: q.b, high });
+        pieces.push({ ...p, line: [...p.line, ...q.line.slice(1)], b: q.b, levels });
         again = true;
       }
     }
   };
-  for (const p of pieces) if (p.level > 0) p.high = [along(p.line, lengthOf(p.line) / 2)];
+  for (const p of pieces) {
+    const half = lengthOf(p.line) / 2;
+    p.levels = p.level ? [{ level: p.level, at: along(p.line, half), reach: Math.max(60, half + 10) }] : [];
+  }
   join();
   pieces = pieces.filter((p) => p.kind !== 'dirt' || lengthOf(p.line) >= SHORT_TRACK);
   // Two crossings that nearly touch become one.
@@ -170,8 +177,8 @@ export function planRoads(ways, rivers, land) {
           Math.min(...[p, q].flatMap((x) => [distance(at, x.line[0]), distance(at, x.line.at(-1))])) < 3
         )
           continue;
-        const marked = (x) => (x.high ?? []).some((h) => distance(h, at) < 60),
-          upper = marked(p) !== marked(q) ? (marked(p) ? p : q) : p.kind === 'motorway' ? q : p;
+        const level = (x) => x.levels.find((l) => distance(l.at, at) < l.reach)?.level ?? 0,
+          upper = level(p) !== level(q) ? (level(p) > level(q) ? p : q) : p.kind === 'motorway' ? q : p;
         span(upper, at, OVER_ROAD);
       }
   }

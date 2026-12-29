@@ -97,7 +97,7 @@ message, a reward or a fine.
 - **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
   from any old version. A step that players already have must never change.
 - **Ids are for ever.** Cars, horns, goals, courses, places, surprises, views and gear modes are stored by id. Change the text on the screen
-  as you like, not the id. Stars are stored by their number, so new ones belong at the end of the list.
+  as you like, not the id. Stars of Honk City are stored by their number, so new ones belong at the end of the list.
 
 `tests/fixtures/save-2026-12.json` is a save from an older game, with a wheel that was set up in it. It has to load for
 as long as the game exists. Add a new file there when the format changes; do not edit the old one.

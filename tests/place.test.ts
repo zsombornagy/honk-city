@@ -276,3 +276,72 @@ it('Honk City is there again when no map is chosen', async () => {
   const plan = await import('../src/world/plan');
   expect([plan.HONK_CITY, plan.MAP_ID, plan.placeWaters]).toEqual([true, 'honkCity', undefined]);
 });
+
+describe('places that are different', () => {
+  it('gets its police station in a big house, when there is no real one', async () => {
+    const map = village(),
+      big = { x: -175, z: -45, w: 30, d: 18, yaw: 0, kind: 'house' as const };
+    const { country } = await there({ ...map, buildings: [...map.buildings, big] });
+    const { roles } = country;
+    expect(Object.values(roles).some((b) => apart(b, big) < 27)).toBe(true);
+  });
+  it('stops in the direction of a one-way street, on both sides of it', async () => {
+    const map = village(),
+      roads = map.roads.map((r) => (r.name === 'Pear Lane' ? { ...r, oneWay: true } : r));
+    const { plan, stopBeside } = await there({ ...map, roads });
+    const { standBefore } = await import('../src/world/plan/place/sights');
+    let seen = 0;
+    for (const { x, z, address } of map.buildings) {
+      if (!address?.startsWith('Pear Lane')) continue;
+      for (const s of [stopBeside(x, z)!, standBefore(x, z, 24)!]) {
+        const { edge, s: at } = plan.NETWORK.nearest(s);
+        if (edge.name !== 'Pear Lane') continue;
+        const { dx, dz } = plan.NETWORK.along(edge, at);
+        expect(Math.sin(s.yaw!) * dx + Math.cos(s.yaw!) * dz).toBeGreaterThan(0.9);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+  it('is refused when it has too few houses for the jobs', async () => {
+    const map = village(),
+      houses = map.buildings.filter((b) => b.address);
+    const { layout } = await there({ ...map, buildings: houses.slice(0, 24) });
+    expect(layout.homes.length).toBeGreaterThanOrEqual(12);
+    await expect(there({ ...map, buildings: houses.slice(0, 14) })).rejects.toThrow('too few houses');
+  });
+  it('keeps its stars when the map is made again with a new street', async () => {
+    const map = village(),
+      ids = async (m: PlaceMap) => (await there(m)).plan.ISLAND_STARS.map((s) => s.id!);
+    const before = await ids(map),
+      street = { name: 'New Lane', kind: 'dirt' as const, from: 9, to: 0, via: [[-690, 250]] as [number, number][] };
+    const after = await ids({ ...map, roads: [street, ...map.roads] });
+    expect(new Set(before).size).toBe(before.length);
+    expect(before.filter((id) => !after.includes(id))).toEqual([]);
+  });
+  it('has dry islands in its ponds', async () => {
+    const map = village(),
+      box = (r: number): [number, number][] => [
+        [-650 - r, -250 - r],
+        [-650 + r, -250 - r],
+        [-650 + r, -250 + r],
+        [-650 - r, -250 + r],
+      ];
+    const { plan } = await there({ ...map, ponds: [box(60)], islands: [box(20)] });
+    expect(plan.freshWater(-650, -250)).toBeUndefined();
+    expect(plan.freshWater(-650, -210)).toBeDefined();
+    expect(plan.land.height(-650, -250)).toBeGreaterThan(plan.freshWater(-650, -210)!);
+  });
+  it('has no very big cat that nobody can see', async () => {
+    await there(village());
+    const { Cats } = await import('../src/world/hideouts/cats'),
+      { HIDEOUTS } = await import('../src/world/plan'),
+      all = new Cats([], () => undefined);
+    let met = 0;
+    all.onGiant = () => met++;
+    const { x, z } = HIDEOUTS.bigCat;
+    for (let t = 0; t < 20; t += 0.1) all.update(0.1, { x, y: 0, z, r: 1, vx: 0, vz: 0 });
+    all.honk(x, z);
+    expect(met).toBe(0);
+  });
+});

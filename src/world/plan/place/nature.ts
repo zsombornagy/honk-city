@@ -119,6 +119,8 @@ export function placeNature(map: PlaceMap): PlaceNature {
     level: Math.min(...shape.map(([x, z]) => dry(x, z))) - 0.3,
   }));
 
+  const islands = (map.islands ?? []).map((shape) => ({ shape, around: edgesOf(shape) }));
+
   const water = (x: number, z: number): Water | undefined => {
     let best: Water | undefined;
     for (const { river, i } of pieces.get(key(x, z)) ?? []) {
@@ -131,7 +133,12 @@ export function placeNature(map: PlaceMap): PlaceNature {
     for (const { shape, around, level } of ponds) {
       if (x < around.west - BANK || x > around.east + BANK || z < around.north - BANK || z > around.south + BANK)
         continue;
-      const off = toEdge(shape, x, z);
+      let off = toEdge(shape, x, z);
+      if (off < 0)
+        // Beside an island the water is as shallow as at the shore.
+        for (const { shape: island, around: a } of islands)
+          if (x > a.west - BANK && x < a.east + BANK && z > a.north - BANK && z < a.south + BANK)
+            off = Math.max(off, -toEdge(island, x, z));
       if (off < (best?.off ?? BANK)) best = { off, level };
     }
     return best;

@@ -200,7 +200,7 @@ export class Cats {
         c.yaw = Math.atan2(x - c.x, z - c.z);
         this.onMeet(c.x, c.home.y, c.z, true);
       }
-    if (Math.hypot(HIDEOUTS.bigCat.x - x, HIDEOUTS.bigCat.z - z) < 30) {
+    if (HONK_CITY && Math.hypot(HIDEOUTS.bigCat.x - x, HIDEOUTS.bigCat.z - z) < 30) {
       this.awake = 3.5;
       this.tell(true);
     }
@@ -250,6 +250,7 @@ export class Cats {
         if (c.state === 'rest') Object.assign(c, { state: 'huff', time: 0 });
       }
     }
+    if (!HONK_CITY) return;
     const { x, z } = HIDEOUTS.bigCat,
       near = Math.hypot(x - car.x, z - car.z);
     this.giant.visible = near < 420;

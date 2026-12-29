@@ -57,6 +57,8 @@ const ROLES: Record<Role, { from: Use[]; look: Omit<Wish, 'label'> }> = {
 };
 /** From a street to the middle of a house that still belongs to it. */
 const REACH = 95;
+/** A job drives to up to six houses, and never twice to the same one. */
+const FEWEST = 12;
 /** Nobody builds a house where the ground falls more than this from one side of it to the other. */
 const STEEPEST = 4;
 /** Metres from the middle of the village. */
@@ -129,12 +131,13 @@ export function stopBeside(x: number, z: number, label?: string): Spot | undefin
   if (!street) return undefined;
   const { road, at, dx, dz } = street,
     side = (x - at.x) * -dz + (z - at.z) * dx > 0 ? 1 : -1,
+    way = road.oneWay ? 1 : side,
     lane = road.half * (LANE / ROAD_HALF);
   return {
     x: at.x - dz * side * lane,
     z: at.z + dx * side * lane,
     label: label ?? road.name,
-    yaw: Math.atan2(dx * side, dz * side),
+    yaw: Math.atan2(dx * way, dz * way),
   };
 }
 
@@ -262,7 +265,7 @@ function build(p: Planner, map: PlaceMap): Pick<PlaceCountry, 'roles' | 'named' 
       // Nobody has a police station in a small village. Then a big house near the middle becomes one.
       others = lived
         .filter((b) => !b.use && !done.has(b))
-        .sort((a, b) => fromHeart(a) - b.w * b.d - (fromHeart(b) - a.w * a.d));
+        .sort((a, b) => fromHeart(a) - a.w * a.d - (fromHeart(b) - b.w * b.d));
     for (const b of [...real, ...others, ...map.buildings]) {
       const sign = b.use === from[0] && b.name && role !== 'garage' ? b.name.toLocaleUpperCase() : look.sign,
         made =
@@ -386,6 +389,7 @@ export function planPlace(): PlaceCountry {
   const map = chosenPlace()!,
     p = new Planner(makeRng(77)),
     { roles, named, homes } = build(p, map);
+  if (homes.length < FEWEST) throw new Error('There are too few houses on this map for the jobs.');
   plantFields(p, map);
   furnish(p, named);
   const crops = p.fields.map((f) => ({

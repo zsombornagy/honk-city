@@ -555,7 +555,7 @@ export class Game implements GameContext {
       dt,
       this.time,
     );
-    hud.purse(save.money, this.progress.stars.length, this.stars.count);
+    hud.purse(save.money, this.stars.found, this.stars.count);
     hud.clock(save.hour);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
     if (this.atGarage) {

@@ -15,7 +15,7 @@ flowchart LR
 ## Make one and play it
 
 ```bash
-npm run map -- "Hallstatt, Austria"                # writes maps/hallstatt.json
+npm run map -- "Hallstatt, Austria"                # writes maps/hallstatt-r….json
 npm run map -- "Hallstatt, Austria" "My village"   # with another title
 ```
 
@@ -23,7 +23,8 @@ It needs the internet and takes about a minute. Then, on the computer where it i
 *Other maps* in the pause), *Open a map file…*, choose the file, *Drive there*. The browser remembers the map until it
 is removed there.
 
-**Which place?** A village or a small town, up to 5 km from side to side. A city has too many houses.
+**Which place?** A village or a small town, up to 5 km from side to side. Of a larger one the map shows the 5 km around its
+middle. A city has too many houses, and a place at the sea loses its sea: it becomes a flat meadow. The tool says so.
 
 ### A map can tell where somebody lives
 
@@ -46,6 +47,7 @@ the open [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and thei
 | `tools/map.mjs` | Asks for the place, fetches, cuts everything at the edges, writes the file |
 | `tools/map/roads.mjs` | Joins pieces of streets, finds crossings, and where one road needs a bridge over another or over a river |
 | `tools/map/buildings.mjs` | Turns the outline of each building into a rectangle with a front, and finds out what it is for |
+| `tools/map/shapes.mjs` | Puts together what comes in pieces: outlines with clearings in them, rivers. Makes the id |
 | `tools/map/heights.mjs` | Reads the heights, and softens them: a road must not climb over the noise of a measurement |
 | `tools/map/geometry.mjs` | Lines, areas, cutting |
 
@@ -57,12 +59,13 @@ sentences for players.
 
 | Field | Holds |
 |---|---|
-| `id` | Progress is saved under this name. The same place made again keeps it |
+| `id` | Progress is saved under this name. It holds the number of the place in OpenStreetMap: made again, a place keeps its progress, and two places with the same name do not mix |
 | `name`, `credits` | What the player reads |
 | `land`, `heights` | The edges, and a height every 40 m, in tenths of a metre |
 | `nodes`, `roads` | A graph: each road goes from one node to another, with `via` between them, `oneWay`, and `over` where it is a bridge |
 | `buildings` | Middle, size, direction, kind, and for some a use (`school`, `church`, `food`…) and a name |
-| `woods`, `fields`, `ponds`, `rivers` | Outlines and lines |
+| `woods`, `fields`, `ponds`, `rivers` | Outlines and lines. A clearing is part of the outline, which goes there and back along a narrow slit |
+| `islands` | Land in ponds. May be missing |
 
 Change the format only by adding fields that may be missing. Otherwise raise `version`, and keep reading the old one:
 people have files.
@@ -95,7 +98,7 @@ What the rules add to the data:
 - **Roads over water** stay above it (`roadBed`).
 - **Names.** Streets without one are called *Side street* or *Field track*.
 - **Places to find, 20 stars and three races** (`src/rules/jobs/placeCourses.ts`) are chosen by rules, and always the same
-  for the same file.
+  for the same file. A star is saved by its place and not by its number, so it stays found when the map is made again.
 
 ## What is only in Honk City
 
@@ -108,12 +111,13 @@ Progress on a place is in `save.elsewhere[id]`; `progressOn(save, MAP_ID)` gives
 ## When something goes wrong
 
 A file that is no map is refused in the menu with a reason. A map that turns out to be unplayable while loading leads
-back to Honk City, which then says why (`giveUpMap` in `src/rules/maps.ts`). Nobody can get stuck.
+back to Honk City, for example one with fewer than twelve houses to drive to. Honk City then says why (`giveUpMap` in `src/rules/maps.ts`). Nobody can get stuck.
 
 ## Checks
 
 - `tests/place.test.ts` plans the invented village: every lane is free, bridges are high enough, rivers run downhill, each
   house stands on the ground, each job can be planned, and damaged files are refused.
+- `tests/mapMaker.test.mjs` gives the map maker what is difficult in OpenStreetMap: pieces, holes, tunnels, trunk roads.
 - `npm run place` opens it through the menu in the real game, and robots play every job and race.
   `npm run place -- maps/name.json` does the same with your map. **Do this with every new map** before you give it to somebody.
 
@@ -121,5 +125,7 @@ back to Honk City, which then says why (`giveUpMap` in `src/rules/maps.ts`). Nob
 
 - One floor above the ground: a bridge over a bridge is not possible.
 - No roundabout knows who has the right of way; it is a ring of one-way roads.
+- No sea, see above.
+- Medals of a race stay when the map is made again, even if the race has become a little longer.
 - Railways, power lines, walls and hedges are not in the file.
 - The letters ą ć ę ń ś ź ż and others that the font Fredoka does not have come from a font of the computer.
