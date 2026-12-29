@@ -11,6 +11,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [testing.md](testing.md) | How we know that a change broke nothing, and which tool to use when |
 | [extending.md](extending.md) | Recipes: a new job, car, building, block, prop, goal, button |
 | [decisions.md](decisions.md) | Why it is built this way, what else was possible, and what each choice costs |
+| [bigger-world.md](bigger-world.md) | Plan, not decided yet: six ways to a world 20 times bigger, with pros and cons |
 
 New here? Read architecture.md, then the recipe in extending.md that is closest to what you want to do.
 
