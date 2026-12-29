@@ -12,6 +12,21 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.4.0',
+    date: '2026-12-29',
+    title: 'Other maps',
+    news: [
+      {
+        icon: '🌍',
+        text: 'The game can open maps of real villages, with their real streets. Look for “Maps” in the menu.',
+      },
+      { icon: '🏫', text: 'School, church and shops stand where they really are. The houses are invented.' },
+      { icon: '⭐', text: 'Each map has its own stars, places and races. Your coins and cars come along.' },
+      { icon: '📂', text: 'A map is a file that somebody makes for you. It stays on your computer.' },
+      { icon: '⛰️', text: 'The mountains on the horizon have lost their dotted line.' },
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-29',
     title: 'Off the road',
