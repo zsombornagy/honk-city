@@ -8,6 +8,7 @@ import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
 import { claim, STARS } from '../rules/goals';
 import { load, onSavedElsewhere, store, VIEWS, type View } from '../rules/save';
+import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
@@ -93,6 +94,7 @@ export class Game implements GameContext {
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
   readonly screens: Screens;
+  private readonly frameRate: FrameRate;
 
   /** False in every menu. */
   playing = false;
@@ -118,6 +120,8 @@ export class Game implements GameContext {
     addIslandColliders(this.obstacles);
     this.stage = new Stage(canvas);
     this.hud = new Hud(ui, this.layout);
+    this.frameRate = new FrameRate(this.stage.card);
+    this.hud.root.append(this.frameRate.root);
     this.people = new People(this.layout, 60);
     this.props = new Props([...this.layout.props, ...planCountry().props]);
     this.stage.scene.add(
@@ -143,9 +147,11 @@ export class Game implements GameContext {
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
+      // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
+      simplify: () => !!this.wheelSetup || this.stage.simplify(),
       frame: (seconds) => this.frame(seconds),
       drawStill: () => {
-        this.showWorld(0);
+        this.player.atThisMoment(() => this.showWorld(0));
         this.camera.draw();
       },
       listen: () => {
@@ -200,6 +206,7 @@ export class Game implements GameContext {
     this.player.physics.gearbox.mode = this.save.gearMode;
     this.input.steerRange = this.save.steerRange;
     this.sound.setVolume(this.save.volume);
+    this.frameRate.show(this.save.showFrames);
     this.save.hour = DAY_MODES[this.save.dayMode]?.hour ?? this.save.hour;
   }
 
@@ -439,9 +446,9 @@ export class Game implements GameContext {
       this.updateWheelSetup(this.wheelSetup, Math.min(seconds, 0.05));
       return;
     }
-    this.stage.adapt(seconds, this.time);
     this.advance(Math.min(seconds, 0.05));
     this.camera.draw();
+    this.frameRate.update(this.loop.meter, this.stage.renderer.domElement, seconds);
   }
   /** Lets time pass, without drawing. Tests call it directly to play faster than real time. */
   advance(dt: number) {
@@ -452,7 +459,7 @@ export class Game implements GameContext {
     else if (this.playing) this.useButtons();
 
     if (this.playing && !this.rescuing) this.updateGame(controls, dt);
-    this.showWorld(dt);
+    this.player.atThisMoment(() => this.showWorld(dt));
     this.hud.updateBubbles(this.stage.camera, dt);
   }
 

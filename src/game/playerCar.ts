@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CarInput } from '../core/controls';
-import { clamp, damp } from '../core/math';
+import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
 import { CarMesh } from '../vehicles/carMesh';
@@ -50,6 +50,8 @@ export class PlayerCar {
   private smokePause = 0;
   private bumpPause = 0;
   private stepTime = 0;
+  /** How far the car went in its last step. */
+  private moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   /** Gear changes that no step has seen yet: a fast screen has frames without one. */
   private shift = { up: false, down: false };
 
@@ -124,13 +126,42 @@ export class PlayerCar {
     this.shift.down ||= controls.shiftDown;
     this.stepTime += dt;
     while (this.stepTime >= STEP) {
+      const { x, y, z, yaw, pitch, roll } = this.physics;
       this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
       this.shift.up = this.shift.down = false;
       this.hitObstacles();
       this.hearGears();
       this.stepTime -= STEP;
+      // Here and not later: when another car pushes this one aside, that is no movement that goes on.
+      const c = this.physics;
+      this.moved = {
+        x: c.x - x,
+        y: c.y - y,
+        z: c.z - z,
+        yaw: wrapAngle(c.yaw - yaw),
+        pitch: c.pitch - pitch,
+        roll: c.roll - roll,
+      };
     }
     this.bumpPause -= dt;
+  }
+  /**
+   * Time does not stop between two steps: a picture shows the car as far on as it is by now. Without that it would
+   * jump a little too far in one picture and not far enough in the next, even when all frames have the same length.
+   */
+  atThisMoment(show: () => void) {
+    const c = this.physics,
+      { moved } = this,
+      part = this.stepTime / STEP;
+    const { x, y, z, yaw, pitch, roll } = c;
+    c.x += moved.x * part;
+    c.y += moved.y * part;
+    c.z += moved.z * part;
+    c.yaw = wrapAngle(yaw + moved.yaw * part);
+    c.pitch += moved.pitch * part;
+    c.roll += moved.roll * part;
+    show();
+    Object.assign(c, { x, y, z, yaw, pitch, roll });
   }
   private hearGears() {
     const { gearbox, speed, spec } = this.physics,

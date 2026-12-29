@@ -1,3 +1,6 @@
+import { FrameMeter } from '../core/frames';
+import { Pace } from './pace';
+
 export interface LoopActions {
   /** True while nothing moves and nothing has to be calculated. */
   mayRest(): boolean;
@@ -7,6 +10,8 @@ export interface LoopActions {
   drawStill(): void;
   /** Looks at the keys and the wheel while resting. Returns true to be asked again soon. */
   listen(): boolean;
+  /** Frames come late: makes the picture easier to draw. Returns false when that is no longer possible. */
+  simplify(): boolean;
 }
 
 /** Calls the game for every frame, and stops completely when there is nothing to do: a paused game costs no power. */
@@ -14,15 +19,18 @@ export class GameLoop {
   awake = false;
   /** Tools set this to let time pass themselves. */
   held = false;
-  private last = 0;
+  readonly meter = new FrameMeter();
+  private readonly pace: Pace;
   private timer = 0;
-  constructor(private readonly game: LoopActions) {}
+  constructor(private readonly game: LoopActions) {
+    this.pace = new Pace(() => game.simplify());
+  }
 
   wake() {
     if (this.awake) return;
     this.awake = true;
     requestAnimationFrame((t) => {
-      this.last = t;
+      this.pace.start(t);
       this.frame(t);
     });
   }
@@ -48,8 +56,9 @@ export class GameLoop {
       return;
     }
     requestAnimationFrame((t) => this.frame(t));
-    const seconds = Math.max(0, (now - this.last) / 1000);
-    this.last = now;
+    const seconds = this.pace.next(now);
+    if (seconds === undefined) return;
+    this.meter.add(this.pace.length);
     this.game.frame(seconds);
   }
 }

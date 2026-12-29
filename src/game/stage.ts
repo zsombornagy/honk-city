@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { damp } from '../core/math';
+import { graphicsCardName } from '../core/frames';
 import { setAir, thickenAir } from '../graphics/air';
 import { Daylight } from '../graphics/daylight';
 import { addLamplight, Lamplight } from '../graphics/lamplight';
@@ -33,7 +33,6 @@ export class Stage {
   private readonly picture: Picture;
   /** Where the shadows come from at the moment. */
   private readonly from = new THREE.Vector3();
-  private frameTime = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     const { scene, sun } = this;
@@ -120,21 +119,20 @@ export class Stage {
     const { x, y } = this.renderer.getDrawingBufferSize(SIZE);
     this.picture.resize(x, y);
   }
-  /** Slow graphics card: draw fewer pixels rather than fewer frames. `seconds` is how long the last frame took. */
-  adapt(seconds: number, time: number) {
-    if (document.hidden || seconds > 0.5) return;
-    // One long frame, as after a jump to another town, does not make a slow computer: it counts like a short one.
-    const counted = Math.min(seconds, 0.05);
-    this.frameTime = damp(this.frameTime, counted, 0.7, counted);
-    if (time < 4 || this.frameTime < 0.024) return;
-    if (this.picture.shade) {
-      this.picture.shade = false;
-      this.frameTime = 0.016;
-    } else if (this.pixelRatio > MIN_RATIO) {
+  /** Slow graphics card: first no dark corners, then fewer pixels. Returns false when nothing is left to give up. */
+  simplify(): boolean {
+    if (this.picture.shade) this.picture.shade = false;
+    else if (this.pixelRatio > MIN_RATIO) {
       this.pixelRatio = Math.max(MIN_RATIO, this.pixelRatio * 0.85);
-      this.frameTime = 0.016;
       this.resize();
-    }
+    } else return false;
+    return true;
+  }
+  /** What the browser tells about the graphics card. */
+  get card(): string {
+    const gl = this.renderer.getContext();
+    const more = gl.getExtension('WEBGL_debug_renderer_info');
+    return graphicsCardName(String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ''));
   }
 }
 

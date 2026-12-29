@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.1.0',
+    date: '2026-12-29',
+    title: 'Smooth as butter',
+    news: [
+      { icon: '🧈', text: 'The car glides evenly now. Before, it moved in tiny jumps, on fast screens most of all.' },
+      { icon: '🥁', text: 'Pictures come in an even rhythm that fits your screen and your computer.' },
+      {
+        icon: '📈',
+        text: 'Show the frame rate in the menu: now, average, lowest, and the name of your graphics card.',
+      },
+    ],
+  },
+  {
     version: '2.0.2',
     date: '2026-12-29',
     title: 'Every brake pedal counts',

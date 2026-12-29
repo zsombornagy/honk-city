@@ -167,6 +167,62 @@ await check('the wheel screen works with keys', async () => {
   assert.equal(await heading(), 'Break time');
 });
 
+await check('the car moves evenly when the screen does not fit the steps of the physics', async () => {
+  const uneven = await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.save.view = 'bonnet';
+    bench.stand(bench.island.onWay('Lake Road', 0.5), 20);
+    const at = [];
+    let last;
+    for (let i = 0; i < 40; i++) {
+      bench.tick(1 / 72);
+      const p = bench.eye;
+      if (last) at.push(Math.hypot(p.x - last.x, p.z - last.z));
+      last = { x: p.x, z: p.z };
+    }
+    bench.save.view = 'behind';
+    // From one picture to the next a coasting car gets a little slower, never faster and slower in turns.
+    return Math.max(...at.slice(10).map((d, i, all) => (i ? Math.abs(d / all[i - 1] - 1) : 0)));
+  });
+  assert(uneven < 0.05, `${(uneven * 100).toFixed(0)} % from one picture to the next`);
+});
+
+await check('the frame rate can be shown', async () => {
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.pause();
+  });
+  await find('Show');
+  await press('Enter');
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.unfreeze();
+  });
+  await page.waitForFunction(() =>
+    /\d fps.*average \d+.*lowest \d+/.test(document.querySelector('.frame-rate').textContent),
+  );
+  assert.match(await page.locator('.frame-rate').textContent(), /longest frame \d+ ms · .+ · \d+ × \d+/);
+  // It must not lie on anything that is needed, least of all on the button that mends the car.
+  const covered = await page.evaluate(() => {
+    const fix = document.querySelector('.fix');
+    fix.classList.remove('hidden');
+    fix.classList.add('broken');
+    const a = document.querySelector('.frame-rate').getBoundingClientRect();
+    const hit = ['.fix', '.clock', '.menu-button', '.job', '.map', '.dash'].filter((s) => {
+      const b = document.querySelector(s).getBoundingClientRect();
+      return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    });
+    return hit;
+  });
+  assert.deepEqual(covered, []);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/frame-rate.png` });
+  await page.evaluate(() => {
+    window.bench.freeze();
+    window.bench.save.showFrames = false;
+  });
+});
+
 await check('touching Cmd does not leave the gas on', async () => {
   await page.evaluate(() => {
     window.bench.play();

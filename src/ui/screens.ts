@@ -286,6 +286,23 @@ export class Screens {
         ),
       );
     drawDays();
+    const frames = h('div', { class: 'row' });
+    const drawFrames = () =>
+      frames.replaceChildren(
+        ...[false, true].map((on) =>
+          button(
+            on ? 'Show' : 'Hide',
+            () => {
+              s.showFrames = on;
+              this.host.changed();
+              drawFrames();
+              this.mark();
+            },
+            s.showFrames === on ? 'on' : '',
+          ),
+        ),
+      );
+    drawFrames();
     const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
       h('input', {
         type: 'range',
@@ -329,6 +346,7 @@ export class Screens {
           h('div', { class: 'setting' }, 'View', views),
           h('div', { class: 'setting' }, 'Gears', modes),
           h('div', { class: 'setting' }, 'Time of day', days),
+          h('div', { class: 'setting' }, 'Frame rate', frames),
           h(
             'div',
             { class: 'setting' },

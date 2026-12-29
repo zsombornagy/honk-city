@@ -27,7 +27,9 @@ found and changed. A rigid body library gives realistic behaviour that is hard t
 `PlayerCar` moves the car in steps of 1/120 s, whatever the frame rate is.
 **Why.** The same drive on a slow and on a fast computer, no driving through walls at 20 frames a second, and repeatable
 tests.
-**Costs.** Several steps per frame. They are cheap. The picture can be up to 1/120 s behind, which nobody sees.
+**Costs.** Several steps per frame. They are cheap. A picture falls between two steps, so `PlayerCar.atThisMoment`
+moves the car on by the rest of the time while it is drawn. Without that it jumps too far in one picture and not far
+enough in the next.
 
 ## 5. The city is data first
 
@@ -199,3 +201,14 @@ Honk City keeps its grid, its beaches and its sea, and bridges lead to the new l
 
 **Why.** The usual way, a smooth formula for the physics and triangles for the eye, makes cars sink into hills or hover.
 **Costs.** The land has corners every 4 m, and at high speed one can feel them a little. The car smooths that.
+
+## 29. Even frames before many frames
+
+`Pace` aims at about 60 pictures a second in an even rhythm: every second one of a 144 Hz screen, for example. When
+pictures come late, each one stays a moment longer, if that is still 45 a second. Otherwise the picture gets simpler, and
+only when nothing is left to give up and a fifth of the pictures is late, the rhythm slows down to 30.
+**Why.** 45 pictures a second that take turns between one and two moments of the screen look worse than 30 even ones. A
+fast screen does not need more either: the computer stays cooler and quieter.
+**Instead of** drawing as many as possible, which is what a browser does when nobody asks for anything else.
+**Costs.** On a fast computer with a 144 Hz screen one sees 72 pictures a second, not 144. Quality that was given up only
+comes back when the page is loaded again; the faster rhythm is tried again by itself.

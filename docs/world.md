@@ -139,7 +139,8 @@ screen. The mirror in the car is drawn without these steps.
 Shadows cover a square of 190 m in front of the camera. It moves in whole pixels of the shadow picture, otherwise all
 edges would crawl while driving.
 
-`Stage.adapt` watches the frame time. When a computer is too slow it first gives up the dark corners, then sharpness.
+`Pace` (`src/game/pace.ts`) counts late frames. When there are too many, `Stage.simplify` first gives up the dark corners,
+then sharpness, one step at a time. *Frame rate* in the menu shows the numbers and the name of the graphics card.
 
 Three.js has no official way to change a part of its shaders. `patch` and `swap` in `src/graphics/shaders.ts` are the only
 door, and `swap` stops with an error when the text it looks for is gone, so an update of Three.js cannot break the picture

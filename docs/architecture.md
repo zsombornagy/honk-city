@@ -65,6 +65,7 @@ frame. What the parts do is in the parts.
 |---|---|
 | `stage.ts` | Renderer, scene, light, camera, and what to give up on slow computers. Knows nothing about the game |
 | `loop.ts` | Calls the game for every frame, and stops completely in a menu |
+| `pace.ts` | Decides which moments of the screen get a picture, so that all frames have the same length |
 | `playerCar.ts` | The car of the player: moving, colliding, breaking, being repaired |
 | `cameraRig.ts` | The four views, the flight over the city, the mirror |
 | `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
@@ -102,7 +103,8 @@ There is no global event bus. Events are easy to send and hard to follow; here e
 
 ## One frame
 
-The browser calls `GameLoop`, which calls `Game.frame`. That measures the time, calls `advance(dt)` and draws.
+The browser calls `GameLoop`, which asks `Pace` whether this moment gets a picture and how much time has passed. Then it
+calls `Game.frame`, which calls `advance(dt)` and draws.
 `advance` never draws, so tests can play an hour in seconds.
 
 ```mermaid

@@ -30,6 +30,10 @@ export class TestBench {
   get layout() {
     return this.game.layout;
   }
+  /** Where the picture is seen from. */
+  get eye() {
+    return this.game.stage.camera.position;
+  }
   get car() {
     return this.game.player.physics;
   }
