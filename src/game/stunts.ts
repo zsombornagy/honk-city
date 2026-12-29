@@ -30,12 +30,13 @@ export class Stunts {
       stats.drift += dt;
       this.smokeTyres();
     }
-    if (this.game.ground.surface(c.x, c.z) === 'water' && !c.airborne && this.deep) this.splash();
+    if (!c.airborne && this.deep) this.splash();
   }
   /** In the sea, or in the lake; not on the wet edge of the beach. */
   private get deep() {
-    const s = shore(this.player.physics.x, this.player.physics.z);
-    return s > 1 || s < -20;
+    const { x, y, z } = this.player.physics,
+      s = shore(x, z);
+    return this.game.ground.surface(x, z, y) === 'water' && (s > 1 || s < -20);
   }
 
   private land() {
@@ -53,7 +54,7 @@ export class Stunts {
       player.shake = Math.max(player.shake, 0.4);
       player.squash = Math.min(0.3, c.landed * 0.03);
       player.mesh.wreck?.shake(c.landed * 0.6);
-      for (let i = 0; i < 10; i++) effects.puffs.add(c.x + Math.cos(i) * 1.5, 0.3, c.z + Math.sin(i) * 1.5, 1.4);
+      for (let i = 0; i < 10; i++) effects.puffs.add(c.x + Math.cos(i) * 1.5, c.y + 0.3, c.z + Math.sin(i) * 1.5, 1.4);
     }
     if (far > REAL_JUMP) {
       const record = far > stats.bestJump;
@@ -83,7 +84,7 @@ export class Stunts {
     save.stats.splashes++;
     sound.splash();
     for (let i = 0; i < 25; i++)
-      effects.puffs.add(c.x + Math.cos(i) * (i % 4), 0.2 + (i % 5) * 0.5, c.z + Math.sin(i) * (i % 4), 1.7);
+      effects.puffs.add(c.x + Math.cos(i) * (i % 4), c.y + 0.2 + (i % 5) * 0.5, c.z + Math.sin(i) * (i % 4), 1.7);
     hud.toast('🏊 Splash!', 'A friendly whale pushed you back to the road.', false, 3);
     this.onSwim();
   }

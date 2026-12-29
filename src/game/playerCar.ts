@@ -58,7 +58,7 @@ export class PlayerCar {
   constructor(private readonly game: GameContext) {
     this.around = {
       scene: game.stage.scene,
-      ground: (x, z) => game.ground.height(x, z),
+      ground: (x, z) => game.ground.height(x, z, this.physics.y + 1),
       wall: (x, z, radius) => game.obstacles.hit(x, z, radius),
     };
     this.physics = new CarPhysics(carSpec(game.save.car), game.ground);
@@ -151,7 +151,7 @@ export class PlayerCar {
       c.bumped = 0;
     }
     // In the air over the roofs.
-    if (c.y > 4) return;
+    if (c.airborne && c.y - this.game.ground.height(c.x, c.z, c.y) > 4) return;
     const fx = Math.sin(c.yaw),
       fz = Math.cos(c.yaw),
       offset = c.spec.length * 0.28,
@@ -368,7 +368,7 @@ export class PlayerCar {
       { root, body } = this.mesh;
     this.squash = damp(this.squash, 0, 7, dt);
     root.position.set(c.x, c.y + 0.08, c.z);
-    root.rotation.set(c.pitch, c.yaw, 0, 'YXZ');
+    root.rotation.set(c.pitch, c.yaw, c.lean, 'YXZ');
     const { tilt } = this.mesh;
     body.rotation.set(tilt.x, 0, c.roll + tilt.y);
     body.position.y =

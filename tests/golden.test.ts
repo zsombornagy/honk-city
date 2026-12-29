@@ -8,7 +8,7 @@ import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import type { GearMode } from '../src/vehicles/gearbox';
 import { makeColliders } from '../src/world/colliders';
-import { makeGround, makeLayout, pathLength, route, shore } from '../src/world/plan';
+import { cityRoute, makeCityGround, makeLayout, pathLength, shore } from '../src/world/plan';
 import oldSave from './fixtures/save-2026-12.json';
 
 /**
@@ -16,7 +16,7 @@ import oldSave from './fixtures/save-2026-12.json';
  * differently: fine when that is the plan (`npx vitest -u`), a bug when it is not.
  */
 const layout = makeLayout(),
-  ground = makeGround(layout),
+  ground = makeCityGround(layout),
   solid = makeColliders(layout);
 const round = (v: number) => Math.round(v * 1000) / 1000 + 0;
 const hash = (text: string) => {
@@ -74,8 +74,8 @@ describe('the city stays where it is', () => {
         ground.surface(p.x, p.z),
         round(shore(p.x, p.z)),
         hit && [round(hit.nx), round(hit.nz), round(hit.depth)],
-        round(pathLength(route(p, q))),
-        round(pathLength(route(p, q, { x: 1, z: 0 }))),
+        round(pathLength(cityRoute(p, q))),
+        round(pathLength(cityRoute(p, q, { x: 1, z: 0 }))),
       ];
     });
     expect([hash(JSON.stringify(seen)), seen.slice(0, 5)]).toMatchSnapshot();

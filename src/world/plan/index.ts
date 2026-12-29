@@ -1,10 +1,15 @@
 /** The plan of the city: everything that the rest of the game may know about it. */
 
 export { BLOCK_KINDS } from './blocks';
+export { cityRoute, inCity, nearestCrossing, onRoad } from './cityRoads';
 export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens } from './gardens';
 export * from './grid';
-export { makeGround, rampHeight } from './ground';
+export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
+export * from './island/drawing';
+export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
+export type { Road, RoadPoint } from './island/roadNet';
+export { coast, freshWater, inRegion, SEA, WORLD } from './island/shape';
 export { makeLayout } from './layout';
 export { blockAt } from './map';
-export { inCity, nearestCrossing, onRoad, pathLength, route } from './roads';
+export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, type WayPoint } from './network';
 export * from './types';

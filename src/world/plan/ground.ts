@@ -1,7 +1,9 @@
 import { BLOCK_KINDS } from './blocks';
+import { onRoad } from './cityRoads';
 import { directionOf, KERB, LAKE_RADIUS, shore } from './grid';
+import { type GroundKind, land } from './island/land';
+import { atHonkCity } from './island/shape';
 import { blockAt } from './map';
-import { onRoad } from './roads';
 import type { Layout, Ramp } from './types';
 
 export function rampHeight(r: Ramp, x: number, z: number): number {
@@ -11,8 +13,8 @@ export function rampHeight(r: Ramp, x: number, z: number): number {
   return along < 0 || along > r.l || across > r.w / 2 ? 0 : (along / r.l) * r.h;
 }
 
-/** What the wheels feel: how high the ground is, and what it is made of. */
-export function makeGround(layout: Layout) {
+/** The island of Honk City alone: how high the ground is, and what it is made of. */
+export function makeCityGround(layout: Layout) {
   const lake = layout.blocks.find((b) => b.kind === 'lake')!;
   return {
     height(x: number, z: number) {
@@ -28,3 +30,25 @@ export function makeGround(layout: Layout) {
     },
   };
 }
+
+/**
+ * What the wheels feel, everywhere. `y` is where the wheel is now: under a bridge or on it, in a tunnel or on the hill
+ * above. Without it the answer is the highest place to stand on.
+ */
+export function makeGround(layout: Layout) {
+  const city = makeCityGround(layout);
+  /** On the way from the grid of the city to one of the bridges. */
+  const leaving = (x: number, z: number) =>
+    !onRoad(x, z) && (land.roads.near(x, z, 0.5) ?? land.roads.overAt(x, z, 0.5));
+  return {
+    height(x: number, z: number, y?: number): number {
+      return atHonkCity(x, z) && !leaving(x, z) ? city.height(x, z) : land.height(x, z, y);
+    },
+    surface(x: number, z: number, y?: number): GroundKind {
+      return atHonkCity(x, z) && !leaving(x, z) ? city.surface(x, z) : land.surface(x, z, y);
+    },
+    /** Honk City is flat apart from its ramps; out there slopes pull at the car. */
+    hilly: (x: number, z: number) => !atHonkCity(x, z) || !!leaving(x, z),
+  };
+}
+export type WorldGround = ReturnType<typeof makeGround>;

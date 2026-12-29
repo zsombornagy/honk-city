@@ -1,6 +1,6 @@
 import { clamp } from '../core/math';
 import type { JobDefinition } from '../rules/jobs';
-import { onRoad } from '../world/plan';
+import { inTownTraffic } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 import { Police, SPEED_LIMIT } from './pursuit/police';
@@ -40,7 +40,7 @@ export class PoliceSystem {
         this.fine();
     }
     hud.showChase(police.active ? police.escaped : undefined);
-    const near = limitApplies && !police.active && onRoad(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
+    const near = limitApplies && !police.active && inTownTraffic(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
     hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
     if (police.active) for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35);
   }

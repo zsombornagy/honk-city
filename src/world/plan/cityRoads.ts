@@ -17,7 +17,7 @@ export function onRoad(x: number, z: number): boolean {
  * The way to drive, along the roads. The road grid has no gaps, so the shortest way between two
  * crossings always has at most one corner.
  */
-export function route(from: Point, to: Point, heading?: Point): Point[] {
+export function cityRoute(from: Point, to: Point, heading?: Point): Point[] {
   const ends = (p: Point) => {
     const rx = nearestRoad(p.x),
       rz = nearestRoad(p.z);
@@ -45,5 +45,3 @@ export function route(from: Point, to: Point, heading?: Point): Point[] {
     }
   return best.filter((p, i) => i === 0 || Math.hypot(p.x - best[i - 1].x, p.z - best[i - 1].z) > 0.5);
 }
-export const pathLength = (path: Point[]) =>
-  path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i].x, p.z - path[i].z), 0);

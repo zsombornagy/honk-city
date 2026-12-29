@@ -1,0 +1,82 @@
+import { lerp } from '../../../core/math';
+import type { RoadKind } from './drawing';
+import { smoothstep } from './noise';
+import { RoadNet } from './roadNet';
+import { freshWater, inRegion, SEA, wildHeight } from './shape';
+
+/** The ground is drawn as triangles with corners so many metres apart. The wheels feel the same triangles. */
+export const GRID = 4;
+/** The drawn land lies this much lower under a road, so that it never shows through the asphalt. */
+const DIP = 0.35;
+/** Height of a tunnel, and how far below a bridge somebody still counts as on it. */
+export const TUNNEL_HEIGHT = 6.4;
+
+export type GroundKind = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water';
+export const SNOW_LINE = 165;
+
+/** The big land around Honk City: heights and what the ground is made of. */
+export class Land {
+  readonly roads = new RoadNet();
+  private corners = new Map<number, number>();
+
+  /** Height of a corner of the drawn ground, by its number east and south. */
+  corner(i: number, j: number): number {
+    const key = (i + 5000) * 20000 + j + 5000,
+      known = this.corners.get(key);
+    if (known !== undefined) return known;
+    if (this.corners.size > 200_000) this.corners.clear();
+    const x = i * GRID,
+      z = j * GRID,
+      { y, edge } = this.roads.shape(x, z, () => wildHeight(x, z)),
+      h = y - DIP * smoothstep(3.4, 1, edge);
+    this.corners.set(key, h);
+    return h;
+  }
+  /** The ground as it is drawn, without roads on top. */
+  drawn(x: number, z: number): number {
+    const u = x / GRID,
+      v = z / GRID,
+      i = Math.floor(u),
+      j = Math.floor(v),
+      a = u - i,
+      b = v - j,
+      nw = this.corner(i, j),
+      se = this.corner(i + 1, j + 1);
+    // Two triangles per square, divided from the north-west to the south-east
+    if (a > b) {
+      const ne = this.corner(i + 1, j);
+      return nw + (ne - nw) * a + (se - ne) * b;
+    }
+    const sw = this.corner(i, j + 1);
+    return nw + (sw - nw) * b + (se - sw) * a;
+  }
+  /** Ground and roads, but neither bridges nor tunnels. */
+  open(x: number, z: number): number {
+    const place = this.roads.near(x, z, 3);
+    if (!place) return this.drawn(x, z);
+    const road = this.roads.shape(x, z, () => 0).y,
+      edge = place.d - place.road.half;
+    return edge <= 0.6 ? road : lerp(road, this.drawn(x, z), smoothstep(0.6, 3, edge));
+  }
+  /** Where a wheel stands that is at the height `y` at the moment: on the bridge or under it, in the tunnel or above. */
+  height(x: number, z: number, y = 1e4): number {
+    const over = this.roads.overAt(x, z, 0.6);
+    if (!over) return this.open(x, z);
+    if (over.over === 'tunnel') return y < over.y + TUNNEL_HEIGHT ? over.y : this.open(x, z);
+    return y > over.y - 2.2 ? over.y : this.open(x, z);
+  }
+  surface(x: number, z: number, y = 1e4): GroundKind {
+    const paved = (kind: RoadKind) => (kind === 'dirt' ? 'dirt' : 'road');
+    const over = this.roads.overAt(x, z, 0.6);
+    if (over && Math.abs(y - over.y) < 3) return paved(over.road.kind);
+    const road = this.roads.near(x, z, 0.8);
+    if (road) return paved(road.road.kind);
+    const h = this.drawn(x, z);
+    if (h < SEA - 0.4) return 'water';
+    if (h < (freshWater(x, z) ?? -99) - 0.4) return 'water';
+    if (h > SNOW_LINE) return 'snow';
+    return h < 0.6 || inRegion('desert', x, z) > 0.5 ? 'sand' : 'grass';
+  }
+}
+export const land = new Land();
+export { atHonkCity } from './shape';

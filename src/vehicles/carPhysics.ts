@@ -5,9 +5,26 @@ import { Gearbox } from './gearbox';
 
 /** What the car needs to know about the world. */
 export interface Ground {
-  height(x: number, z: number): number;
-  surface(x: number, z: number): 'road' | 'grass' | 'water';
+  /** `y` is where the wheel is now, for places with two levels. */
+  height(x: number, z: number, y?: number): number;
+  surface(x: number, z: number, y?: number): SurfaceUnderWheel;
+  /** Slopes pull at the car here. Without it the world is flat, apart from ramps. */
+  hilly?(x: number, z: number): boolean;
 }
+type SurfaceUnderWheel = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water';
+/** How much of its grip a normal car keeps, and what holds it back in m/s². Cars for rough ground do not care. */
+const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
+  road: { grip: 1, drag: 0 },
+  water: { grip: 1, drag: 0 },
+  dirt: { grip: 0.8, drag: 0.25 },
+  grass: { grip: 0.72, drag: 1.6 },
+  sand: { grip: 0.64, drag: 1.9 },
+  snow: { grip: 0.46, drag: 0.7 },
+};
+/** Part of its weight that pulls a car downhill, in m/s². Less than in reality: hills are for fun. */
+const DOWNHILL = 8;
+/** How much faster than the ground a car has to rise until it leaves it, in m/s. */
+const LEAVE = 1.75;
 
 const GRAVITY = 14;
 
@@ -28,6 +45,8 @@ export class CarPhysics {
   steer = 0;
   pitch = 0;
   roll = 0;
+  /** How the ground leans sideways, in radians. */
+  lean = 0;
   airborne = false;
   /** Sideways speed of the tyres, for smoke and noise. */
   slip = 0;
@@ -52,7 +71,7 @@ export class CarPhysics {
     this.z = z;
     this.yaw = yaw;
     this.y = this.ground.height(x, z);
-    this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = 0;
+    this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = this.lean = 0;
     this.airborne = false;
     this.airTime = 0;
     this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
@@ -67,13 +86,19 @@ export class CarPhysics {
     // Right of the car, seen from above.
     let side = -this.vx * fz + this.vz * fx;
     const drive = this.gearbox.step(spec, forward, input, dt);
+    const hills = this.ground.hilly?.(this.x, this.z) ?? false;
 
     if (!this.airborne) {
-      const grass = this.ground.surface(this.x, this.z) === 'grass';
-      const grip = spec.grip * (grass && !spec.offroad ? 0.72 : 1);
+      const under = UNDER_WHEEL[spec.offroad ? 'road' : this.ground.surface(this.x, this.z, this.y)];
+      const grip = spec.grip * under.grip;
+      if (hills) {
+        const pull = this.pullOfTheSlope(input, forward);
+        forward += pull.forward * dt;
+        side += pull.side * dt;
+      }
 
       forward += drive.accel * dt;
-      const drag = 0.25 + (grass && !spec.offroad ? 1.6 : 0) + 0.0015 * forward * forward;
+      const drag = 0.25 + under.drag + 0.0015 * forward * forward;
       const stop =
         drive.brake * 13 +
         (input.handbrake ? 5 : 0) +
@@ -98,16 +123,17 @@ export class CarPhysics {
     }
 
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    this.move(dt);
+    if (hills) this.moveOverHills(dt);
+    else this.move(dt);
 
     fx = Math.sin(this.yaw);
     fz = Math.cos(this.yaw);
     if (!this.airborne) {
       const half = spec.length * 0.4;
       const rise =
-        this.ground.height(this.x + fx * half, this.z + fz * half) -
-        this.ground.height(this.x - fx * half, this.z - fz * half);
-      const slope = Math.abs(rise) < 1.6 ? Math.atan2(rise, half * 2) : 0;
+        this.ground.height(this.x + fx * half, this.z + fz * half, this.y) -
+        this.ground.height(this.x - fx * half, this.z - fz * half, this.y);
+      const slope = Math.abs(rise) < (hills ? 3.5 : 1.6) ? Math.atan2(rise, half * 2) : 0;
       this.pitch = damp(
         this.pitch,
         -slope - clamp(drive.accel * 0.006 - drive.brake * Math.sign(forward) * 0.045, -0.05, 0.06),
@@ -115,9 +141,72 @@ export class CarPhysics {
         dt,
       );
       this.roll = damp(this.roll, clamp(-this.yawRate * forward * 0.009, -0.12, 0.12), 8, dt);
+      this.lean = damp(this.lean, hills ? Math.atan(this.slopeTo(fz, -fx, spec.width * 0.5)) : 0, 12, dt);
     } else {
       this.pitch = damp(this.pitch, 0.12, 0.9, dt);
     }
+  }
+
+  /** How steep the ground is in a direction: metres up for each metre. */
+  private slopeTo(dx: number, dz: number, reach: number) {
+    const { x, z, y, ground } = this,
+      rise = ground.height(x + dx * reach, z + dz * reach, y) - ground.height(x - dx * reach, z - dz * reach, y);
+    return clamp(rise / (reach * 2), -1.2, 1.2);
+  }
+  private pullOfTheSlope(input: CarInput, speed: number) {
+    const fx = Math.sin(this.yaw),
+      fz = Math.cos(this.yaw),
+      half = this.spec.length * 0.4,
+      pull = (slope: number) => (-DOWNHILL * slope) / Math.hypot(1, slope);
+    // An automatic car does not roll away while nobody touches a pedal.
+    const held = this.gearbox.mode === 'auto' && Math.abs(speed) < 0.5 && input.gas < 0.05 && input.brake < 0.05;
+    return { forward: held ? 0 : pull(this.slopeTo(fx, fz, half)), side: held ? 0 : pull(this.slopeTo(-fz, fx, 1)) };
+  }
+
+  /**
+   * Over land with hills: the car follows the ground up and down, and leaves it where the ground falls away faster than
+   * the car falls.
+   */
+  private moveOverHills(dt: number) {
+    const nx = this.x + this.vx * dt,
+      nz = this.z + this.vz * dt,
+      v = Math.hypot(this.vx, this.vz),
+      before = this.ground.height(this.x, this.z, this.y);
+    if (v > 0.1) {
+      const reach = this.spec.length * 0.45,
+        ahead = this.ground.height(nx + (this.vx / v) * reach, nz + (this.vz / v) * reach, this.y);
+      // A wall of rock
+      if (ahead - this.y > 2) {
+        this.bumped = v;
+        this.vx *= -0.35;
+        this.vz *= -0.35;
+        return;
+      }
+    }
+    this.x = nx;
+    this.z = nz;
+    const ground = this.ground.height(nx, nz, this.y),
+      climb = clamp((ground - before) / dt, -v, v);
+    if (this.airborne) {
+      this.airTime += dt;
+      this.vy -= GRAVITY * dt;
+      this.y += this.vy * dt;
+      if (this.y > ground) return;
+      // Coming down along a slope is soft.
+      this.landed = Math.max(0.01, climb - this.vy);
+      this.y = ground;
+      this.vy = climb;
+      this.airborne = false;
+      return;
+    }
+    if (this.vy - climb > LEAVE || ground < this.y - 0.7) {
+      this.airborne = true;
+      this.airTime = 0;
+      this.y += this.vy * dt;
+      return;
+    }
+    this.vy = damp(this.vy, climb, 9, dt);
+    this.y = damp(this.y + climb * dt, ground, 30, dt);
   }
 
   private move(dt: number) {
