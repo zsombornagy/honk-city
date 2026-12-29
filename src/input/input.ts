@@ -53,6 +53,8 @@ export class Input {
   pads: PadFrame[] = [];
   /** Buttons on the screen of a phone. */
   readonly touch = { left: false, right: false, gas: false, brake: false };
+  /** Set on a phone or tablet: there is no key to talk about. */
+  byTouch = false;
   readonly pressed = new Set<Action>();
   menuKeys: MenuKey[] = [];
   /** Only those from the keyboard, for the screen where the buttons of the wheel are being learnt. */
@@ -60,6 +62,7 @@ export class Input {
   onFirstKey: () => void = () => {};
   private keys = new Set<string>();
   private typed: string[] = [];
+  private tapped: Action[] = [];
   private held = new Set<string>();
   private keySteer = 0;
 
@@ -71,7 +74,7 @@ export class Input {
       // Enter as well: the browser would click the button that was used last.
       if (/^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code)) e.preventDefault();
       this.onFirstKey();
-      if (!e.repeat) this.typed.push(e.code);
+      if (!e.repeat) this.typed.push(e.code === 'Tab' && e.shiftKey ? 'ShiftTab' : e.code);
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => {
@@ -81,6 +84,10 @@ export class Input {
     addEventListener('blur', () => this.keys.clear());
   }
 
+  /** One press of a button on the screen. */
+  tap(action: Action) {
+    this.tapped.push(action);
+  }
   get wheelConnected() {
     return !!this.bindings?.steer && !!findPad(this.pads, this.bindings.steer);
   }
@@ -115,10 +122,12 @@ export class Input {
 
     this.pressed.clear();
     this.menuKeys = [];
+    for (const a of this.tapped) this.pressed.add(a);
+    this.tapped = [];
     for (const code of this.typed) {
       const a = KEY_ACTIONS[code];
       if (a) this.pressed.add(a);
-      if (/^(ArrowUp|KeyW)$/.test(code)) this.menuKeys.push('prev');
+      if (/^(ArrowUp|KeyW|ShiftTab)$/.test(code)) this.menuKeys.push('prev');
       if (/^(ArrowDown|Tab|KeyS)$/.test(code)) this.menuKeys.push('next');
       if (/^(ArrowLeft|KeyA)$/.test(code)) this.menuKeys.push('left');
       if (/^(ArrowRight|KeyD)$/.test(code)) this.menuKeys.push('right');

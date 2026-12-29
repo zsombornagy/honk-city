@@ -304,11 +304,41 @@ button {
       0 0 0 10px rgba(255, 201, 60, 0.5);
   }
 }
+/* Four buttons side by side fit on every phone: together they never need more than 95 % of the width. */
+.touch {
+  --size: min(84px, 21vw);
+  --edge: min(18px, 3.3vw);
+  --second: calc(var(--edge) + var(--size) + min(14px, 2.2vw));
+}
+.touch .left {
+  left: var(--edge);
+}
+.touch .right {
+  left: var(--second);
+}
+.touch .brake {
+  right: var(--second);
+}
+.touch .gas {
+  right: var(--edge);
+}
+.touch .horn {
+  left: var(--edge);
+  bottom: calc(38px + var(--size));
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  /* The map is above the steering buttons, so the horn is next to them. */
+  .touch .horn {
+    left: calc(2 * var(--second) - var(--edge));
+    bottom: 24px;
+  }
+}
 .touch button {
   position: absolute;
   bottom: 24px;
-  width: 84px;
-  height: 84px;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
   border-radius: 50%;
   font-size: 32px;
   pointer-events: auto;
@@ -703,5 +733,18 @@ h3 {
   }
   .setting {
     grid-template-columns: 1fr;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  /* The task needs the width at the top, so the map goes down to the speed, and the horn above the map. */
+  .is-touch .map {
+    top: auto;
+    bottom: 120px;
+  }
+  .is-touch .touch .horn {
+    bottom: 254px;
+  }
+  .is-touch .fix.broken {
+    bottom: 340px;
   }
 }

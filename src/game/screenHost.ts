@@ -38,7 +38,6 @@ export function makeScreenHost(game: Game): ScreenHost {
       about: best ? `${point.about} Your best time: ${clockText(best)}` : point.about,
       metres: metresTo(point),
       go() {
-        if (jobs.current) jobs.end('Job cancelled');
         jobs.destination = point;
         point.armed = true;
         navigator.refresh();
@@ -49,6 +48,14 @@ export function makeScreenHost(game: Game): ScreenHost {
     save,
     tasks: () => jobs.startPoints.map(task),
     places: () => explorer.places.map(place),
+    noJump() {
+      const chased = game.police.police.active;
+      if (jobs.current)
+        return chased
+          ? 'Lose the police and finish your job, then you can jump to places again.'
+          : 'Finish your job first, then you can jump to places again.';
+      return chased ? 'Lose the police first, or stop and pay. Then you can jump to places again.' : undefined;
+    },
     map: () => ({
       world: hud.world,
       x: player.physics.x,
@@ -74,6 +81,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     coin: () => sound.coin(3),
     play: () => game.play(),
     wheelSetup: () => game.openWheelSetup(),
+    jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.rescue(),
     setVolume: (v) => sound.setVolume(v),

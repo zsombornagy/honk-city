@@ -120,6 +120,9 @@ export class TestBench {
   pause() {
     this.game.pause();
   }
+  showTitle() {
+    this.game.screens.title(false);
+  }
   openGarage() {
     this.game.openGarage();
   }

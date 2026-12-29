@@ -329,9 +329,11 @@ export class PlayerCar {
     const text = this.repairing
       ? '🔧 …'
       : this.broken
-        ? `🔧 Press ${key} to fix the car`
+        ? input.byTouch && !wheel
+          ? '🔧 Tap to fix the car'
+          : `🔧 Press ${key} to fix the car`
         : this.damage > 0.12
-          ? wheel
+          ? wheel || input.byTouch
             ? '🔧 Fix'
             : '🔧 Fix (F)'
           : '';

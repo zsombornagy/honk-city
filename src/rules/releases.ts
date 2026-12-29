@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.0.1',
+    date: '2026-12-29',
+    title: 'No job gets lost',
+    news: [
+      { icon: '🍕', text: '“Show me” in the list of things to do asks before it stops your job.' },
+      { icon: '🚓', text: 'In a police chase the map tells you how to get rid of them, so that you can jump again.' },
+      { icon: '📯', text: 'Phones and tablets have a horn, and buttons that fit on small screens.' },
+      { icon: '💾', text: 'Your progress is safer, and the game tells you when a browser cannot keep it.' },
+      { icon: '⌨️', text: 'The Tab key goes through the menus in both directions, and to the links.' },
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-29',
     title: 'The big island',

@@ -35,12 +35,12 @@ export async function runParts(script, parts, { atOnce = 4, args = (part) => [pa
   return codes.every((code) => code === 0);
 }
 
-export async function open({ width = 1280, height = 720, init } = {}) {
+export async function open({ width = 1280, height = 720, init, phone = false } = {}) {
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
   const browser = await chromium.launch({
     args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
   });
-  const context = await browser.newContext({ viewport: { width, height } });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

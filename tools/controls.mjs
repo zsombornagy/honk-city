@@ -199,6 +199,201 @@ await check('Enter keeps driving after a click on the menu button', async () => 
   assert(playing);
 });
 
+await check('looking around does not end a job', async () => {
+  const state = () =>
+    page.evaluate(() => {
+      const { bench } = window;
+      return [bench.jobKind, bench.job?.index, bench.job?.stop.spot.x, bench.save.money].join();
+    });
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.place(0, 0, 0);
+    window.bench.startJob('pizza');
+    window.bench.pause();
+  });
+  const before = await state();
+  const ask = async () => {
+    await find('Things to do');
+    await press('Enter');
+    await find('Show me');
+    await press('Enter');
+    assert.match(await heading(), /^Stop “Pizza/);
+  };
+  await ask();
+  // The first thing that the horn or Enter chooses is the safe one.
+  assert.equal(await focused(), 'Keep driving');
+  await press('Enter');
+  assert.equal(await page.evaluate(() => window.bench.playing), true);
+  assert.equal(await state(), before);
+  await page.evaluate(() => window.bench.pause());
+  await ask();
+  await press('Escape');
+  assert.equal(await heading(), 'Things to do');
+  assert.equal(await state(), before);
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.pause();
+  });
+  await ask();
+  await find('Stop it');
+  await press('Enter');
+  assert.equal(await page.evaluate(() => window.bench.jobKind), undefined);
+});
+
+await check('the map says why one cannot jump', async () => {
+  const hint = async (job, police) => {
+    await page.evaluate(
+      ([job, police]) => {
+        const { bench } = window;
+        bench.play();
+        bench.endJob();
+        bench.police.stop();
+        if (job) bench.startJob('pizza');
+        if (police) bench.police.active = true;
+        bench.pause();
+      },
+      [job, police],
+    );
+    await find('Map');
+    await press('Enter');
+    return page.evaluate(() => document.querySelector('.places p')?.textContent ?? '');
+  };
+  assert.equal(await hint(false, false), '');
+  assert.match(await hint(true, false), /^Finish your job first/);
+  assert.match(await hint(false, true), /^Lose the police first/);
+  assert.match(await hint(true, true), /^Lose the police and finish/);
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.police.stop();
+    window.bench.endJob();
+  });
+});
+
+await check('Tab goes through everything, also backwards and to links', async () => {
+  await page.evaluate(() => window.bench.showTitle());
+  const seen = async () =>
+    page.evaluate(() => [document.activeElement.textContent, document.querySelector('.focus')?.textContent]);
+  const start = await seen();
+  let link;
+  for (let i = 0; i < 12 && !link; i++) {
+    await press('Tab');
+    const [active, marked] = await seen();
+    assert.equal(active, marked);
+    if (active === 'Zsombor Nagy') link = i;
+  }
+  assert(link !== undefined, 'the link cannot be reached');
+  for (let i = 0; i <= link; i++) await press('Shift+Tab');
+  assert.deepEqual(await seen(), start);
+  // Enter and Space press a button once, not twice.
+  for (const key of ['Enter', 'Space']) {
+    await page.evaluate(() => {
+      window.clicks = 0;
+      document.querySelector('.screen').addEventListener(
+        'click',
+        (e) => {
+          window.clicks++;
+          e.stopImmediatePropagation();
+        },
+        { capture: true },
+      );
+    });
+    await press(key);
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => window.clicks), 1, key);
+    await page.evaluate(() => window.bench.showTitle());
+  }
+});
+
+await check('somebody whose browser keeps nothing is told once', async () => {
+  const told = await page.evaluate(() => {
+    const { bench } = window,
+      real = Storage.prototype.setItem;
+    let times = 0;
+    const watch = new MutationObserver((all) => {
+      for (const m of all) for (const n of m.addedNodes) if (n.textContent.includes('keeps no progress')) times++;
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    Storage.prototype.setItem = () => {
+      throw new Error('full');
+    };
+    for (let i = 0; i < 3; i++) {
+      bench.play();
+      bench.pause();
+    }
+    bench.play();
+    bench.run(1, () => ({ gas: 1 }), false);
+    Storage.prototype.setItem = real;
+    return new Promise((done) => setTimeout(() => done([times, bench.car.speed > 1]), 50));
+  });
+  assert.deepEqual(told, [1, true]);
+});
+
+await check('phones have a horn, and buttons that do not lie on each other', async () => {
+  const phone = await open({ width: 320, height: 568, phone: true }),
+    p = phone.page;
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [667, 375],
+    [844, 390],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => {
+      window.bench.play();
+      window.bench.run(0.1);
+    });
+    const boxes = await p.evaluate(() =>
+      [...document.querySelectorAll('.touch button, .map')].map((e) => {
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+        return { name: e.className, left, right, top, bottom };
+      }),
+    );
+    assert.equal(boxes.length, 6);
+    for (const [i, a] of boxes.entries()) {
+      assert(
+        a.left >= 0 && a.right <= width && a.top >= 0 && a.bottom <= height,
+        `${a.name} leaves ${width}x${height}`,
+      );
+      for (const b of boxes.slice(i + 1))
+        assert(
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          `${a.name} and ${b.name} at ${width}x${height}`,
+        );
+    }
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/phone-${width}.jpg`, type: 'jpeg' });
+    if (width === 360) {
+      const finger = await p.context().newCDPSession(p);
+      const at = (name) => {
+        const b = boxes.find((b) => b.name.includes(name));
+        return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
+      };
+      const touch = (type, ...names) =>
+        finger.send('Input.dispatchTouchEvent', { type, touchPoints: names.map((n, id) => ({ ...at(n), id })) });
+      // Gas and horn at the same time
+      await touch('touchStart', 'gas');
+      await touch('touchStart', 'gas', 'horn');
+      const log = await p.evaluate(() => {
+        window.bench.run(1, undefined, false);
+        return [window.bench.save.stats.honks, window.bench.car.speed > 1];
+      });
+      assert.deepEqual(log, [1, true]);
+      await touch('touchEnd');
+      await p.evaluate(() => {
+        for (let i = 0; i < 8 && window.bench.damage < 1; i++) {
+          const b = window.bench.layout.buildings.find((b) => b.kind === 'pizzeria');
+          window.bench.car.place(b.x - 5, b.z + b.d / 2 + 14, Math.PI);
+          window.bench.car.vz = -21;
+          window.bench.run(1.2, () => ({}));
+        }
+      });
+      assert.equal(await p.locator('.fix').textContent(), '🔧 Tap to fix the car');
+    }
+  }
+  assert.deepEqual(phone.errors, []);
+  await phone.close();
+});
+
 await check('an old tab does not undo what happened in a new one', async () => {
   // Playwright says that every page has the focus; here the old one is in the background.
   await page.evaluate(() => {

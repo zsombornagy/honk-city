@@ -92,7 +92,7 @@ export class Game implements GameContext {
   private readonly bowling: Bowling;
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
-  private readonly screens: Screens;
+  readonly screens: Screens;
 
   /** False in every menu. */
   playing = false;
@@ -184,7 +184,17 @@ export class Game implements GameContext {
     this.loop.wake();
   }
   store() {
-    if (!this.outdated) store(this.save);
+    if (this.outdated) return;
+    this.notKept = !store(this.save);
+    this.tellIfNotKept();
+  }
+  private notKept = false;
+  private toldNotKept = false;
+  /** Once, and when somebody can see it: not behind a menu. */
+  private tellIfNotKept() {
+    if (!this.notKept || this.toldNotKept || !this.playing) return;
+    this.toldNotKept = true;
+    this.hud.toast('💾 This browser keeps no progress', 'You can play, but next time you start again.', false, 6);
   }
   applySettings() {
     this.player.physics.gearbox.mode = this.save.gearMode;
@@ -279,7 +289,7 @@ export class Game implements GameContext {
         hud.toast('🎮 The wheel is unplugged');
       }
     });
-    addTouchControls(this.ui, hud.root, input.touch);
+    addTouchControls(this.ui, hud.root, input);
   }
 
   // ---- Playing and menus ------------------------------------------------------------------------
@@ -299,6 +309,7 @@ export class Game implements GameContext {
     this.hud.show();
     this.sound.start();
     this.sound.pause(false);
+    this.tellIfNotKept();
     if (this.save.stats.pizzas === 0 && !this.jobs.current && !this.greeted) {
       this.greeted = true;
       this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);

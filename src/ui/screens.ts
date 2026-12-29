@@ -15,6 +15,7 @@ export interface Task {
   name: string;
   about: string;
   metres: number;
+  /** Shows the way there. Not in the middle of a job. */
   go(): void;
 }
 
@@ -33,6 +34,8 @@ export interface PlaceRow {
 export interface ScreenHost {
   tasks(): Task[];
   places(): PlaceRow[];
+  /** Why one cannot jump to a place at the moment. */
+  noJump(): string | undefined;
   map(): MapView;
   save: Save;
   changed(): void;
@@ -45,6 +48,7 @@ export interface ScreenHost {
   wheelSetup(): void;
   /** Undefined without a job. */
   cancelJob(): (() => void) | undefined;
+  jobName(): string | undefined;
   backToRoad(): void;
   setVolume(v: number): void;
 }
@@ -74,6 +78,14 @@ export class Screens {
     this.ui.append(el);
     this.focus = focus;
     this.mark(false);
+    // A click chooses as well.
+    el.addEventListener('focusin', (e) => {
+      const at = this.items().indexOf(e.target as HTMLElement);
+      if (at < 0 || at === this.focus) return;
+      this.focus = at;
+      this.holding = false;
+      this.mark(false);
+    });
   }
   close() {
     this.el?.remove();
@@ -82,7 +94,7 @@ export class Screens {
   }
 
   private items() {
-    return [...(this.el?.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=range]') ?? [])];
+    return [...(this.el?.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=range], a[href]') ?? [])];
   }
   private mark(scroll = true) {
     const items = this.items();
@@ -91,6 +103,8 @@ export class Screens {
       e.classList.toggle('focus', i === this.focus);
       e.classList.toggle('holding', i === this.focus && this.holding);
     });
+    // The browser and screen readers have to know as well.
+    items[this.focus]?.focus({ preventScroll: true });
     if (scroll) items[this.focus]?.scrollIntoView({ block: 'nearest' });
   }
   /** The buttons on a screen have changed. */
@@ -207,6 +221,8 @@ export class Screens {
             h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'),
             ' and Claude Code · ',
             h('a', { href: './sounds/CREDITS.txt', target: '_blank', rel: 'noopener' }, 'Sound credits'),
+            ' · ',
+            h('a', { href: './licences.txt', target: '_blank', rel: 'noopener' }, 'Licences'),
             ` · Version ${VERSION}`,
           ),
         ),
@@ -270,9 +286,10 @@ export class Screens {
         ),
       );
     drawDays();
-    const range = (value: number, min: number, max: number, set: (v: number) => void) =>
+    const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
       h('input', {
         type: 'range',
+        'aria-label': label,
         min: String(min),
         max: String(max),
         step: '0.01',
@@ -316,7 +333,7 @@ export class Screens {
             'div',
             { class: 'setting' },
             'Wheel: less turning',
-            range(0.8 - s.steerRange, 0, 0.65, (v) => {
+            range('Wheel: less turning', 0.8 - s.steerRange, 0, 0.65, (v) => {
               s.steerRange = 0.8 - v;
             }),
           ),
@@ -324,7 +341,7 @@ export class Screens {
             'div',
             { class: 'setting' },
             'Sound',
-            range(s.volume, 0, 1, (v) => {
+            range('Sound', s.volume, 0, 1, (v) => {
               s.volume = v;
               this.host.setVolume(v);
             }),
@@ -344,6 +361,7 @@ export class Screens {
   /** The whole island, and ways to get to its places. */
   map(back: () => void) {
     const rows = this.host.places(),
+      noJump = this.host.noJump(),
       go = (f: () => void) => () => {
         f();
         this.host.play();
@@ -365,7 +383,7 @@ export class Screens {
               h('h2', {}, 'Map'),
               button('Back', back, 'main'),
             ),
-            !rows.some((r) => r.jump) && h('p', {}, 'Finish your job first, then you can jump to places again.'),
+            noJump && h('p', {}, noJump),
             ...rows.map((r) =>
               h(
                 'div',
@@ -409,10 +427,40 @@ export class Screens {
               h('span', { class: 'icon' }, t.icon),
               h('div', {}, h('b', {}, t.name), h('small', {}, t.about)),
               button(`Show me · ${metresText(t.metres)}`, () => {
-                t.go();
-                this.host.play();
+                const cancelJob = this.host.cancelJob(),
+                  go = () => {
+                    cancelJob?.();
+                    t.go();
+                    this.host.play();
+                  };
+                if (cancelJob) this.askToStop(t, go, () => this.tasks(back));
+                else go();
               }),
             ),
+          ),
+        ),
+      ),
+      back,
+    );
+  }
+
+  /** Somebody who only looks around, or presses the horn once too often, does not lose a job. */
+  private askToStop(t: Task, go: () => void, back: () => void) {
+    const name = this.host.jobName() ?? 'your job';
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h('h2', {}, `Stop “${name}”?`),
+          h('p', {}, `You are in the middle of it. You keep the coins you have, but the rest of the job is gone.`),
+          h(
+            'div',
+            { class: 'row' },
+            button('Keep driving', () => this.host.play(), 'main'),
+            button(`Stop it, show me ${t.name}`, go),
           ),
         ),
       ),
@@ -523,10 +571,10 @@ export class Screens {
             ...PAINTS.map((p) =>
               h('button', {
                 class: `btn swatch`,
-                'aria-label': 'Paint',
-                style: `background:#${p.toString(16).padStart(6, '0')}`,
+                'aria-label': `${p.name} paint`,
+                style: `background:#${p.color.toString(16).padStart(6, '0')}`,
                 onclick: again(() => {
-                  s.colors[s.car] = p;
+                  s.colors[s.car] = p.color;
                   this.host.changeCar();
                 }),
               }),
