@@ -189,6 +189,7 @@ export class PlayerCar {
       c = this.physics;
     if (this.broken || this.repairing) return;
     sound.grind();
+    this.game.input.rumble(0.3, 0.8, 0.2);
     this.gearWear += GEAR_WEAR;
     if (this.gearWear < 1) {
       const often = this.gearsWorn;
@@ -282,6 +283,7 @@ export class PlayerCar {
     this.bumpPause = 0.25;
     this.game.sound.crash(hit.speed);
     this.shake = Math.min(1, hit.speed / 14);
+    this.game.input.rumble(hit.speed / 16, 0.3 + hit.speed / 30, 0.15 + Math.min(0.35, hit.speed / 50));
     this.crash(hit);
     this.bumped.emit(hit.speed, this.broken);
   }
@@ -396,18 +398,20 @@ export class PlayerCar {
   }
   private showRepairButton() {
     const { input, hud } = this.game,
-      wheel = input.wheelConnected,
-      key = wheel ? (input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : 'F';
+      button = input.controllerButton('fix'),
+      wheel = input.wheelConnected && !button,
+      touch = input.byTouch && !wheel && !button,
+      key = button ?? (wheel ? (input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : 'F');
     const text = this.repairing
       ? '🔧 …'
       : this.broken
-        ? input.byTouch && !wheel
+        ? touch
           ? '🔧 Tap to fix the car'
           : `🔧 Press ${key} to fix the car`
         : this.damage > 0.12 || this.gearsWorn
-          ? wheel || input.byTouch
+          ? wheel || touch
             ? '🔧 Fix'
-            : '🔧 Fix (F)'
+            : `🔧 Fix (${key})`
           : '';
     hud.showFix(text, this.broken);
   }

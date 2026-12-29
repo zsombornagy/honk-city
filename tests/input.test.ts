@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyBindings } from '../src/input/bindings';
+import { type Action, emptyBindings, standardBindings } from '../src/input/bindings';
+import { controllerButton, controllerHelp } from '../src/input/controller';
 import { Input } from '../src/input/input';
 
 /** A pretended page: only what `Input` asks a browser for. */
@@ -29,12 +30,94 @@ const pad = (id: string, axes: number[], mapping = 'standard') => ({
   buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
 });
 
+const press = (p: ReturnType<typeof pad>, index: number, value = 1) => {
+  p.buttons[index] = { pressed: value > 0.1, value };
+};
+const XBOX = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)',
+  SONY = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
+
+describe('a game controller', () => {
+  it('steers softly around the middle, and all the way at the end', () => {
+    const steer = (x: number) => {
+      pads = [pad(XBOX, [x, 0, 0, 0])];
+      return new Input().poll(0.016).steer;
+    };
+    expect(steer(0.1)).toBe(0);
+    expect(steer(0.5)).toBeGreaterThan(0.15);
+    expect(steer(0.5)).toBeLessThan(0.35);
+    expect(steer(1)).toBe(1);
+    expect(steer(-1)).toBe(-1);
+  });
+  it('gives a little gas for a trigger that is pulled a little', () => {
+    const p = pad(XBOX, [0, 0, 0, 0]);
+    press(p, 7, 0.3);
+    pads = [p];
+    const { gas } = new Input().poll(0.016);
+    expect(gas).toBeGreaterThan(0.2);
+    expect(gas).toBeLessThan(0.35);
+  });
+  it('moves through a menu with the stick, one step for each push', () => {
+    const input = new Input(),
+      push = (y: number) => {
+        pads = [pad(XBOX, [0, y, 0, 0])];
+        input.poll(0.016);
+        return [...input.menuKeys];
+      };
+    expect([push(0), push(0.9), push(0.9), push(0), push(-0.9)]).toEqual([[], ['next'], [], [], ['prev']]);
+  });
+  it('is called by the names on its buttons while it is in use', () => {
+    const input = new Input(),
+      p = pad(SONY, [0, 0, 0, 0]);
+    pads = [p];
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBeUndefined();
+    expect(input.connectedController).toBe(SONY);
+    press(p, 7);
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBe('○');
+    press(p, 7, 0);
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBe('○');
+    send('keydown', { code: 'KeyW', key: 'w', preventDefault() {} });
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBeUndefined();
+    expect(controllerButton(XBOX, 'fix')).toBe('B');
+    expect(controllerButton('Pro Controller (Vendor: 057e Product: 2009)', 'fix')).toBe('A');
+  });
+  it('has a name for everything it can do', () => {
+    for (const id of [XBOX, SONY, 'Pro Controller']) {
+      expect(controllerHelp(id)).not.toContain('undefined');
+      for (const action of Object.keys(standardBindings({ id, n: 0, standard: true, axes: [], buttons: [] }).actions))
+        if (action !== 'lookBack') expect(controllerButton(id, action as Action)).toBeTruthy();
+    }
+  });
+  it('shakes only when it is in use and the player likes it', () => {
+    const shakes: unknown[] = [],
+      p = {
+        ...pad(XBOX, [1, 0, 0, 0]),
+        vibrationActuator: { playEffect: async (...how: unknown[]) => shakes.push(how) },
+      },
+      input = new Input();
+    pads = [p];
+    input.rumble(1, 1, 0.2);
+    input.poll(0.016);
+    input.rumble(3, 0.5, 0.2);
+    expect(shakes).toEqual([['dual-rumble', { duration: 200, strongMagnitude: 1, weakMagnitude: 0.5 }]]);
+    input.shakes = false;
+    input.rumble(1, 1, 0.2);
+    expect(shakes.length).toBe(1);
+  });
+});
+
 describe('looking around', () => {
   it('uses the right stick of a controller', () => {
     pads = [pad('Controller', [0, 0, 0.8, 0])];
     const input = new Input();
     input.poll(0.016);
     expect(input.look.turn).toBeCloseTo(0.8);
+    pads = [pad('Controller', [0, 0, 0, -0.7])];
+    input.poll(0.016);
+    expect(input.look).toMatchObject({ turn: 0, lift: -0.7 });
   });
   it('leaves the pedals of a wheel alone that calls itself a controller', () => {
     pads = [pad('Wheel', [0, -1, -1, 0])];

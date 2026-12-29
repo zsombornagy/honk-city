@@ -336,6 +336,83 @@ await check('Enter keeps driving after a click on the menu button', async () => 
   assert(playing);
 });
 
+await check('a game controller drives, is called by its buttons, and pauses the game when it is gone', async () => {
+  const {
+    page: p,
+    errors,
+    close,
+  } = await open({
+    init: () => {
+      window.pads = [];
+      navigator.getGamepads = () => window.pads;
+    },
+  });
+  const seen = await p.evaluate(() => {
+    const { bench } = window,
+      id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',
+      pad = {
+        id,
+        index: 0,
+        mapping: 'standard',
+        connected: true,
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+        shakes: 0,
+        vibrationActuator: {
+          playEffect: async () => {
+            pad.shakes++;
+          },
+        },
+      },
+      set = (i, value) => {
+        pad.buttons[i] = { pressed: value > 0, value };
+        bench.tick();
+      },
+      event = (type) => dispatchEvent(Object.assign(new Event(type), { gamepad: pad })),
+      log = {};
+    bench.play();
+    bench.tick();
+    window.pads = [pad];
+    event('gamepadconnected');
+    set(7, 1);
+    bench.run(2, undefined, false);
+    log.speed = bench.car.speed;
+    set(7, 0);
+    const b = bench.layout.buildings.find((b) => b.kind === 'pizzeria');
+    for (let i = 0; i < 8 && bench.damage < 1; i++) {
+      bench.place(b.x - 5, b.z + b.d / 2 + 14, Math.PI, 21);
+      bench.run(1.2, undefined, false);
+    }
+    log.shakes = pad.shakes;
+    log.fix = document.querySelector('.fix').textContent;
+    set(9, 1);
+    set(9, 0);
+    log.menu = document.querySelector('.panel').textContent;
+    const at = () => document.querySelector('.focus').textContent;
+    log.first = at();
+    pad.axes[1] = 0.9;
+    bench.tick();
+    bench.tick();
+    log.second = at();
+    pad.axes[1] = 0;
+    set(1, 1);
+    set(1, 0);
+    log.playing = bench.playing;
+    window.pads = [];
+    event('gamepaddisconnected');
+    log.gone = bench.playing;
+    return log;
+  });
+  assert(seen.speed > 3 && seen.shakes > 0, JSON.stringify(seen));
+  assert.equal(seen.fix, '🔧 Press ○ to fix the car');
+  assert.match(seen.menu, /R2 gas.*△ camera/);
+  assert.match(seen.menu, /Controller shakes/);
+  assert.equal(seen.first, 'Keep driving');
+  assert.match(seen.second, /Map/);
+  assert.deepEqual([seen.playing, seen.gone], [true, false]);
+  assert.deepEqual(errors, []);
+  await close();
+});
 await check('looking around does not end a job', async () => {
   const state = () =>
     page.evaluate(() => {

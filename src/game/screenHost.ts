@@ -1,4 +1,5 @@
 import { clockText } from '../core/text';
+import { controllerHelp } from '../input/controller';
 import { MEDAL_ICONS } from '../rules/jobs';
 import type { PlaceRow, ScreenHost, Task } from '../ui/screens';
 import { type Place, pathLength, route } from '../world/plan';
@@ -87,5 +88,10 @@ export function makeScreenHost(game: Game): ScreenHost {
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.rescue(),
     setVolume: (v) => sound.setVolume(v),
+    controllerHelp() {
+      const { connectedController: id } = game.input;
+      return id === undefined ? undefined : controllerHelp(id);
+    },
+    rumble: () => game.input.rumble(0.6, 0.6, 0.3),
   };
 }

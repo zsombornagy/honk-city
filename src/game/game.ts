@@ -57,10 +57,11 @@ import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
 import { ThiefSystem } from './thiefSystem';
 
-/** The flight over the city behind the first screen stops after so many seconds without anybody there. */
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
+/** The flight over the city behind the first screen stops after so many seconds without anybody there. */
 const TITLE_SECONDS = 45;
+const shortName = (id: string) => id.replace(/\(.*\)/, '').trim();
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 /**
@@ -207,6 +208,7 @@ export class Game implements GameContext {
   applySettings() {
     this.player.physics.gearbox.mode = this.save.gearMode;
     this.input.steerRange = this.save.steerRange;
+    this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
     this.frameRate.show(this.save.showFrames);
     this.save.hour = DAY_MODES[this.save.dayMode]?.hour ?? this.save.hour;
@@ -292,13 +294,17 @@ export class Game implements GameContext {
     document.addEventListener('visibilitychange', catchUp);
     addEventListener('gamepadconnected', (e) => {
       loop.listen();
-      hud.toast('🎮 Connected', e.gamepad.id.replace(/\(.*\)/, '').trim());
+      const { id, mapping } = e.gamepad,
+        ready = mapping === 'standard' && this.save.bindings?.steer?.id !== id;
+      hud.toast('🎮 Connected', ready ? 'Ready to drive. The menu says what its buttons do.' : shortName(id));
     });
     addEventListener('gamepaddisconnected', (e) => {
-      if (this.save.bindings?.steer?.id === e.gamepad.id) {
-        this.pause();
-        hud.toast('🎮 The wheel is unplugged');
-      }
+      const { id } = e.gamepad,
+        wheel = this.save.bindings?.steer?.id === id;
+      // The one in the hands of the player: its battery is empty, or somebody fell over the cable.
+      if (!wheel && input.controller !== id) return;
+      this.pause();
+      hud.toast(wheel ? '🎮 The wheel is unplugged' : '🎮 The controller is gone');
     });
     addTouchControls(this.ui, hud.root, input);
   }
@@ -570,7 +576,9 @@ export class Game implements GameContext {
     this.hintPause = 5;
     this.hud.toast(
       '🕹️ The car is in neutral',
-      this.input.hasStick ? 'Put the stick in 1st gear.' : 'Gear up: right paddle or the E key.',
+      this.input.hasStick
+        ? 'Put the stick in 1st gear.'
+        : `Gear up: ${this.input.controllerButton('shiftUp') ?? 'right paddle or the E key'}.`,
       false,
       3,
     );

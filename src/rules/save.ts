@@ -59,6 +59,8 @@ export interface Save {
   volume: number;
   /** Pictures per second on the screen. */
   showFrames: boolean;
+  /** A game controller shakes in a crash. */
+  rumble: boolean;
   bindings?: Bindings;
   view: View;
   /** Time of day in the game, 0 to 24, and whether it passes. */
@@ -121,6 +123,7 @@ export const newSave = (): Save => ({
   steerRange: 0.35,
   volume: 0.7,
   showFrames: false,
+  rumble: true,
   view: 'behind',
   // Enough of the day left to learn how to drive
   hour: 9,
@@ -154,6 +157,7 @@ const number =
   (low = 0, high = Number.MAX_VALUE): Check<number> =>
   (v) =>
     typeof v === 'number' && v >= low && v <= high ? v : undefined;
+const yesOrNo: Check<boolean> = (v) => (typeof v === 'boolean' ? v : undefined);
 const text: Check<string> = (v) => (typeof v === 'string' ? v : undefined);
 const oneOf =
   <T extends string>(all: readonly T[]): Check<T> =>
@@ -220,7 +224,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   gearMode: oneOf(names(GEARS)),
   steerRange: number(0.01, 1),
   volume: number(0, 1),
-  showFrames: (v) => (typeof v === 'boolean' ? v : undefined),
+  showFrames: yesOrNo,
+  rumble: yesOrNo,
   bindings,
   view: oneOf(names(VIEWS)),
   hour: number(0, 24),

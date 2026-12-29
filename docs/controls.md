@@ -91,8 +91,7 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 ## Keyboard, controllers, phones
 
 - **Keys** are in `KEY_ACTIONS`, by their place on the keyboard. Steering with keys is smoothed, or the car would twitch.
-- **Game controllers** that the browser calls `standard` work without a setup (`standardBindings`). The right stick looks around,
-  but not on a device that is a wheel or has a pedal of ours: some wheels call themselves a controller.
+- **Game controllers** need no setup, see below.
 - **Phones** get buttons from `src/ui/touchControls.ts`. A lost finger lets go of everything.
 - **Dragging** the world with a mouse or finger turns the camera. Only drags that begin on the world count, not on a button,
   and only the finger that began it: another one may hold the gas.
@@ -102,9 +101,39 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 In menus the paddles move the selection and the horn chooses, so nobody has to let go of the wheel. On a slider the horn takes
 hold of it, the paddles move it, and the horn lets go.
 
+## Game controllers (`src/input/controller.ts`)
+
+The browser puts the buttons of nearly all controllers in the same order and calls that `standard`. So `standardBindings` is the
+whole setup, and every controller that is connected can drive.
+
+| Xbox | PlayStation | Nintendo | Does |
+|---|---|---|---|
+| Left stick | Left stick | Left stick | Steers; moves through menus, like the cross |
+| RT, LT | R2, L2 | ZR, ZL | Gas; brake and backwards |
+| A | ✕ | B | Handbrake; OK in menus |
+| B | ○ | A | Fixes the car; back in menus |
+| X | □ | Y | Horn |
+| Y | △ | X | Camera |
+| RB, LB | R1, L1 | R, L | Gear up, gear down |
+| Right stick | Right stick | Right stick | Looks around; press it to look back |
+| Menu, View | Options, Create | +, − | Menu, back to the road |
+
+- **A thumb is not a wheel.** `stickSteer` leaves out the middle, because old sticks do not come back to it exactly, and steers
+  little for a small push. The end of the way still gives everything.
+- **Triggers are pedals.** A browser says "pressed" long before a trigger is all the way down, and for other buttons that counts as
+  more than half. `readPads` leaves triggers as they are.
+- **Hints use the names on the buttons** while `Input.controller` is set: from the first touch of a controller until somebody
+  types. `controllerHelp` writes the sentence in the menu.
+- **It shakes** in crashes and when gears crunch, if the browser and the controller can, and if the player likes it
+  (`save.rumble`, *Controller shakes* in the menu).
+- **Not everything that says `standard` is a controller.** Some wheels and pedals do as well. What was set up as a wheel is left out.
+
+The clutch is only for pedals and the keyboard: *Gear stick* works well with RB and LB, *Gear stick + clutch* does not.
+
 ## When the game stops by itself
 
-The game pauses and saves when its tab is hidden, when its window loses the focus, when the wheel is unplugged, and when no
+The game pauses and saves when its tab is hidden, when its window loses the focus, when the wheel is
+unplugged or the controller in use is gone, and when no
 picture was drawn for three seconds. The second and the last are for a computer that is locked or whose time is over: a browser
 is not told about that, but it notices these. [decisions.md](decisions.md#31-the-game-stops-when-its-window-is-not-in-front) says
 what it costs.

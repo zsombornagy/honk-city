@@ -71,7 +71,8 @@ export class CameraRig {
       this.tilt += wish.y * 0.004;
     }
     this.look -= wish.turn * (seated ? 2.8 : 1.9) * dt;
-    if (wish.held || wish.turn) this.idle = 0;
+    this.tilt += wish.lift * 1.1 * dt;
+    if (wish.held || wish.turn || wish.lift) this.idle = 0;
     // The head turns back at once. The camera waits, and beside a parked car it stays.
     else if (seated ? this.idle > 0.1 : this.idle > 1 && Math.abs(this.player.physics.speed) > 2) {
       this.look = damp(this.look, 0, 5, dt);

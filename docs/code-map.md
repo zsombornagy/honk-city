@@ -63,6 +63,7 @@ What the player wants. See [controls.md](controls.md).
 | File | What for |
 |---|---|
 | `bindings.ts` | What each axis and button of a wheel means, how it is read, and the detectors that learn it |
+| `controller.ts` | Game controllers: names of their buttons, and how a thumb steers |
 | `input.ts` | Mixes keyboard, mouse, touch, controllers and the wheel into one set of controls |
 
 ## `src/vehicles`

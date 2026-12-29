@@ -9,7 +9,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
 | `npm run events` | Police that do not stick to the car, people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
-| `npm run controls` | Menus with keys only, sliders, looking around, the frame rate, the garage from the menu, losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
+| `npm run controls` | Menus with keys only, a game controller, sliders, looking around, the frame rate, the garage from the menu, losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -45,7 +45,7 @@ cannot reach, add it there first and see it fail.
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
 | `car.test.ts` | Gears and jumps |
-| `input.test.ts` | Looking around with a controller, and with one finger while another one drives |
+| `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
 
@@ -117,5 +117,5 @@ GitHub Actions runs the first line again and then publishes. If it fails, the ol
 ## Never tested
 
 Said openly, so that nobody relies on it: the wheel tests use pretend devices shaped like a Thrustmaster T248 with a
-separate stick, not the real ones. Sounds are measured, not heard. Touch controls
+separate stick, not the real ones. The same goes for game controllers. Sounds are measured, not heard. Touch controls
 are tested with a pretended phone, never on a real one.

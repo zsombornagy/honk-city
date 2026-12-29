@@ -22,7 +22,7 @@ fast? Then the police come. It runs in the browser, with nothing to install.
 | Fix the car after a crash | F | A button you choose, or the horn |
 | Back to the road, menu | R, Esc | Buttons you choose |
 
-Game controllers and touch screens work too. Use Chrome or Edge for a wheel.
+Game controllers work without a setup, and the menu says what their buttons do. Touch screens work too. Use Chrome or Edge for a wheel.
 
 **Setting up a wheel:** choose *Set up steering wheel* on the first screen and do what it asks. A gear
 stick or pedals with their own USB cable are fine. The same screen shows everything the browser

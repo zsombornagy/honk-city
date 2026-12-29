@@ -54,6 +54,10 @@ export interface ScreenHost {
   jobName(): string | undefined;
   backToRoad(): void;
   setVolume(v: number): void;
+  /** What the buttons of the connected game controller do. */
+  controllerHelp(): string | undefined;
+  /** Lets it shake once, to try it. */
+  rumble(): void;
 }
 
 const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
@@ -290,23 +294,28 @@ export class Screens {
         ),
       );
     drawDays();
-    const frames = h('div', { class: 'row' });
-    const drawFrames = () =>
-      frames.replaceChildren(
-        ...[false, true].map((on) =>
-          button(
-            on ? 'Show' : 'Hide',
-            () => {
-              s.showFrames = on;
-              this.host.changed();
-              drawFrames();
-              this.mark();
-            },
-            s.showFrames === on ? 'on' : '',
+    const twoWays = (off: string, on: string, key: 'showFrames' | 'rumble', then?: () => void) => {
+      const row = h('div', { class: 'row' });
+      const drawRow = () =>
+        row.replaceChildren(
+          ...[false, true].map((yes) =>
+            button(
+              yes ? on : off,
+              () => {
+                s[key] = yes;
+                this.host.changed();
+                then?.();
+                drawRow();
+                this.mark();
+              },
+              s[key] === yes ? 'on' : '',
+            ),
           ),
-        ),
-      );
-    drawFrames();
+        );
+      drawRow();
+      return row;
+    };
+    const controller = this.host.controllerHelp();
     const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
       h('input', {
         type: 'range',
@@ -353,7 +362,14 @@ export class Screens {
           h('div', { class: 'setting' }, 'View', views),
           h('div', { class: 'setting' }, 'Gears', modes),
           h('div', { class: 'setting' }, 'Time of day', days),
-          h('div', { class: 'setting' }, 'Frame rate', frames),
+          h('div', { class: 'setting' }, 'Frame rate', twoWays('Hide', 'Show', 'showFrames')),
+          !!controller &&
+            h(
+              'div',
+              { class: 'setting' },
+              'Controller shakes',
+              twoWays('No', 'Yes', 'rumble', () => this.host.rumble()),
+            ),
           h(
             'div',
             { class: 'setting' },
@@ -371,6 +387,7 @@ export class Screens {
               this.host.setVolume(v);
             }),
           ),
+          !!controller && h('p', {}, controller),
           h(
             'p',
             {},

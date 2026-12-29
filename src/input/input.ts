@@ -12,6 +12,7 @@ import {
   readStick,
   standardBindings,
 } from './bindings';
+import { controllerButton, inUse, stickSteer } from './controller';
 
 /** `left` and `right` move sliders; on everything else they are the same as `prev` and `next`. */
 export type MenuKey = 'prev' | 'next' | 'left' | 'right' | 'ok' | 'back';
@@ -42,7 +43,11 @@ export function readPads(): PadFrame[] {
       n,
       standard: g.mapping === 'standard',
       axes: [...g.axes],
-      buttons: g.buttons.map((b) => (b.pressed ? Math.max(b.value, 0.51) : b.value)),
+      buttons: g.buttons.map((b, i) => {
+        // The triggers of a controller are pedals: pulled a little is a little gas.
+        const trigger = g.mapping === 'standard' && (i === 6 || i === 7) && b.value > 0;
+        return b.pressed && !trigger ? Math.max(b.value, 0.51) : b.value;
+      }),
     });
   }
   return out;
@@ -59,10 +64,16 @@ export class Input {
   /** Set on a phone or tablet: there is no key to talk about. */
   byTouch = false;
   /**
-   * Looking around: `turn` is -1 for left and 1 for right, and `x` and `y` are how far the picture was dragged since
-   * the last frame, in pixels.
+   * Looking around: `turn` is -1 for left and 1 for right, `lift` 1 for down, and `x` and `y` are how far the picture
+   * was dragged since the last frame, in pixels.
    */
-  readonly look = { turn: 0, back: false, held: false, x: 0, y: 0 };
+  readonly look = { turn: 0, lift: 0, back: false, held: false, x: 0, y: 0 };
+  /** The game controller that was used last, until somebody takes the keyboard. For the names of the buttons. */
+  controller?: string;
+  /** A game controller that is there, in use or not. */
+  connectedController?: string;
+  /** Shakes the controller, if the player likes that. */
+  shakes = true;
   private drag = { held: false, x: 0, y: 0 };
   /** The mouse or finger that drags, and where it was. Other fingers may be on the gas meanwhile. */
   private dragger = { id: -1, x: 0, y: 0 };
@@ -116,6 +127,25 @@ export class Input {
       });
   }
 
+  /** What is printed on the button of the controller, if one is in use. */
+  controllerButton(action: Action) {
+    return this.controller === undefined ? undefined : controllerButton(this.controller, action);
+  }
+  /** `strong` is a deep shake and `weak` a fine one, 0 to 1. Not every browser and controller can do it. */
+  rumble(strong: number, weak: number, seconds: number) {
+    if (!this.shakes || this.controller === undefined) return;
+    for (const g of navigator.getGamepads?.() ?? []) {
+      if (!g?.connected || g.id !== this.controller || g.mapping !== 'standard') continue;
+      const how = {
+        duration: seconds * 1000,
+        strongMagnitude: clamp(strong, 0, 1),
+        weakMagnitude: clamp(weak, 0, 1),
+      };
+      // It says no when the page is not in front. That is no reason to stop the game.
+      void g.vibrationActuator?.playEffect?.('dual-rumble', how)?.catch(() => {});
+      return;
+    }
+  }
   /** One press of a button on the screen. */
   tap(action: Action) {
     this.tapped.push(action);
@@ -136,7 +166,16 @@ export class Input {
     const used = new Set(
       this.bindings ? [this.bindings.steer, ...Object.values(this.bindings.gears)].map((b) => b?.id) : [],
     );
-    for (const p of pads) if (p.standard && !used.has(p.id)) sets.push(standardBindings(p));
+    const { gas, brake, clutch } = this.bindings ?? {};
+    for (const b of [gas, brake, clutch]) if (b) used.add(b.id);
+    // Some wheels and pedals call themselves a controller. What was set up is not one.
+    const controllers = pads.filter((p) => p.standard && !used.has(p.id));
+    for (const p of controllers) {
+      sets.push(standardBindings(p));
+      if (inUse(p)) this.controller = p.id;
+    }
+    this.connectedController = this.controller ?? controllers[0]?.id;
+    if (this.typed.length || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
 
     const k = (...codes: string[]) => codes.some((c) => this.keys.has(c));
     const t = this.touch;
@@ -156,6 +195,7 @@ export class Input {
     Object.assign(look, this.drag);
     this.drag.x = this.drag.y = 0;
     look.turn = Number(k('KeyL')) - Number(k('KeyJ'));
+    look.lift = 0;
     look.back = k('KeyK');
 
     this.pressed.clear();
@@ -181,7 +221,9 @@ export class Input {
       return down && !this.held.has(id);
     };
     sets.forEach((b, i) => {
-      const steer = readSteer(pads, b.steer, i === 0 && b === this.bindings ? this.steerRange : 1);
+      const own = b === this.bindings,
+        turned = readSteer(pads, b.steer, own ? this.steerRange : 1),
+        steer = own ? turned : stickSteer(turned);
       if (Math.abs(steer) > Math.abs(out.steer)) out.steer = steer;
       out.gas = Math.max(out.gas, readPedal(pads, b.gas));
       out.brake = Math.max(out.brake, readPedal(pads, b.brake));
@@ -200,22 +242,19 @@ export class Input {
           if (a === 'menu') this.menuKeys.push('back');
         }
     });
-    const { gas, brake, clutch } = this.bindings ?? {};
-    const pedals = new Set([gas, brake, clutch].map((b) => b?.id));
-    for (const p of pads)
-      if (p.standard) {
-        // The right stick of a game controller. Some wheels call themselves one and have a pedal there.
-        const across = used.has(p.id) || pedals.has(p.id) ? 0 : (p.axes[2] ?? 0);
-        if (Math.abs(across) > 0.2) look.turn += across;
-        const map: [number, MenuKey][] = [
-          [12, 'prev'],
-          [14, 'left'],
-          [13, 'next'],
-          [15, 'right'],
-          [1, 'back'],
-        ];
-        for (const [b, key] of map) if (edge(`${p.id}${p.n}d${b}`, (p.buttons[b] ?? 0) > 0.5)) this.menuKeys.push(key);
-      }
+    for (const p of controllers) {
+      const [x = 0, y = 0, across = 0, up = 0] = p.axes;
+      if (Math.abs(across) > 0.2) look.turn += across;
+      if (Math.abs(up) > 0.2) look.lift = up;
+      const map: [down: boolean, MenuKey][] = [
+        [p.buttons[12] > 0.5 || y < -0.6, 'prev'],
+        [p.buttons[14] > 0.5 || x < -0.6, 'left'],
+        [p.buttons[13] > 0.5 || y > 0.6, 'next'],
+        [p.buttons[15] > 0.5 || x > 0.6, 'right'],
+        [p.buttons[1] > 0.5, 'back'],
+      ];
+      for (const [down, key] of map) if (edge(`${p.id}${p.n}${key}`, down)) this.menuKeys.push(key);
+    }
     look.turn = clamp(look.turn, -1, 1);
     this.held = now;
     out.shiftUp = this.pressed.has('shiftUp');
