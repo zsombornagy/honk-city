@@ -65,6 +65,9 @@ to dream of. Cars differ in more than speed: grass does not slow down some, and 
 for collectors (`cars4`, `cars10`, `carsAll`) count what is in `save.cars`; a new car makes the last one longer for those who have not
 reached it yet.
 
+The speed on a card is driven, not read from the gears (`topSpeed` in `src/vehicles/topSpeed.ts`): the air stops most cars before the
+last gear ends. After every choice the garage is drawn again, at the same place and with the same button selected.
+
 `Portraits` in `src/game/portraits.ts` paints the pictures of the cars, see
 [decisions.md](decisions.md#36-the-garage-paints-its-own-pictures-of-the-cars).
 

@@ -18,7 +18,7 @@ export const RELEASES: [Release, ...Release[]] = [
     news: [
       {
         icon: '🚗',
-        text: 'Twelve new cars in the garage, from a wooden estate car to a racing car that goes 230 km/h.',
+        text: 'Twelve new cars in the garage, from a wooden estate car to a racing car that goes 190 km/h.',
       },
       { icon: '🚒', text: 'Among them: a fire engine, a school bus, a taxi, a camper and a very long limousine.' },
       { icon: '🌭', text: 'And a sausage. And a duck.' },

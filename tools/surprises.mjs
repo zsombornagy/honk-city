@@ -98,6 +98,27 @@ const blocked = await page.evaluate(() => {
 });
 await shot('train');
 check('it brakes for a car on the rails', blocked.speed < 0.3 && blocked.nearest > 2, blocked);
+const nose = await page.evaluate(() => {
+  const { train } = bench.hideouts;
+  bench.changeCar('bus');
+  // In the middle of the oval, away from the rails, until the train is on its way
+  at('train', 0, 0);
+  for (let i = 0; i < 60 && train.state.speed < 5; i++) bench.run(0.5, undefined, false);
+  const { x, z, y, yaw } = train.state,
+    side = yaw + Math.PI / 2;
+  // It is far from this place now, and comes back on its next round. The middle of the bus is beside the rails, its nose above.
+  bench.run(6, undefined, false);
+  bench.car.place(x - Math.sin(side) * 3.4, z - Math.cos(side) * 3.4, side, y + 0.3);
+  let nearest = 99;
+  for (let i = 0; i < 500; i++) {
+    bench.run(0.1, () => ({ handbrake: true }), false);
+    nearest = Math.min(nearest, Math.hypot(train.state.x - x, train.state.z - z));
+  }
+  const log = { speed: train.state.speed, nearest, damage: bench.damage };
+  bench.changeCar('bean');
+  return log;
+});
+check('it brakes for the nose of a bus', nose.speed < 0.3 && nose.nearest > 2 && !nose.damage, nose);
 const rammed = await page.evaluate(() => {
   const { train } = bench.hideouts,
     { x, z, yaw } = train.state,

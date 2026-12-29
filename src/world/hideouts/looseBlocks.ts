@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../../core/math';
-import type { MovingBody } from '../motion';
+import { circlesOf, type MovingBody } from '../motion';
 import { land } from '../plan';
 
 /** One block of something that was built. `y` is its lower side. */
@@ -155,12 +155,14 @@ export class LooseBlocks {
       return 1;
     }
     let keep = 1;
-    const speed = Math.hypot(car.vx, car.vz);
+    const speed = Math.hypot(car.vx, car.vz),
+      circles = circlesOf(car);
     for (const i of this.items) {
-      if (i.state !== 'flying' && speed > 1 && this.touches(i, car)) {
+      const hit = i.state !== 'flying' && speed > 1 && circles.find((c) => this.touches(i, c));
+      if (hit) {
         keep *= 1 - SLOWS;
-        const dx = i.x - car.x,
-          dz = i.z - car.z,
+        const dx = i.x - hit.x,
+          dz = i.z - hit.z,
           d = Math.hypot(dx, dz) || 0.1;
         if (i.state === 'built') this.onHit(i.block, speed);
         this.fly(

@@ -9,7 +9,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every job of the city can be finished in the real game (parcels, eggs and hikers are in `island`); a pretend wheel can be set up and drives | 10 s | no |
 | `npm run events` | Police that do not stick to the car, people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
-| `npm run controls` | Menus with keys only, a game controller, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage from the menu, losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
+| `npm run controls` | Menus with keys only, a game controller, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
@@ -40,18 +40,18 @@ cannot reach, add it there first and see it fail.
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
 | `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |
-| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction |
+| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; others wait for the nose of a long car |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
-| `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back |
+| `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
-| `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing |
+| `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
-| `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away |
+| `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,

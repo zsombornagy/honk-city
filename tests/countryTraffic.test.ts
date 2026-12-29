@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { CountryTraffic } from '../src/world/countryTraffic';
+import { Driver } from '../src/world/driver';
 import { onWay } from '../src/world/plan';
 
 // Painting a car needs a browser, driving it does not.
@@ -38,5 +39,17 @@ describe('drivers on the island', () => {
       }
     }
     expect(junctions.size).toBeGreaterThan(3);
+  });
+});
+
+describe('a long car', () => {
+  /** A bus across the road, 14 m ahead; its middle is `aside` metres beside the lane, and its nose points to the lane. */
+  const bus = (aside: number) => ({ x: aside, y: 0, z: 14, vx: 0, vz: 0, r: 1.4, long: { x: -1.9, z: 0 } });
+  it('makes others wait when only its nose is in their way', () => {
+    const d = new Driver(0);
+    d.speed = 9.5;
+    expect(d.behind(bus(2.8), 6.5)).toBe(Infinity);
+    expect(d.behindAll(bus(2.8), 6.5)).toBeLessThan(9.5);
+    expect(d.behindAll(bus(6), 6.5)).toBe(Infinity);
   });
 });

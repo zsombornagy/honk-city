@@ -41,7 +41,9 @@ it, and every repair makes it new; the button is there from that moment on. The 
 ## Collisions and damage (`src/game/playerCar.ts`)
 
 The car is two circles, one at each end. A car longer than 5 m has a third one in the middle, and other cars see all three
-(`PlayerCar.outline`); for shorter ones the middle is enough. What knocks over cones and makes people jump is `PlayerCar.nose`. A hit moves it out of the wall, takes away the speed into the wall and turns it
+(`PlayerCar.outline`); for shorter ones the middle is enough. What knocks over cones and makes people jump is `PlayerCar.nose`.
+Whatever meets the player goes through `circlesOf` in `src/world/motion.ts`: traffic that brakes (`Driver.behindAll`), the police, and
+the [surprises](surprises.md). Something new that only looks at `x` and `z` misses the ends of a bus. A hit moves it out of the wall, takes away the speed into the wall and turns it
 along the wall. Every bump goes through one place, `bump()`:
 
 1. Too soft, or too soon after the last one: nothing.

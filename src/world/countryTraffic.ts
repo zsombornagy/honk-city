@@ -155,7 +155,7 @@ export class CountryTraffic {
       fast = FAST[d.edge.road!.kind] ?? 6;
     let want = Math.min(fast, left < 22 ? 7 : Infinity, 5 + 9.5 / (1 + bend * 2.5) - Math.abs(turn) * 4);
     want = Math.max(2.5, want);
-    want = Math.min(want, d.behind(car, 6.5));
+    want = Math.min(want, d.behindAll(car, 6.5));
     for (const o of reckless) want = Math.min(want, d.behind(o, 9));
     if (d.waiting < 5) for (const o of this.list) if (o !== d && !o.parked) want = Math.min(want, d.behind(o, 6.5));
     d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);

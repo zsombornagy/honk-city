@@ -5,6 +5,9 @@ import type { Stage } from './stage';
 
 const WIDE = 300,
   HIGH = 168;
+/** How much of the picture is car, and over how many pixels its shadow ends at the edge. */
+const FILLS = 0.88,
+  SOFT = 9;
 /** From the front and a little from above, like in a brochure. */
 const FROM = new THREE.Vector3(0.82, 0.36, 1).normalize();
 
@@ -14,34 +17,35 @@ const FROM = new THREE.Vector3(0.82, 0.36, 1).normalize();
  */
 export class Portraits {
   private readonly done = new Map<string, string>();
-  private readonly waiting = new Map<string, () => void>();
+  private readonly waiting = new Map<string, { place: HTMLImageElement; paint: () => string }>();
   private busy = false;
 
   constructor(private readonly stage: Stage) {}
 
-  /** Calls `show` with the picture: now, or as soon as it is painted. */
-  ask(spec: CarSpec, color: number, show: (url: string) => void) {
+  /** Puts the picture into its place: now, or as soon as it is painted. */
+  ask(spec: CarSpec, color: number, place: HTMLImageElement) {
     const key = `${spec.id} ${color}`,
       ready = this.done.get(key);
     if (ready) {
-      show(ready);
+      place.src = ready;
       return;
     }
     // Somebody who asks again for the same car has a new place for the picture.
-    this.waiting.set(key, () => {
-      const url = this.paint(spec, color);
-      this.done.set(key, url);
-      show(url);
-    });
+    this.waiting.set(key, { place, paint: () => this.paint(spec, color) });
     if (!this.busy) this.next();
   }
   private next() {
     this.busy = this.waiting.size > 0;
     if (!this.busy) return;
     setTimeout(() => {
-      const [key, paint] = this.waiting.entries().next().value!;
-      this.waiting.delete(key);
-      paint();
+      for (const [key, { place, paint }] of this.waiting) {
+        this.waiting.delete(key);
+        // Nobody looks at it any more: the garage is closed, and painting would disturb the driving.
+        if (!place.isConnected) continue;
+        place.src = paint();
+        this.done.set(key, place.src);
+        break;
+      }
       this.next();
     }, 15);
   }
@@ -51,18 +55,14 @@ export class Portraits {
       scene = new THREE.Scene(),
       car = new CarMesh(spec, color),
       sun = new THREE.DirectionalLight(0xfff4e0, 2.6),
-      box = new THREE.Box3().setFromObject(car.root),
-      middle = box.getCenter(new THREE.Vector3()),
       camera = new THREE.PerspectiveCamera(24, WIDE / HIGH, 1, 60);
     sun.position.set(3, 6, 5);
     scene.add(car.root, sun, new THREE.HemisphereLight(0xdfeeff, 0x8d8a80, 1.6));
     scene.environment = city.environment;
     scene.environmentIntensity = 0.5;
-    // A long car has to be further away to fit in, and a tall one as well.
-    const size = box.getSize(new THREE.Vector3()),
-      far = Math.max((size.z * 0.6 + size.x * 0.8) / 0.88, size.y / 0.31);
-    camera.position.copy(middle).addScaledVector(FROM, far);
-    camera.lookAt(middle);
+    camera.position.copy(FROM).multiplyScalar(spec.length * 2.6);
+    camera.lookAt(0, spec.width * 0.4, 0);
+    fill(camera, car.root);
 
     const target = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, type: THREE.HalfFloatType }),
       before = renderer.getRenderTarget(),
@@ -82,6 +82,32 @@ export class Portraits {
   }
 }
 
+/** Shifts and stretches what the camera sees, so that the car fills its picture. */
+function fill(camera: THREE.PerspectiveCamera, car: THREE.Object3D) {
+  const seen = new THREE.Box2(),
+    p = new THREE.Vector3();
+  car.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+  car.traverse((o) => {
+    // The shadow below the car is a flat piece, and may be cut off.
+    if (!(o instanceof THREE.Mesh) || o.geometry instanceof THREE.PlaneGeometry) return;
+    const at = o.geometry.getAttribute('position');
+    for (let i = 0; i < at.count; i += 2) {
+      p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).project(camera);
+      seen.expandByPoint(new THREE.Vector2(p.x, p.y));
+    }
+  });
+  const size = seen.getSize(new THREE.Vector2()),
+    middle = seen.getCenter(new THREE.Vector2()),
+    k = (2 * FILLS) / Math.max(size.x, size.y);
+  camera.projectionMatrix.premultiply(
+    new THREE.Matrix4()
+      .makeTranslation(-middle.x * k, -middle.y * k, 0)
+      .multiply(new THREE.Matrix4().makeScale(k, k, 1)),
+  );
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
 /** Light as the graphics card counts it, upside down, becomes a picture for the page. */
 function picture(light: Uint16Array): string {
   const canvas = document.createElement('canvas'),
@@ -93,13 +119,14 @@ function picture(light: Uint16Array): string {
     for (let x = 0; x < WIDE; x++) {
       const from = ((HIGH - 1 - y) * WIDE + x) * 4,
         to = (y * WIDE + x) * 4,
+        edge = Math.min(x, y, WIDE - 1 - x, HIGH - 1 - y) / SOFT,
         a = Math.min(1, THREE.DataUtils.fromHalfFloat(light[from + 3]));
       if (!a) continue;
       for (let c = 0; c < 3; c++) {
         const v = THREE.DataUtils.fromHalfFloat(light[from + c]) / a;
         image.data[to + c] = 255 * Math.min(1, v) ** (1 / 2.2);
       }
-      image.data[to + 3] = 255 * a;
+      image.data[to + 3] = 255 * a * Math.min(1, edge);
     }
   g.putImageData(image, 0, 0);
   return canvas.toDataURL();

@@ -140,6 +140,60 @@ await check('the garage has a picture of every car, painted in its colour', asyn
   assert(seen.full > 0.12 && seen.full < 0.8, `the car fills ${seen.full} of its picture`);
   assert(seen.changed, 'the picture follows the paint');
 });
+await check('the garage stays where it is when something is chosen', async () => {
+  const at = await page.evaluate(async () => {
+    const { bench } = window,
+      panel = () => document.querySelector('.panel'),
+      blue = () => document.querySelector('[aria-label="Blue paint"]');
+    bench.openGarage();
+    blue().scrollIntoView({ block: 'center' });
+    const before = panel().scrollTop;
+    blue().click();
+    const log = { before, after: panel().scrollTop, focus: document.activeElement === blue() };
+    delete bench.save.colors.bean;
+    bench.changeCar('bean');
+    // Just enough for the dearest car: all the others that are not bought yet cannot be pressed afterwards.
+    const money = bench.save.money;
+    bench.save.money = 1200;
+    bench.openGarage();
+    [...document.querySelectorAll('.card')].at(-1).click();
+    log.bought = document.activeElement.textContent.includes('Night Comet');
+    bench.save.cars = ['bean'];
+    bench.save.money = money;
+    bench.changeCar('bean');
+    bench.play();
+    return log;
+  });
+  assert(at.before > 100, 'the paint is further down');
+  assert.equal(at.after, at.before);
+  assert(at.focus && at.bought, JSON.stringify(at));
+});
+await check('no pictures are painted while driving', async () => {
+  await page.reload();
+  await page.waitForFunction(() => window.bench);
+  const painted = await page.evaluate(async () => {
+    const { bench } = window,
+      make = HTMLCanvasElement.prototype.toDataURL;
+    let count = 0;
+    bench.play();
+    HTMLCanvasElement.prototype.toDataURL = function (...a) {
+      count++;
+      return make.apply(this, a);
+    };
+    bench.openGarage();
+    bench.play();
+    await new Promise((next) => setTimeout(next, 1500));
+    const closed = count;
+    bench.openGarage();
+    const all = () => [...document.querySelectorAll('.card img')];
+    for (let i = 0; i < 400 && !all().every((p) => p.src); i++) await new Promise((next) => setTimeout(next, 50));
+    HTMLCanvasElement.prototype.toDataURL = make;
+    bench.play();
+    return { closed, later: all().length === 0 && count };
+  });
+  assert(painted.closed <= 1, `${painted.closed} pictures while driving`);
+  assert(painted.later >= 17, 'and the rest when the garage opens again');
+});
 await check('the engine is silent in the garage', async () => {
   const loud = await page.evaluate(() => {
     const { bench } = window,

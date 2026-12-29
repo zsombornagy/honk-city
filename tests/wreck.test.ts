@@ -133,6 +133,25 @@ describe.each(CAR_SPECS.map((s) => [s.id, s] as const))('%s from close by', (_, 
     const inner = new THREE.Box3().setFromBufferAttribute(at(interior));
     expect(outer.containsBox(inner), JSON.stringify({ inner, outer })).toBe(true);
   });
+  it('leaves the road in sight for the camera on the bonnet', () => {
+    const { shell, cabin, painted, detail, shiny } = carParts(spec),
+      side = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+      meshes = [shell, cabin, painted, detail, shiny].flatMap((g) => (g ? [new THREE.Mesh(g, side)] : [])),
+      camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.1, 50),
+      { height, forward } = spec.bonnetView;
+    camera.position.set(0, height, forward);
+    camera.lookAt(0, height - 0.75, 12);
+    camera.updateMatrixWorld();
+    const ray = new THREE.Raycaster();
+    let hidden = 0;
+    // Only the upper two thirds: at the bottom there may be as much bonnet as it likes.
+    for (let x = -0.9; x < 1; x += 0.2)
+      for (let y = -0.3; y < 1; y += 0.2) {
+        ray.setFromCamera(new THREE.Vector2(x, y), camera);
+        if (ray.intersectObjects(meshes).length) hidden++;
+      }
+    expect(hidden / 70).toBeLessThan(0.15);
+  });
   it('has pictures on its lamps, each inside its own field', () => {
     for (const batch of [car.lamps, car.brakes]) {
       const uv = batch.geometry()!.attributes.uv;

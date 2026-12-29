@@ -8,6 +8,7 @@ import { type Save, VIEWS, type View } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS, type CarSpec } from '../vehicles/catalog';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
+import { topSpeed } from '../vehicles/topSpeed';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h } from './dom';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
@@ -70,7 +71,7 @@ export interface ScreenHost {
   redraw(): void;
   changeCar(): void;
   /** Paints a small picture of a car in its colour, and hands over its address. */
-  picture(car: CarSpec, show: (url: string) => void): void;
+  picture(car: CarSpec, place: HTMLImageElement): void;
   honk(id: HornId): void;
   coin(): void;
   play(): void;
@@ -94,8 +95,6 @@ export interface ScreenHost {
 /** How far the pin goes over the map with each press of a key, and in a second with the wheel turned all the way. */
 const PIN_STEP = 0.02,
   PIN_SPEED = 0.5;
-/** As the speedometer shows it, in tens. */
-const topSpeed = (c: CarSpec) => Math.round((c.gears.at(-1)! * 3.6) / 10) * 10;
 const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
 /** One screen at a time over the game. Works with a mouse, the arrow keys and the buttons of the wheel. */
@@ -811,14 +810,22 @@ export class Screens {
     );
   }
 
-  /** `focus` stays where it is when something was bought. */
-  garage(focus = 0) {
+  garage() {
     const s = this.host.save,
       back = () => this.host.play();
-    const again = (f: () => void) => () => {
+    const panel = () => this.el!.querySelector('.panel')!,
+      buttons = () => [...panel().querySelectorAll('button')];
+    // The garage is drawn again after every choice, but it must not look like that: same place, same button. Counted with
+    // those that cannot be pressed, because with less money there are more of them.
+    const again = (f: () => void) => (e: Event) => {
+      const at = buttons().indexOf(e.currentTarget as HTMLButtonElement),
+        { scrollTop } = panel();
       f();
       this.host.changed();
-      this.garage(this.focus);
+      this.garage();
+      panel().scrollTop = scrollTop;
+      this.focus = this.items().indexOf(buttons()[at]);
+      this.mark();
     };
     const buy = (price: number, f: () => void) => {
       s.money -= price;
@@ -846,9 +853,7 @@ export class Screens {
               const own = s.cars.includes(c.id),
                 using = s.car === c.id;
               const picture = h('img', { alt: '', width: 300, height: 168 });
-              this.host.picture(c, (url) => {
-                picture.src = url;
-              });
+              this.host.picture(c, picture);
               return h(
                 'button',
                 {
@@ -870,7 +875,11 @@ export class Screens {
                 picture,
                 h('b', {}, c.name),
                 h('small', {}, c.blurb),
-                h('small', { class: 'facts' }, `🏁 ${topSpeed(c)} km/h${c.offroad ? ' · 🌱 likes grass' : ''}`),
+                h(
+                  'small',
+                  { class: 'facts' },
+                  `🏁 ${Math.floor(topSpeed(c) / 5) * 5} km/h${c.offroad ? ' · 🌱 likes grass' : ''}`,
+                ),
                 h('em', {}, using ? 'You drive this one' : own ? 'Take this one' : coins(c.price)),
               );
             }),
@@ -916,7 +925,6 @@ export class Screens {
         ),
       ),
       back,
-      focus,
     );
   }
 }

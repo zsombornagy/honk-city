@@ -34,7 +34,7 @@ export const hotdog: CarDefinition = {
     hoseHeight: 2.6,
     smokeHeight: 1,
     crash: { height: 0.72, damage: 0.042 },
-    bonnetView: { height: 1.75, forward: 0.6 },
+    bonnetView: { height: 1.6, forward: 1.5 },
     chaseDistance: 1.18,
     defaultPaint: 0xe23b2e,
   },

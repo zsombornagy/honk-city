@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { damp, lerp } from '../../core/math';
 import { Batch } from '../../graphics/batch';
 import { signMesh } from '../buildings/sign';
-import type { Contact, MovingBody } from '../motion';
+import { type Contact, circlesOf, type MovingBody, nearestTo } from '../motion';
 import { HIDEOUTS, land } from '../plan';
 import { knobs, TOY_COLORS, toy } from './bricks';
 import { catMesh } from './cats';
@@ -238,9 +238,10 @@ export class ToyTrain {
       }
     }
     // Trains cannot go around a car.
+    const circles = circlesOf(car);
     for (let ahead = 1.5; ahead < 10; ahead += 1.2) {
       const p = along(this.s + ahead);
-      if (Math.hypot(p.x - car.x, p.z - car.z) < car.r + 1.3 && Math.abs(car.y - p.y) < 3) {
+      if (circles.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + 1.3) && Math.abs(car.y - p.y) < 3) {
         want = Math.min(want, Math.max(0, (ahead - 4) * 0.8));
         if (this.speed > 0.4 && this.whistles <= 0) this.whistles = 1.5;
         break;
@@ -256,7 +257,7 @@ export class ToyTrain {
       this.onPuff(p.x + Math.sin(yaw) * 1.15, p.y + 2.8, p.z + Math.cos(yaw) * 1.15);
     }
     this.place();
-    return this.touch(car);
+    return this.touch(circles);
   }
   private whistle() {
     this.whistles = 0;
@@ -272,11 +273,12 @@ export class ToyTrain {
       mesh.rotation.set(-Math.atan2(front.y - back.y, 2.4), p.yaw, 0, 'YXZ');
     }
   }
-  private touch(car: MovingBody) {
+  private touch(circles: MovingBody[]) {
     let best: (Contact & { vx: number; vz: number }) | undefined;
     for (let i = 0; i < WAGONS; i++)
       for (const end of [-1.1, 0, 1.1]) {
         const p = along(this.s - i * GAP + end),
+          car = nearestTo(circles, p.x, p.z),
           dx = car.x - p.x,
           dz = car.z - p.z,
           d = Math.hypot(dx, dz) || 0.01,

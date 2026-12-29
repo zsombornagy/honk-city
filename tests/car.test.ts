@@ -3,6 +3,7 @@ import type { CarInput } from '../src/core/controls';
 import { newSave } from '../src/rules/save';
 import { CarPhysics, type Ground } from '../src/vehicles/carPhysics';
 import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
+import { topSpeed } from '../src/vehicles/topSpeed';
 
 const flat: Ground = { height: () => 0, surface: () => 'road' };
 const idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false };
@@ -92,6 +93,14 @@ describe('the garage', () => {
   it('has no two cars with the same name or joke', () => {
     for (const key of ['id', 'name', 'blurb'] as const)
       expect(new Set(CAR_SPECS.map((c) => c[key])).size).toBe(CAR_SPECS.length);
+  });
+  it('promises only speeds that a car reaches, and has no gear that nobody needs', () => {
+    for (const spec of CAR_SPECS) {
+      const car = new CarPhysics(spec, flat);
+      run(car, { gas: 1 }, 60);
+      expect(topSpeed(spec), spec.id).toBeCloseTo(car.speed * 3.6, 0);
+      expect(car.gearbox.gear, spec.id).toBe(spec.gears.length);
+    }
   });
   it('has cars that are as long as their drawing', () => {
     for (const { spec, body } of Object.values(CAR_CATALOG)) {

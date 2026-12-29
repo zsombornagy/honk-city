@@ -75,6 +75,10 @@ export class Driver {
       ? Math.max(0, (ahead - room) * 0.9)
       : Infinity;
   }
+  /** The same for the player, whose car may be so long that only its nose is in the way. */
+  behindAll(car: MovingBody, room: number): number {
+    return Math.min(...circlesOf(car).map((o) => this.behind(o, room)));
+  }
   /** Police and thieves do not brake: whoever is in their way is bumped aside. */
   bumpedBy(o: Point & { y?: number }): boolean {
     const ox = this.x - o.x,

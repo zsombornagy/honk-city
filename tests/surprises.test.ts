@@ -233,3 +233,29 @@ describe('finding something', () => {
     expect(news).not.toMatch(/\b(cats?|owls?|brooms?|cubes?|toys?|trains?|junction|yard|letters?)\b/i);
   });
 });
+
+describe('a long car', () => {
+  const bus = (x: number, z: number, vx = 0, vz = 0) => ({ ...car(x, z, vx, vz), r: 1.4, long: { x: 0, z: 1.9 } });
+  it('is never above a cat, also not with its nose', () => {
+    const all = new Cats(cats, () => undefined),
+      { x, z } = cats[0];
+    // The nose stops above the cat.
+    for (let t = 0; t < 1; t += DT) all.update(DT, { ...bus(x + 0.3, z - 1.9), y: cats[0].y });
+    const cat = all.cats[0];
+    expect(Math.hypot(cat.x - x - 0.3, cat.z - z)).toBeGreaterThan(1.8);
+  });
+  it('knocks over bricks with its nose', () => {
+    const { x, z } = HIDEOUTS.bricks;
+    // The first place on the way to the wall where the nose touches a brick; the middle is still far from it.
+    const first = (long: boolean) => {
+      for (let away = 24; away > -12; away -= 0.1) {
+        const bricks = makeBricks();
+        const body = bus(x, z - away, 0, 5);
+        bricks.update(DT, long ? body : { ...body, long: undefined });
+        if (bricks.fallen) return away;
+      }
+      return -99;
+    };
+    expect(first(true) - first(false)).toBeCloseTo(1.9, 0);
+  });
+});

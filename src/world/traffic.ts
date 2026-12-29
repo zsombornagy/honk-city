@@ -79,7 +79,7 @@ export class Traffic {
         const l = this.lane(d, 0);
         const remaining = (l.x - d.x) * l.dx + (l.z - d.z) * l.dz;
         const turn = d.steer({ x: l.x - l.dx * (remaining - 7), z: l.z - l.dz * (remaining - 7) }, dt);
-        let want = Math.min(Math.abs(turn) > 0.35 ? 4.5 : 9.5, d.behind(car, 6.5));
+        let want = Math.min(Math.abs(turn) > 0.35 ? 4.5 : 9.5, d.behindAll(car, 6.5));
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
         // Two cars that wait for each other for too long simply squeeze past.
         if (d.waiting < 5) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5));

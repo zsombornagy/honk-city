@@ -116,7 +116,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       player.change();
       game.loop.drawStill();
     },
-    picture: (spec, show) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, show),
+    picture: (spec, place) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place),
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
     play: () => game.play(),

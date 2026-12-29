@@ -35,7 +35,7 @@ export const goat: CarDefinition = {
     hoseHeight: 2.3,
     smokeHeight: 1.2,
     crash: { height: 0.85, damage: 0.036 },
-    bonnetView: { height: 2.3, forward: 0.35 },
+    bonnetView: { height: 2.3, forward: 0.85 },
     chaseDistance: 1.1,
     defaultPaint: 0x8a9a4b,
   },

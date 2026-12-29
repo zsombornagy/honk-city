@@ -85,6 +85,7 @@ How a car moves and looks. See [driving.md](driving.md).
 | `loft.ts` | Pulls a skin over curves and cuts windows, doors and wheel arches |
 | `looseMotion.ts` | How a torn-off piece flies, bounces, rolls and comes to rest |
 | `materials.ts` | Glass, chrome, tyres and lamps that all cars share |
+| `topSpeed.ts` | How fast a car really gets, for its card in the garage |
 | `wreck.ts` | What a crash does to a car, and the way back when it is mended |
 | `wreckParts.ts` | The same car, sawn into the pieces that can come off |
 

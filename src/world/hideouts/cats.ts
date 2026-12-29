@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/math';
 import { Batch } from '../../graphics/batch';
-import type { Contact, MovingBody } from '../motion';
+import { type Contact, circlesOf, type MovingBody, nearestTo } from '../motion';
 import type { CatPlace } from '../plan';
 import { HIDEOUTS, HONK_CITY, land } from '../plan';
 
@@ -213,10 +213,12 @@ export class Cats {
     this.onGiant(x, y + 5.5, z, awake);
   }
 
-  update(dt: number, car: MovingBody) {
-    const speed = Math.hypot(car.vx, car.vz);
+  update(dt: number, whole: MovingBody) {
+    const speed = Math.hypot(whole.vx, whole.vz),
+      circles = circlesOf(whole);
     for (const c of this.list) {
-      const dx = c.x - car.x,
+      const car = nearestTo(circles, c.x, c.z),
+        dx = c.x - car.x,
         dz = c.z - car.z,
         d = Math.hypot(dx, dz);
       c.root.visible = d < 110;
@@ -252,7 +254,7 @@ export class Cats {
     }
     if (!HONK_CITY) return;
     const { x, z } = HIDEOUTS.bigCat,
-      near = Math.hypot(x - car.x, z - car.z);
+      near = Math.hypot(x - whole.x, z - whole.z);
     this.giant.visible = near < 420;
     this.awake = Math.max(0, this.awake - dt);
     this.snore -= dt;

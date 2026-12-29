@@ -58,6 +58,9 @@ One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: 
 4. TypeScript asks for the id in `CARS` in `src/rules/save.ts`. Give it a place in the order of prices, two photos in
    `MORE_CARS` in `tools/photoList.mjs`, and a line in the [map of the code](code-map.md).
 
+Look through the camera on the bonnet (`bonnetView`) as well: lamps or a sausage on the roof are easily in front of it. A test
+complains if it does not see the road, and if the last gear is never reached.
+
 No names, badges or shapes of real makes: a round badge on a van or a blue oval is enough to look like one.
 
 The garage with its picture, the inside view, crashes and tests follow. To see it in traffic, add it to `ON_THE_ROAD` in

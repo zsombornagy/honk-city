@@ -268,4 +268,5 @@ Place, size and direction are real, walls and colours are not.
 any work, and it changes with the paint.
 **Instead of** picture files, which somebody has to make again after every change, or cars that turn in the menu, which would
 keep the graphics card busy while the game rests.
-**Costs.** The pictures appear one after the other when the garage opens for the first time, in about two seconds together.
+**Costs.** The pictures appear one after the other when the garage opens for the first time, in one or two seconds together. Whoever
+drives out earlier gets the rest next time: painting would make the driving stutter.

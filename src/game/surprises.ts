@@ -48,7 +48,7 @@ export class Surprises {
     const { player, hideouts, game } = this,
       { sound, stage } = game,
       c = player.physics;
-    const { keep, contact } = hideouts.update(dt, player.body(player.spec.width * 0.6));
+    const { keep, contact } = hideouts.update(dt, player.outline);
     c.vx *= keep;
     c.vz *= keep;
     if (keep < 0.97) player.shake = Math.max(player.shake, 0.3);
