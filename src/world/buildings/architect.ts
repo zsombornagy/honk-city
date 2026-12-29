@@ -437,6 +437,36 @@ export class Architect {
       Math.PI / 2,
     );
   }
+  /** The two pointed walls under a gable roof whose ridge runs along x. */
+  gables(wall: Batch, color: number, w: number, h: number, d: number, y: number) {
+    for (const s of [1, -1])
+      wall.poly(color, [
+        [(s * w) / 2, y, (s * d) / 2],
+        [(s * w) / 2, y, (-s * d) / 2],
+        [(s * w) / 2, y + h, 0],
+      ]);
+  }
+  /** A pointed roof with four sides, for towers. */
+  spire(color: number, w: number, h: number, y: number, over = 0.3) {
+    const r = w / 2 + over,
+      t = this.get('tiles');
+    for (const [ax, az, bx, bz] of [
+      [-r, r, r, r],
+      [r, r, r, -r],
+      [r, -r, -r, -r],
+      [-r, -r, -r, r],
+    ])
+      t.poly(
+        color,
+        [
+          [ax, y, az],
+          [bx, y, bz],
+          [0, y + h, 0],
+        ],
+        5,
+      );
+    this.plain.box(WHITE, r * 2, 0.18, r * 2, 0, y - 0.18, 0);
+  }
   chimney(x: number, y: number, z: number, h: number) {
     this.get('bricks').wall(0xa5563f, 0.85, h, 0.65, x, y, z);
     this.plain.box(CONCRETE, 1.05, 0.14, 0.85, x, y + h, z);
@@ -444,7 +474,11 @@ export class Architect {
   }
 
   build(b: Building, draw: DrawBuilding) {
-    this.stand(new THREE.Matrix4().makeRotationY(YAW[b.facing]).setPosition(b.x, KERB + 0.06, b.z));
+    this.stand(
+      new THREE.Matrix4()
+        .makeRotationY(YAW[b.facing] + (b.yaw ?? 0))
+        .setPosition(b.x, b.y === undefined ? KERB + 0.06 : b.y + 0.05, b.z),
+    );
     this.rng = makeRng(Math.round(b.x * 13 + b.z * 7919));
     draw(this, b);
   }

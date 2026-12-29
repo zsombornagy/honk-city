@@ -15,7 +15,26 @@ export type BlockKind =
   | 'fireStation'
   | 'policeStation';
 export type BuildingKind =
-  'house' | 'shop' | 'tower' | 'pizzeria' | 'garage' | 'hospital' | 'school' | 'fireStation' | 'policeStation';
+  | 'house'
+  | 'shop'
+  | 'tower'
+  | 'pizzeria'
+  | 'garage'
+  | 'hospital'
+  | 'school'
+  | 'fireStation'
+  | 'policeStation'
+  // Only on the big island
+  | 'timber'
+  | 'church'
+  | 'townHall'
+  | 'barn'
+  | 'windmill'
+  | 'chalet'
+  | 'diner'
+  | 'fuel'
+  | 'skyscraper'
+  | 'statue';
 export type PropKind = 'cone' | 'bin' | 'hydrant' | 'lamp' | 'mailbox' | 'bench' | 'crate' | 'duck' | 'pin';
 
 /** x and z are the middle; column and row count blocks from the north-west corner. */
@@ -35,6 +54,9 @@ export interface Building {
   d: number;
   h: number;
   facing: Facing;
+  /** Outside of Honk City houses stand at any angle and height. `yaw` is added to `facing`. */
+  yaw?: number;
+  y?: number;
   color: number;
   accent: number;
   sign?: string;
@@ -54,6 +76,8 @@ export interface Prop {
   x: number;
   z: number;
   yaw: number;
+  /** Height of the ground, where it is not that of the city. */
+  y?: number;
 }
 export interface Tree {
   x: number;

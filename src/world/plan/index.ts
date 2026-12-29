@@ -10,6 +10,7 @@ export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } fro
 export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';
 export type { Road, RoadPoint } from './island/roadNet';
 export { coast, freshWater, inRegion, riverPoints, SEA, townAt, WORLD } from './island/shape';
+export { type Country, type Crop, type Field, planCountry, type Square, TOWN_WALL } from './island/towns';
 export { makeLayout } from './layout';
 export { blockAt } from './map';
 export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, type WayPoint } from './network';

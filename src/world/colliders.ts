@@ -1,4 +1,3 @@
-import { addIslandColliders } from './island';
 import { directionOf, type Layout } from './plan';
 
 export interface Collider {
@@ -10,6 +9,8 @@ export interface Collider {
   r?: number;
   /** A round thing that is long: from the middle to both ends, there and back. */
   to?: readonly [x: number, z: number];
+  /** A box that stands at an angle: half its real width and depth, and how it is turned. */
+  turned?: { hw: number; hd: number; sin: number; cos: number };
   /** Only solid between these heights: the railing of a bridge does not stop who drives below. */
   low?: number;
   high?: number;
@@ -46,14 +47,21 @@ export class Colliders {
             dx -= tx * t;
             dz -= tz * t;
           }
+          let { hw, hd } = c;
+          const { turned } = c;
+          if (turned) {
+            // Look at it from its own side
+            [dx, dz] = [dx * turned.cos - dz * turned.sin, dx * turned.sin + dz * turned.cos];
+            ({ hw, hd } = turned);
+          }
           if (c.r !== undefined) {
             const d = Math.hypot(dx, dz) || 1e-6;
             depth = r + c.r - d;
             dx /= d;
             dz /= d;
           } else {
-            const px = Math.max(-c.hw, Math.min(c.hw, dx)),
-              pz = Math.max(-c.hd, Math.min(c.hd, dz));
+            const px = Math.max(-hw, Math.min(hw, dx)),
+              pz = Math.max(-hd, Math.min(hd, dz));
             const ox = dx - px,
               oz = dz - pz,
               d = Math.hypot(ox, oz);
@@ -62,8 +70,8 @@ export class Colliders {
               dx = ox / d;
               dz = oz / d;
             } else {
-              const ex = c.hw - Math.abs(dx),
-                ez = c.hd - Math.abs(dz);
+              const ex = hw - Math.abs(dx),
+                ez = hd - Math.abs(dz);
               depth = r + Math.min(ex, ez);
               if (ex < ez) {
                 dx = Math.sign(dx) || 1;
@@ -74,10 +82,26 @@ export class Colliders {
               }
             }
           }
+          if (turned) [dx, dz] = [dx * turned.cos + dz * turned.sin, dz * turned.cos - dx * turned.sin];
           if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };
         }
     return best;
   }
+}
+
+/** A house at any angle. */
+export function turnedBox(x: number, z: number, w: number, d: number, yaw: number): Collider {
+  const sin = Math.sin(yaw),
+    cos = Math.cos(yaw),
+    hw = w / 2,
+    hd = d / 2;
+  return {
+    x,
+    z,
+    hw: Math.abs(hw * cos) + Math.abs(hd * sin),
+    hd: Math.abs(hw * sin) + Math.abs(hd * cos),
+    turned: { hw, hd, sin, cos },
+  };
 }
 
 export function makeColliders(layout: Layout): Colliders {
@@ -89,6 +113,5 @@ export function makeColliders(layout: Layout): Colliders {
   for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
   const square = layout.blocks.find((b) => b.kind === 'fountainSquare')!;
   all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
-  addIslandColliders(all);
   return all;
 }

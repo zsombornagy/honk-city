@@ -1,0 +1,155 @@
+import * as THREE from 'three';
+import { clamp, damp, wrapAngle } from '../core/math';
+import { Driver, type TrafficContact } from './driver';
+import type { MovingBody } from './motion';
+import { atHonkCity, type Edge, land, NETWORK, type Node, type Point } from './plan';
+
+/** Cars appear and disappear this far from the player, where nobody looks. */
+const APPEAR = [170, 330],
+  GONE = 400,
+  SIGHT = 360;
+/** How many cars there are for each kilometre of road around the player, on the land and in town. */
+const PER_KILOMETRE = 5,
+  PER_KILOMETRE_IN_TOWN = 11;
+
+class CountryDriver extends Driver {
+  edge!: Edge;
+  /** 1 from `edge.a` to `edge.b`, -1 back. */
+  way: 1 | -1 = 1;
+  /** Metres from `edge.a`. */
+  s = 0;
+  parked = true;
+}
+
+/** Drivers on the free roads outside of the city. There are only a few: they are always where the player is. */
+export class CountryTraffic {
+  readonly group = new THREE.Group();
+  private readonly list: CountryDriver[] = [];
+  /** Roads near the player, renewed now and then. */
+  private near: { edge: Edge; s: number }[] = [];
+  /** How many cars belong on those roads. */
+  private wanted = 0;
+  private pause = 0;
+  onHonk: (x: number, z: number) => void = () => {};
+
+  constructor(count: number) {
+    for (let i = 0; i < count; i++) {
+      const d = new CountryDriver(i + 3);
+      d.mesh.root.visible = false;
+      this.group.add(d.mesh.root);
+      this.list.push(d);
+    }
+  }
+  get cars(): readonly Driver[] {
+    return this.list.filter((d) => !d.parked);
+  }
+
+  /** Looks for places on roads where a car may appear. */
+  private survey(p: Point) {
+    this.near = [];
+    this.wanted = 0;
+    for (const edge of NETWORK.edges) {
+      if (!edge.road || edge.road.kind === 'dirt' || edge.road.kind === 'track') continue;
+      const busy = (edge.road.kind === 'road' ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) / 1000,
+        metres = edge.length / (edge.points.length - 1);
+      for (const q of edge.points) {
+        const d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (d > APPEAR[0] && d < APPEAR[1] && q.s > 25 && q.s < edge.length - 25 && !atHonkCity(q.x, q.z)) {
+          this.near.push({ edge, s: q.s });
+          this.wanted += metres * busy;
+        }
+      }
+    }
+  }
+  private appear(d: CountryDriver) {
+    const { edge, s } = this.near[Math.floor(Math.random() * this.near.length)];
+    d.edge = edge;
+    d.way = Math.random() < 0.5 ? 1 : -1;
+    d.s = s;
+    const at = this.lane(d, 0);
+    if (this.list.some((o) => o !== d && !o.parked && Math.hypot(o.x - at.x, o.z - at.z) < 25)) return;
+    Object.assign(d, { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(at.dx, at.dz), speed: 8, dizzy: 0, waiting: 0 });
+    d.mesh.repair();
+    d.parked = false;
+  }
+  /** A point in the right lane, `ahead` metres further on. */
+  private lane(d: CountryDriver, ahead: number) {
+    const { x, y, z, dx, dz } = NETWORK.along(d.edge, clamp(d.s + ahead * d.way, 0, d.edge.length)),
+      fx = dx * d.way,
+      fz = dz * d.way,
+      { lane } = d.edge;
+    return { x: x - fz * lane, y, z: z + fx * lane, dx: fx, dz: fz };
+  }
+  /** At a junction: any road that has asphalt, but not the way back. */
+  private turnOff(d: CountryDriver) {
+    const node: Node = d.way > 0 ? d.edge.b : d.edge.a,
+      roads = node.edges.filter((e) => e !== d.edge && e.road && e.road.kind !== 'dirt' && e.road.kind !== 'track');
+    // The city has drivers of its own, and at the end of a road one turns around.
+    if (!roads.length || node.crossing) {
+      d.way = d.way > 0 ? -1 : 1;
+      return;
+    }
+    d.edge = roads[Math.floor(Math.random() * roads.length)];
+    d.way = d.edge.a === node ? 1 : -1;
+    d.s = d.way > 0 ? 0 : d.edge.length;
+  }
+
+  update(
+    dt: number,
+    time: number,
+    car: MovingBody,
+    reckless: readonly (Point & { y?: number })[] = [],
+  ): TrafficContact | undefined {
+    this.pause -= dt;
+    if (this.pause < 0) {
+      this.pause = 1;
+      this.survey(car);
+      const idle = this.list.find((d) => d.parked);
+      if (idle && this.near.length && this.cars.length < Math.max(1, Math.round(this.wanted))) this.appear(idle);
+    }
+    let contact: TrafficContact | undefined;
+    for (const d of this.list) {
+      if (d.parked) continue;
+      const dist = Math.hypot(car.x - d.x, car.z - d.z);
+      if (dist > GONE) {
+        d.parked = true;
+        d.mesh.root.visible = false;
+        continue;
+      }
+      if (d.dizzy > 0) d.slide(dt);
+      else this.drive(d, dt, car, reckless);
+      const steep =
+        (land.height(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5, d.y + 1.5) -
+          land.height(d.x - Math.sin(d.yaw) * 1.5, d.z - Math.cos(d.yaw) * 1.5, d.y + 1.5)) /
+        3;
+      d.pitch = damp(d.pitch, -Math.atan(clamp(steep, -1, 1)), 10, dt);
+      d.y = damp(d.y, land.height(d.x, d.z, d.y + 1.5), 18, dt);
+      for (const o of reckless) if (d.bumpedBy(o)) this.onHonk(d.x, d.z);
+      contact = d.touch(car, contact);
+      d.show(dt, time, dist, SIGHT);
+    }
+    return contact;
+  }
+  private drive(d: CountryDriver, dt: number, car: MovingBody, reckless: readonly (Point & { y?: number })[]) {
+    // How far it really came along the road
+    const here = this.lane(d, 0);
+    d.s += ((d.x - here.x) * here.dx + (d.z - here.z) * here.dz) * d.way;
+    const left = d.way > 0 ? d.edge.length - d.s : d.s;
+    if (left < 6) this.turnOff(d);
+    const turn = d.steer(this.lane(d, 6 + d.speed * 0.35), dt),
+      later = this.lane(d, 10 + d.speed * 1.5),
+      bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),
+      kind = d.edge.road!.kind,
+      fast = kind === 'road' ? 14.5 : kind === 'street' ? 10 : 6;
+    let want = Math.min(fast, left < 22 ? 7 : Infinity, 5 + 9.5 / (1 + bend * 2.5) - Math.abs(turn) * 4);
+    want = Math.max(2.5, want);
+    want = Math.min(want, d.behind(car, 6.5));
+    for (const o of reckless) want = Math.min(want, d.behind(o, 9));
+    if (d.waiting < 5) for (const o of this.list) if (o !== d && !o.parked) want = Math.min(want, d.behind(o, 6.5));
+    d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
+    if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
+    d.speed = damp(d.speed, want, want < d.speed ? 4 : 0.9, dt);
+    d.x += Math.sin(d.yaw) * d.speed * dt;
+    d.z += Math.cos(d.yaw) * d.speed * dt;
+  }
+}

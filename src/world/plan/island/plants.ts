@@ -71,7 +71,10 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
       if (y < SEA + 2.6) continue;
       const steep =
         Math.hypot(land.drawn(x + 2, z) - land.drawn(x - 2, z), land.drawn(x, z + 2) - land.drawn(x, z - 2)) / 4;
-      const found = mix(x, z, y, steep).find(([, part]) => (left -= part) < 0);
+      const found = mix(x, z, y, steep).find(([, part]) => {
+        left -= part;
+        return left < 0;
+      });
       if (!found) continue;
       const [kind] = found,
         [least, more] = SIZES[kind],
@@ -87,13 +90,18 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
 export class Plants {
   private readonly plots = new Map<string, Plant[]>();
   /** `taken` says where something else stands: a field, a house. */
-  constructor(private readonly taken: (x: number, z: number) => boolean) {}
+  constructor(
+    private readonly taken: (x: number, z: number) => boolean,
+    /** What people have planted. */
+    private readonly garden: readonly Plant[] = [],
+  ) {}
   /** The plants of one square, by its number east and south. */
   plot(i: number, j: number): Plant[] {
     const key = `${i},${j}`;
     let known = this.plots.get(key);
     if (!known) {
       known = plant(i, j, this.taken);
+      for (const p of this.garden) if (Math.floor(p.x / PLOT) === i && Math.floor(p.z / PLOT) === j) known.push(p);
       this.plots.set(key, known);
     }
     return known;

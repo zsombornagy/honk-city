@@ -30,5 +30,8 @@ export function signMesh(text: string, w: number, h: number, back: string, front
       'totalEmissiveRadiance += diffuseColor.rgb * (0.3 + 0.5 * diffuseColor.rgb) * townLamps;',
     );
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+  // Nobody else has this picture: it may go when the sign goes.
+  sign.userData.own = tex;
+  return sign;
 }

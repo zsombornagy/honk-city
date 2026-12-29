@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
 import type { MovingBody } from './motion';
-import { KERB, type Layout, type PropKind } from './plan';
+import { KERB, type Prop, type PropKind } from './plan';
 import { PROPS } from './propKinds';
 import { dropMaterial } from './water';
 
@@ -13,7 +13,9 @@ interface Item {
   kind: PropKind;
   index: number;
   mesh: THREE.InstancedMesh;
-  home: { x: number; z: number; yaw: number };
+  home: Prop;
+  /** Height of the ground there. */
+  floor: number;
   x: number;
   y: number;
   z: number;
@@ -37,15 +39,15 @@ export function duckMesh(): THREE.Mesh {
 export class Props {
   readonly group = new THREE.Group();
   private items: Item[] = [];
-  private jets: { x: number; z: number; t: number }[] = [];
+  private jets: { x: number; y: number; z: number; t: number }[] = [];
   private spray: THREE.Points;
   onKnock: (kind: PropKind, speed: number) => void = () => {};
   /** Rises whenever a street lamp falls or stands again. */
   lampChanges = 0;
 
-  constructor(layout: Layout) {
+  constructor(props: readonly Prop[]) {
     for (const kind of Object.keys(PROPS) as PropKind[]) {
-      const list = layout.props.filter((p) => p.kind === kind),
+      const list = props.filter((p) => p.kind === kind),
         b = new Batch();
       PROPS[kind].draw(b);
       const mesh = new THREE.InstancedMesh(b.geometry()!, material, list.length);
@@ -58,6 +60,7 @@ export class Props {
           index,
           mesh,
           home: p,
+          floor: p.y ?? 0,
           x: p.x,
           y: KERB,
           z: p.z,
@@ -91,7 +94,7 @@ export class Props {
   }
   private putBack(i: Item) {
     i.x = i.home.x;
-    i.y = KERB + 0.06;
+    i.y = i.floor + (i.home.y === undefined ? KERB + 0.06 : 0.1);
     i.z = i.home.z;
     i.vx = i.vy = i.vz = i.spin = 0;
     i.q.setFromAxisAngle(UP, i.home.yaw);
@@ -113,10 +116,10 @@ export class Props {
         dz = i.z - car.z,
         d = Math.hypot(dx, dz),
         k = PROPS[i.kind];
-      if (i.state !== 'flying' && d < k.radius + car.r && car.y < 1.6 && speed > 1) {
+      if (i.state !== 'flying' && d < k.radius + car.r && Math.abs(car.y - i.floor) < 1.6 && speed > 1) {
         if (i.state === 'home') {
           this.onKnock(i.kind, speed);
-          if (k.sprays) this.jets.push({ x: i.x, z: i.z, t: 0 });
+          if (k.sprays) this.jets.push({ x: i.x, y: i.floor, z: i.z, t: 0 });
           keep *= 1 - k.slows;
         }
         const n = Math.max(d, 0.1);
@@ -137,15 +140,16 @@ export class Props {
         i.y += i.vy * dt;
         i.z += i.vz * dt;
         i.q.premultiply(Q.setFromAxisAngle(i.axis, i.spin * dt));
-        if (i.y < 0.25) {
-          i.y = 0.25;
+        const floor = i.floor + 0.25;
+        if (i.y < floor) {
+          i.y = floor;
           i.vy = Math.abs(i.vy) > 1.5 ? Math.abs(i.vy) * 0.4 : 0;
           const f = Math.exp(-4 * dt) * (i.vy ? 0.75 : 1);
           i.vx *= f;
           i.vz *= f;
           i.spin *= f;
         }
-        if (i.y === 0.25 && i.vy === 0 && Math.hypot(i.vx, i.vz) < 0.3) {
+        if (i.y === floor && i.vy === 0 && Math.hypot(i.vx, i.vz) < 0.3) {
           i.state = 'lying';
           i.time = 0;
         }
@@ -169,7 +173,7 @@ export class Props {
       const dx = o.x - i.x,
         dz = o.z - i.z,
         d = Math.hypot(dx, dz) || 0.1;
-      if (d > 0.8 || i.y > 1.5) continue;
+      if (d > 0.8 || i.y > i.floor + 1.5) continue;
       this.onKnock(o.kind, v);
       Object.assign(o, {
         vx: i.vx * 0.55 + (dx / d) * v * 0.45,
@@ -199,7 +203,7 @@ export class Props {
       p.setXYZ(
         i,
         j.x + Math.cos(a) * t * 1.6,
-        Math.max(0, (9 * t - 7.2 * t * t) * strength),
+        j.y + Math.max(0, (9 * t - 7.2 * t * t) * strength),
         j.z + Math.sin(a) * t * 1.6,
       );
     }
