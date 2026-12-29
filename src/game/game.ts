@@ -102,7 +102,7 @@ export class Game implements GameContext {
   /** The game was played in another tab since, so this one must not save any more. */
   private outdated = false;
   /** While the picture is blue and the car is put back on the road. */
-  private rescuing = false;
+  rescuing = false;
   private titleUntil = TITLE_SECONDS;
   private hintPause = 0;
 

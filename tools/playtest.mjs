@@ -34,7 +34,7 @@ const { page, errors, close } = await open({
 });
 
 if (part !== 'wheel') {
-  const work = await page.evaluate((part) => {
+  const work = await page.evaluate(async (part) => {
     const bench = window.bench,
       rounds = [];
     bench.play();
@@ -43,7 +43,10 @@ if (part !== 'wheel') {
       2: ['ambulance', 'ducks', 'race:zigzag', 'pizza', 'taxi', 'thief'],
       3: ['race:tour', 'pizza', 'pizza', 'taxi', 'taxi', 'taxi', 'thief'],
     }[part];
-    for (const kind of plan) {
+    // The thief is the only one who may get away, about once in thirty times. Then there is another try.
+    let tries = 0;
+    for (let n = 0; n < plan.length; n++) {
+      const kind = plan[n];
       if (bench.job) throw new Error('still busy with ' + bench.jobKind);
       bench.startJob(kind);
       const start = bench.time,
@@ -63,6 +66,9 @@ if (part !== 'wheel') {
         back = 0;
       while (bench.job && bench.time - start < 400) {
         const i = bench.job.index;
+        // A rescue from the water fades the screen, in real time.
+        await new Promise((next) => setTimeout(next));
+        while (bench.rescuing) await new Promise((next) => setTimeout(next, 50));
         if (bench.damage >= 1 && !bench.fixing) {
           bench.fix();
           fixes++;
@@ -85,6 +91,11 @@ if (part !== 'wheel') {
           stuck = 0;
         }
       }
+      const finished = !bench.job && bench.save.money > money;
+      if (kind === 'thief' && !finished && !bench.job && ++tries < 3) {
+        n--;
+        continue;
+      }
       rounds.push({
         kind,
         stops,
@@ -94,7 +105,7 @@ if (part !== 'wheel') {
         bumps,
         fixes,
         shortest: Math.round(shortest),
-        finished: !bench.job && bench.save.money > money,
+        finished,
       });
     }
     return {

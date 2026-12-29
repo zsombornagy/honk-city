@@ -23,6 +23,10 @@ export class TestBench {
   get island() {
     return { onWay, places: PLACES, country: planCountry(), land };
   }
+  /** While the screen is dark after a fall into the water or a jump on the map. */
+  get rescuing() {
+    return this.game.rescuing;
+  }
   get layout() {
     return this.game.layout;
   }
