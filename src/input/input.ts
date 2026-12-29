@@ -12,6 +12,7 @@ import {
   readPedal,
   readSteer,
   readStick,
+  same,
   standardBindings,
 } from './bindings';
 import { controllerButton, inUse, stickSteer } from './controller';
@@ -44,6 +45,8 @@ const MENU_ACTIONS: Partial<Record<Action, MenuKey>> = {
   horn: 'ok',
   menu: 'back',
 };
+const MENU_BUTTONS: Action[] = ['menuUp', 'menuDown', 'menuOk'];
+const CROSS_MOVES = Object.values(CROSS_KEYS);
 /** A button that is held moves on by itself: after so many seconds, and then every so many. */
 const REPEAT_AFTER = 0.45,
   REPEAT = 0.12;
@@ -205,6 +208,13 @@ export class Input {
     return moved && !!was;
   }
 
+  /**
+   * While driving, a held paddle or stick is no wish to move in a menu. When one opens, whatever is down has to be let
+   * go first.
+   */
+  forgetMenuKeys() {
+    for (const key of this.menuHeld.keys()) this.menuHeld.set(key, -Infinity);
+  }
   /** Several buttons can mean the same direction, and together they are still one press. */
   private holdMenuKeys(down: Set<MenuKey>, dt: number) {
     for (const key of this.menuHeld.keys()) if (!down.has(key)) this.menuHeld.delete(key);
@@ -308,11 +318,15 @@ export class Input {
           x: readSteer(pads, b.steer) / this.steerRange,
           y: readPedal(pads, b.brake) - readPedal(pads, b.gas),
         });
+      // A button that was chosen for menus means only that there, whatever else it does while driving.
+      const chosen = MENU_BUTTONS.map((a) => b.actions[a]).filter((c) => c !== undefined);
+      if (chosen.some((c) => c.kind === 'hat' && readButton(pads, c))) for (const d of CROSS_MOVES) menu.delete(d);
+      const taken = (a: Action) => !MENU_BUTTONS.includes(a) && chosen.some((c) => same(c, b.actions[a]));
       for (const a of ACTIONS) {
         const down = readButton(pads, b.actions[a]);
         if (edge(`${i}${a}`, down)) this.pressed.add(a);
         const does = a === 'handbrake' && !own ? 'ok' : MENU_ACTIONS[a];
-        if (down && does) menu.add(does);
+        if (down && does && !taken(a)) menu.add(does);
       }
     });
     // The cross is a cross on a wheel as well, but its axes are not sticks.

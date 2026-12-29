@@ -652,7 +652,7 @@ export class Screens {
       ),
       aiming ? () => again(picked) : back,
       // Whoever has pointed at something wants to go there.
-      picked && !aiming ? 2 + Number(!!target) : 0,
+      picked && !aiming && (picked.show || picked.jump) ? 2 + Number(!!target) : 0,
     );
     if (!aiming) return;
     const move = (u: number, v: number) => {

@@ -267,6 +267,38 @@ describe('a wheel in the menus', () => {
     p.axes[2] = LEFT;
     expect(keys()).toEqual(['left']);
   });
+  it('does not run off when a menu opens in the middle of a bend', () => {
+    const { input, p, keys } = wheel();
+    p.axes[2] = RIGHT;
+    for (let i = 0; i < 60; i++) {
+      keys(1 / 60);
+      input.forgetMenuKeys();
+    }
+    // Now the menu is open.
+    const seen = Array.from({ length: 120 }, () => keys(1 / 60)).flat();
+    expect(seen).toEqual([]);
+    p.axes[2] = REST;
+    keys();
+    p.axes[2] = RIGHT;
+    expect(keys()).toEqual(['right']);
+  });
+  it('means only one thing with a button that was chosen for menus', () => {
+    const { input, p, keys } = wheel(),
+      on = (index: number) => ({ id: WHEEL, n: 0, kind: 'button', index }) as const,
+      up = { id: WHEEL, n: 0, kind: 'hat', index: 2, value: UP } as const;
+    input.bindings = {
+      ...emptyBindings(),
+      actions: { shiftUp: on(4), menuUp: on(4), menu: on(5), menuOk: on(5), menuDown: up },
+    };
+    press(p, 4);
+    expect(keys()).toEqual(['prev']);
+    press(p, 4, 0);
+    press(p, 5);
+    expect(keys()).toEqual(['ok']);
+    press(p, 5, 0);
+    p.axes[2] = UP;
+    expect(keys()).toEqual(['next']);
+  });
   it('can have buttons that do something else while driving', () => {
     const { input, p, keys } = wheel(),
       button = { id: WHEEL, n: 0, kind: 'button', index: 5 } as const;

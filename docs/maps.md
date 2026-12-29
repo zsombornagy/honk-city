@@ -116,7 +116,8 @@ back to Honk City, for example one with fewer than twelve houses to drive to. Ho
 **A new file for a map that is there already** (the same `id`) does not take its place at once, because only building it shows
 whether it is good. `addMap` keeps the old one as `<id>~before`. When the game has started with the new one, `keepMap` throws the
 old one away. If it does not start, `giveUpMap` brings the old one back. Several bad files in a row do not push the good one out.
-If a part of the game got lost on its way over the network, the map is not blamed (`didNotArrive`).
+If a part of the game got lost on its way over the network, or if the browser cannot draw 3D, the map is not blamed
+(`didNotArrive`, `canDraw`).
 
 **Two maps with the same name** differ in the menu by their numbers of roads and buildings, and the menu chooses by `id`. The map
 that is played now has a button *Load it again* after its file was opened.

@@ -41,6 +41,14 @@ async function travel(page, button) {
 /** A new browser in which the map is opened from the menu. */
 async function visit(steps) {
   const { page, errors, close } = await open();
+  // For the check without 3D.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('no-3d')) return;
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, ...more);
+    };
+  });
   await page.evaluate(() => bench.unfreeze());
   await page.getByRole('button', { name: '🌍 Maps' }).click();
   await page.locator('input[type=file]').setInputFiles(file(text));
@@ -229,6 +237,21 @@ const menus = async (page) => {
     kept,
   );
 
+  // Without 3D nothing can start, and that is not the fault of the map.
+  await page.evaluate(() => {
+    bench.unfreeze();
+    localStorage.setItem('no-3d', '1');
+    location.reload();
+  });
+  await page.getByText('cannot draw 3D').waitFor({ timeout: 60_000 });
+  const chosen = await page.evaluate(() => {
+    localStorage.removeItem('no-3d');
+    return localStorage.getItem('honk-city-map');
+  });
+  check('a browser without 3D does not blame the map', chosen === 'zz-twin', chosen);
+  await page.reload();
+  await ready(page);
+
   // A good one takes its place, and then the old one is not needed any more.
   await page.evaluate(() => {
     bench.unfreeze();
@@ -291,7 +314,7 @@ const menus = async (page) => {
 const everything = async (page, errors) => {
   await menus(page);
   // The broken map is told in the console as well, on purpose.
-  const real = errors.filter((e) => !/There is no room/.test(e));
+  const real = errors.filter((e) => !/There is no room|creating WebGL context/.test(e));
   errors.length = 0;
   errors.push(...real);
 };

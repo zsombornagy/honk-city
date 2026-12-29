@@ -39,6 +39,8 @@ export interface Destination extends Point {
   icon: string;
   name: string;
   marker?: Marker;
+  /** Height of the road, for a pin: another road may cross above or below. */
+  y?: number;
   /** Put on the map by the player. It goes away when the car is there. */
   pin?: boolean;
 }
@@ -136,10 +138,10 @@ export class JobDirector {
     return this.current?.stop.spot ?? this.destination;
   }
 
-  private near(p: Point & { y?: number }, radius = MARKER_RADIUS - 0.4) {
+  private near(p: Point & { y?: number }, radius = MARKER_RADIUS - 0.4, floor = 6) {
     const c = this.player.physics;
     // Not from the hill above when it is in a tunnel
-    return Math.hypot(p.x - c.x, p.z - c.z) < radius && (p.y === undefined || Math.abs(p.y - c.y) < 6);
+    return Math.hypot(p.x - c.x, p.z - c.z) < radius && (p.y === undefined || Math.abs(p.y - c.y) < floor);
   }
   /** Height of the road at a stop. */
   private level({ x, y, z }: Point & { y?: number }): number {
@@ -192,7 +194,7 @@ export class JobDirector {
       } else if (task === 'hose') fire.power = 1;
       if (this.current) this.showProgress(job);
       this.chat(job, dt);
-    } else if (this.destination?.pin && this.near(this.destination, PIN_REACHED)) {
+    } else if (this.destination?.pin && this.near(this.destination, PIN_REACHED, 4)) {
       this.destination = undefined;
       this.game.sound.coin(1);
       hud.toast('📍 Here we are!', 'This is where you put the pin.', true, 3);

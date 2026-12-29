@@ -3,7 +3,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
 import { chosenMap, giveUpMap, keepMap } from './rules/maps';
-import { didNotArrive, failed, loaded, progress } from './ui/loading';
+import { canDraw, didNotArrive, failed, loaded, progress } from './ui/loading';
 import { choosePlace } from './world/plan/place/chosen';
 
 /**
@@ -19,8 +19,8 @@ async function main() {
   try {
     await (await import('./start')).start();
   } catch (error) {
-    // Without internet no map is to blame.
-    if (!map || didNotArrive(error)) throw error;
+    // Without internet or without 3D no map is to blame.
+    if (!map || didNotArrive(error) || !canDraw()) throw error;
     // Whatever is wrong with it: nobody should be stuck on a map that does not start.
     await giveUpMap(error);
     location.reload();

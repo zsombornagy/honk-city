@@ -528,7 +528,10 @@ export class Game implements GameContext {
     this.chooseGears();
     if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup, dt);
     else if (this.screens.open) this.useMenuKeys(undefined, dt);
-    else if (this.playing) this.useButtons();
+    else {
+      if (this.playing) this.useButtons();
+      this.input.forgetMenuKeys();
+    }
 
     if (this.playing && !this.rescuing) this.updateGame(controls, dt);
     this.player.atThisMoment(() => this.showWorld(dt));

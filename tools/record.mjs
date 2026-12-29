@@ -409,7 +409,7 @@ if (plans[part]) {
   await page.evaluate(() => window.note(document.querySelector('.panel').textContent));
   await click('Show me');
   await page.evaluate(() => window.steps(6, window.bench.autopilot));
-  await press('KeyM');
+  await press('Escape');
   await click('Goals');
   await picture('goals');
   await click('Back');

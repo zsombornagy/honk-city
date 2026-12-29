@@ -116,7 +116,8 @@ Nobody should have to let go of the wheel, also when it has no paddles set up be
 | *Menu: up*, *down*, *choose* in "Change one thing" | The same, on any button. It may be one that does something else while driving (`inMenus` in `wheelSetup.ts`) |
 
 A direction that is held goes on by itself. Several buttons can mean the same direction, and together they are one press
-(`holdMenuKeys`). Choosing and going back never repeat.
+(`holdMenuKeys`). Choosing and going back never repeat. What is held while a menu opens, such as the stick in a bend, does
+nothing there until it was let go (`forgetMenuKeys`). A button that was chosen for menus loses its other meaning in them.
 
 **The map** has a button of its own (`map`), and the same button closes it. To put a pin on it, the wheel moves left and right,
 gas is up and brake is down. The wheel counts from where it stood when that began, because it does not come back to the middle

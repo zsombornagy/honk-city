@@ -25,9 +25,11 @@ export function loaded() {
 /** A part of the game could not be fetched. Every browser has its own words for it. */
 export const didNotArrive = (error: unknown) =>
   error instanceof Error && /dynamically imported module|importing a module script/i.test(error.message);
+/** False without 3D, for example after the graphics driver has crashed. */
+export const canDraw = () => !!document.createElement('canvas').getContext('webgl2');
 export function failed(error: unknown) {
   console.error(error);
-  const gl = document.createElement('canvas').getContext('webgl2');
+  const gl = canDraw();
   text.textContent = didNotArrive(error)
     ? 'A part of the game did not arrive. Is the internet there?'
     : gl

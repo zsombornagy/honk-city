@@ -1,23 +1,22 @@
 import {
   type Action,
+  type AnyBinding,
   type Bindings,
   ButtonDetector,
   emptyBindings,
   type PadFrame,
-  type PedalBinding,
   PedalDetector,
   type PressBinding,
   readButton,
   readPedal,
   readSteer,
   readStick,
-  type SteerBinding,
   SteerDetector,
+  same,
 } from '../input/bindings';
 import { button, h } from './dom';
 
 type StepResult = 'waiting' | 'done';
-type AnyBinding = PedalBinding | PressBinding | SteerBinding;
 interface Step {
   /** What it is called in the list of all controls. */
   name: string;
@@ -43,16 +42,6 @@ function where(b: AnyBinding | undefined): string {
   if (!('kind' in b) || b.kind === 'axis') return `slider ${b.index}`;
   return b.kind === 'hat' ? 'cross' : `button ${b.index}`;
 }
-const same = (a: AnyBinding, b: AnyBinding | undefined) =>
-  !!b &&
-  'kind' in a &&
-  'kind' in b &&
-  a.kind === b.kind &&
-  a.kind !== 'axis' &&
-  a.id === b.id &&
-  a.n === b.n &&
-  a.index === b.index &&
-  (a.kind !== 'hat' || b.kind !== 'hat' || a.value === b.value);
 function active(pads: PadFrame[], b: AnyBinding | undefined): boolean {
   if (!b) return false;
   if (!('kind' in b)) return Math.abs(readSteer(pads, b)) > 0.05;

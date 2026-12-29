@@ -172,6 +172,9 @@ export class TestBench {
   get bindings() {
     return this.save.bindings;
   }
+  openMap() {
+    this.game.openMap();
+  }
   get destination() {
     return this.game.jobs.destination;
   }

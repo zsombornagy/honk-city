@@ -41,7 +41,8 @@ export function makeScreenHost(game: Game): ScreenHost {
       return { icon, name, about, metres, x: ring.x, z: ring.z, show: go };
     }
     if (sight) return { ...place(sight), x: sight.x, z: sight.z };
-    const { edge, at } = NETWORK.nearest({ x, z });
+    const { edge, at, s } = NETWORK.nearest({ x, z }),
+      { y } = NETWORK.along(edge, s);
     return {
       icon: '📍',
       name: edge.name,
@@ -49,7 +50,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       metres: metresTo(at),
       x: at.x,
       z: at.z,
-      show: () => leadTo({ x: at.x, z: at.z, icon: '📍', name: edge.name, pin: true }),
+      show: () => leadTo({ x: at.x, y, z: at.z, icon: '📍', name: edge.name, pin: true }),
     };
   };
   const task = (point: StartPoint): Task => {

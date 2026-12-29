@@ -113,6 +113,19 @@ export function readButton(pads: PadFrame[], b: PressBinding | undefined): boole
   return Math.min(apart, HAT_CIRCLE - apart) < 0.3;
 }
 
+export type AnyBinding = PedalBinding | PressBinding | SteerBinding;
+/** The same button, or the same direction of a cross. Axes have more than one use, so they are never the same. */
+export const same = (a: AnyBinding, b: AnyBinding | undefined) =>
+  !!b &&
+  'kind' in a &&
+  'kind' in b &&
+  a.kind === b.kind &&
+  a.kind !== 'axis' &&
+  a.id === b.id &&
+  a.n === b.n &&
+  a.index === b.index &&
+  (a.kind !== 'hat' || b.kind !== 'hat' || a.value === b.value);
+
 /** The step of the little cross for each straight direction. The corners between them say nothing in a menu. */
 const CROSS = { up: -1, right: -3 / 7, down: 1 / 7, left: 5 / 7 } as const;
 export type Direction = keyof typeof CROSS;

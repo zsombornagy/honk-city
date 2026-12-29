@@ -664,6 +664,63 @@ await check('up on the cross of a controller opens the map, and then only moves'
   assert.deepEqual(seen, ['Map', 'Map', undefined]);
 });
 
+await check('a pin on one road is not reached from another one above it', async () => {
+  const seen = await page.evaluate(async () => {
+    const plan = await import('/src/world/plan/index.ts'),
+      { bench } = window;
+    // In the tunnel with the mountain above it, but not at its icon, which is a place of its own
+    const edge = plan.NETWORK.edges.find((e) => e.name === 'Mole Tunnel'),
+      icon = plan.PLACES.find((p) => p.id === 'tunnel');
+    let spot;
+    for (let s = 0; s < edge.length && !spot; s += 5) {
+      const at = plan.NETWORK.along(edge, s);
+      if (plan.land.height(at.x, at.z) - at.y > 12 && Math.hypot(at.x - icon.x, at.z - icon.z) > 110) spot = at;
+    }
+    const u = (spot.x - plan.WORLD.west) / (plan.WORLD.east - plan.WORLD.west),
+      v = (spot.z - plan.WORLD.north) / (plan.WORLD.south - plan.WORLD.north);
+    bench.play();
+    bench.endJob();
+    bench.openMap();
+    const picture = document.querySelector('.world'),
+      box = picture.getBoundingClientRect();
+    picture.dispatchEvent(
+      new MouseEvent('click', { clientX: box.left + u * box.width, clientY: box.top + v * box.height }),
+    );
+    document.querySelector('.chosen button').click();
+    const { x, y, z, pin } = bench.destination,
+      after = (height) => {
+        bench.car.place(x, z, 0);
+        bench.car.y = height;
+        bench.run(0.05, undefined, false);
+        return !!bench.destination;
+      };
+    return [pin, after(plan.land.height(x, z)), after(y)];
+  });
+  assert.deepEqual(seen, [true, true, false]);
+});
+await check('Enter does not lead somewhere else when there is nothing to do at the chosen place', async () => {
+  const at = await page.evaluate(async () => {
+    const { bench } = window,
+      plan = await import('/src/world/plan/index.ts'),
+      place = plan.PLACES.find((p) => p.id === 'cabbage');
+    bench.play();
+    bench.endJob();
+    bench.save.found.push('cabbage');
+    bench.car.place(place.arrive.x, place.arrive.z, 0);
+    bench.run(0.1, undefined, false);
+    bench.police.active = true;
+    return place;
+  });
+  await press('m');
+  await clickMap(at.x, at.z);
+  assert.match(await page.locator('.chosen').textContent(), /You are here/);
+  assert.equal(await focused(), 'Back');
+  await page.evaluate(() => {
+    window.bench.police.stop();
+    window.bench.play();
+  });
+});
+
 await check('the map says why one cannot jump', async () => {
   const hint = async (job, police) => {
     await page.evaluate(
