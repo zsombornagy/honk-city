@@ -120,7 +120,7 @@ function leafMaterial(needles: boolean) {
     shader.fragmentShader = swap(
       f,
       '#include <emissivemap_fragment>',
-      'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.12, 0.03);',
+      'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.12, 0.03) * airDaylight;',
     );
   });
 }

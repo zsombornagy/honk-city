@@ -1,36 +1,55 @@
 import * as THREE from 'three';
-import { swap } from './shaders';
+import type { Daylight } from './daylight';
+import { connectMaterials, EVERYWHERE, swap } from './shaders';
 
-/** Where the light comes from: an afternoon, so that shadows are long and one side of a street is lit. */
-export const SUN = new THREE.Vector3(74, 80, 47).normalize();
-/** What far away things fade into; the sky has the same colour at the horizon. */
-export const HAZE = 0xc6dfec;
+const AIR = {
+  /** Direction of the sun, and the tint of the haze away from it and towards it. */
+  airSun: { value: new THREE.Vector3(0, 1, 0) },
+  airCool: { value: new THREE.Color() },
+  airWarm: { value: new THREE.Color() },
+  airMist: { value: 0 },
+  /** How bright it is outside, for everything that shines by itself a little: leaves, rooms behind windows. */
+  airDaylight: { value: 1 },
+  /** 0 by day, 1 at night. */
+  airNight: { value: 0 },
+};
+Object.assign(EVERYWHERE, AIR);
 
-const SUN_GLSL = `vec3(${SUN.toArray()
-  .map((v) => v.toFixed(5))
-  .join(', ')})`;
+export function setAir(light: Daylight) {
+  AIR.airSun.value.copy(light.sun);
+  AIR.airCool.value.copy(light.colors.cool);
+  AIR.airWarm.value.copy(light.colors.warm);
+  AIR.airMist.value = light.mist;
+  AIR.airDaylight.value = light.daylight;
+  AIR.airNight.value = light.night;
+}
+
 /** The haze is warm and bright towards the sun. `d` is the direction of the look. The sky uses this too. */
 export const HAZE_GLOW = `
+uniform vec3 airSun;
+uniform vec3 airCool;
+uniform vec3 airWarm;
 vec3 hazeGlow(vec3 haze, vec3 d){
-  float s = max(dot(normalize(vec3(d.x, max(d.y, 0.0), d.z)), normalize(${SUN_GLSL} * vec3(1.0, 0.35, 1.0))), 0.0);
-  return haze * mix(vec3(0.93, 0.98, 1.04), vec3(1.2, 1.08, 0.9), s * s * s);
+  float s = max(dot(normalize(vec3(d.x, max(d.y, 0.0), d.z)), normalize(airSun * vec3(1.0, 0.35, 1.0))), 0.0);
+  return haze * mix(airCool, airWarm, s * s * s);
 }`;
 
 let done = false;
 /**
  * Changes what Three.js itself puts into the shader of every material: air that gets thicker with the
- * distance, and shadows that fade out at the edge of the shadow map instead of ending there.
+ * distance, mist on the ground, and shadows that fade out at the edge of the shadow map instead of ending there.
  */
 export function thickenAir() {
   if (done) return;
   done = true;
+  connectMaterials();
   const chunk = THREE.ShaderChunk;
   chunk.fog_pars_vertex = swap(chunk.fog_pars_vertex, 'varying float vFogDepth;', 'varying vec3 vAir;');
   chunk.fog_vertex = swap(chunk.fog_vertex, 'vFogDepth = - mvPosition.z;', 'vAir = mvPosition.xyz;');
   chunk.fog_pars_fragment = swap(
     chunk.fog_pars_fragment,
     'varying float vFogDepth;',
-    `varying vec3 vAir;\n${HAZE_GLOW}`,
+    `varying vec3 vAir;\nuniform float airMist;\n${HAZE_GLOW}`,
   );
   chunk.fog_fragment = `
   #ifdef USE_FOG
@@ -38,6 +57,8 @@ export function thickenAir() {
     vec3 airLook = (vec4(vAir / airLength, 0.0) * viewMatrix).xyz;
     // Thin air near by, and a wall of haze where the world ends
     float air = max(0.42 * (1.0 - exp(-airLength * 0.0028)), smoothstep(fogNear, fogFar, airLength));
+    float airHeight = max(cameraPosition.y + airLook.y * airLength, 0.0);
+    air = max(air, airMist * exp(-airHeight * 0.11) * (1.0 - exp(-airLength * 0.011)));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeGlow(fogColor, airLook), air);
   #endif`;
   const mixed = 'return mix( 1.0, shadow, shadowIntensity );';

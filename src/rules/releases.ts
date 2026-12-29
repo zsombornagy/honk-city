@@ -12,6 +12,21 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '1.7.0',
+    date: '2026-12-29',
+    title: 'Good night, Honk City',
+    news: [
+      {
+        icon: '🌅',
+        text: 'Day and night! Watch the sun rise pink, set golden, and hand over to the moon and the stars.',
+      },
+      { icon: '🏙️', text: 'In the evening the windows light up one by one, and so do street lamps, shops and signs.' },
+      { icon: '🔦', text: 'All cars have headlights now, and police lights paint the whole street blue and red.' },
+      { icon: '🦗', text: 'Listen at night: crickets! And look for fireflies in the parks.' },
+      { icon: '🕰️', text: 'Do you like one time best? Stop the clock in the menu, at “Time of day”.' },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-28',
     title: 'Golden afternoon',

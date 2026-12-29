@@ -1,4 +1,5 @@
 import type { HornId } from '../audio/sound';
+import { DAY_MODES, type DayMode } from '../core/clock';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
@@ -20,6 +21,8 @@ export interface ScreenHost {
   tasks(): Task[];
   save: Save;
   changed(): void;
+  /** Shows the world behind the menu as it is now. */
+  redraw(): void;
   changeCar(): void;
   honk(id: HornId): void;
   coin(): void;
@@ -232,6 +235,24 @@ export class Screens {
         ),
       );
     drawViews();
+    const days = h('div', { class: 'row' });
+    const drawDays = () =>
+      days.replaceChildren(
+        ...(Object.keys(DAY_MODES) as DayMode[]).map((m) =>
+          button(
+            DAY_MODES[m].name,
+            () => {
+              s.dayMode = m;
+              this.host.changed();
+              this.host.redraw();
+              drawDays();
+              this.mark();
+            },
+            s.dayMode === m ? 'on' : '',
+          ),
+        ),
+      );
+    drawDays();
     const range = (value: number, min: number, max: number, set: (v: number) => void) =>
       h('input', {
         type: 'range',
@@ -272,6 +293,7 @@ export class Screens {
           ),
           h('div', { class: 'setting' }, 'View', views),
           h('div', { class: 'setting' }, 'Gears', modes),
+          h('div', { class: 'setting' }, 'Time of day', days),
           h(
             'div',
             { class: 'setting' },

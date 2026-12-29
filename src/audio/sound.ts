@@ -60,6 +60,7 @@ export class Sound {
   private shots = new Map<string, AudioBuffer>();
   private loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
   private gullIn = 6;
+  private chirpIn = 1;
   volume = 0.7;
 
   /** `voice` is the engine of the car that waits for the player. */
@@ -147,15 +148,27 @@ export class Sound {
     l.gain.gain.value = damp(l.gain.gain.value, volume, 9, dt);
     if (rate) l.source.playbackRate.value = rate;
   }
-  /** Traffic far away in town, waves and seagulls at the beach. `coast` is 1 at the sea. */
-  place(coast: number, dt: number) {
-    this.level('city', 0.1 * (1 - coast), dt);
+  /** Traffic far away in town, waves and seagulls at the beach, crickets at night. `coast` is 1 at the sea. */
+  place(coast: number, dt: number, night = 0) {
+    this.level('city', 0.1 * (1 - coast) * (1 - 0.55 * night), dt);
     this.level('waves', 0.5 * coast, dt);
-    this.gullIn -= dt * (0.25 + coast);
+    this.chirpIn -= dt;
+    if (this.chirpIn < 0) {
+      this.chirpIn = 0.55 + Math.random() * 1.1;
+      if (night > 0.2) this.chirp(night * (1 - coast * 0.6));
+    }
+    // Gulls sleep at night.
+    this.gullIn -= dt * (0.25 + coast) * (1 - night);
     if (this.gullIn < 0) {
       this.gullIn = 9 + Math.random() * 14;
       this.play('gull', 0.05 + coast * 0.12, 0.9 + Math.random() * 0.25);
     }
+  }
+
+  /** A cricket somewhere in the grass. */
+  private chirp(volume: number) {
+    const pitch = 4100 + Math.random() * 700;
+    for (let i = 0; i < 4; i++) this.tone('sine', pitch, pitch * 0.98, 0.028, 0.011 * volume, i * 0.048);
   }
 
   /** Browsers only allow sound after a click or a key. */

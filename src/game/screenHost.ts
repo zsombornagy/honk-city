@@ -32,6 +32,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       game.applySettings();
       game.store();
     },
+    redraw: () => game.loop.drawStill(),
     changeCar() {
       player.change();
       game.loop.drawStill();

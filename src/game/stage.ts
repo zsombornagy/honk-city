@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { damp } from '../core/math';
-import { HAZE, SUN, thickenAir } from '../graphics/air';
+import { setAir, thickenAir } from '../graphics/air';
+import { Daylight } from '../graphics/daylight';
+import { addLamplight, Lamplight } from '../graphics/lamplight';
 import { Picture } from '../graphics/picture';
-import { paintSky, skyReflections } from '../graphics/sky';
+import { Sky } from '../graphics/sky';
 
 const MIN_RATIO = 0.7;
+/** One step of the sun: a fifth of a degree. */
+const TURN = 0.0035;
 /** Side of the square with shadows, and of the picture that holds them. */
 const SHADOWS = 190,
   SHADOW_PIXELS = 4096;
@@ -16,13 +20,24 @@ export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   /** Pixels drawn for each pixel of the page. */
   pixelRatio = Math.min(devicePixelRatio, 2);
-  readonly sun = new THREE.DirectionalLight(0xffe0b4, 3.9);
+  /** The light of the hour, and the lamps of the town. */
+  readonly light = new Daylight();
+  readonly lamplight: Lamplight;
+  /** The only light with shadows: the sun by day, the moon at night. */
+  private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
+  private readonly heaven = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+  private readonly fog = new THREE.Fog(0xffffff, 180, 680);
+  private readonly sky: Sky;
   private readonly picture: Picture;
+  /** Where the shadows come from at the moment. */
+  private readonly from = new THREE.Vector3();
   private frameTime = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     const { scene, sun } = this;
     thickenAir();
+    addLamplight();
+    setAir(this.light);
     // The edges are smoothed in the picture that is drawn first, not on the screen.
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer = renderer;
@@ -30,12 +45,12 @@ export class Stage {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.95;
-    scene.background = paintSky(renderer);
-    scene.environment = skyReflections(renderer);
+    this.sky = new Sky(renderer, this.light);
+    this.lamplight = new Lamplight(renderer);
+    scene.environment = this.sky.reflections;
     scene.environmentIntensity = 0.6;
-    scene.fog = new THREE.Fog(HAZE, 180, 680);
-    scene.add(new THREE.HemisphereLight(0xbcd9ff, 0x9c8f70, 0.95), sun, sun.target, this.camera);
+    scene.fog = this.fog;
+    scene.add(this.heaven, sun, sun.target, this.camera, this.sky.mesh, this.lamplight.glows);
     sun.castShadow = true;
     sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
     sun.shadow.radius = 2.2;
@@ -51,18 +66,37 @@ export class Stage {
     });
   }
 
+  /** Sets the sky and all the light for a time of day. `time` lets the clouds move. */
+  setHour(hour: number, time: number) {
+    const { light, sun, heaven, fog } = this;
+    if (hour !== light.hour) {
+      light.set(hour);
+      setAir(light);
+    }
+    sun.color.copy(light.light);
+    heaven.color.copy(light.colors.above);
+    heaven.groundColor.copy(light.colors.below);
+    fog.color.copy(light.colors.haze);
+    this.renderer.toneMappingExposure = light.exposure;
+    this.sky.update(light, time);
+  }
   /** Shadows are only drawn around one point: a bit in front of the car, on the side that the camera looks at. */
   lightAround(x: number, z: number) {
     const { sun, camera } = this,
+      { from } = this,
       ahead = camera.getWorldDirection(V).setY(0).normalize();
+    // The sun turns in small steps: with a new direction in every frame the edges of all shadows would shiver.
+    if (from.angleTo(this.light.from) > TURN) from.copy(this.light.from);
+    ACROSS.set(0, 1, 0).cross(from).normalize();
+    UPWARDS.copy(from).cross(ACROSS);
     V.set(x + ahead.x * 45, 0, z + ahead.z * 45);
     // In whole pixels of the shadow picture, otherwise the edges of all shadows crawl while driving.
     const step = SHADOWS / SHADOW_PIXELS,
       a = Math.round(V.dot(ACROSS) / step) * step,
       b = Math.round(V.dot(UPWARDS) / step) * step,
-      c = V.dot(SUN);
-    sun.target.position.set(0, 0, 0).addScaledVector(ACROSS, a).addScaledVector(UPWARDS, b).addScaledVector(SUN, c);
-    sun.position.copy(SUN).multiplyScalar(210).add(sun.target.position);
+      c = V.dot(from);
+    sun.target.position.set(0, 0, 0).addScaledVector(ACROSS, a).addScaledVector(UPWARDS, b).addScaledVector(from, c);
+    sun.position.copy(from).multiplyScalar(210).add(sun.target.position);
   }
   prepare() {
     return this.picture.prepare(this.scene, this.camera);
@@ -102,5 +136,5 @@ export class Stage {
 const V = new THREE.Vector3(),
   SIZE = new THREE.Vector2(),
   // The two directions of the shadow picture, as the light looks at the city
-  ACROSS = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(),
-  UPWARDS = SUN.clone().cross(ACROSS);
+  ACROSS = new THREE.Vector3(),
+  UPWARDS = new THREE.Vector3();

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../core/math';
 import { Batch, canvasTexture, FONT } from '../graphics/batch';
+import { dimAtNight } from '../graphics/lamplight';
+import { patch } from '../graphics/shaders';
 import type { CarSpec, Seat } from './catalog';
 import { crackWeb } from './cracks';
 import { pebble } from './loft';
@@ -263,7 +265,11 @@ export class Cockpit {
     const slope = Math.hypot(roof - cowlY, cowl - header);
     this.crack = new THREE.Mesh(
       new THREE.PlaneGeometry(half * 1.8, slope * 0.95),
-      new THREE.MeshBasicMaterial({ map: cracks(1), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+      patch(
+        new THREE.MeshBasicMaterial({ map: cracks(1), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+        'cracks',
+        dimAtNight,
+      ),
     );
     this.crack.position.set(0, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
     this.crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);

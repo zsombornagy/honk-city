@@ -125,6 +125,10 @@ export class People {
     }
   }
 
+  /** Where everybody is and which way they look. */
+  get walkers() {
+    return this.list.map(({ x, z, mesh }) => ({ x, z, yaw: mesh.rotation.y }));
+  }
   /** Everybody close by enjoys a horn. */
   cheer(x: number, z: number) {
     for (const p of this.list)

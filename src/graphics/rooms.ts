@@ -269,7 +269,11 @@ export function addRooms(shader: Shader) {
           c = mix(c, there.rgb, smoothstep(0.35, 0.65, there.a));
         }
       }
-      return c * mix(0.34 + 0.4 * step(0.72, chance(vec2(seed, 1.3))), 0.85, shop);
+      vec3 byDay = c * mix(0.34 + 0.4 * step(0.72, chance(vec2(seed, 1.3))), 0.85, shop) * airDaylight;
+      // In the evening the homes switch on their lamps one by one, each in its own colour. Shops stay bright.
+      float on = mix(step(chance(vec2(seed, 5.5)) + 0.001, townAwake), townLamps, shop);
+      vec3 bulb = mix(vec3(1.75, 1.08, 0.5), vec3(1.5, 1.25, 0.85), chance(vec2(seed, 9.1)));
+      return mix(byDay, c * bulb * mix(0.62 + 0.5 * b, 0.95, shop), on);
     }
     void main() {`,
   );

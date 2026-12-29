@@ -119,6 +119,7 @@ export class Picture {
     uniform sampler2D corners;
     uniform sampler2D glow;
     uniform float shade;
+    uniform float airNight;
     void main(){
       vec3 c = texture2D(scene, at).rgb;
       if (shade > 0.5) {
@@ -129,6 +130,9 @@ export class Picture {
         c *= mix(vec3(1.0), vec3(0.16, 0.17, 0.22), dark);
       }
       c += texture2D(glow, at).rgb * 0.22;
+      // Eyes see hardly any colour in moonlight, but all of it under a lamp.
+      float dim = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(c, dim * vec3(0.72, 0.92, 1.42), airNight * 0.62 * smoothstep(0.16, 0.02, dim));
       // Like film: a little more contrast and colour, warm light and cool shadows
       float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(vec3(0.0), mix(vec3(grey), c, 1.1));

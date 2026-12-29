@@ -1,0 +1,539 @@
+// What is in the photo album. Both sides read this file: Node for the names, and the page of the game for `set` and
+// `look`, which run there and get the test bench. An id never changes its meaning: people point at photos with it.
+
+/** `hour` is the time of day in the game. */
+export const TIMES = {
+  dawn: { name: 'Dawn', hour: 6.4 },
+  day: { name: 'Day', hour: 12.5 },
+  evening: { name: 'Evening', hour: 19.1 },
+  night: { name: 'Night', hour: 23 },
+};
+
+const CARS = {
+  bean: 'Bean',
+  pickup: 'Muddy Buddy',
+  icecream: 'Ice cream van',
+  rocket: 'Rocket',
+  monster: 'Big Stomper',
+};
+const HIGH = { icecream: 1.9, monster: 1.5 },
+  FAR = { icecream: 1.5, monster: 1.4, pickup: 1.15 };
+/** Where cars stand for their portraits: the road along the southern beach. */
+const X = 24,
+  Z = 216;
+
+const block = (bench, kind, n = 0) => bench.layout.blocks.filter((b) => b.kind === kind)[n];
+/** The front of a building that looks south: x, and z of the wall. */
+const front = (bench, kind, n = 0) => {
+  const b = bench.layout.buildings.filter((b) => b.kind === kind && b.facing === 0)[n];
+  return { x: b.x, z: b.z + b.d / 2, h: b.h };
+};
+const prop = (bench, kind, n = 0) => bench.layout.props.filter((p) => p.kind === kind)[n];
+/** From `far` metres in front of something that looks towards `yaw`, turned aside by `turn`. */
+const facing = (p, yaw, far, up, at, turn = 0.5, fov = 40) => ({
+  from: [p.x + Math.sin(yaw + turn) * far, up, p.z + Math.cos(yaw + turn) * far],
+  at: [p.x, at, p.z],
+  fov,
+});
+/** Only people near the player are drawn. The nearest is the first. */
+const people = ({ people, car }) =>
+  people.toSorted((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z));
+const drive = (bench, seconds, control = {}) => bench.run(seconds, () => control, false);
+const standStill = (bench, car = 'bean') => {
+  bench.changeCar(car);
+  bench.place(X, Z + 3.4, Math.PI / 2);
+  drive(bench, 0.1);
+};
+const crash = (bench, times, speed) => {
+  const p = bench.layout.pizzeria;
+  for (let i = 0; i < times; i++) {
+    bench.place(p.x - 5 + i * 3, p.z + p.d / 2 + 14, Math.PI + 0.12, speed);
+    drive(bench, 1.4);
+  }
+  bench.place(X, Z + 3.4, Math.PI / 2);
+  drive(bench, 0.4);
+};
+
+/**
+ * Each scene starts with a fresh game, so a photo does not depend on the ones before it. `set` prepares the scene,
+ * `look` says where the camera stands. Without `look` it is the camera of the player.
+ */
+export const GROUPS = [
+  {
+    name: 'The whole city',
+    scenes: [
+      {
+        photos: {
+          city_from_south: { title: 'From the south', look: () => ({ from: [0, 150, 430], at: [0, 0, 40], fov: 50 }) },
+          city_from_east: { title: 'From the east', look: () => ({ from: [430, 150, 0], at: [40, 0, 0], fov: 50 }) },
+          city_from_north: {
+            title: 'From the north',
+            look: () => ({ from: [0, 150, -430], at: [0, 0, -40], fov: 50 }),
+          },
+          city_from_west: { title: 'From the west', look: () => ({ from: [-430, 150, 0], at: [-40, 0, 0], fov: 50 }) },
+          city_from_above: { title: 'Straight down', look: () => ({ from: [0, 330, 1], at: [0, 0, 0], fov: 80 }) },
+          city_over_roofs: { title: 'Over the roofs', look: () => ({ from: [150, 60, 150], at: [0, 5, 0], fov: 50 }) },
+          city_from_beach: {
+            title: 'From the beach',
+            look: () => ({ from: [252, 3, 180], at: [100, 12, 40], fov: 60 }),
+          },
+          city_out_to_sea: { title: 'Out to sea', look: () => ({ from: [232, 3.2, 30], at: [400, 6, 0], fov: 60 }) },
+          city_sky_west: {
+            title: 'The sky in the west',
+            look: () => ({ from: [-240, 3, 40], at: [-400, 60, 40], fov: 75 }),
+          },
+          city_sky_south: {
+            title: 'The sky in the south',
+            look: () => ({ from: [40, 3, 236], at: [90, 85, 400], fov: 80 }),
+          },
+          city_sky_east: {
+            title: 'The sky in the east',
+            look: () => ({ from: [240, 3, 40], at: [400, 60, 40], fov: 75 }),
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Streets',
+    scenes: [
+      {
+        photos: {
+          street_middle: {
+            title: 'In the middle of town',
+            look: () => ({ from: [0, 3, 110], at: [0, 7, 40], fov: 60 }),
+          },
+          street_east: { title: 'Looking east', look: () => ({ from: [-60, 2.2, 3], at: [40, 5, 0], fov: 60 }) },
+          street_west: { title: 'Looking west', look: () => ({ from: [60, 2.2, -3], at: [-40, 5, 0], fov: 60 }) },
+          street_crossing: { title: 'A crossing', look: () => ({ from: [91, 13, 93], at: [72, 0, 72], fov: 55 }) },
+          street_houses: {
+            title: 'Between the houses',
+            look: (bench) => {
+              const b = block(bench, 'houses');
+              return { from: [b.x - 30, 2.2, b.z + 39], at: [b.x + 40, 3, b.z + 33], fov: 60 };
+            },
+          },
+          street_pavement: {
+            title: 'On the pavement in front of the shops',
+            look: (bench) => {
+              const s = front(bench, 'shop');
+              return { from: [s.x - 12, 1.7, s.z + 3.4], at: [s.x + 14, 2, s.z + 2], fov: 60 };
+            },
+          },
+          street_road_surface: {
+            title: 'The road itself',
+            look: () => ({ from: [-30, 1.6, 2], at: [-22, 0, -0.5], fov: 55 }),
+          },
+          street_lamp: {
+            title: 'A street lamp',
+            look: (bench) => facing(prop(bench, 'lamp', 9), prop(bench, 'lamp', 9).yaw, 11, 1.8, 3, 0.7, 48),
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Blocks from above',
+    scenes: [
+      {
+        photos: Object.fromEntries(
+          [
+            ['houses', 'Houses'],
+            ['shops', 'Shops'],
+            ['towers', 'Towers'],
+            ['park', 'Park'],
+            ['lake', 'Duck pond'],
+            ['stuntYard', 'Stunt yard'],
+            ['fountainSquare', 'Fountain square'],
+            ['pizzeria', 'Pizzeria'],
+            ['garage', 'Garage'],
+            ['hospital', 'Hospital'],
+            ['school', 'School'],
+            ['fireStation', 'Fire station'],
+            ['policeStation', 'Police station'],
+          ].map(([kind, title]) => [
+            `block_${kind.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
+            {
+              title,
+              look: (bench) => {
+                const b = block(bench, kind);
+                return { from: [b.x + 38, 30, b.z + 46], at: [b.x, 3, b.z], fov: 62 };
+              },
+            },
+          ]),
+        ),
+      },
+    ],
+  },
+  {
+    name: 'Buildings',
+    scenes: [
+      {
+        photos: {
+          ...Object.fromEntries(
+            [
+              ['house_a', 'A house', 'house', 0],
+              ['house_b', 'Another house', 'house', 5],
+              ['house_c', 'A third house', 'house', 9],
+              ['shop_a', 'A shop', 'shop', 0],
+              ['shop_b', 'Another shop', 'shop', 4],
+              ['shop_c', 'A third shop', 'shop', 8],
+              ['tower_a', 'A tower', 'tower', 1],
+              ['tower_b', 'Another tower', 'tower', 4],
+            ].map(([id, title, kind, n]) => [
+              id,
+              {
+                title,
+                look: (bench) => {
+                  const f = front(bench, kind, n),
+                    tall = kind === 'tower';
+                  return { from: [f.x - 7, 2.6, f.z + (tall ? 17 : 13)], at: [f.x, tall ? 7 : 3.6, f.z], fov: 58 };
+                },
+              },
+            ]),
+          ),
+          ...Object.fromEntries(
+            [
+              ['pizzeria', 'Pizzeria', 22],
+              ['garage', 'Garage', 24],
+              ['hospital', 'Hospital', 36],
+              ['school', 'School', 36],
+              ['fireStation', 'Fire station', 30],
+              ['policeStation', 'Police station', 30],
+            ].map(([kind, title, far]) => [
+              kind.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+              {
+                title,
+                look: (bench) => {
+                  const b = bench.layout[kind];
+                  return facing(b, (b.facing * Math.PI) / 2, far, 5, 4.5, -0.55, 55);
+                },
+              },
+            ]),
+          ),
+          window_shop: {
+            title: 'A shop window from close up',
+            look: (bench) => {
+              const f = front(bench, 'shop', 2);
+              return { from: [f.x - 6.5, 1.7, f.z + 4], at: [f.x - 4.5, 1.7, f.z], fov: 50 };
+            },
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Nature',
+    scenes: [
+      {
+        photos: {
+          nature_trees: {
+            title: 'Trees in the park',
+            look: (bench) => {
+              const b = block(bench, 'park');
+              return { from: [b.x + 6, 1.8, b.z + 24], at: [b.x - 6, 3.4, b.z], fov: 58 };
+            },
+          },
+          nature_grass: {
+            title: 'Grass from close up',
+            look: (bench) => {
+              const b = block(bench, 'park');
+              return { from: [b.x + 8, 0.8, b.z + 12], at: [b.x - 4, 0.6, b.z + 2], fov: 50 };
+            },
+          },
+          nature_garden: {
+            title: 'A garden with bushes',
+            look: (bench) => {
+              const f = front(bench, 'house', 2);
+              return { from: [f.x + 6, 1.5, f.z + 6], at: [f.x + 1, 1, f.z], fov: 50 };
+            },
+          },
+          nature_pond: {
+            title: 'The duck pond',
+            look: (bench) => {
+              const b = block(bench, 'lake');
+              return { from: [b.x - 21, 2.4, b.z + 20], at: [b.x, 0.5, b.z], fov: 58 };
+            },
+          },
+          nature_fountain: {
+            title: 'The fountain',
+            look: (bench) => {
+              const b = block(bench, 'fountainSquare');
+              return { from: [b.x + 12, 3, b.z + 15], at: [b.x, 2.4, b.z], fov: 50 };
+            },
+          },
+          nature_beach: { title: 'Beach and waves', look: () => ({ from: [246, 2.4, 60], at: [272, 0, 20], fov: 60 }) },
+          nature_rocks: {
+            title: 'Rocks in the water',
+            look: () => ({ from: [262, 2.6, 100], at: [274, 0, 78], fov: 55 }),
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Things in the street',
+    scenes: [
+      {
+        photos: {
+          ...Object.fromEntries(
+            [
+              ['bench', 'Bench', 3, -0.15],
+              ['hydrant', 'Hydrant', 2.4],
+              ['bin', 'Bin', 3],
+              ['mailbox', 'Mailbox', 3.2],
+              ['crate', 'Crates', 5],
+              ['cone', 'Traffic cones', 4.5],
+            ].map(([kind, title, far, turn = -0.6]) => [
+              `thing_${kind}`,
+              { title, look: (bench) => facing(prop(bench, kind), prop(bench, kind).yaw ?? 0, far, 1.5, 0.6, turn) },
+            ]),
+          ),
+          thing_ramp: {
+            title: 'A ramp on the beach',
+            look: () => ({ from: [230, 3, -26], at: [244, 1.6, -8], fov: 55 }),
+          },
+          thing_bowling: {
+            title: 'Bowling pins',
+            look: (bench) => {
+              const a = bench.layout.bowlingAlleys[0];
+              return { from: [a.x - 5, 3, a.z - 11], at: [a.x, 1, a.z], fov: 50 };
+            },
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Cars',
+    scenes: Object.entries(CARS).map(([car, name]) => {
+      const up = HIGH[car] ?? 0.8,
+        k = FAR[car] ?? 1,
+        view = (title, x, y, z, fov = 40) => ({
+          title: `${name}, ${title}`,
+          look: () => ({ from: [X + x * k, up + y * k, Z + 3.4 + z * k], at: [X, up, Z + 3.4], fov }),
+        });
+      return {
+        set: (bench) => standStill(bench, car),
+        photos: {
+          [`car_${car}_front`]: view('from the front', 4.4, 1, 4.4),
+          [`car_${car}_back`]: view('from behind', -5, 1.3, 3.4),
+          [`car_${car}_side`]: view('from the side', 0.3, 0.3, 6.6),
+          [`car_${car}_above`]: view('from above', -2, 6.4, 3.2),
+        },
+      };
+    }),
+  },
+  {
+    name: 'What the player sees',
+    scenes: [
+      ...Object.entries(CARS).map(([car, name]) => ({
+        set: (bench) => {
+          bench.changeCar(car);
+          bench.save.view = 'inside';
+          bench.place(-120, 75.4, Math.PI / 2);
+          bench.run(1.2, () => ({ gas: 0.7, steer: 0.1 }), false);
+        },
+        photos: { [`view_inside_${car}`]: { title: `Inside: ${name}` } },
+      })),
+      ...['behind', 'bonnet', 'far'].map((view) => ({
+        set: (bench) => {
+          bench.save.view = view;
+          bench.place(-60, 3.4, Math.PI / 2);
+          bench.run(2.2, () => ({ gas: 0.8 }), false);
+        },
+        photos: {
+          [`view_${view}`]: {
+            title: { behind: 'Behind the car', bonnet: 'On the bonnet', far: 'From far away' }[view],
+          },
+        },
+      })),
+      {
+        set: (bench) => {
+          bench.place(-60, 3.4, Math.PI / 2);
+          bench.startJob('pizza');
+          bench.run(2.5, bench.autopilot, false);
+        },
+        photos: { view_job: { title: 'On the way with a pizza, with the ring in sight' } },
+      },
+    ],
+  },
+  {
+    name: 'Other cars',
+    scenes: [
+      {
+        set: (bench) => drive(bench, 2),
+        photos: {
+          traffic_front: {
+            title: 'A car in traffic, from the front',
+            look: ({ traffic: [, , , c] }) => facing(c, c.yaw, 6.5, 1.7, 0.8, 0.5, 45),
+          },
+          traffic_back: {
+            title: 'A car in traffic, from behind',
+            look: ({ traffic: [, , , c] }) => facing(c, c.yaw + Math.PI, 6.5, 1.9, 0.8, 0.5, 45),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.save.stats.pizzas = 1;
+          bench.place(-219.4, -200, 0);
+          for (let i = 0; i < 60 && !bench.police.active; i++) drive(bench, 0.25, { gas: 1 });
+          drive(bench, 5, { gas: 0.1 });
+        },
+        photos: {
+          police_front: {
+            title: 'Police, from the front',
+            look: ({ police: { cars } }) => facing(cars[0], cars[0].yaw, 7, 2.6, 1, 0.6, 45),
+          },
+          police_back: {
+            title: 'Police, from behind',
+            look: ({ police: { cars } }) => facing(cars[0], cars[0].yaw + Math.PI, 7, 2.6, 1, 0.6, 45),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.place(100, -147, Math.PI / 2);
+          bench.startJob('thief');
+          drive(bench, 3);
+        },
+        photos: {
+          thief_back: {
+            title: 'The thief',
+            look: ({ thief: c }) => facing(c, c.yaw + Math.PI, 6.5, 2.4, 1, 0.6, 45),
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Broken cars',
+    scenes: [
+      {
+        set: (bench) => {
+          bench.changeCar('bean');
+          crash(bench, 1, 14);
+        },
+        photos: {
+          crash_small: {
+            title: 'After one crash',
+            look: () => ({ from: [X + 5, 2, Z + 8], at: [X, 0.7, Z + 3.4], fov: 42 }),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.changeCar('bean');
+          crash(bench, 4, 21);
+        },
+        photos: {
+          crash_big: {
+            title: 'Broken, from the front',
+            look: () => ({ from: [X + 5.5, 2.2, Z + 8.5], at: [X, 0.7, Z + 3.4], fov: 45 }),
+          },
+          crash_big_back: {
+            title: 'Broken, from behind',
+            look: () => ({ from: [X - 5.5, 2.2, Z + 8], at: [X, 0.7, Z + 3.4], fov: 45 }),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.save.view = 'inside';
+          crash(bench, 4, 21);
+          bench.run(0.1);
+        },
+        photos: { crash_inside: { title: 'Broken, from inside' } },
+      },
+    ],
+  },
+  {
+    name: 'People',
+    scenes: [
+      {
+        set: (bench) => drive(bench, 1),
+        photos: {
+          ...Object.fromEntries(
+            [0, 1, 2, 3, 4, 5].map((n) => [
+              `person_${n + 1}`,
+              {
+                title: `Person ${n + 1}`,
+                look: (bench) => facing(people(bench)[n], people(bench)[n].yaw, 3.4, 1.7, 1.05, 0.35),
+              },
+            ]),
+          ),
+          person_back: {
+            title: 'Somebody from behind',
+            look: (bench) => facing(people(bench)[0], people(bench)[0].yaw + Math.PI, 3.6, 1.8, 1.05, 0.4),
+          },
+          people_street: {
+            title: 'People on the pavement',
+            look: (bench) => facing(people(bench)[1], people(bench)[1].yaw, 11, 2.2, 1.2, 0.25, 50),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          const [p] = people(bench);
+          bench.place(p.x - 6, p.z, Math.PI / 2);
+          drive(bench, 0.1);
+          dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH' }));
+          dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH' }));
+          drive(bench, 0.45);
+        },
+        photos: {
+          people_cheer: {
+            title: 'Somebody who likes your horn',
+            look: (bench) => facing(people(bench)[0], people(bench)[0].yaw, 4.2, 1.8, 1.4),
+          },
+        },
+      },
+    ],
+  },
+];
+
+/** Every id with everything about it, in the order of the album. */
+export const PHOTOS = GROUPS.flatMap(({ name, scenes }) =>
+  scenes.flatMap((scene) => Object.entries(scene.photos).map(([id, photo]) => ({ id, group: name, scene, ...photo }))),
+);
+
+/** The album as a text: docs/photos.md. */
+export function album() {
+  const times = Object.entries(TIMES),
+    line = (cells) => `| ${cells.join(' | ')} |`;
+  return `# Photo album
+
+What the game looks like: the city, the cars and the people, at ${times.length} times of the day next to each other.
+
+**See something you do not like?** Every photo has its name below it. Double-click the name to select all of it, copy
+it, and say what is wrong: "\`car_bean_front_night\`: the lamps are too bright". Without the time at the end,
+\`car_bean_front\` means all ${times.length} photos of that row. Click a photo to see it bigger.
+
+**After a change** take the photos again. Nobody has to edit this page: it is written by the same command.
+
+\`\`\`bash
+npm run photos                        # all of them
+npm run photos -- car_bean            # only those whose name starts like this
+npm run photos -- car_bean_front_night view_inside
+\`\`\`
+
+The camera, the clock and chance are fixed, so a photo only changes when the game does. The list is in
+\`tools/photoList.mjs\`.
+
+${GROUPS.map(({ name }) => `- [${name}](#${name.toLowerCase().replaceAll(' ', '-')})`).join('\n')}
+${GROUPS.map(
+  ({ name }) =>
+    `\n## ${name}\n${PHOTOS.filter((p) => p.group === name)
+      .map(({ id, title }) => {
+        const file = (time) => `photos/${id}_${time}.webp`;
+        return `\n### ${title}\n\n${[
+          line(times.map(([, t]) => t.name)),
+          line(times.map(() => '---')),
+          line(times.map(([time]) => `[![${title}](${file(time)})](${file(time)})`)),
+          line(times.map(([time]) => `\`${id}_${time}\``)),
+        ].join('\n')}\n`;
+      })
+      .join('')}`,
+).join('')}`;
+}

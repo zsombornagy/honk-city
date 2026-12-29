@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { canvasTexture, FONT } from '../../graphics/batch';
+import { patch, swap } from '../../graphics/shaders';
 
 /** A painted sign; the text shrinks until it fits. */
 export function signMesh(text: string, w: number, h: number, back: string, front = '#fff') {
@@ -21,5 +22,13 @@ export function signMesh(text: string, w: number, h: number, back: string, front
     c.fillStyle = front;
     c.fillText(text, 512, H / 2 + size * 0.05);
   });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
+  // Lit from behind at night
+  const material = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), 'sign', (shader) => {
+    shader.fragmentShader = swap(
+      shader.fragmentShader,
+      '#include <emissivemap_fragment>',
+      'totalEmissiveRadiance += diffuseColor.rgb * (0.3 + 0.5 * diffuseColor.rgb) * townLamps;',
+    );
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
 }

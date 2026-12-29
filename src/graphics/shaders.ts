@@ -3,9 +3,28 @@ import * as THREE from 'three';
 /** What Three.js hands over before it compiles a shader. */
 export type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
+/**
+ * Numbers that every shader in the game can read: where the sun is, how bright the lamps are. Whoever owns such a
+ * number adds it here when its file is loaded. One change is seen by all materials at once.
+ */
+export const EVERYWHERE: Record<string, THREE.IUniform> = {};
+let connected = false;
+/** Lets also those materials read them that nobody patches. Once, before the first picture. */
+export function connectMaterials() {
+  if (connected) return;
+  connected = true;
+  // Three.js asks every material before it compiles, and this is what a material answers if it has no opinion.
+  THREE.Material.prototype.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, EVERYWHERE);
+  };
+}
+
 /** Changes the shader of a material. `name` keeps the changed programs apart. */
 export function patch<T extends THREE.Material>(material: T, name: string, change: (shader: Shader) => void): T {
-  material.onBeforeCompile = change;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, EVERYWHERE);
+    change(shader);
+  };
   material.customProgramCacheKey = () => name;
   return material;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
+import { dimAtNight } from '../graphics/lamplight';
 import { addWorldPosition, noiseTexture, patch, swap } from '../graphics/shaders';
 import { ISLAND_CORNER, ISLAND_HALF } from './plan';
 
@@ -67,18 +68,22 @@ export function makeWater(kind: 'sea' | 'pond'): THREE.MeshStandardMaterial {
 
 /** Round drops of spray. */
 export const dropMaterial = (size: number) =>
-  new THREE.PointsMaterial({
-    color: 0xeaf8ff,
-    size,
-    transparent: true,
-    opacity: 0.8,
-    depthWrite: false,
-    map: canvasTexture(32, 32, (c) => {
-      const g = c.createRadialGradient(16, 16, 2, 16, 16, 15);
-      g.addColorStop(0, '#fff');
-      g.addColorStop(0.5, 'rgba(255,255,255,.8)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 32, 32);
+  patch(
+    new THREE.PointsMaterial({
+      color: 0xeaf8ff,
+      size,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      map: canvasTexture(32, 32, (c) => {
+        const g = c.createRadialGradient(16, 16, 2, 16, 16, 15);
+        g.addColorStop(0, '#fff');
+        g.addColorStop(0.5, 'rgba(255,255,255,.8)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 32, 32);
+      }),
     }),
-  });
+    'drops',
+    dimAtNight,
+  );

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { hourText, isDay, SUNSET } from '../core/clock';
 import { clamp } from '../core/math';
 import {
   BLOCK_HALF,
@@ -40,6 +41,7 @@ export class Hud {
   private timeBar = h('div', { class: 'bar' }, this.timeFill);
   private careBar = h('div', { class: 'bar' }, this.careFill);
   private careIcon = h('span');
+  private time = h('div', { class: 'chip' });
   private map = h('canvas', { class: 'map', width: 420, height: 420 });
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
@@ -57,7 +59,7 @@ export class Hud {
     this.bars.append(h('label', {}, '⏱️', this.timeBar), h('label', {}, this.careIcon, this.careBar));
     this.job.append(this.jobTitle, this.jobText, this.bars);
     this.root.append(
-      h('div', { class: 'purse' }, this.money, this.stars),
+      h('div', { class: 'purse' }, this.money, this.stars, this.time),
       this.job,
       this.map,
       h('div', { class: 'dash' }, this.dash),
@@ -145,6 +147,10 @@ export class Hud {
     set(this.stars, 'stars', stars, `⭐ ${stars}/20`);
   }
 
+  clock(hour: number) {
+    const text = `${isDay(hour) ? (hour < SUNSET - 2 ? '☀️' : '🌇') : '🌙'} ${hourText(hour)}`;
+    if (this.time.textContent !== text) this.time.textContent = text;
+  }
   /** `lost` is how nearly the police have lost you, undefined when nobody is chasing. */
   showChase(lost: number | undefined) {
     this.chase.classList.toggle('hidden', lost === undefined);

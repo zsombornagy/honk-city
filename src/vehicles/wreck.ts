@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math';
 import { canvasTexture } from '../graphics/batch';
+import { dimAtNight } from '../graphics/lamplight';
+import { patch } from '../graphics/shaders';
 import type { CarSpec } from './catalog';
 import { crackWeb } from './cracks';
 import { type DentedShape, Dents } from './dents';
@@ -100,13 +102,17 @@ const shatteredGlass = () =>
   (shattered ??= new THREE.MeshStandardMaterial({ map: crazed(true), roughness: 0.35, metalness: 0.1 }));
 /** The same from inside: only the cracks, one can still look through. */
 const crackedPane = () =>
-  (web ??= new THREE.MeshBasicMaterial({
-    map: crazed(false),
-    transparent: true,
-    opacity: 0.8,
-    side: THREE.BackSide,
-    depthWrite: false,
-  }));
+  (web ??= patch(
+    new THREE.MeshBasicMaterial({
+      map: crazed(false),
+      transparent: true,
+      opacity: 0.8,
+      side: THREE.BackSide,
+      depthWrite: false,
+    }),
+    'cracks',
+    dimAtNight,
+  ));
 function crazed(solid: boolean) {
   const t = canvasTexture(1024, 1024, (c) => {
     if (solid) {

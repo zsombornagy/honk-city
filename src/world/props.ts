@@ -40,6 +40,8 @@ export class Props {
   private jets: { x: number; z: number; t: number }[] = [];
   private spray: THREE.Points;
   onKnock: (kind: PropKind, speed: number) => void = () => {};
+  /** Rises whenever a street lamp falls or stands again. */
+  lampChanges = 0;
 
   constructor(layout: Layout) {
     for (const kind of Object.keys(PROPS) as PropKind[]) {
@@ -79,6 +81,10 @@ export class Props {
     this.group.add(this.spray);
   }
 
+  /** Where the things of one kind stand that nobody has knocked over. */
+  standing(kind: PropKind) {
+    return this.items.filter((i) => i.kind === kind && i.state === 'home').map((i) => i.home);
+  }
   /** Puts everything of one kind back in its place. */
   reset(kind: PropKind) {
     for (const i of this.items) if (i.kind === kind) this.putBack(i);
@@ -90,6 +96,7 @@ export class Props {
     i.vx = i.vy = i.vz = i.spin = 0;
     i.q.setFromAxisAngle(UP, i.home.yaw);
     i.state = 'home';
+    if (i.kind === 'lamp') this.lampChanges++;
     this.write(i);
   }
   private write(i: Item) {
@@ -120,6 +127,7 @@ export class Props {
         i.spin = Math.min(14, 2 + speed * 0.5) * (k.spin ?? 1);
         i.state = 'flying';
         i.time = 0;
+        if (i.kind === 'lamp') this.lampChanges++;
       }
       if (i.state === 'flying') {
         i.time += dt;

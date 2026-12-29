@@ -14,21 +14,25 @@ const picture = (emoji: string) =>
 /** A glowing ring on the road with a beam and a bobbing picture: "stop here". */
 export class Marker {
   readonly group = new THREE.Group();
+  /** The light that the ring throws on the road at night. */
+  readonly glow: readonly [number, number, number];
   private icon: THREE.Sprite;
   private ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(emoji: string, color: number) {
+    const { r, g, b } = new THREE.Color(color);
+    this.glow = [r * 2.6, g * 2.6, b * 2.6];
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(MARKER_RADIUS - 0.7, MARKER_RADIUS, 40).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false }),
     );
     this.ring.position.y = 0.22;
     const fade = canvasTexture(4, 64, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 64);
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      g.addColorStop(1, 'rgba(255,255,255,.75)');
-      c.fillStyle = g;
+      const fading = c.createLinearGradient(0, 0, 0, 64);
+      fading.addColorStop(0, 'rgba(255,255,255,0)');
+      fading.addColorStop(1, 'rgba(255,255,255,.75)');
+      c.fillStyle = fading;
       c.fillRect(0, 0, 4, 64);
     });
     this.beam = new THREE.Mesh(

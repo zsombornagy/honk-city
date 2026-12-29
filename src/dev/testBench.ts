@@ -40,6 +40,10 @@ export class TestBench {
   get traffic() {
     return this.game.traffic.cars;
   }
+  /** Everybody on foot. */
+  get people() {
+    return this.game.people.walkers;
+  }
   get path() {
     return this.game.navigator.path;
   }
@@ -163,6 +167,14 @@ export class TestBench {
     if (draw) this.draw();
   }
 
+  /** The clock in the sky. */
+  setHour(hour: number) {
+    const { stage, time } = this.game;
+    this.save.hour = hour;
+    stage.setHour(hour, time);
+    this.game.nightLights.update();
+  }
+
   // ---- Pictures ---------------------------------------------------------------------------------
   clearToasts() {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
@@ -179,6 +191,7 @@ export class TestBench {
     stage.camera.position.set(...from);
     stage.camera.lookAt(...at);
     stage.lightAround(at[0], at[2]);
+    this.game.nightLights.update();
     navigator.hideArrow();
     this.draw();
   }

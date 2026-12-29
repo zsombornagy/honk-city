@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Sound } from '../audio/sound';
+import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
 import { clamp, pick } from '../core/math';
 import { Effects } from '../effects';
@@ -27,6 +28,7 @@ import type { GameContext } from './context';
 import { JobDirector } from './jobDirector';
 import { GameLoop } from './loop';
 import { Navigator } from './navigator';
+import { NightLights } from './nightLights';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
 import { makeScreenHost } from './screenHost';
@@ -65,6 +67,7 @@ export class Game implements GameContext {
   readonly thief: ThiefSystem;
   readonly navigator: Navigator;
   readonly loop: GameLoop;
+  readonly nightLights: NightLights;
   private readonly stunts: Stunts;
   private readonly bowling: Bowling;
   private readonly stars: StarHunt;
@@ -102,6 +105,7 @@ export class Game implements GameContext {
     this.police = new PoliceSystem(this, this.player);
     this.thief = new ThiefSystem(this, this.player, this.jobs);
     this.navigator = new Navigator(this, this.player, this.jobs, this.camera, this.police.police);
+    this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
     this.bowling = new Bowling(this);
     this.stars = new StarHunt(this, this.player);
@@ -154,6 +158,7 @@ export class Game implements GameContext {
     this.player.physics.gearbox.mode = this.save.gearMode;
     this.input.steerRange = this.save.steerRange;
     this.sound.setVolume(this.save.volume);
+    this.save.hour = DAY_MODES[this.save.dayMode]?.hour ?? this.save.hour;
   }
 
   // ---- Connections ------------------------------------------------------------------------------
@@ -373,6 +378,7 @@ export class Game implements GameContext {
   /** The order matters: the car moves first, then everything that can touch it, then jobs and texts. */
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
+    if (save.dayMode === 'passes') save.hour = later(save.hour, dt);
     player.drive(controls, dt);
     const speed = player.velocity,
       job = jobs.current?.definition;
@@ -394,7 +400,7 @@ export class Game implements GameContext {
     this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
-    sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt);
+    sound.place(clamp(1 + shore(c.x, c.z) / 60, 0, 1), dt, this.stage.light.night);
     player.sing(speed, dt);
     player.mesh.update(
       { speed: c.speed, steer: c.steer, braking: controls.brake > 0.1, yawRate: c.yawRate },
@@ -402,6 +408,7 @@ export class Game implements GameContext {
       this.time,
     );
     hud.purse(save.money, save.stars.length);
+    hud.clock(save.hour);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
     if (this.atGarage) {
       this.atGarage = false;
@@ -463,6 +470,8 @@ export class Game implements GameContext {
     player.pose(dt, sitting);
     this.hud.sitInside(sitting);
     this.camera.update(dt);
+    stage.setHour(this.save.hour, time);
     stage.lightAround(c.x, c.z);
+    this.nightLights.update();
   }
 }

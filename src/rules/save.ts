@@ -1,4 +1,5 @@
 import type { HornId } from '../audio/sound';
+import type { DayMode } from '../core/clock';
 import type { Bindings } from '../input/bindings';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
@@ -50,6 +51,9 @@ export interface Save {
   volume: number;
   bindings?: Bindings;
   view: View;
+  /** Time of day in the game, 0 to 24, and whether it passes. */
+  hour: number;
+  dayMode: DayMode;
   /** The version whose news the player has seen. Empty in saves from before there was news. */
   seenVersion: string;
 }
@@ -102,6 +106,9 @@ export const newSave = (): Save => ({
   steerRange: 0.35,
   volume: 0.7,
   view: 'behind',
+  // Enough of the day left to learn how to drive
+  hour: 9,
+  dayMode: 'passes',
   seenVersion: VERSION,
 });
 

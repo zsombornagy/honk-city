@@ -54,6 +54,10 @@ export interface StartPoint {
 export class JobDirector {
   readonly startPoints: StartPoint[];
   current?: Job;
+  /** All rings that can be seen at the moment. */
+  get rings(): Marker[] {
+    return [...this.startPoints.map((p) => p.marker), this.target].filter((m) => m.group.visible);
+  }
   /** Where the arrow leads without a job, chosen in the list of things to do. */
   destination?: StartPoint;
   /** Seconds the car has been standing in a ring. */

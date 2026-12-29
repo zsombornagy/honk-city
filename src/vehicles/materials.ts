@@ -115,7 +115,7 @@ export const lamps = () =>
       shader.fragmentShader = swap(
         shader.fragmentShader,
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb * (1.0 + townLamps * 2.6);',
       );
     },
   ));
@@ -126,12 +126,20 @@ export function brakeMaterial() {
     map: canvasTexture(1024, 256, (c) => drawTails(c, false)),
     emissiveMap: canvasTexture(1024, 256, (c) => drawTails(c, true)),
   };
-  return new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     ...tails,
     emissive: 0xff1808,
     emissiveIntensity: 0.25,
     roughness: 0.08,
     envMapIntensity: 1.3,
+  });
+  // With the lamps on they glow all the time, and braking is still a lot brighter.
+  return patch(material, 'tail-lamps', (shader) => {
+    shader.fragmentShader = swap(
+      shader.fragmentShader,
+      '#include <emissivemap_fragment>',
+      'totalEmissiveRadiance += emissive * townLamps * 0.75;\n#include <emissivemap_fragment>',
+    );
   });
 }
 let shade: THREE.MeshBasicMaterial | undefined;
