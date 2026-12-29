@@ -8,8 +8,11 @@ const shot = async (path, still = false) => {
   if (!still) await page.evaluate(() => window.bench.draw());
   await page.screenshot({ path, type: 'jpeg', quality: 88 });
 };
+const hour = (h) => page.evaluate((h) => window.bench.setHour(h), h);
 const clean = () => page.evaluate(() => window.bench.clearToasts());
 
+// A little before the evening: warm light and long shadows.
+await hour(17.2);
 await page.evaluate(() => window.bench.run(4));
 await shot('public/cover.jpg');
 
@@ -86,7 +89,18 @@ await page.evaluate(() => {
 });
 await clean();
 await shot('docs/images/police.jpg', true);
-await page.evaluate(() => window.bench.police.stop());
+await page.evaluate(() => {
+  const { bench } = window;
+  bench.police.stop();
+  bench.changeCar('bean');
+  bench.place(150, 219.4, Math.PI / 2);
+  bench.run(2.5, () => ({ gas: 0.8 }), false);
+  bench.setHour(20.4);
+  bench.run(0.05);
+});
+await clean();
+await shot('docs/images/night.jpg');
+await hour(17.2);
 
 await page.evaluate(() => {
   const bench = window.bench;
@@ -105,6 +119,7 @@ for (const [name, from] of [
   ['garage', 'docs/images/garage.jpg'],
   ['inside', 'docs/images/inside.jpg'],
   ['police', 'docs/images/police.jpg'],
+  ['night', 'docs/images/night.jpg'],
 ]) {
   const jpeg = (await readFile(from)).toString('base64');
   const webp = await page.evaluate(async (data) => {
