@@ -68,7 +68,7 @@ export class Input {
    * was dragged since the last frame, in pixels.
    */
   readonly look = { turn: 0, lift: 0, back: false, held: false, x: 0, y: 0 };
-  /** The game controller that was used last, until somebody takes the keyboard. For the names of the buttons. */
+  /** The game controller, as long as nobody takes something else into the hands. For the names of the buttons. */
   controller?: string;
   /** A game controller that is there, in use or not. */
   connectedController?: string;
@@ -87,6 +87,8 @@ export class Input {
   private tapped: Action[] = [];
   private held = new Set<string>();
   private keySteer = 0;
+  /** Where the wheel, pedals and stick were when they last moved. */
+  private ownWas?: number[];
 
   constructor() {
     addEventListener('keydown', (e) => {
@@ -158,6 +160,22 @@ export class Input {
     return !!this.bindings && readStick(this.pads, this.bindings.gears) !== undefined;
   }
 
+  /** Only movement counts: a wheel that nobody holds may stand turned to one side for hours. */
+  private ownMoved(pads: PadFrame[]) {
+    const b = this.bindings;
+    if (!b) return false;
+    const now = [
+      readSteer(pads, b.steer, this.steerRange),
+      ...[b.gas, b.brake, b.clutch].map((p) => readPedal(pads, p)),
+      readStick(pads, b.gears) ?? -9,
+      ...ACTIONS.map((a) => Number(readButton(pads, b.actions[a]))),
+    ];
+    const was = this.ownWas,
+      moved = !was || now.some((v, i) => Math.abs(v - was[i]) > 0.15);
+    if (moved) this.ownWas = now;
+    return moved && !!was;
+  }
+
   poll(dt: number): CarInput {
     const pads = readPads();
     this.pads = pads;
@@ -175,7 +193,9 @@ export class Input {
       if (inUse(p)) this.controller = p.id;
     }
     this.connectedController = this.controller ?? controllers[0]?.id;
-    if (this.typed.length || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
+    const other =
+      this.ownMoved(pads) || this.typed.length || this.tapped.length || Object.values(this.touch).some(Boolean);
+    if (other || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
 
     const k = (...codes: string[]) => codes.some((c) => this.keys.has(c));
     const t = this.touch;
@@ -242,8 +262,9 @@ export class Input {
           if (a === 'menu') this.menuKeys.push('back');
         }
     });
-    for (const p of controllers) {
-      const [x = 0, y = 0, across = 0, up = 0] = p.axes;
+    // The cross is a cross on a wheel as well, but its axes are not sticks.
+    for (const p of pads.filter((p) => p.standard)) {
+      const [x = 0, y = 0, across = 0, up = 0] = controllers.includes(p) ? p.axes : [];
       if (Math.abs(across) > 0.2) look.turn += across;
       if (Math.abs(up) > 0.2) look.lift = up;
       const map: [down: boolean, MenuKey][] = [

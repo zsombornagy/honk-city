@@ -109,6 +109,59 @@ describe('a game controller', () => {
   });
 });
 
+describe('a controller beside a wheel', () => {
+  const WHEEL = 'Racing Wheel';
+  const both = (mapping = '') => {
+    const input = new Input(),
+      wheel = pad(WHEEL, [0, 0, 0, 0], mapping),
+      other = pad(XBOX, [0, 0, 0, 0]);
+    input.bindings = { ...emptyBindings(), steer: { id: WHEEL, n: 0, index: 0, left: -1, right: 1 } };
+    pads = [wheel, other];
+    input.poll(0.016);
+    return { input, wheel, other };
+  };
+  const click = (input: Input, p: ReturnType<typeof pad>) => {
+    press(p, 0);
+    input.poll(0.016);
+    press(p, 0, 0);
+    input.poll(0.016);
+  };
+  it('is not in use any more when the wheel turns', () => {
+    const { input, wheel, other } = both();
+    click(input, other);
+    expect(input.controllerButton('fix')).toBe('B');
+    wheel.axes[0] = 0.3;
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBeUndefined();
+    // A wheel that nobody holds may stand like this for hours.
+    click(input, other);
+    expect(input.controllerButton('fix')).toBe('B');
+  });
+  it('is not in use any more when somebody touches the screen', () => {
+    const { input, other } = both();
+    click(input, other);
+    input.touch.gas = true;
+    input.poll(0.016);
+    expect(input.controllerButton('fix')).toBeUndefined();
+  });
+  it('does not take the little cross of the wheel away', () => {
+    const { input, wheel } = both('standard');
+    press(wheel, 13);
+    input.poll(0.016);
+    expect(input.menuKeys).toEqual(['next']);
+    press(wheel, 13, 0);
+    press(wheel, 1);
+    input.poll(0.016);
+    expect(input.menuKeys).toEqual(['back']);
+  });
+  it('does not take the wheel for a stick in the menus', () => {
+    const { input, wheel } = both('standard');
+    wheel.axes[0] = 0.9;
+    input.poll(0.016);
+    expect(input.menuKeys).toEqual([]);
+  });
+});
+
 describe('looking around', () => {
   it('uses the right stick of a controller', () => {
     pads = [pad('Controller', [0, 0, 0.8, 0])];

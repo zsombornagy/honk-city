@@ -123,10 +123,11 @@ whole setup, and every controller that is connected can drive.
 - **Triggers are pedals.** A browser says "pressed" long before a trigger is all the way down, and for other buttons that counts as
   more than half. `readPads` leaves triggers as they are.
 - **Hints use the names on the buttons** while `Input.controller` is set: from the first touch of a controller until somebody
-  types. `controllerHelp` writes the sentence in the menu.
+  types, touches the screen or moves the wheel. Only movement of the wheel counts: one that nobody holds may stand turned. `controllerHelp` writes the sentence in the menu.
 - **It shakes** in crashes and when gears crunch, if the browser and the controller can, and if the player likes it
   (`save.rumble`, *Controller shakes* in the menu).
-- **Not everything that says `standard` is a controller.** Some wheels and pedals do as well. What was set up as a wheel is left out.
+- **Not everything that says `standard` is a controller.** Some wheels and pedals do as well. What was set up as a wheel is
+  left out, apart from its little cross and the back button in menus.
 
 The clutch is only for pedals and the keyboard: *Gear stick* works well with RB and LB, *Gear stick + clutch* does not.
 

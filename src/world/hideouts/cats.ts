@@ -243,9 +243,11 @@ export class Cats {
         oz = c.z - car.z,
         gap = Math.hypot(ox, oz) || 0.01,
         least = car.r + 0.5;
-      if (level && gap < least && speed > 0.5) {
+      if (level && gap < least) {
         c.x = car.x + (ox / gap) * least;
         c.z = car.z + (oz / gap) * least;
+        // Pushed away from its place, it has to walk back later.
+        if (c.state === 'rest') Object.assign(c, { state: 'huff', time: 0 });
       }
     }
     const { x, z } = HIDEOUTS.bigCat,
@@ -287,6 +289,8 @@ export class Cats {
       }
       case 'huff':
         turn(toCar + Math.PI, 5);
+        // It does not go home before the car has left.
+        if (Math.hypot(c.home.x - car.x, c.home.z - car.z) < car.r + 0.9) c.time = Math.min(c.time, 4);
         if (c.time > 5) c.state = Math.hypot(c.home.x - c.x, c.home.z - c.z) > 0.2 ? 'back' : 'rest';
         break;
       case 'back': {

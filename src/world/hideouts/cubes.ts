@@ -55,9 +55,10 @@ function plan(): { blocks: Block[]; gem: Block } {
   const tree = (x: number, z: number, trunk: number, leaves: number[]) => {
     const floor = land.drawn(x, z) - 0.1;
     for (let up = 0; up < trunk; up++) put(x, up, z, BARK, floor);
+    const middle = put(x, trunk, z, leaves, floor);
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
-        put(x + i, trunk, z + j, leaves, floor);
+        if (i || j) put(x + i, trunk, z + j, leaves, floor).heldBy = middle;
         if (!i || !j) put(x + i, trunk + 1, z + j, leaves, floor);
       }
     put(x, trunk + 2, z, leaves, floor);

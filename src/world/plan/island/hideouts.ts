@@ -1,3 +1,4 @@
+import { onRoad } from '../cityRoads';
 import { directionOf, KERB, type Point } from '../grid';
 import type { Building } from '../types';
 import { land } from './land';
@@ -41,16 +42,18 @@ export interface CatPlace extends Point {
   y: number;
   yaw: number;
 }
-/** Beside the front door, where the sun is. */
-function byTheDoor(b: Building, side: 1 | -1): CatPlace {
+/** Beside the front door, where the sun is. Undefined where the street begins at the door. */
+function byTheDoor(b: Building, side: 1 | -1): CatPlace | undefined {
   const [fx, fz] = directionOf(b.facing),
     angle = Math.atan2(fx, fz) + (b.yaw ?? 0),
-    // In front of the bushes
-    out = b.d / 2 + 2.4,
-    along = b.w * 0.36 * side,
-    x = b.x + Math.sin(angle) * out + Math.cos(angle) * along,
-    z = b.z + Math.cos(angle) * out - Math.sin(angle) * along;
-  return { x, z, y: b.y === undefined ? KERB + 0.08 : land.drawn(x, z), yaw: angle + side * 0.4 };
+    along = b.w * 0.36 * side;
+  // In front of the bushes, or close to the wall in a narrow lane
+  for (const out of [2.4, 0.8]) {
+    const x = b.x + Math.sin(angle) * (b.d / 2 + out) + Math.cos(angle) * along,
+      z = b.z + Math.cos(angle) * (b.d / 2 + out) - Math.sin(angle) * along;
+    if (onRoad(x, z) || land.roads.near(x, z, 0.5)) continue;
+    return { x, z, y: b.y === undefined ? KERB + 0.08 : land.height(x, z), yaw: angle + side * 0.4 };
+  }
 }
 /** Every so many houses there is a cat, in Honk City and on the island. */
 export function catPlaces(city: readonly Building[]): CatPlace[] {
@@ -58,7 +61,7 @@ export function catPlaces(city: readonly Building[]): CatPlace[] {
     all
       .filter((b) => kinds.includes(b.kind))
       .filter((_, i) => i % every === 2)
-      .map((b, i) => byTheDoor(b, i % 2 ? 1 : -1));
+      .flatMap((b, i) => byTheDoor(b, i % 2 ? 1 : -1) ?? []);
   const { buildings } = planCountry();
   return [
     ...pick(city, ['house'], 5),

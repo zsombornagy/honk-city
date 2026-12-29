@@ -12,6 +12,8 @@ export interface Block {
   y: number;
   z: number;
   yaw: number;
+  /** A block beside it that holds it, where nothing is below: leaves hold on to the tree. */
+  heldBy?: Block;
 }
 export interface BlockShape {
   geometry: THREE.BufferGeometry;
@@ -23,7 +25,7 @@ interface Item {
   shape: BlockShape;
   mesh: THREE.InstancedMesh;
   index: number;
-  /** Those that lie on this one, and fall when it goes. */
+  /** Those that lie on this one or hold on to it, and fall when it goes. */
   above: Item[];
   state: 'built' | 'flying' | 'lying';
   x: number;
@@ -95,6 +97,7 @@ export class LooseBlocks {
     for (const low of this.items) low.above = this.items.filter((high) => this.liesOn(high.block, low.block));
   }
   private liesOn(high: Block, low: Block) {
+    if (high.heldBy === low) return true;
     const a = this.shapes[high.shape].size,
       b = this.shapes[low.shape].size;
     if (Math.abs(high.y - low.y - b.h) > 0.06) return false;
@@ -115,13 +118,14 @@ export class LooseBlocks {
   get count() {
     return this.items.length;
   }
-  /** Those still in their place although nothing that was under them is. For the tests. */
+  /** Those that are up in the air with nothing that holds them. For the tests. */
   get hanging() {
-    const below = (i: Item) => this.items.filter((o) => o.above.includes(i));
-    return this.items.filter((i) => {
-      const under = i.state === 'built' ? below(i) : [];
-      return under.length > 0 && under.every((o) => o.state !== 'built');
-    }).length;
+    return this.items.filter(
+      (i) =>
+        i.state === 'built' &&
+        i.block.y > land.drawn(i.x, i.z) + 0.6 &&
+        !this.items.some((o) => o.state === 'built' && o.above.includes(i)),
+    ).length;
   }
   /** The deepest that a block is in the ground. For the tests. */
   get deepest() {

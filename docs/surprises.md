@@ -10,7 +10,7 @@ version says at most that they exist. They are for people who leave the road bec
 
 | Id | Where | What happens |
 |---|---|---|
-| `cat` | On the lawn beside the door of some houses, in the city and in all towns and villages | Leaps into the air at a honk or when a car comes too fast, lands, turns its back on the driver, and walks home. Says "Mew?" to a car that stops beside it |
+| `cat` | Beside the door of some houses, on the lawn or close to the wall in a narrow lane, in the city and in all towns and villages | Leaps into the air at a honk or when a car comes too fast, lands, turns its back on the driver, and walks home. Says "Mew?" to a car that stops beside it |
 | `bigCat` | On top of Sheep Hill | As big as a house. Breathes, snores, purrs next to a car that stands still, and opens its eyes at a honk |
 | `train` | In the meadow east of Tootopolis | A toy train as big as a car, with a cat as driver. Stops at Clack Junction, whistles back at a horn, and brakes for whoever stands on the rails |
 | `bricks` | South of Tootopolis | Walls and towers of giant toy bricks. A car goes through them |
@@ -50,7 +50,8 @@ The first time, each pays 15 coins with a fanfare. Later letters pay 5. When som
 (`src/world/island/index.ts`), and `Meadow` leaves out the paving of the yard. A test checks that no road, house or tree
 is in the way and that the ground is flat enough.
 
-**Loose blocks** (`looseBlocks.ts`). Each block knows which ones lie on it. When one goes, they fall, and those on them.
+**Loose blocks** (`looseBlocks.ts`). Each block knows which ones lie on it. When one goes, they fall, and those on them. Leaves have
+nothing below them, so they name the block that holds them (`heldBy`).
 A block that lands turns onto the side that is lowest already. There is no pushing between blocks: nobody misses it while
 driving, and 236 of them cost next to nothing. When the player is 80 m away, everything is built up again.
 
@@ -58,7 +59,8 @@ driving, and 236 of them cost next to nothing. When the player is 80 m away, eve
 engine some metres earlier. For the player it is solid but cannot be pushed (`PlayerCar.hitThing`).
 
 **Cats** (`cats.ts`) leap to the side and not away from the car, because in front of it they would have to be faster than
-the car. Whatever happens, no car comes nearer to one than half a metre.
+the car. Whatever happens, no car comes nearer to one than half a metre, and none goes home while
+a car stands there.
 
 **The wall that is none** is drawn like the others and left out of `yardWalls()`, the list of what is solid.
 

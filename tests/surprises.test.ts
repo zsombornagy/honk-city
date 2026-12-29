@@ -14,7 +14,9 @@ import {
   inHideout,
   inYard,
   land,
+  makeGround,
   makeLayout,
+  onRoad,
   PLOT,
   planCountry,
   YARD,
@@ -120,7 +122,66 @@ describe('loose blocks', () => {
   });
 });
 
+describe('trees out of cubes', () => {
+  it('have nothing left in the air when the trunk is gone', () => {
+    const { blocks } = new Cubes(),
+      { x, z } = HIDEOUTS.cubes;
+    blocks.update(DT, car(x, z));
+    expect(blocks.hanging).toBe(0);
+    for (const [dx, dz] of [
+      [-9, -9],
+      [-13, -3],
+      [13, 2],
+      [8, 10],
+      [-3, 13],
+      [3, -14],
+    ]) {
+      const c = car(x + dx, z + dz - 8, 0, 12),
+        before = blocks.fallen;
+      for (; c.z < z + dz + 8; c.z += c.vz * DT) blocks.update(DT, { ...c, y: land.drawn(c.x, c.z) });
+      expect(blocks.fallen, `the tree at ${dx} ${dz}`).toBeGreaterThan(before);
+      expect(blocks.hanging, `the tree at ${dx} ${dz}`).toBe(0);
+    }
+  });
+});
+
 describe('cats', () => {
+  it('do not live on a road', () => {
+    for (const { x, z } of cats) {
+      expect(land.roads.near(x, z, 0.4), `island ${x} ${z}`).toBeUndefined();
+      expect(onRoad(x, z), `city ${x} ${z}`).toBe(false);
+    }
+  });
+  it('lie on top of the paving', () => {
+    const ground = makeGround(layout);
+    for (const { x, y, z, yaw } of cats)
+      for (const out of [0, 0.5])
+        expect(y - ground.height(x + Math.sin(yaw) * out, z + Math.cos(yaw) * out)).toBeGreaterThan(-0.05);
+  });
+  it('do not go home while a car stands there', () => {
+    const all = new Cats(cats, () => undefined),
+      home = cats[0],
+      c = { ...car(home.x, home.z - 15, 0, 6), y: home.y };
+    for (; c.z < home.z; c.z += c.vz * DT) all.update(DT, c);
+    c.vz = 0;
+    for (let t = 0; t < 30; t += DT) {
+      all.update(DT, c);
+      expect(Math.hypot(all.cats[0].x - c.x, all.cats[0].z - c.z)).toBeGreaterThan(c.r + 0.4);
+    }
+    c.x += 12;
+    for (let t = 0; t < 15; t += DT) all.update(DT, c);
+    expect(all.cats[0].state).toBe('rest');
+    expect(Math.hypot(all.cats[0].x - home.x, all.cats[0].z - home.z)).toBeLessThan(0.3);
+  });
+  it('that were pushed gently go home as well', () => {
+    const all = new Cats(cats, () => undefined),
+      home = cats[0],
+      c = { ...car(home.x + 0.3, home.z - 5, 0, 1.5), y: home.y };
+    for (; c.z < home.z + 1; c.z += c.vz * DT) all.update(DT, c);
+    c.x += 12;
+    for (let t = 0; t < 15; t += DT) all.update(DT, c);
+    expect(Math.hypot(all.cats[0].x - home.x, all.cats[0].z - home.z)).toBeLessThan(0.3);
+  });
   it('are never under a car, whatever its speed', () => {
     const all = new Cats(cats, () => undefined);
     for (const speed of [4, 12, 30])
