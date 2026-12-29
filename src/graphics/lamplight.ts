@@ -26,9 +26,10 @@ export interface Glow {
   yaw?: number;
 }
 
-/** Side of the square around the player in which lamps can move, in metres. */
-const NEAR = 170,
-  NEAR_PIXELS = 512,
+/** Side of the square in which moving lamps throw light, in metres, and how far its middle is ahead of the camera. */
+const NEAR = 220,
+  NEAR_AHEAD = 50,
+  NEAR_PIXELS = 640,
   TOWN_PIXELS = 1024;
 const MOST_LAMPS = 700,
   MOST_GLOWS = 900;
@@ -120,6 +121,8 @@ class LampMap {
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
     private readonly pixels: number,
+    /** Where the light begins to fade towards the rim of the map: 1 is the rim itself. */
+    fadeFrom: number,
   ) {
     this.target = new THREE.WebGLRenderTarget(pixels, pixels, {
       count: 2,
@@ -145,18 +148,20 @@ class LampMap {
         depthTest: false,
         depthWrite: false,
         side: THREE.DoubleSide,
-        uniforms: { frame: { value: this.frame } },
+        uniforms: { frame: { value: this.frame }, fadeFrom: { value: fadeFrom } },
         vertexShader: `
         in vec4 place; in vec3 light; in vec2 way;
         uniform vec3 frame;
-        out vec2 off; out vec3 lit; out vec2 ahead; out float high; out float reach;
+        out vec2 off; out vec2 inMap; out vec3 lit; out vec2 ahead; out float high; out float reach;
         void main(){
           off = position.xy * place.w;
           lit = light; ahead = way; high = place.y; reach = place.w;
-          gl_Position = vec4((place.xz + off - frame.xy) / frame.z, 0.0, 1.0);
+          inMap = (place.xz + off - frame.xy) / frame.z;
+          gl_Position = vec4(inMap, 0.0, 1.0);
         }`,
         fragmentShader: `
-        in vec2 off; in vec3 lit; in vec2 ahead; in float high; in float reach;
+        in vec2 off; in vec2 inMap; in vec3 lit; in vec2 ahead; in float high; in float reach;
+        uniform float fadeFrom;
         layout(location = 0) out vec4 color;
         layout(location = 1) out vec4 there;
         void main(){
@@ -165,6 +170,7 @@ class LampMap {
             float along = dot(off, ahead), side = dot(off, vec2(ahead.y, -ahead.x)) / (0.9 + max(along, 0.0) * 0.3);
             power = exp(-side * side * 1.3) * smoothstep(0.0, 6.0, along) * rim * rim / (1.0 + along * 0.05);
           } else power = rim * rim / (1.0 + d * d / (high * high + 1.0));
+          if (fadeFrom < 1.0) power *= 1.0 - smoothstep(fadeFrom, 1.0, max(abs(inMap.x), abs(inMap.y)));
           color.rgb = lit * power;
           color.a = dot(color.rgb, vec3(0.34));
           there = vec4(vec3(-off.x, high, -off.y) * color.a, 1.0);
@@ -201,7 +207,8 @@ class LampMap {
     renderer.setClearColor(BEFORE, alpha);
   }
 }
-const BEFORE = new THREE.Color();
+const BEFORE = new THREE.Color(),
+  AHEAD = new THREE.Vector3();
 
 /** The lamps of the town at night: the light they throw, and how they look themselves. */
 export class Lamplight {
@@ -213,8 +220,8 @@ export class Lamplight {
   private readonly ways = new THREE.BufferAttribute(new Float32Array(MOST_GLOWS * 2), 2);
 
   constructor(renderer: THREE.WebGLRenderer) {
-    this.town = new LampMap(renderer, TOWN_PIXELS);
-    this.near = new LampMap(renderer, NEAR_PIXELS);
+    this.town = new LampMap(renderer, TOWN_PIXELS, 1);
+    this.near = new LampMap(renderer, NEAR_PIXELS, 0.8);
     [LIGHTS.lampColors.value, LIGHTS.lampPlaces.value] = this.town.target.textures;
     [LIGHTS.nearColors.value, LIGHTS.nearPlaces.value] = this.near.target.textures;
     LIGHTS.townFrame.value = this.town.frame;
@@ -278,9 +285,11 @@ export class Lamplight {
   drawTown(lamps: readonly Lamp[], side: number) {
     this.town.draw(lamps, 0, 0, side);
   }
-  /** Lamps that move, around the player, in every frame. */
-  drawNear(lamps: readonly Lamp[], x: number, z: number) {
-    this.near.draw(lamps, x, z, NEAR);
+  /** Lamps that move, in every frame, around what the camera looks at. */
+  drawNear(lamps: readonly Lamp[], camera: THREE.Camera) {
+    const { position } = camera,
+      ahead = camera.getWorldDirection(AHEAD);
+    this.near.draw(lamps, position.x + ahead.x * NEAR_AHEAD, position.z + ahead.z * NEAR_AHEAD, NEAR);
   }
   showGlows(glows: readonly Glow[]) {
     const n = Math.min(glows.length, MOST_GLOWS);

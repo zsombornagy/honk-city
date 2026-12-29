@@ -47,7 +47,8 @@ vec3 skyAt(vec3 d){
   c += glow * (pow(toSun, 5.0) * 0.16 + pow(toSun, 60.0) * 0.5) * power;
   if (stars > 0.0) {
     // The band of the Milky Way, and the stars
-    float band = exp(-pow(dot(d, normalize(vec3(0.5, 0.35, -0.8))) * 3.4, 2.0));
+    // (Not with pow: a graphics card may answer anything for the square of a negative number.)
+    float beside = dot(d, normalize(vec3(0.5, 0.35, -0.8))) * 3.4, band = exp(-beside * beside);
     c += vec3(0.02, 0.024, 0.045) * band * (0.35 + texture2D(noise, d.xz * 0.6 + d.y).g) * stars;
     c += starsAt(d) * stars * smoothstep(0.03, 0.22, d.y) * (0.75 + band * 0.5);
     vec3 side = normalize(cross(moon, vec3(0.0, 1.0, 0.0))), top = cross(side, moon);

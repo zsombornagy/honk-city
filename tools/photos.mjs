@@ -3,7 +3,8 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { open, runParts } from './browser.mjs';
 import { album, GROUPS, PHOTOS, TIMES } from './photoList.mjs';
 
-const FOLDER = process.env.PHOTOS ?? 'docs/photos',
+const ALBUM = 'docs/photos',
+  FOLDER = process.env.PHOTOS ?? ALBUM,
   WORKERS = 4;
 const all = PHOTOS.flatMap((p) => Object.keys(TIMES).map((time) => `${p.id}_${time}`));
 const [first, ...rest] = process.argv.slice(2);
@@ -22,9 +23,12 @@ if (!process.env.GAME_URL) {
     Array.from({ length: WORKERS }, (_, i) => i),
     { atOnce: WORKERS, args: (i) => [String(i), ...names] },
   );
-  // Photos that are not in the list any more
-  for (const f of await readdir(FOLDER)) if (!all.includes(f.replace('.webp', ''))) await rm(`${FOLDER}/${f}`);
-  await writeFile('docs/photos.md', album());
+  // Another folder may hold files of somebody else, so only the album itself is tidied.
+  if (FOLDER === ALBUM) {
+    for (const f of await readdir(ALBUM))
+      if (f.endsWith('.webp') && !all.includes(f.slice(0, -5))) await rm(`${ALBUM}/${f}`);
+    await writeFile('docs/photos.md', album());
+  }
   console.log(
     `${names.length} photos taken, the changed ones are listed above, in ${Math.round((Date.now() - start) / 1000)} s`,
   );

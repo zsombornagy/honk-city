@@ -123,7 +123,7 @@ await page.evaluate(async () => {
         round(Math.min(near, 999)),
       ],
       traffic: bench.traffic.map((d) => [round(d.x), round(d.z)]).slice(0, 5),
-      hud: [...document.querySelectorAll('.job b, .job span, .purse, .chase, .limit, .fix')]
+      hud: [...document.querySelectorAll('.job b, .job span, .purse, .clock, .chase, .limit, .fix')]
         .map((e) => `${e.closest('.hidden') ? '-' : ''}${e.textContent}`)
         .join('/'),
     });

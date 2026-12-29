@@ -172,6 +172,7 @@ export class TestBench {
     const { stage, time } = this.game;
     this.save.hour = hour;
     stage.setHour(hour, time);
+    stage.lightAround(this.car.x, this.car.z);
     this.game.nightLights.update();
   }
 

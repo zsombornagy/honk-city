@@ -122,8 +122,8 @@ puts it into `EVERYWHERE` in `shaders.ts`. One change is seen by all of them at 
 **Hundreds of lamps for the price of one.** Lamps of Three.js cost time in every pixel for each lamp. So `LampMap`
 paints the light of all lamps into a map of the ground, seen from above, and every surface looks up its own place.
 A second texture remembers where the light comes from, so walls, cars and people are lit from the right side. There are two such
-maps: one of the town, painted again only when a street lamp falls or stands up, and a sharper one around the player for
-everything that moves. The price: these lamps throw no shadows, and light goes through walls.
+maps: one of the town, painted again only when a street lamp falls or stands up, and a sharper one ahead of the camera for
+everything that moves, which fades out towards its rim. The price: these lamps throw no shadows, and light goes through walls.
 
 **Windows** light up one by one at dusk, because each room compares a number of its own with `townAwake`.
 

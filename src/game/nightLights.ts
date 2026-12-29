@@ -27,8 +27,6 @@ const BRIGHT = new Set<Building['kind']>([
   'garage',
   'school',
 ]);
-/** Cars further away than this throw no light that anybody could see. */
-const FAR = 120;
 const FIREFLIES = 90;
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
@@ -73,10 +71,8 @@ export class NightLights {
       this.seen = props.lampChanges;
       this.lightStreets(props);
     }
-    const { x, z } = stage.camera.position,
-      lamps: Lamp[] = [],
-      glows: Glow[] = [...this.streetGlows],
-      near = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z) < FAR;
+    const lamps: Lamp[] = [],
+      glows: Glow[] = [...this.streetGlows];
     const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0) => {
       const { head, tail } = lampSpots(spec),
         fx = Math.sin(p.yaw),
@@ -99,7 +95,7 @@ export class NightLights {
     };
     const own = player.physics;
     if (!player.broken) car(player.spec, own, own.y);
-    for (const d of traffic.cars) if (near(d)) car(d.mesh.spec, d);
+    for (const d of traffic.cars) car(d.mesh.spec, d);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car);
     for (const c of police.police.cars) {
       if (!c.visible) continue;
@@ -117,7 +113,7 @@ export class NightLights {
     }
     for (const m of jobs.rings) {
       const at = m.group.position;
-      if (near(at)) lamps.push({ x: at.x, y: 1.6, z: at.z, color: m.glow, reach: 11 });
+      lamps.push({ x: at.x, y: 1.6, z: at.z, color: m.glow, reach: 11 });
     }
     if (light.night > 0.3)
       for (const f of this.flies) {
@@ -132,7 +128,7 @@ export class NightLights {
         });
       }
     lamplight.showGlows(glows);
-    lamplight.drawNear(lamps, x, z);
+    lamplight.drawNear(lamps, stage.camera);
   }
 
   /** A lamp that lies in the street is out. */
