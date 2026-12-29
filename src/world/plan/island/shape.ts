@@ -58,9 +58,9 @@ export function coast(x: number, z: number): number {
 }
 
 export type Region = 'plain' | 'forest' | 'mountains' | 'desert';
-/** How much of a region is here, 0 to 1. The borders wind a little. */
+/** How much of a region is here, 0 to 1. The borders wind in big and in small bends. */
 export function inRegion(region: Region, x: number, z: number): number {
-  const wind = rough(x / 210, z / 210, 2, 31) * 70,
+  const wind = rough(x / 260, z / 260, 2, 31) * 150 + rough(x / 60, z / 60, 2, 33) * 30,
     wx = x + wind,
     wz = z - wind;
   switch (region) {

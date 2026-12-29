@@ -1,6 +1,8 @@
 // What is in the photo album. Both sides read this file: Node for the names, and the page of the game for `set` and
 // `look`, which run there and get the test bench. An id never changes its meaning: people point at photos with it.
 
+import { ISLAND_GROUPS } from './photoListIsland.mjs';
+
 /** `hour` is the time of day in the game. */
 export const TIMES = {
   dawn: { name: 'Dawn', hour: 6.4 },
@@ -491,6 +493,7 @@ export const GROUPS = [
       },
     ],
   },
+  ...ISLAND_GROUPS,
 ];
 
 /** Every id with everything about it, in the order of the album. */
@@ -504,7 +507,7 @@ export function album() {
     line = (cells) => `| ${cells.join(' | ')} |`;
   return `# Photo album
 
-What the game looks like: the city, the cars and the people, at ${times.length} times of the day next to each other.
+What the game looks like: the city, the big island, the cars and the people, at ${times.length} times of the day next to each other.
 
 **See something you do not like?** Every photo has its name below it. Double-click the name to select all of it, copy
 it, and say what is wrong: "\`car_bean_front_night\`: the lamps are too bright". Without the time at the end,

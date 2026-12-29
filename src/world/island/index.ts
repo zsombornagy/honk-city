@@ -8,10 +8,13 @@ import { Forest, plantColliders } from './forest';
 import { Meadow } from './meadow';
 import { makeRails, railWalls } from './rails';
 import { makeIslandRoads } from './roadMeshes';
-import { Settlements, settlementColliders } from './settlements';
+import { BUILD, Settlements, settlementColliders } from './settlements';
 import { Terrain } from './terrain';
 import { findTunnels, makeTunnels, tunnelMouths, tunnelWalls } from './tunnel';
 import { makeWaters } from './waters';
+
+/** After a jump to another place the houses this close have to be there at once. */
+const AT_ONCE = 110;
 
 /** What grows where. Planned once, for the eyes and for the wheels. */
 export const plants = new Plants(planCountry().taken, planCountry().trees);
@@ -45,15 +48,16 @@ export class Island {
   paint(renderer: THREE.WebGLRenderer) {
     this.forest.paint(renderer);
   }
-  update(camera: THREE.Vector3, time: number) {
+  /** `whole` builds everything that can be seen at once: for photos, because it takes a while. */
+  update(camera: THREE.Vector3, time: number, whole = false) {
     this.forest.update(camera);
     this.meadow.update(camera, time);
     const jumped = Math.hypot(camera.x - this.last.x, camera.z - this.last.z) > 60;
     this.last.copy(camera);
-    this.settlements.update(camera, time, jumped);
+    this.settlements.update(camera, time, whole ? BUILD : jumped ? AT_ONCE : 0);
     this.fields.update(camera);
     lookIntoTunnel(camera);
-    this.terrain.update(camera.x, camera.z, jumped);
+    this.terrain.update(camera.x, camera.z, jumped || whole);
   }
 }
 /** Walls and railings of the big island. */

@@ -30,9 +30,11 @@ function coastChart() {
 }
 
 /** Water with waves; the sea also gets lighter and foams where it meets the beach. */
-export function makeWater(kind: 'sea' | 'pond' | 'lake'): THREE.MeshStandardMaterial {
+export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
-    color: { sea: 0x1d7fae, pond: 0x2f8f9f, lake: 0x1f6f86 }[kind],
+    color: { sea: 0x1d7fae, pond: 0x2f8f9f, lake: 0x1f6f86, river: 0x1f6f86 }[kind],
+    // The river fades out where it flows into the sea
+    transparent: kind === 'river',
     roughness: 0.13,
     metalness: 0.05,
     envMapIntensity: 1.5,
@@ -71,9 +73,11 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake'): THREE.MeshStandardMate
       float lace = texture2D(noise, vWorld.xz * 0.11 + clock * 0.01).b;
       float wave = fract(off * 0.085 + clock * 0.07);
       float foam = smoothstep(0.86, 1.0, wave) * smoothstep(20.0, 7.0, off) + smoothstep(8.5, 5.5, off);
-      foam *= smoothstep(0.38, 0.6, lace + foam * 0.12);
+      // The sea also lies under the mouth of the river; no waves break there
+      foam *= smoothstep(0.38, 0.6, lace + foam * 0.12) * smoothstep(-9.0, 1.0, off);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93), clamp(foam, 0.0, 1.0) * 0.85);`
-        : `diffuseColor.rgb *= 0.8 + 0.4 * texture2D(noise, vWorld.xz * 0.03).r;`,
+        : `diffuseColor.rgb *= 0.8 + 0.4 * texture2D(noise, vWorld.xz * 0.03).r;
+      ${kind === 'river' ? 'diffuseColor.a = smoothstep(-0.35, 0.9, vWorld.y);' : ''}`,
     );
     f = swap(
       f,
@@ -82,7 +86,7 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake'): THREE.MeshStandardMate
       vec2 step2 = vec2(0.35 + away * 0.004, 0.0);
       float here = swell(vWorld.xz);
       vec2 slope = vec2(swell(vWorld.xz + step2.xy) - here, swell(vWorld.xz + step2.yx) - here) / step2.x;
-      slope *= ${{ sea: '1.5', pond: '0.7', lake: '0.9' }[kind]} / (1.0 + away * 0.012);
+      slope *= ${{ sea: '1.5', pond: '0.7', lake: '0.9', river: '0.9' }[kind]} / (1.0 + away * 0.012);
       normal = normalize((viewMatrix * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)), 0.0)).xyz);`,
     );
     shader.fragmentShader = f;

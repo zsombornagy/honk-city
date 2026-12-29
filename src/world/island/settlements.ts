@@ -15,10 +15,8 @@ import { DRAWN } from './terrain';
 /** Houses are built in groups: one group for every square of this size. */
 const GROUP = 36;
 /** Groups are built when they come nearer than this, and taken down again a little further away. */
-const BUILD = 250,
-  LEAVE = 330,
-  /** After a jump to another place these have to be there at once. */
-  AT_ONCE = 110;
+export const BUILD = 250;
+const LEAVE = 330;
 
 interface Group {
   x: number;
@@ -91,8 +89,8 @@ export class Settlements {
     return mesh;
   }
 
-  /** Builds one house per call, or everything that is close when somebody was put there `atOnce`. */
-  update(camera: THREE.Vector3, time: number, atOnce: boolean) {
+  /** Builds one house per call, and everything that is closer than `atOnce` when somebody was put there. */
+  update(camera: THREE.Vector3, time: number, atOnce: number) {
     for (const [i, m] of this.blades.entries()) m.rotation.z = time * 0.7 + i * 1.3;
     let next: Group | undefined,
       least = BUILD;
@@ -100,7 +98,7 @@ export class Settlements {
       const d = Math.hypot(g.x - camera.x, g.z - camera.z);
       if (d > LEAVE && (g.built || g.work)) this.takeDown(g);
       if (g.built) continue;
-      if (atOnce && d < AT_ONCE) while (!g.built) this.work(g);
+      if (d < atOnce) while (!g.built) this.work(g);
       else if (d < least) {
         least = d;
         next = g;

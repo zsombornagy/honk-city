@@ -4,6 +4,7 @@ import type { Game } from '../game/game';
 import { jobById } from '../rules/jobs';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
+import { land, onWay, PLACES, planCountry, type Stand } from '../world/plan';
 
 export type Control = (bench: TestBench) => Partial<CarInput>;
 
@@ -17,6 +18,10 @@ export class TestBench {
   // ---- What there is ----------------------------------------------------------------------------
   get save() {
     return this.game.save;
+  }
+  /** Roads, places and houses of the big island. */
+  get island() {
+    return { onWay, places: PLACES, country: planCountry(), land };
   }
   get layout() {
     return this.game.layout;
@@ -140,6 +145,13 @@ export class TestBench {
     this.car.vx = Math.sin(yaw) * speed;
     this.car.vz = Math.cos(yaw) * speed;
   }
+  /** Puts the car on a road of the island, also on a bridge or in the tunnel. */
+  stand({ x, y, z, yaw }: Stand, speed = 0) {
+    this.car.place(x, z, yaw, y + 0.2);
+    this.car.vx = Math.sin(yaw) * speed;
+    this.car.vz = Math.cos(yaw) * speed;
+    this.game.camera.snap();
+  }
   resetPins() {
     this.game.props.reset('pin');
   }
@@ -196,7 +208,7 @@ export class TestBench {
     stage.camera.position.set(...from);
     stage.camera.lookAt(...at);
     stage.camera.updateMatrixWorld();
-    this.game.city.island.update(stage.camera.position, this.time);
+    this.game.city.island.update(stage.camera.position, this.time, true);
     this.game.props.show(stage.camera.position);
     stage.lightAround(...at);
     this.game.nightLights.update();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
+import { patch, swap } from '../graphics/shaders';
 
 export const MARKER_RADIUS = 4.6;
 
@@ -37,7 +38,25 @@ export class Marker {
     });
     this.beam = new THREE.Mesh(
       new THREE.CylinderGeometry(MARKER_RADIUS, MARKER_RADIUS, 9, 32, 1, true).translate(0, 4.6, 0),
-      new THREE.MeshBasicMaterial({ color, map: fade, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+      patch(
+        new THREE.MeshBasicMaterial({ color, map: fade, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+        'beam',
+        (shader) => {
+          shader.vertexShader = swap(
+            swap(shader.vertexShader, '#include <common>', '#include <common>\nvarying float vAway;'),
+            '#include <project_vertex>',
+            '#include <project_vertex>\nvAway = length(mvPosition.xyz);',
+          );
+          // Clear close to the camera, so that nobody looks through coloured fog, and not glaring at night
+          shader.fragmentShader = swap(
+            swap(shader.fragmentShader, '#include <common>', '#include <common>\nvarying float vAway;'),
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            diffuseColor.a *= smoothstep(4.0, 17.0, vAway);
+            diffuseColor.rgb *= mix(0.35, 1.0, airDaylight);`,
+          );
+        },
+      ),
     );
     const tex = picture(emoji);
     this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
