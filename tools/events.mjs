@@ -101,7 +101,7 @@ assert(!chase.slow && chase.started && chase.caught === 1 && chase.fine === 10 &
 const crash = await page.evaluate(() => {
   const bench = window.bench,
     c = bench.car,
-    log = { hits: [] };
+    log = { hits: [], before: bench.save.stats.repairs };
   bench.changeCar('bean');
   bench.police.stop();
   const b = bench.layout.buildings.find((b) => b.kind === 'pizzeria');
@@ -145,7 +145,14 @@ await shot('fixed');
 say('crash', crash);
 assert.deepEqual(crash.wreck.glass.sort(), ['back', 'front', 'left', 'right']);
 assert(crash.wreck.wheel && crash.wreck.gone.length >= 4 && crash.wreck.loose.length >= 3, 'the car falls apart');
-assert(crash.dented && crash.stands && crash.damage === 0 && crash.whole && crash.repairs === 1 && crash.drives);
+assert(
+  crash.dented &&
+    crash.stands &&
+    crash.damage === 0 &&
+    crash.whole &&
+    crash.repairs === crash.before + 1 &&
+    crash.drives,
+);
 
 // The other car gets dents as well, and is whole again when nobody is near.
 const other = await page.evaluate(() => {
