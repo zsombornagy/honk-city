@@ -97,7 +97,9 @@ export class NightLights {
     }
     const { position: eye } = stage.camera,
       far = (a: Area) => Math.max(Math.abs(a.x - eye.x), Math.abs(a.z - eye.z)) - a.side / 2,
-      here = this.areas.reduce((a, b) => (far(b) < far(a) ? b : a));
+      // A big town is seen from further away than a village next to the camera
+      view = (a: Area) => (far(a) > 0 ? far(a) / a.side : far(a)),
+      here = this.areas.reduce((a, b) => (view(b) < view(a) ? b : a));
     if (here !== this.area) {
       this.area = here;
       lamplight.drawTown([...here.lamps, ...here.shops], here.x, here.z, here.side);

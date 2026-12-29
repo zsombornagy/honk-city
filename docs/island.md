@@ -75,7 +75,8 @@ Everything on the island at once would be far too much, so each part has its own
 | Land (`terrain.ts`) | Squares of 4 m, laid while driving | Coarse squares of the whole island, always there, with holes where fine ones lie |
 | Houses (`settlements.ts`) | Built one per frame from 250 m on, taken down at 330 m | Simple boxes in the colour of the house, with lit windows |
 | Trees (`forest.ts`) | Twigs up to 110 m | Two crossed pictures, painted at the start from the real tree |
-| Fields (`fields.ts`), grass (`meadow.ts`) | Every plant | The colour of the ground |
+| Fields (`fields.ts`) | Every leaf up to 42 m | Simple plants up to 130 m, then the colour of the ground |
+| Grass (`meadow.ts`) | Tufts around the camera | The colour of the ground |
 | Street things (`props.ts`) | Groups of 200 m | Nothing |
 | Roads, bridges, tunnel, rails | Always there | Always there |
 

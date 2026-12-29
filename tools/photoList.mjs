@@ -524,7 +524,13 @@ npm run photos -- car_bean_front_night view_inside
 The camera, the clock and chance are fixed, so a photo only changes when the game does. The list is in
 \`tools/photoList.mjs\`.
 
-${GROUPS.map(({ name }) => `- [${name}](#${name.toLowerCase().replace(/[^a-z0-9 ]/g, '').replaceAll(' ', '-')})`).join('\n')}
+${GROUPS.map(
+  ({ name }) =>
+    `- [${name}](#${name
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, '')
+      .replaceAll(' ', '-')})`,
+).join('\n')}
 ${GROUPS.map(
   ({ name }) =>
     `\n## ${name}\n${PHOTOS.filter((p) => p.group === name)

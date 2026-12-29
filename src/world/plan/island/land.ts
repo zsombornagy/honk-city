@@ -18,13 +18,24 @@ export const SNOW_LINE = 165;
 export class Land {
   readonly roads = new RoadNet();
   private corners = new Map<number, number>();
+  /** Corners from before; those nobody asks for again are forgotten. */
+  private older = new Map<number, number>();
 
   /** Height of a corner of the drawn ground, by its number east and south. */
   corner(i: number, j: number): number {
-    const key = (i + 5000) * 20000 + j + 5000,
-      known = this.corners.get(key);
+    const key = (i + 5000) * 20000 + j + 5000;
+    let known = this.corners.get(key);
     if (known !== undefined) return known;
-    if (this.corners.size > 200_000) this.corners.clear();
+    if (this.corners.size > 100_000) {
+      // Never everything at once: the ground around the car would have to be worked out again in one frame.
+      this.older = this.corners;
+      this.corners = new Map();
+    }
+    known = this.older.get(key);
+    if (known !== undefined) {
+      this.corners.set(key, known);
+      return known;
+    }
     const x = i * GRID,
       z = j * GRID,
       { y, edge } = this.roads.shape(x, z, () => wildHeight(x, z)),

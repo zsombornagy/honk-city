@@ -13,8 +13,11 @@ const CROPS: Record<Crop, { soil: number; leaf: number; tip: number; high: numbe
   sunflower: { soil: 0x6b5232, leaf: 0x4b7a34, tip: 0xf4c52a, high: 1.45, row: 1.4 },
   soil: { soil: 0x6f4e33, leaf: 0x6f4e33, tip: 0x6f4e33, high: 0, row: 0.9 },
 };
-/** Plants further away than this are only a colour on the ground. */
-const PLANTS = 130;
+/** Every leaf and a shadow up to here, simple plants up to there, and further away only a colour on the ground. */
+const CLOSE = 42,
+  PLANTS = 130;
+/** Plants are drawn in patches of so many by so many. */
+const PATCH = 10;
 
 /** The ground of a field: a cloth over the land, with furrows. */
 function cloth(f: Field): THREE.BufferGeometry {
@@ -77,8 +80,8 @@ const furrows = () =>
     );
   });
 
-/** One plant of each crop, a metre of a row at a time. */
-function sheaf(crop: Crop): THREE.BufferGeometry | undefined {
+/** One plant of each crop, a metre of a row at a time. `simple` is for looking at it from further away. */
+function sheaf(crop: Crop, simple: boolean): THREE.BufferGeometry | undefined {
   const { leaf, tip, high } = CROPS[crop],
     b = new Batch(),
     rng = makeRng(crop.length * 7);
@@ -88,16 +91,16 @@ function sheaf(crop: Crop): THREE.BufferGeometry | undefined {
   };
   if (crop === 'soil') return undefined;
   if (crop === 'wheat')
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (simple ? 6 : 12); i++) {
       const x = (rng() - 0.5) * 1.1,
         z = (rng() - 0.5) * 0.5;
-      blade(x, z, high * (0.8 + rng() * 0.4), 0.02, 0.35, i % 2 ? leaf : tip);
-      b.bead(tip, 0.045, x, high * 0.95, z);
+      blade(x, z, high * (0.8 + rng() * 0.4), simple ? 0.045 : 0.02, 0.35, i % 2 ? leaf : tip);
+      if (!simple) b.add(new THREE.OctahedronGeometry(0.06).scale(0.6, 1.5, 0.6), tip, x, high * 0.95, z);
     }
   else if (crop === 'cabbage')
     for (const x of [-0.5, 0.25]) {
-      b.ball(tip, 0.2, x, 0.2, 0, 7);
-      for (let i = 0; i < 6; i++) {
+      b.ball(tip, simple ? 0.28 : 0.2, x, 0.2, 0, simple ? 4 : 7);
+      for (let i = 0; i < (simple ? 0 : 6); i++) {
         const a = i * 1.05;
         b.add(
           new THREE.CircleGeometry(0.24, 6),
@@ -113,10 +116,16 @@ function sheaf(crop: Crop): THREE.BufferGeometry | undefined {
     }
   else
     for (const x of [-0.45, 0.1, 0.5]) {
-      b.box(leaf, 0.04, high, 0.04, x, 0, 0);
-      for (let i = 0; i < 6; i++) blade(x, 0, 0.75, 0.06, 2.4, leaf, high * (0.2 + i * 0.11));
+      if (simple) blade(x, 0, high, 0.09, 0, leaf);
+      else b.box(leaf, 0.04, high, 0.04, x, 0, 0);
+      const leaves = simple ? 3 : 6;
+      for (let i = 0; i < leaves; i++)
+        blade(x, 0, 0.75, simple ? 0.1 : 0.06, 2.4, leaf, high * (0.2 + (i * 0.66) / leaves));
       if (crop === 'corn') blade(x, 0, 0.35, 0.05, 0.1, tip, high);
-      else {
+      else if (simple) {
+        b.add(new THREE.CircleGeometry(0.24, 6), tip, x, high + 0.1, 0.06, -0.3);
+        b.add(new THREE.CircleGeometry(0.1, 4), 0x5a3a20, x, high + 0.1, 0.08, -0.3);
+      } else {
         b.add(new THREE.CircleGeometry(0.24, 10), tip, x, high + 0.1, 0.06, -0.3).add(
           new THREE.CircleGeometry(0.11, 8),
           0x5a3a20,
@@ -134,15 +143,14 @@ function sheaf(crop: Crop): THREE.BufferGeometry | undefined {
 /** The fields of the farmers. A car may drive through: corn does not mind. */
 export class Fields {
   readonly group = new THREE.Group();
-  private readonly rows: { mesh: THREE.InstancedMesh; x: number; z: number }[] = [];
+  private readonly patches: { fine: THREE.Object3D; simple: THREE.Object3D; x: number; z: number }[] = [];
 
   *build(): Generator<number> {
     const { fields } = planCountry(),
       ground = furrows(),
       material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
-      sheaves = new Map<Crop, THREE.BufferGeometry | undefined>();
-    const m = new THREE.Matrix4(),
-      q = new THREE.Quaternion(),
+      sheaves = new Map<Crop, (THREE.BufferGeometry | undefined)[]>();
+    const q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0),
       at = new THREE.Vector3(),
       size = new THREE.Vector3();
@@ -150,17 +158,17 @@ export class Fields {
       const mesh = new THREE.Mesh(cloth(f), ground);
       mesh.receiveShadow = true;
       this.group.add(mesh);
-      if (!sheaves.has(f.crop)) sheaves.set(f.crop, sheaf(f.crop));
-      const g = sheaves.get(f.crop);
-      if (g) {
+      if (!sheaves.has(f.crop)) sheaves.set(f.crop, [sheaf(f.crop, false), sheaf(f.crop, true)]);
+      const [fine, simple] = sheaves.get(f.crop)!;
+      if (fine && simple) {
         const { row } = CROPS[f.crop],
           rng = makeRng(n + 5),
           apart = row < 1 ? 1.1 : row,
           rows = Math.floor((f.d - 3) / apart),
           each = Math.floor((f.w - 3) / 1.35),
-          plants = new THREE.InstancedMesh(g, material, rows * each),
           c = Math.cos(f.yaw),
           s = Math.sin(f.yaw);
+        const patches = new Map<string, THREE.Matrix4[]>();
         for (let j = 0; j < rows; j++)
           for (let i = 0; i < each; i++) {
             const a = (i + 0.5) * 1.35 - (each * 1.35) / 2 + (rng() - 0.5) * 0.3,
@@ -169,18 +177,35 @@ export class Fields {
               z = f.z - a * s + b * c;
             at.set(x, land.drawn(x, z) + DRAWN + 0.1, z);
             q.setFromAxisAngle(up, f.yaw + (f.crop === 'sunflower' ? 0 : rng() < 0.5 ? 0 : Math.PI));
-            plants.setMatrixAt(j * each + i, m.compose(at, q, size.setScalar(0.85 + rng() * 0.3)));
+            const key = `${Math.floor(i / PATCH)},${Math.floor(j / PATCH)}`;
+            if (!patches.has(key)) patches.set(key, []);
+            patches.get(key)!.push(new THREE.Matrix4().compose(at, q, size.setScalar(0.85 + rng() * 0.3)));
           }
-        plants.receiveShadow = true;
-        plants.castShadow = f.crop !== 'wheat';
-        plants.computeBoundingSphere();
-        this.rows.push({ mesh: plants, x: f.x, z: f.z });
-        this.group.add(plants);
+        for (const places of patches.values()) {
+          const [near, far] = [fine, simple].map((shape) => new THREE.InstancedMesh(shape, material, places.length));
+          places.forEach((place, i) => {
+            near.setMatrixAt(i, place);
+          });
+          far.instanceMatrix = near.instanceMatrix;
+          near.castShadow = f.crop !== 'wheat';
+          for (const mesh of [near, far]) {
+            mesh.receiveShadow = true;
+            mesh.computeBoundingSphere();
+            mesh.matrixAutoUpdate = false;
+          }
+          const { x, z } = near.boundingSphere!.center;
+          this.patches.push({ fine: near, simple: far, x, z });
+          this.group.add(near, far);
+        }
       }
       if (n % 6 === 5) yield n / fields.length;
     }
   }
   update(camera: THREE.Vector3) {
-    for (const r of this.rows) r.mesh.visible = Math.hypot(r.x - camera.x, r.z - camera.z) < PLANTS;
+    for (const p of this.patches) {
+      const d = Math.hypot(p.x - camera.x, p.z - camera.z);
+      p.fine.visible = d < CLOSE;
+      p.simple.visible = d >= CLOSE && d < PLANTS;
+    }
   }
 }
