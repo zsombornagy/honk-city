@@ -62,7 +62,8 @@ export class Settlements {
     const pavings = new Batch(),
       lawns = new Batch();
     for (const s of squares) {
-      const y = land.drawn(s.x, s.z) + DRAWN;
+      // Not in the middle of the market, because the land lies lower under the lane there.
+      const y = land.drawn(s.x + (s.round ? 20 : 0), s.z) + DRAWN;
       if (s.kind === 'grass') lawns.wall(0x83ab5c, s.w, 0.4, s.d, s.x, y - 0.28, s.z);
       else if (s.round)
         pavings.ground(0xb5a994, new THREE.CylinderGeometry(s.w / 2, s.w / 2, 0.4, 40), s.x, y - 0.14, s.z);

@@ -14,6 +14,7 @@
     "playtest": "node tools/playtest.mjs",
     "events": "node tools/events.mjs",
     "controls": "node tools/controls.mjs",
+    "island": "node tools/island.mjs",
     "record": "node tools/record.mjs",
     "photos": "node tools/photos.mjs",
     "pictures": "node tools/pictures.mjs",

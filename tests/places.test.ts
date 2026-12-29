@@ -12,6 +12,7 @@ import {
   NETWORK,
   PLACES,
   pathLength,
+  planCountry,
   route,
 } from '../src/world/plan';
 
@@ -56,6 +57,30 @@ describe('the stars of the island', () => {
     ISLAND_STARS.forEach((a, i) =>
       ISLAND_STARS.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(40)),
     );
+  });
+});
+
+describe('the roads of the island', () => {
+  it('have nothing standing in a lane, not even on bridges and in gates', () => {
+    const bad = new Set<string>();
+    for (const edge of NETWORK.edges)
+      if (edge.road)
+        for (let s = 0; s <= edge.length; s += 1.5)
+          for (const side of [-1, 1]) {
+            const { x, y, z, dx, dz } = NETWORK.along(edge, s),
+              at = { x: x - dz * edge.lane * side, z: z + dx * edge.lane * side };
+            if (walls.hit(at.x, at.z, 1.25, y + 0.5))
+              bad.add(`${edge.name} at ${Math.round(at.x / 4) * 4}, ${Math.round(at.z / 4) * 4}`);
+          }
+    expect([...bad]).toEqual([]);
+  });
+  it('lead to every house', () => {
+    const bad = planCountry().buildings.filter(({ stop, sign, kind }) => {
+      if (kind === 'windmill' || kind === 'statue') return false;
+      const { d, edge } = NETWORK.nearest(stop);
+      return d > edge.half || walls.hit(stop.x, stop.z, 1.6, land.height(stop.x, stop.z) + 0.5) || sign === '';
+    });
+    expect(bad.map((b) => `${b.kind} ${b.stop.label}: ${Math.round(b.stop.x)}, ${Math.round(b.stop.z)}`)).toEqual([]);
   });
 });
 

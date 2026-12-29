@@ -75,7 +75,7 @@ export function countryWalks(): Walk[] {
       const a = (i / 24) * Math.PI * 2;
       return {
         x: TOWN_WALL.x + Math.sin(a) * 18,
-        y: land.drawn(TOWN_WALL.x, TOWN_WALL.z) + 0.13,
+        y: land.drawn(TOWN_WALL.x + 20, TOWN_WALL.z) + 0.13,
         z: TOWN_WALL.z + Math.cos(a) * 18,
       };
     }),
