@@ -350,8 +350,8 @@ export class Game implements GameContext {
     this.screens.show(this.wheelSetup.root, () => finish(), 1);
   }
   /** Only the keyboard moves through this screen: a button of the wheel is an answer here. */
-  private updateWheelSetup(setup: WheelSetup) {
-    setup.update(this.input.pads);
+  private updateWheelSetup(setup: WheelSetup, dt: number) {
+    setup.update(this.input.pads, dt);
     this.screens.refresh();
     this.useMenuKeys(this.input.typedMenuKeys);
   }
@@ -435,7 +435,8 @@ export class Game implements GameContext {
   private frame(seconds: number) {
     if (this.wheelSetup) {
       this.input.poll(seconds);
-      this.updateWheelSetup(this.wheelSetup);
+      // After a pause one frame can be long, and a pedal has to be seen standing still.
+      this.updateWheelSetup(this.wheelSetup, Math.min(seconds, 0.05));
       return;
     }
     this.stage.adapt(seconds, this.time);
@@ -446,7 +447,7 @@ export class Game implements GameContext {
   advance(dt: number) {
     this.time += dt;
     const controls = this.input.poll(dt);
-    if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup);
+    if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup, dt);
     else if (this.screens.open) this.useMenuKeys();
     else if (this.playing) this.useButtons();
 

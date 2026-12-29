@@ -19,7 +19,7 @@ interface Step {
   ask: string;
   hint: string;
   skip?: string;
-  feed: (pads: PadFrame[]) => StepResult;
+  feed: (pads: PadFrame[], dt: number) => StepResult;
   progress?: () => number;
 }
 
@@ -69,19 +69,26 @@ export class WheelSetup {
 
   private pedal(name: 'gas' | 'brake' | 'clutch', ask: string, skip?: string): Step {
     let d: PedalDetector | undefined;
-    return {
+    const hint = 'All the way down, then let go.';
+    const step: Step = {
       ask,
-      hint: 'All the way down, then let go.',
+      hint,
       skip,
       progress: () => d?.progress ?? 0,
-      feed: (pads) => {
+      feed: (pads, dt) => {
         d ??= new PedalDetector(this.taken());
-        const hit = d.feed(pads);
+        const hit = d.feed(pads, dt);
+        const now = d.unsure ? '🦶 Take your foot off for a moment.' : hint;
+        if (step.hint !== now) {
+          step.hint = now;
+          this.draw();
+        }
         if (!hit) return 'waiting';
         this.bindings[name] = hit;
         return 'done';
       },
     };
+    return step;
   }
   private press(ask: string, hint: string, set: (b: ButtonBinding) => void, skip = 'Skip'): Step {
     const d = new ButtonDetector();
@@ -228,9 +235,9 @@ export class WheelSetup {
     }
   }
 
-  update(pads: PadFrame[]) {
+  update(pads: PadFrame[], dt: number) {
     this.pads = pads;
-    if (this.at >= 0 && this.steps[this.at].feed(pads) === 'done') this.next();
+    if (this.at >= 0 && this.steps[this.at].feed(pads, dt) === 'done') this.next();
     const bar = this.ask.querySelector<HTMLElement>('#pedal-progress i');
     if (bar && this.at >= 0) bar.style.width = `${(this.steps[this.at].progress?.() ?? 0) * 100}%`;
     const text = this.ask.querySelector('#try');

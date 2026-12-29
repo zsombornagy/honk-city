@@ -183,6 +183,8 @@ const wheel = await page.evaluate(() => {
     w.axes[axis] = 0.98;
     tick(1);
     slide(axis, -1, 1);
+    // A pedal has to stay up for a moment.
+    tick(20);
   }
   for (const b of [0, 1, 2, 3, 4, 5, 7]) {
     log.push(ask());
@@ -257,6 +259,50 @@ assert(drive.seen[5][0] === -1 && drive.seen[5][1] < -5, 'reverse drives backwar
 assert.equal(drive.seen[6][1], 0, 'no gear without the clutch');
 assert.equal(drive.seen[7][1], 1);
 assert(Number(drive.seen[8][1]) > 0.8);
+// The same wheel without its driver: gas and brake pull one axis to two sides. The rest is skipped.
+const shared = await page.evaluate(() => {
+  const bench = window.bench;
+  const click = (text) =>
+    [...document.querySelectorAll('.screen button')].find((e) => e.textContent.includes(text)).click();
+  const w = window.pads[0];
+  const slide = (i, ...values) => {
+    for (const v of values) {
+      const from = w.axes[i];
+      for (let k = 1; k <= 12; k++) {
+        w.axes[i] = from + ((v - from) * k) / 12;
+        bench.tick();
+      }
+    }
+  };
+  const said = [];
+  const ask = () => said.push(document.querySelector('.ask').textContent);
+  bench.pause();
+  bench.openWheelSetup();
+  click('Start setup');
+  w.axes.fill(0);
+  slide(0, -0.4, 0.4, 0);
+  ask();
+  slide(1, -1, 0);
+  for (let i = 0; i < 20; i++) bench.tick();
+  ask();
+  slide(1, 1, 0);
+  ask();
+  click('I have no clutch');
+  click('No gear stick');
+  for (let i = 0; i < 8; i++) click('Skip');
+  const tried = [-1, 0, 1].map((v) => {
+    w.axes[1] = v;
+    bench.tick();
+    return document.querySelector('#try').textContent;
+  });
+  return { said, tried };
+});
+console.log(shared.said.join(' | '), shared.tried.join(' | '));
+assert.match(shared.said[2], /clutch/);
+assert.deepEqual(
+  shared.tried.map((t) => t.match(/gas.*?%.*?brake \d+%/)[0]),
+  ['gas 100% · brake 0%', 'gas 0% · brake 0%', 'gas 0% · brake 100%'],
+);
 assert.deepEqual(errors, []);
 console.log('All good');
 await close();

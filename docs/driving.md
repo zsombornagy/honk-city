@@ -26,6 +26,8 @@ Things that would otherwise go wrong, all covered by tests with pretend devices:
 | Pedals rest at 1 or -1, not at 0 | `rest` and `full` are learnt for each pedal |
 | Chrome says exactly 0 until an axis first moves: "gas half pressed" | 0 counts as "no news" for a pedal that rests at ±1 |
 | The first event of a pedal looks like a quick turn of a wheel | A wheel has to pass through values in the middle |
+| Gas and brake can be one axis that rests in the middle and goes to two sides | Each pedal takes only its own half; both at once cancel each other in the wheel itself |
+| Nobody saw where a pedal rests, because it was pressed before its first value came | It has to come back from the other end and stay there; when that is not clear, the screen asks for the foot to be taken off |
 | Stick and pedals have their own USB cable | Every binding remembers its device; all devices are read together |
 | Two devices with the same name | `n` counts devices with the same name |
 | The wheel is not straight when the question comes | Only the direction of the movement counts, never the position |

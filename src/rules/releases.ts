@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.0.2',
+    date: '2026-12-29',
+    title: 'Every brake pedal counts',
+    news: [
+      {
+        icon: '🔴',
+        text: 'Setting up a steering wheel no longer gets stuck at the brake when both pedals share a slider.',
+      },
+      { icon: '🦶', text: 'Pedals are learnt more carefully, also when you stamp on them.' },
+    ],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-29',
     title: 'No job gets lost',

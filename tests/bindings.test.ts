@@ -58,14 +58,66 @@ describe('learning the wheel', () => {
   });
 });
 
+/** Feeds the values of axis 1. A pedal that stays somewhere is a value many times. */
+const feed = (d: PedalDetector, ...values: number[]) => {
+  for (const v of values) {
+    const hit = d.feed([wheel([0.1, v])]);
+    if (hit) return hit;
+  }
+  return undefined;
+};
+const stay = (v: number, frames = 40): number[] => Array(frames).fill(v);
+const steer = { id: 'T248', n: 0, index: 0 };
+
 describe('learning a pedal', () => {
   it('only accepts it after it is released', () => {
-    const d = new PedalDetector();
-    for (const v of [0, 0.98, 0.2, -1, -1]) expect(d.feed([wheel([0, v])])).toBeUndefined();
-    const b = d.feed([wheel([0, 0.99])])!;
-    expect(b).toMatchObject({ index: 1, rest: 1, full: -1 });
+    const d = new PedalDetector([steer]);
+    expect(feed(d, 0, 0.98, 0.2, ...stay(-1))).toBeUndefined();
+    const b = feed(d, 0.2, ...stay(0.99))!;
+    expect(b).toMatchObject({ index: 1, rest: 0.99, full: -1 });
     expect(readPedal([wheel([0, 1])], b)).toBe(0);
     expect(readPedal([wheel([0, -1])], b)).toBe(1);
+  });
+
+  it.each([
+    ['held half way at first', [0, 1, 0.9, 0.6, 0.3, ...stay(0.01), -0.5, ...stay(-1), 0]],
+    ['held half way on the way back', [0, 0.9, 0, -1, -1, -0.6, ...stay(0.01), 0.5]],
+    ['stamped on', [0, 0.4, -0.4, -1, -1, -0.6, 0.05, 0.6]],
+    ['pumped and then held down', [0, 0.9, 0, -1, 0, 1, 0, ...stay(-1), 0, ...stay(1, 100), 0, -1, 0]],
+    ['held half way twice', [1, 0.5, ...stay(0.01), 0.5, ...stay(0.6), ...stay(0.01), 0, -1, 0]],
+  ])('is never learnt backwards when it is %s', (_, way) => {
+    const b = feed(new PedalDetector([steer]), ...way, ...stay(1));
+    expect(b).toMatchObject({ rest: 1, full: -1 });
+  });
+
+  it('learns a pedal that rests a little beside the middle', () => {
+    const way = [0, -0.15, -0.15, -0.4, -0.7, -1, -0.7, -0.4, ...stay(-0.15)];
+    expect(feed(new PedalDetector([steer]), ...way)).toMatchObject({ rest: -0.15, full: -1 });
+  });
+
+  it.each([0.2, -0.4, -0.8])('asks for the foot to be taken off when it is first seen at %s', (first) => {
+    const d = new PedalDetector([steer]);
+    expect(feed(d, 0, first, ...stay(-1), 0, ...stay(1, 20))).toBeUndefined();
+    expect(d.unsure).toBe(true);
+    // Pressed again at once, and then the words are followed.
+    expect(feed(d, 0, ...stay(-1), 0, ...stay(1, 100))).toBeUndefined();
+    expect(d.unsure).toBe(false);
+    expect(feed(d, 0, ...stay(-1), 0, ...stay(1))).toMatchObject({ rest: 1, full: -1 });
+  });
+
+  it('accepts one that trembles', () => {
+    const shake = (v: number) => stay(v, 60).map((x, i) => x + 0.05 * Math.sin(i * 2.3));
+    const b = feed(new PedalDetector([steer]), ...shake(0.9), 0, ...shake(-0.9), 0, ...shake(0.9))!;
+    expect(b.rest).toBeCloseTo(0.93, 1);
+    expect(b.full).toBeCloseTo(-0.93, 1);
+  });
+
+  it('takes the time and not the number of frames', () => {
+    const d = new PedalDetector();
+    const at = (v: number) => d.feed([wheel([v])], 1 / 240);
+    for (const v of [1, 0, -1, 0, ...stay(1)]) expect(at(v)).toBeUndefined();
+    for (const v of stay(1, 19)) at(v);
+    expect([...stay(1)].map(at).find(Boolean)).toMatchObject({ rest: 1, full: -1 });
   });
 
   it('does not press the gas by itself before the first event', () => {
@@ -76,6 +128,55 @@ describe('learning a pedal', () => {
   it('skips axes that already have a job', () => {
     const d = new PedalDetector([{ id: 'T248', n: 0, index: 0 }]);
     for (const v of [-1, 1, -1]) expect(d.feed([wheel([v])])).toBeUndefined();
+  });
+});
+
+describe('gas and brake on one axis', () => {
+  const learn = (rest: number) => {
+    const gas = feed(new PedalDetector([steer]), rest, rest, -0.3, -0.7, -1, -1, -0.6, -0.2, ...stay(rest))!;
+    const brake = feed(new PedalDetector([steer, gas]), -0.05, rest, rest, 0.3, 0.8, 1, 1, 0.5, rest)!;
+    return { gas, brake };
+  };
+
+  it.each([0, -0.004])('learns both when it rests at %s', (rest) => {
+    const { gas, brake } = learn(rest);
+    expect(gas).toMatchObject({ index: 1, full: -1 });
+    expect(brake).toMatchObject({ index: 1, full: 1 });
+    const at = (v: number) => [gas, brake].map((b) => readPedal([wheel([0, v])], b));
+    expect(at(rest)).toEqual([0, 0]);
+    expect(at(-1)).toEqual([1, 0]);
+    expect(at(1)).toEqual([0, 1]);
+  });
+
+  it('does not take the gas for the brake, and leaves nothing for the clutch', () => {
+    const { gas, brake } = learn(0);
+    expect(feed(new PedalDetector([steer, gas]), 0, -0.5, -1, -0.5, 0)).toBeUndefined();
+    expect(feed(new PedalDetector([steer, gas, brake]), 0, -1, 0, 1, 0)).toBeUndefined();
+  });
+
+  it('accepts a stiff brake that is not pressed all the way', () => {
+    const { gas } = learn(0);
+    expect(feed(new PedalDetector([steer, gas]), 0, 0.3, 0.6, 0.3, 0)).toMatchObject({ rest: 0, full: 0.6 });
+  });
+
+  it('forgets both pedals pressed one after the other, and learns the next press', () => {
+    const way = [0, 0.05, 0.9, 0, -0.9, ...stay(0), -0.5, -1, -0.5, ...stay(0)];
+    expect(feed(new PedalDetector([steer]), ...way)).toMatchObject({ rest: 0, full: -1 });
+  });
+
+  it('knows where it rests when a foot stays on the gas lightly', () => {
+    const gas = feed(new PedalDetector([steer]), 0, -0.02, -0.5, -1, -0.5, ...stay(-0.09))!;
+    expect(gas.rest).toBeCloseTo(0, 1);
+    const brake = feed(new PedalDetector([steer, gas]), 0, 0.6, 0.3, 0)!;
+    expect(brake).toMatchObject({ full: 0.6 });
+    expect(readPedal([wheel([0, 0])], brake)).toBe(0);
+  });
+
+  it('asks for the foot after a very quick first press', () => {
+    const d = new PedalDetector([steer]);
+    expect(feed(d, 0, -0.8, -1, -1, -0.4, ...stay(0, 20))).toBeUndefined();
+    expect(d.unsure).toBe(true);
+    expect(feed(d, ...stay(0, 100), -0.5, -1, -0.5, ...stay(0))).toMatchObject({ rest: 0, full: -1 });
   });
 });
 
