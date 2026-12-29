@@ -9,7 +9,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every kind of job can be finished in the real game; a pretend wheel can be set up and drives | 10 s | no |
 | `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
-| `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks | 10 s | no |
+| `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -30,7 +30,8 @@ cannot reach, add it there first and see it fail.
 | `architecture.test.ts` | Layers, circles, and no graphics in the rules |
 | `docs.test.ts` | Files, links and commands named in these documents exist |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
-| `save.test.ts` | Migration steps, broken saves, a browser that refuses to store |
+| `save.test.ts` | Migration steps, broken and damaged saves, a browser that refuses to store |
+| `licences.test.ts` | The licence of everything in the published game is shown |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
@@ -111,4 +112,5 @@ GitHub Actions runs the first line again and then publishes. If it fails, the ol
 ## Never tested
 
 Said openly, so that nobody relies on it: the wheel tests use pretend devices shaped like a Thrustmaster T248 with a
-separate stick, not the real ones. Sounds are measured, not heard. Touch controls have never been used on a real phone.
+separate stick, not the real ones. Sounds are measured, not heard. Touch controls
+are tested with a pretended phone, never on a real one.

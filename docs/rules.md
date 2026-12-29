@@ -70,9 +70,11 @@ message, a reward or a fine.
 
 `src/rules/save.ts` keeps one JSON text in `localStorage` under `honk-city`.
 
-- **Loading never fails.** A missing, broken or blocked save starts a new game; a browser that refuses to store just does
-  not keep progress.
+- **Loading never fails.** A missing or blocked save starts a new game. From a damaged one `mend()` keeps every field that
+  passes its check in `CHECKS`, and the rest starts as in a new game. The damaged text stays under `honk-city-damaged`.
+- **A browser that refuses to store** does not stop the game. The player is told once that nothing is kept.
 - **New fields are free.** `load()` lays the save over a new game, so whatever is missing starts at its default.
+  TypeScript asks for a check in `CHECKS` for each one.
 - **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
   from any old version. A step that players already have must never change.
 - **Ids are for ever.** Cars, horns, goals, courses, places, views and gear modes are stored by id. Change the text on the screen

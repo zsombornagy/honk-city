@@ -121,3 +121,5 @@ Recordings from [OpenGameArt.org](https://opengameart.org), nearly all public do
 ["Car tire squeal skid loop"](https://opengameart.org/content/car-tire-squeal-skid-loop) by audible-edge (Tom Haigh),
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), converted and evened out in volume. Everybody who made one
 is listed in [CREDITS.txt](public/sounds/CREDITS.txt).
+
+The licences of Three.js and the font Fredoka are in [licences.txt](public/licences.txt).
