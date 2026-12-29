@@ -1,12 +1,22 @@
 import * as THREE from 'three';
 import { clamp } from '../../core/math';
-import type { Colliders } from '../../world/colliders';
-import { BLOCKS, onRoad, pathLength, roadAt, route } from '../../world/plan';
+import { atHonkCity, BLOCKS, inTownTraffic, NETWORK, type Point, pathLength, roadAt, route } from '../../world/plan';
 import { PoliceCar } from './policeCar';
-import type { PlayerBody } from './roadCar';
+import type { Around, PlayerBody } from './roadCar';
 
 /** Faster than this in town and the police want a word: 90 km/h. */
 export const SPEED_LIMIT = 25;
+
+/** Where a police car may come from: a crossing of the city, or anywhere on a road in the country. */
+function startPoints(p: Point): (Point & { y: number })[] {
+  const all: (Point & { y: number })[] = [];
+  if (atHonkCity(p.x, p.z))
+    for (let i = 0; i <= BLOCKS; i++) for (let j = 0; j <= BLOCKS; j++) all.push({ x: roadAt(i), y: 0, z: roadAt(j) });
+  else
+    for (const { road, points } of NETWORK.edges)
+      if (road) for (const q of points) if (Math.abs(q.x - p.x) < 200 && Math.abs(q.z - p.z) < 200) all.push(q);
+  return all;
+}
 
 export type ChaseEvent = 'start' | 'escaped' | 'bored' | 'caught' | undefined;
 
@@ -49,36 +59,33 @@ export class Police {
   private enter(c: PoliceCar, p: PlayerBody) {
     // Out of a side street behind the player: the crossing that is far enough and least ahead.
     let best = Infinity,
-      x = 0,
-      z = 0;
-    for (let i = 0; i <= BLOCKS; i++)
-      for (let j = 0; j <= BLOCKS; j++) {
-        const dx = roadAt(i) - p.x,
-          dz = roadAt(j) - p.z,
-          d = Math.hypot(dx, dz);
-        if (d < 40) continue;
-        const cost = d + (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.8 + Math.random() * 15;
-        if (cost < best) {
-          best = cost;
-          x = roadAt(i);
-          z = roadAt(j);
-        }
+      { x, y, z } = p;
+    for (const q of startPoints(p)) {
+      const dx = q.x - p.x,
+        dz = q.z - p.z,
+        d = Math.hypot(dx, dz);
+      if (d < 40) continue;
+      const cost = d + (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.8 + Math.random() * 15;
+      if (cost < best) {
+        best = cost;
+        ({ x, y, z } = q);
       }
+    }
     const path = route({ x, z }, p),
       to = path[1] ?? p;
-    c.place(x, z, Math.atan2(to.x - x, to.z - z));
+    c.place(x, z, Math.atan2(to.x - x, to.z - z), y);
     c.speed = Math.max(16, Math.hypot(p.vx, p.vz) * 0.8);
     c.stuck = 0;
     c.distance = Math.hypot(x - p.x, z - p.z);
     c.visible = true;
   }
 
-  update(dt: number, time: number, p: PlayerBody, obstacles: Colliders, limitApplies: boolean): ChaseEvent {
+  update(dt: number, time: number, p: PlayerBody, around: Around, limitApplies: boolean): ChaseEvent {
     const speed = Math.hypot(p.vx, p.vz);
     if (!this.active) {
       this.calm -= dt;
       this.speeding =
-        limitApplies && speed > SPEED_LIMIT && onRoad(p.x, p.z)
+        limitApplies && speed > SPEED_LIMIT && inTownTraffic(p.x, p.z)
           ? this.speeding + dt
           : Math.max(0, this.speeding - dt * 2);
       if (this.speeding < 1.2 || this.calm > 0) return undefined;
@@ -107,7 +114,7 @@ export class Police {
           : (path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11) ?? p);
       const way = d < 26 ? d : pathLength(path);
       const want = d < 9 ? Math.min(20, speed + 1) : clamp(speed + 3 + way * 0.07, 14, 36);
-      c.drive(aim, want, dt, obstacles, time);
+      c.drive(aim, want, dt, around, time);
       c.flash(time + i);
       for (const o of this.cars)
         if (o !== c && o.visible) {

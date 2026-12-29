@@ -20,12 +20,12 @@ export class PoliceSystem {
 
   update(dt: number, speed: number, job?: JobDefinition) {
     const { police, player } = this,
-      { hud, sound, obstacles, time } = this.game,
+      { hud, sound, time } = this.game,
       body = player.chaseBody;
     // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
     const limitApplies = !job?.mayDriveFast;
     if (!limitApplies && police.active) police.stop();
-    switch (police.update(dt, time, body, obstacles, limitApplies)) {
+    switch (police.update(dt, time, body, this.game, limitApplies)) {
       case 'start':
         hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 4);
         sound.horn('beep', 0.4);

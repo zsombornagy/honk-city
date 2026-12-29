@@ -8,8 +8,8 @@ import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import { crashAt } from '../vehicles/wreck';
+import type { TrafficContact } from '../world/driver';
 import type { MovingBody } from '../world/motion';
-import type { TrafficContact } from '../world/traffic';
 import type { GameContext } from './context';
 import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 

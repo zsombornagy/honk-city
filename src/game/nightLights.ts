@@ -2,7 +2,8 @@ import { makeRng } from '../core/math';
 import type { Glow, Lamp } from '../graphics/lamplight';
 import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
-import { type Building, directionOf, ISLAND_HALF } from '../world/plan';
+import type { CountryTraffic } from '../world/countryTraffic';
+import { type Building, directionOf, ISLAND_HALF, planCountry, TOWNS } from '../world/plan';
 import type { Props } from '../world/props';
 import type { Traffic } from '../world/traffic';
 import type { GameContext } from './context';
@@ -26,16 +27,32 @@ const BRIGHT = new Set<Building['kind']>([
   'fireStation',
   'garage',
   'school',
+  'skyscraper',
+  'diner',
+  'fuel',
 ]);
 const FIREFLIES = 90;
+/** From further away one does not see a street lamp any more. */
+const GLOW_REACH = 1100;
+
+/** A town with its lamps. The graphics card keeps the light on the ground for one town at a time. */
+interface Area {
+  x: number;
+  z: number;
+  /** Side of the square that is lit. */
+  side: number;
+  shops: Lamp[];
+  lamps: Lamp[];
+  glows: Glow[];
+}
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
 
 /** Collects every lamp in town: street lamps and shops once, cars, police, fire and rings in every frame. */
 export class NightLights {
-  private readonly shops: Lamp[];
+  private readonly areas: Area[];
+  private area?: Area;
   private readonly flies: { x: number; z: number; phase: number }[] = [];
-  private streetGlows: Glow[] = [];
   private seen = -1;
 
   constructor(
@@ -44,6 +61,7 @@ export class NightLights {
       player: PlayerCar;
       props: Props;
       traffic: Traffic;
+      countryTraffic: CountryTraffic;
       police: PoliceSystem;
       thief: ThiefSystem;
       jobs: JobDirector;
@@ -51,7 +69,12 @@ export class NightLights {
   ) {
     const { buildings, blocks } = game.layout,
       rng = makeRng(23);
-    this.shops = buildings.filter((b) => BRIGHT.has(b.kind)).flatMap(shopLamps);
+    this.areas = [
+      { x: 0, z: 0, side: (ISLAND_HALF + 6) * 2 },
+      ...TOWNS.map(({ at, half }) => ({ x: at[0], z: at[1], side: Math.max(...half) * 2 + 60 })),
+    ].map((a) => ({ ...a, shops: [], lamps: [], glows: [] }));
+    for (const b of [...buildings, ...planCountry().buildings])
+      if (BRIGHT.has(b.kind)) this.areaOf(b)?.shops.push(...shopLamps(b));
     const parks = blocks.filter((b) => b.kind === 'park' || b.kind === 'lake');
     for (let i = 0; i < FIREFLIES; i++) {
       const park = parks[i % parks.length],
@@ -64,21 +87,44 @@ export class NightLights {
   update() {
     const { stage, time, effects } = this.game,
       { light, lamplight } = stage,
-      { player, props, traffic, police, thief, jobs } = this.others;
+      { player, props, traffic, countryTraffic, police, thief, jobs } = this.others;
     lamplight.set(light.lamps, light.awake);
     if (light.lamps <= 0) return;
     if (this.seen !== props.lampChanges) {
       this.seen = props.lampChanges;
+      this.area = undefined;
       this.lightStreets(props);
     }
+    const { position: eye } = stage.camera,
+      far = (a: Area) => Math.max(Math.abs(a.x - eye.x), Math.abs(a.z - eye.z)) - a.side / 2,
+      here = this.areas.reduce((a, b) => (far(b) < far(a) ? b : a));
+    if (here !== this.area) {
+      this.area = here;
+      lamplight.drawTown([...here.lamps, ...here.shops], here.x, here.z, here.side);
+    }
     const lamps: Lamp[] = [],
-      glows: Glow[] = [...this.streetGlows];
+      glows: Glow[] = this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows);
     const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0) => {
       const { head, tail } = lampSpots(spec),
         fx = Math.sin(p.yaw),
         fz = Math.cos(p.yaw);
-      lamps.push({ x: p.x + fx * head.z, y: 3, z: p.z + fz * head.z, color: HEAD, reach: 44, yaw: p.yaw });
-      lamps.push({ x: p.x + fx * (tail.z - 0.5), y: 0.3, z: p.z + fz * (tail.z - 0.5), color: TAIL, reach: 4.5 });
+      lamps.push({
+        x: p.x + fx * head.z,
+        y: y + 3,
+        z: p.z + fz * head.z,
+        above: 3,
+        color: HEAD,
+        reach: 44,
+        yaw: p.yaw,
+      });
+      lamps.push({
+        x: p.x + fx * (tail.z - 0.5),
+        y: y + 0.3,
+        z: p.z + fz * (tail.z - 0.5),
+        above: 0.3,
+        color: TAIL,
+        reach: 4.5,
+      });
       for (const s of [-1, 1]) {
         const at = (l: typeof head, color: Rgb, size: number, yaw: number) =>
           glows.push({
@@ -95,25 +141,25 @@ export class NightLights {
     };
     const own = player.physics;
     if (!player.broken) car(player.spec, own, own.y);
-    for (const d of traffic.cars) car(d.mesh.spec, d);
-    if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car);
+    for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
+    if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);
     for (const c of police.police.cars) {
       if (!c.visible) continue;
-      car(c.spec, c);
+      car(c.spec, c, c.y);
       const blue = Math.sin(time * 15) > 0,
         color: Rgb = blue ? [0.5, 1.4, 9] : [9, 0.7, 0.6];
-      lamps.push({ x: c.x, y: 3.4, z: c.z, color, reach: 24 });
-      glows.push({ x: c.x, y: 2.1, z: c.z, color: times(color, 0.16), size: 5 });
+      lamps.push({ x: c.x, y: c.y + 3.4, z: c.z, above: 3.4, color, reach: 24 });
+      glows.push({ x: c.x, y: c.y + 2.1, z: c.z, color: times(color, 0.16), size: 5 });
     }
     if (effects.fire.group.visible) {
       const p = effects.fire.center,
         power = effects.fire.power * (0.85 + 0.15 * Math.sin(time * 17) * Math.sin(time * 7.3));
-      lamps.push({ x: p.x, y: 6, z: p.z, color: [12 * power, 4.6 * power, 1.1 * power], reach: 32 });
+      lamps.push({ x: p.x, y: p.y + 3, z: p.z, above: 6, color: [12 * power, 4.6 * power, 1.1 * power], reach: 32 });
       glows.push({ x: p.x, y: p.y, z: p.z, color: [0.5 * power, 0.17 * power, 0.03 * power], size: 16 });
     }
     for (const m of jobs.rings) {
       const at = m.group.position;
-      lamps.push({ x: at.x, y: 1.6, z: at.z, color: m.glow, reach: 11 });
+      lamps.push({ x: at.x, y: at.y + 1.6, z: at.z, above: 1.6, color: m.glow, reach: 11 });
     }
     if (light.night > 0.3)
       for (const f of this.flies) {
@@ -131,28 +177,39 @@ export class NightLights {
     lamplight.drawNear(lamps, stage.camera);
   }
 
+  private areaOf(p: { x: number; z: number }) {
+    return this.areas.find((a) => Math.max(Math.abs(a.x - p.x), Math.abs(a.z - p.z)) < a.side / 2);
+  }
   /** A lamp that lies in the street is out. */
   private lightStreets(props: Props) {
-    const bulbs = props.standing('lamp').map((p) => ({
-      x: p.x + Math.sin(p.yaw) * 1.6,
-      y: 5.4,
-      z: p.z + Math.cos(p.yaw) * 1.6,
-    }));
-    this.streetGlows = bulbs.map((b) => ({ ...b, color: [1.0, 0.66, 0.32], size: 3.4 }));
-    this.game.stage.lamplight.drawTown(
-      [...bulbs.map((b) => ({ ...b, color: STREET, reach: 25 })), ...this.shops],
-      (ISLAND_HALF + 6) * 2,
-    );
+    for (const a of this.areas) a.lamps = [];
+    for (const a of this.areas) a.glows = [];
+    for (const p of props.standing('lamp')) {
+      const bulb = { x: p.x + Math.sin(p.yaw) * 1.6, y: (p.y ?? 0) + 5.4, z: p.z + Math.cos(p.yaw) * 1.6 },
+        area = this.areaOf(p);
+      area?.lamps.push({ ...bulb, above: 5.4, color: STREET, reach: 25 });
+      area?.glows.push({ ...bulb, color: [1.0, 0.66, 0.32], size: 3.4 });
+    }
   }
 }
 
 /** Light that falls out of the windows of a shop onto the pavement. */
 function shopLamps(b: Building): Lamp[] {
-  const [dx, dz] = directionOf(b.facing),
+  const [ax, az] = directionOf(b.facing),
+    s = Math.sin(b.yaw ?? 0),
+    c = Math.cos(b.yaw ?? 0),
+    [dx, dz] = [ax * c + az * s, az * c - ax * s],
     count = Math.max(2, Math.round(b.w / 4.5));
   return Array.from({ length: count }, (_, i) => {
     const along = ((i + 0.5) / count - 0.5) * b.w,
       out = b.d / 2 + 0.9;
-    return { x: b.x + dx * out + dz * along, y: 2.6, z: b.z + dz * out - dx * along, color: SHOP, reach: 7.5 };
+    return {
+      x: b.x + dx * out + dz * along,
+      y: (b.y ?? 0) + 2.6,
+      z: b.z + dz * out - dx * along,
+      above: 2.6,
+      color: SHOP,
+      reach: 7.5,
+    };
   });
 }

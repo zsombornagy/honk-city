@@ -17,6 +17,8 @@ import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
 import { type Colliders, makeColliders } from '../world/colliders';
+import { CountryTraffic } from '../world/countryTraffic';
+import { addIslandColliders } from '../world/island';
 import { People } from '../world/people';
 import {
   atHonkCity,
@@ -28,6 +30,7 @@ import {
   NETWORK,
   PITCH,
   type PropKind,
+  planCountry,
   roadAt,
   shore,
 } from '../world/plan';
@@ -71,6 +74,7 @@ export class Game implements GameContext {
 
   readonly player: PlayerCar;
   readonly traffic = new Traffic(16);
+  readonly countryTraffic = new CountryTraffic(18);
   readonly people: People;
   readonly props: Props;
   readonly camera: CameraRig;
@@ -105,11 +109,19 @@ export class Game implements GameContext {
     this.layout = city.layout;
     this.ground = makeGround(this.layout);
     this.obstacles = makeColliders(this.layout);
+    addIslandColliders(this.obstacles);
     this.stage = new Stage(canvas);
     this.hud = new Hud(ui, this.layout);
     this.people = new People(this.layout, 60);
-    this.props = new Props(this.layout);
-    this.stage.scene.add(city.group, this.people.group, this.props.group, this.traffic.group, this.effects.group);
+    this.props = new Props([...this.layout.props, ...planCountry().props]);
+    this.stage.scene.add(
+      city.group,
+      this.people.group,
+      this.props.group,
+      this.traffic.group,
+      this.countryTraffic.group,
+      this.effects.group,
+    );
 
     this.player = new PlayerCar(this);
     this.camera = new CameraRig(this, this.player);
@@ -195,7 +207,7 @@ export class Game implements GameContext {
       if (hit || Math.random() < 0.5) hud.say(pick(OUCH), new THREE.Vector3(x, y, z), 1.6);
     };
     this.props.onKnock = (kind) => this.knock(kind);
-    this.traffic.onHonk = () => sound.horn('beep', 0.35);
+    this.traffic.onHonk = this.countryTraffic.onHonk = () => sound.horn('beep', 0.35);
   }
   private knock(kind: PropKind) {
     const {
@@ -413,8 +425,12 @@ export class Game implements GameContext {
     const speed = player.velocity,
       job = jobs.current?.definition;
 
-    const contact = this.traffic.update(dt, this.time, player.body(player.spec.width * 0.6), this.recklessCars);
-    if (contact) player.hitTraffic(contact);
+    const body = player.body(player.spec.width * 0.6),
+      reckless = this.recklessCars;
+    for (const cars of [this.traffic, this.countryTraffic]) {
+      const contact = cars.update(dt, this.time, body, reckless);
+      if (contact) player.hitTraffic(contact);
+    }
     police.update(dt, speed, job);
     this.thief.update(dt);
     police.soundSiren(dt, job);

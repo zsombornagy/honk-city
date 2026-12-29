@@ -35,9 +35,9 @@ export class ThiefSystem {
     const job = this.jobs.current;
     if (!job?.definition.chasesThief) return;
     const { car } = this.thief,
-      { effects, hud, obstacles, time } = this.game,
+      { effects, hud, time } = this.game,
       body = this.player.chaseBody;
-    this.thief.update(dt, time, body, obstacles);
+    this.thief.update(dt, time, body, this.game);
     Object.assign(job.stop.spot, { x: car.x, z: car.z });
     const hard = this.player.hitChaser(car.touch(body), 0.3);
     if (hard > 2 && this.pause < 0) {

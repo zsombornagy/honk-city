@@ -40,6 +40,10 @@ export class TestBench {
   get traffic() {
     return this.game.traffic.cars;
   }
+  /** Cars on the roads of the island, only those near the player. */
+  get countryTraffic() {
+    return this.game.countryTraffic.cars;
+  }
   /** Everybody on foot. */
   get people() {
     return this.game.people.walkers;
