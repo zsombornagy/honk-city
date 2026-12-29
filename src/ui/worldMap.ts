@@ -1,9 +1,12 @@
 import {
   coast,
   freshWater,
+  HONK_CITY,
   ISLAND_HALF,
   inRegion,
+  inVillage,
   NETWORK,
+  placeWaters,
   planCountry,
   SNOW_LINE,
   TOWN_WALL,
@@ -73,7 +76,7 @@ function paintLand(): HTMLCanvasElement {
 /** The whole world on one sheet, without the names. Honk City itself has a sheet of its own. */
 export class WorldMap {
   readonly paper: HTMLCanvasElement;
-  constructor(private readonly city: HTMLCanvasElement) {
+  constructor(private readonly city?: HTMLCanvasElement) {
     const c = h('canvas', {
         width: Math.round((WORLD.east - WORLD.west) * SCALE),
         height: Math.round((WORLD.south - WORLD.north) * SCALE),
@@ -95,16 +98,31 @@ export class WorldMap {
     };
     for (const f of fields) box(f.x, f.z, f.w, f.d, f.yaw, f.crop === 'soil' ? '#b98f62' : '#dccb6c');
     for (const s of squares) if (!s.round) box(s.x, s.z, s.w, s.d, 0, s.kind === 'grass' ? '#a5d98a' : '#ddd5c6');
-    g.strokeStyle = '#a8977a';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(TOWN_WALL.x, TOWN_WALL.z, TOWN_WALL.radius, 0, 7);
-    g.stroke();
+    if (HONK_CITY) {
+      g.strokeStyle = '#a8977a';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(TOWN_WALL.x, TOWN_WALL.z, TOWN_WALL.radius, 0, 7);
+      g.stroke();
+    }
+    this.drawStreams(g);
     this.drawRoads(g);
     for (const b of buildings) box(b.x, b.z, b.w, b.d, b.yaw ?? 0, `#${b.accent.toString(16).padStart(6, '0')}`);
     this.paper = c;
   }
 
+  /** A brook is narrower than the dots of the painted land. */
+  private drawStreams(g: CanvasRenderingContext2D) {
+    g.strokeStyle = '#55bfe0';
+    g.lineJoin = g.lineCap = 'round';
+    for (const { points, wide } of placeWaters?.rivers ?? []) {
+      g.lineWidth = Math.max(5, wide);
+      g.beginPath();
+      // They go on for a while under the sea.
+      for (const p of points) if (coast(p.x, p.z) > 0) g.lineTo(p.x, p.z);
+      g.stroke();
+    }
+  }
   private drawRoads(g: CanvasRenderingContext2D) {
     g.lineJoin = g.lineCap = 'round';
     for (const casing of [true, false])
@@ -131,11 +149,13 @@ export class WorldMap {
   /** Lays the sheets under a picture that is already moved to where x and z are metres. */
   draw(g: CanvasRenderingContext2D) {
     g.drawImage(this.paper, WORLD.west, WORLD.north, WORLD.east - WORLD.west, WORLD.south - WORLD.north);
+    if (!this.city) return;
     const half = this.city.width / 4;
     g.drawImage(this.city, -half, -half, half * 2, half * 2);
   }
   /** Outside of the city one drives faster and wants to see further. 1 in the city, 0 in the country. */
   static closeUp(x: number, z: number) {
+    if (!HONK_CITY) return inVillage(x, z) ? 0.5 : 0;
     const out = Math.max(Math.abs(x), Math.abs(z)) - ISLAND_HALF;
     return Math.max(0, Math.min(1, 1 - out / 120));
   }

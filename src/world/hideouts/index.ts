@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type Collider, type Colliders, turnedBox } from '../colliders';
 import type { Contact, MovingBody } from '../motion';
-import { type Building, catPlaces, type Discovery, HIDEOUTS } from '../plan';
+import { type CatPlace, type Discovery, HIDEOUTS, HONK_CITY } from '../plan';
 import { makeBricks } from './bricks';
 import { Cats } from './cats';
 import { Cubes } from './cubes';
@@ -37,20 +37,15 @@ export class Hideouts {
   onPuff: (x: number, y: number, z: number, size: number) => void = () => {};
 
   constructor(
-    city: readonly Building[],
+    cats: CatPlace[],
     wall: (x: number, z: number, r: number, y: number) => Contact | undefined,
     height: (x: number, z: number, y: number) => number,
   ) {
-    this.cats = new Cats(catPlaces(city), wall);
+    this.cats = new Cats(cats, wall);
     this.owl = new Owl(height);
-    this.group.add(
-      this.cats.group,
-      this.train.group,
-      this.bricks.group,
-      this.cubes.group,
-      this.yard.group,
-      this.owl.group,
-    );
+    this.group.add(this.cats.group, this.owl.group);
+    // The rest has its place on the big island.
+    if (HONK_CITY) this.group.add(this.train.group, this.bricks.group, this.cubes.group, this.yard.group);
     this.listen();
   }
   private car = { x: 0, z: 0 };
@@ -99,7 +94,7 @@ export class Hideouts {
 
   /** Whoever is near hears the horn of the player. */
   honk(x: number, z: number) {
-    for (const o of [this.cats, this.train, this.cubes, this.yard]) o.honk(x, z);
+    for (const o of HONK_CITY ? [this.cats, this.train, this.cubes, this.yard] : [this.cats]) o.honk(x, z);
   }
 
   /** `keep` is how much of its speed the car keeps, `contact` where the train touches it. */
@@ -109,6 +104,10 @@ export class Hideouts {
     const away = (p: { x: number; z: number }) => Math.hypot(p.x - car.x, p.z - car.z);
     this.cats.update(dt, car);
     this.cats.pose(this.time);
+    if (!HONK_CITY) {
+      this.owl.update(dt, car);
+      return { keep: 1 };
+    }
     const speed = Math.hypot(car.vx, car.vz);
     this.purr = Math.max(0, 1 - away(HIDEOUTS.bigCat) / 34) * (speed < 3 ? 1 : 0.35);
 

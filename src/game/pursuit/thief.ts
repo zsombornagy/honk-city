@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
-import { BLOCKS, type Crossing, inCity, LANE, nearestCrossing, type Point, roadAt } from '../../world/plan';
+import type { Point } from '../../world/plan';
+import { makeEscape } from './escape';
 import { trim } from './materials';
 import { type Around, type PlayerBody, RoadCar } from './roadCar';
 
 /** Races through town and prefers streets that lead away from the player. */
 export class Thief {
   readonly car = new RoadCar('bean', 0x23252b);
-  private from: Crossing = [0, 0];
-  private to: Crossing = [0, 0];
+  private readonly escape = makeEscape();
 
   constructor() {
     const b = new Batch();
@@ -36,52 +36,14 @@ export class Thief {
       );
     this.car.mesh.decorate(b.geometry()!, trim);
   }
-  /** Starts at a crossing about two blocks from the player. */
   start(p: Point) {
-    const [px, pz] = nearestCrossing(p),
-      options: Crossing[] = [];
-    for (let i = 0; i <= BLOCKS; i++)
-      for (let j = 0; j <= BLOCKS; j++) if (Math.abs(i - px) + Math.abs(j - pz) === 2) options.push([i, j]);
-    this.from = options[Math.floor(Math.random() * options.length)];
-    this.to = this.next(p, this.from, [-1, -1]);
-    const yaw = Math.atan2(this.to[0] - this.from[0], this.to[1] - this.from[1]);
-    this.car.place(roadAt(this.from[0]) - Math.cos(yaw) * LANE, roadAt(this.from[1]) + Math.sin(yaw) * LANE, yaw);
-  }
-  private next(p: Point, at: Crossing, back: Crossing): Crossing {
-    const list = (
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const
-    )
-      .map(([a, b]) => [at[0] + a, at[1] + b] as Crossing)
-      .filter((n) => inCity(n) && !(n[0] === back[0] && n[1] === back[1]));
-    const score = ([a, b]: Crossing) => Math.hypot(roadAt(a) - p.x, roadAt(b) - p.z) + Math.random() * 50;
-    return list.map((n) => ({ n, s: score(n) })).reduce((a, b) => (b.s > a.s ? b : a)).n;
+    const { x, y, z, yaw } = this.escape.begin(p);
+    this.car.place(x, z, yaw, y);
   }
   update(dt: number, time: number, p: PlayerBody, around: Around): void {
     const c = this.car,
-      dx = this.to[0] - this.from[0],
-      dz = this.to[1] - this.from[1];
-    const end = { x: roadAt(this.to[0]) - dz * LANE, z: roadAt(this.to[1]) + dx * LANE };
-    if ((end.x - c.x) * dx + (end.z - c.z) * dz < 9) {
-      const last = this.from;
-      this.from = this.to;
-      this.to = this.next(p, this.from, last);
-      this.update(0, time, p, around);
-      return;
-    }
-    const left = (end.x - c.x) * dx + (end.z - c.z) * dz,
       far = Math.hypot(p.x - c.x, p.z - c.z);
     // Far away the thief thinks nobody follows and slows down, so there is always a chance.
-    c.drive(
-      { x: end.x - dx * (left - 9), z: end.z - dz * (left - 9) },
-      far > 90 ? 6 : far > 45 ? 9.5 : 12,
-      dt,
-      around,
-      time,
-    );
+    c.drive(this.escape.aim(c, p), far > 90 ? 6 : far > 45 ? 9.5 : 12, dt, around, time);
   }
 }

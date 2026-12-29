@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import { type Point, shore } from '../world/plan';
+import { fromCity, type Point } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
@@ -35,7 +35,7 @@ export class Stunts {
   /** In the sea, or in the lake; not on the wet edge of the beach. */
   private get deep() {
     const { x, y, z } = this.player.physics,
-      s = shore(x, z);
+      s = fromCity(x, z);
     return this.game.ground.surface(x, z, y) === 'water' && (s > 1 || s < -20);
   }
 

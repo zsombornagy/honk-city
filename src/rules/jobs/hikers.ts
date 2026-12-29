@@ -32,6 +32,7 @@ export const hikers: JobDefinition = {
   icon: '🥾',
   name: 'Lost Hikers',
   about: 'Somebody up there took the wrong path. Bring them to the Yodel Hut.',
+  onlyInHonkCity: true,
   color: 0x7ac07a,
   fragile: { icon: '🥾', what: 'riders', warning: DIZZY },
   chat: ['Yodeli... no, too tired.', 'Do you have a biscuit?', 'I can see my house from here!', 'My rope is a scarf.'],

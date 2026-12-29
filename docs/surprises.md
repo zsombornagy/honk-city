@@ -23,6 +23,8 @@ version says at most that they exist. They are for people who leave the road bec
 The first time, each pays 15 coins with a fanfare. Later letters pay 5. When something is found, the menu gets a page
 "Surprises" with what was found so far. It does not say how much is missing, until nothing is.
 
+On the map of a real place there are only the cats and the mail.
+
 ## Rules for new ones
 
 - **Hint, do not copy.** They wink at things that many children like. No names, logos, figures, sounds or designs of

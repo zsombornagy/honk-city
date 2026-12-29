@@ -1,4 +1,5 @@
-import { type Crossing, LANE, onWay, PITCH, roadAt, type Spot, wayByName } from '../../world/plan';
+import { type Crossing, HONK_CITY, LANE, onWay, PITCH, roadAt, type Spot, wayByName } from '../../world/plan';
+import { placeCourses } from './placeCourses';
 
 export type Medal = 1 | 2 | 3;
 /** Icons for no medal, bronze, silver and gold. */
@@ -49,7 +50,7 @@ function onIsland(id: string, name: string, about: string, roads: string[], spee
   }
   return { id, name, about, start: start!, gates, lap: false, speeds } satisfies Course;
 }
-export const COURSES: Course[] = [
+const ofHonkCity = (): Course[] => [
   inCity(
     'block',
     'Fountain Dash',
@@ -135,6 +136,9 @@ export const COURSES: Course[] = [
     [21, 17, 12],
   ),
 ];
+/** The races on this map. Their ids are in the saves. */
+export const COURSES: Course[] = HONK_CITY ? ofHonkCity() : placeCourses();
+
 /** Slowest time in seconds for a medal on a course of this many metres. */
 export const medalTime = (course: Course, metres: number, medal: Medal) =>
   Math.round(metres / course.speeds[3 - medal]) + 3;

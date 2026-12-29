@@ -20,7 +20,7 @@ flowchart BT
   game[game<br>systems and the frame] --> dev[dev<br>test bench]
 ```
 
-A folder may only import from folders **below** it in this picture. `src/main.ts` stands above all of them.
+A folder may only import from folders **below** it in this picture. `src/main.ts` and `src/start.ts` stand above all of them.
 `tests/architecture.test.ts` checks this on every push, together with two more rules:
 
 - **No circles** between files.
@@ -48,15 +48,18 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 ## From the page to the first drive
 
 1. `index.html` holds the loading screen with its own small style, so it shows before any script has arrived.
-2. `src/main.ts` loads the font (signs in the city are painted with it), then paints the surfaces: brick, grass, asphalt.
-3. `makeLayout()` plans the city as data. `City.build()` draws it, and then the big island. It is a generator: after every few blocks it hands
+2. `src/main.ts` loads the font (signs in the city are painted with it) and asks `src/rules/maps.ts` which map is played.
+   Only then it loads everything else: many files plan their part of the world while they are loaded, so the map has to be
+   known before. See [maps.md](maps.md#from-the-file-to-a-world-srcworldplanplace).
+3. `src/start.ts` paints the surfaces: brick, grass, asphalt. `makeLayout()` plans the city as data. `City.build()` draws it, and then the big island. It is a generator: after every few blocks it hands
    back control, so the loading bar moves and the page never freezes for long.
 4. `new Game(canvas, ui, city)` creates every system and connects them.
 5. In development only, `openTestBench` puts `window.bench` on the page. The build leaves this folder out.
 6. `game.start()` lets the graphics card prepare all materials, draws once from the outside and once through the mirror,
    and starts the loop. Sounds load after this; nothing waits for them.
 
-If any step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar.
+If any step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar. On a map from a
+file, the game goes back to Honk City instead and says why.
 
 ## The game and its systems
 

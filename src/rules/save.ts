@@ -38,22 +38,29 @@ export interface Stats {
   hikers: number;
   tunnelHonks: number;
 }
-export interface Save {
+/** What was found and won on one map. */
+export interface Progress {
+  /** Numbers of the stars. */
+  stars: number[];
+  /** Best medal and best time in seconds of each race course. */
+  medals: Record<string, number>;
+  times: Record<string, number>;
+  /** Places that the player has been to. */
+  found: string[];
+}
+/** The progress in it is that of Honk City, because it was there first. */
+export interface Save extends Progress {
   version: number;
   money: number;
-  stars: number[];
   cars: CarId[];
   car: CarId;
   colors: Partial<Record<CarId, number>>;
   horns: HornId[];
   horn: HornId;
   stats: Stats;
-  /** Best medal and best time in seconds of each race course. */
-  medals: Record<string, number>;
-  times: Record<string, number>;
   goals: string[];
-  /** Places of the big island that the player has been to. */
-  found: string[];
+  /** Progress on the maps of real places, by the id of the map. */
+  elsewhere: Record<string, Progress>;
   /** What was found without anybody saying that it is there, and how many letters came. */
   surprises: string[];
   letters: number;
@@ -79,10 +86,11 @@ export const VIEWS: Record<View, string> = {
   bonnet: 'On the bonnet',
   far: 'From far away',
 };
+const noProgress = (): Progress => ({ stars: [], medals: {}, times: {}, found: [] });
 export const newSave = (): Save => ({
+  ...noProgress(),
   version: SAVE_VERSION,
   money: 0,
-  stars: [],
   cars: ['bean'],
   car: 'bean',
   colors: {},
@@ -118,10 +126,8 @@ export const newSave = (): Save => ({
     hikers: 0,
     tunnelHonks: 0,
   },
-  medals: {},
-  times: {},
   goals: [],
-  found: [],
+  elsewhere: {},
   surprises: [],
   letters: 0,
   gearMode: 'auto',
@@ -226,6 +232,16 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   times: table(count),
   goals: list(text),
   found: list(text),
+  elsewhere: table((v) =>
+    isTable(v)
+      ? {
+          stars: list(count)(v.stars) ?? [],
+          medals: table(count)(v.medals) ?? {},
+          times: table(count)(v.times) ?? {},
+          found: list(text)(v.found) ?? [],
+        }
+      : undefined,
+  ),
   surprises: list(text),
   letters: count,
   gearMode: oneOf(names(GEARS)),
@@ -255,6 +271,12 @@ export function mend(old: AnySave): Save {
   if (!whole.horns.some(horn)) whole.horns.unshift('beep');
   if (!whole.horns.includes(whole.horn)) whole.horn = whole.horns.find(horn) ?? 'beep';
   return whole;
+}
+/** The progress on a map. Money, cars and goals are the same everywhere. */
+export function progressOn(save: Save, map: string): Progress {
+  if (map === 'honkCity') return save;
+  if (!Object.hasOwn(save.elsewhere, map)) save.elsewhere[map] = noProgress();
+  return save.elsewhere[map];
 }
 /** Whether something of `old` was lost: new fields do not count. */
 const lost = (old: AnySave, save: Save) =>

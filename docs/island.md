@@ -6,6 +6,9 @@ a lake and a river, a desert with a canyon, Tootopolis with its towers, old Crum
 
 ![The island from above](photos/isle_from_above_day.webp)
 
+The game can also be played on [maps of real places](maps.md). They use the same land, roads and houses as this page
+describes, but the numbers come from a file.
+
 [bigger-world.md](bigger-world.md) compares the ways to a bigger world. This is way C: **the map is drawn by hand, and
 rules fill it in**.
 
@@ -42,6 +45,7 @@ No graphics here, so everything below runs in a unit test.
 | `roadNet.ts` | Roads as points with heights; `near`, `overAt` (bridge or tunnel), and how a road shapes the land around it |
 | `land.ts` | `land.height(x, z, y)` and `land.surface(x, z, y)`: what a wheel feels |
 | `towns.ts` | `planCountry()`: houses, squares, gates, walls, street lamps, fields |
+| `planner.ts` | Finds room beside roads for houses, lamps and signs |
 | `plants.ts` | What grows where, in squares of ground that are planned when somebody comes near |
 | `hideouts.ts` | What nobody announces. Spoilers in [surprises.md](surprises.md) |
 | `places.ts` | `onWay(name, part)`, the 14 `PLACES`, the 20 `ISLAND_STARS` |
@@ -121,7 +125,7 @@ houses, and stops that cannot be reached. `npm run island` lets robots play ther
 
 ## Limits
 
-- Roads can only cross on the ground at a node, and there is only one floor above and below.
+- On this map, roads can only cross on the ground at a node, and there is only one floor above and below.
 - The shader of the land knows one tunnel at a time.
 - Trees far away do not move in the wind and are lit a little more simply.
 - Land, roads and the simple houses are made while loading. Twice the island would take twice as long.

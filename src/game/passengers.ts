@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math';
 import { makePerson } from '../world/people';
-import type { Layout, Point } from '../world/plan';
+import type { Point } from '../world/plan';
 
 interface Passenger {
   mesh: THREE.Mesh;
@@ -28,10 +28,8 @@ export class Passengers {
   /** Whoever waits at the taxi sign. */
   private atTaxiSign?: Passenger;
 
-  private readonly taxiSign: Kerbside;
-
-  constructor({ taxiStand: { x, z } }: Layout) {
-    this.taxiSign = { x, y: 0, z: z - TO_PAVEMENT, dx: 0, dz: 1 };
+  /** `taxiSign` is where people wait for a taxi. */
+  constructor(private readonly taxiSign: Kerbside) {
     this.fillTaxiSign();
   }
 

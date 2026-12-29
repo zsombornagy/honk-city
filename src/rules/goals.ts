@@ -1,15 +1,15 @@
-import { ISLAND_STARS, PLACES } from '../world/plan';
-import { COURSES } from './jobs/courses';
 import type { Save } from './save';
 
-/** Those of Honk City and those of the island. */
-export const STARS = 20 + ISLAND_STARS.length;
+/** How much there is on the map of Honk City. Written down, because the goals are the same on every map. */
+export const IN_HONK_CITY = { stars: 40, places: 14, races: 7 };
 
 export interface Goal {
   id: string;
   icon: string;
   title: string;
   reward: number;
+  /** Can only be reached on the map of Honk City. */
+  onlyInHonkCity?: boolean;
   progress: (s: Save) => [number, number];
 }
 
@@ -23,6 +23,7 @@ export const GOALS: Goal[] = [
   { id: 'race1', icon: '🏁', title: 'Finish a race', reward: 15, progress: (s) => [s.stats.races, 1] },
   {
     id: 'place1',
+    onlyInHonkCity: true,
     icon: '🌉',
     title: 'Cross a bridge and find a new place',
     reward: 15,
@@ -30,7 +31,14 @@ export const GOALS: Goal[] = [
   },
   { id: 'thief1', icon: '🚓', title: 'Catch the sock thief', reward: 20, progress: (s) => [s.stats.thieves, 1] },
   { id: 'honk', icon: '📯', title: 'Honk 50 times', reward: 10, progress: (s) => [s.stats.honks, 50] },
-  { id: 'star5', icon: '⭐', title: 'Find 5 stars', reward: 25, progress: (s) => [s.stars.length, 5] },
+  {
+    id: 'star5',
+    onlyInHonkCity: true,
+    icon: '⭐',
+    title: 'Find 5 stars',
+    reward: 25,
+    progress: (s) => [s.stars.length, 5],
+  },
   {
     id: 'hydrant',
     icon: '💦',
@@ -55,16 +63,25 @@ export const GOALS: Goal[] = [
   },
   {
     id: 'post1',
+    onlyInHonkCity: true,
     icon: '📮',
     title: 'Bring 3 parcels to the villages',
     reward: 20,
     progress: (s) => [s.stats.parcels, 3],
   },
-  { id: 'tunnel', icon: '🕳️', title: 'Honk in the Mole Tunnel', reward: 10, progress: (s) => [s.stats.tunnelHonks, 1] },
+  {
+    id: 'tunnel',
+    onlyInHonkCity: true,
+    icon: '🕳️',
+    title: 'Honk in the Mole Tunnel',
+    reward: 10,
+    progress: (s) => [s.stats.tunnelHonks, 1],
+  },
   { id: 'escape', icon: '🚨', title: 'Get away from the police', reward: 25, progress: (s) => [s.stats.escapes, 1] },
   { id: 'fix', icon: '🔧', title: 'Crash your car and fix it', reward: 5, progress: (s) => [s.stats.repairs, 1] },
   {
     id: 'pins',
+    onlyInHonkCity: true,
     icon: '🎳',
     title: 'Knock over 10 giant bowling pins',
     reward: 15,
@@ -80,20 +97,36 @@ export const GOALS: Goal[] = [
   },
   {
     id: 'eggs',
+    onlyInHonkCity: true,
     icon: '🥚',
     title: 'Deliver 6 boxes of eggs without a crack',
     reward: 40,
     progress: (s) => [s.stats.eggs, 6],
   },
-  { id: 'hikers', icon: '🥾', title: 'Fetch 4 lost hikers', reward: 40, progress: (s) => [s.stats.hikers, 4] },
+  {
+    id: 'hikers',
+    onlyInHonkCity: true,
+    icon: '🥾',
+    title: 'Fetch 4 lost hikers',
+    reward: 40,
+    progress: (s) => [s.stats.hikers, 4],
+  },
   {
     id: 'summit',
+    onlyInHonkCity: true,
     icon: '🏔️',
     title: 'Drive up to Muffin Top',
     reward: 40,
     progress: (s) => [s.found.includes('summit') ? 1 : 0, 1],
   },
-  { id: 'place7', icon: '🧭', title: 'Find 7 places on the island', reward: 40, progress: (s) => [s.found.length, 7] },
+  {
+    id: 'place7',
+    onlyInHonkCity: true,
+    icon: '🧭',
+    title: 'Find 7 places on the island',
+    reward: 40,
+    progress: (s) => [s.found.length, 7],
+  },
   { id: 'car', icon: '🚗', title: 'Buy a new car', reward: 25, progress: (s) => [s.cars.length - 1, 1] },
   {
     id: 'drift',
@@ -112,13 +145,21 @@ export const GOALS: Goal[] = [
   { id: 'taxi10', icon: '😎', title: 'Give 10 people a taxi ride', reward: 50, progress: (s) => [s.stats.taxi, 10] },
   {
     id: 'strike',
+    onlyInHonkCity: true,
     icon: '🎳',
     title: 'Bowl a strike: all 10 pins at once',
     reward: 40,
     progress: (s) => [s.stats.strikes, 1],
   },
   { id: 'fires10', icon: '🧯', title: 'Put out 12 fires', reward: 50, progress: (s) => [s.stats.fires, 12] },
-  { id: 'medal', icon: '🥇', title: 'Win a gold medal', reward: 40, progress: (s) => [gold(s) > 0 ? 1 : 0, 1] },
+  {
+    id: 'medal',
+    onlyInHonkCity: true,
+    icon: '🥇',
+    title: 'Win a gold medal',
+    reward: 40,
+    progress: (s) => [gold(s) > 0 ? 1 : 0, 1],
+  },
   {
     id: 'escape5',
     icon: '🕶️',
@@ -128,7 +169,14 @@ export const GOALS: Goal[] = [
   },
   { id: 'thief5', icon: '🧦', title: 'Catch 5 thieves', reward: 60, progress: (s) => [s.stats.thieves, 5] },
   { id: 'knock', icon: '💥', title: 'Knock over 100 things', reward: 30, progress: (s) => [s.stats.knocked, 100] },
-  { id: 'star12', icon: '🌟', title: 'Find 12 stars', reward: 50, progress: (s) => [s.stars.length, 12] },
+  {
+    id: 'star12',
+    onlyInHonkCity: true,
+    icon: '🌟',
+    title: 'Find 12 stars',
+    reward: 50,
+    progress: (s) => [s.stars.length, 12],
+  },
   {
     id: 'speed',
     icon: '🚀',
@@ -143,24 +191,47 @@ export const GOALS: Goal[] = [
     reward: 60,
     progress: (s) => [Math.floor(s.stats.bestJump), 40],
   },
-  { id: 'golds', icon: '🏅', title: 'Win 3 gold medals', reward: 100, progress: (s) => [gold(s), 3] },
+  {
+    id: 'golds',
+    onlyInHonkCity: true,
+    icon: '🏅',
+    title: 'Win 3 gold medals',
+    reward: 100,
+    progress: (s) => [gold(s), 3],
+  },
   { id: 'pizza25', icon: '👑', title: 'Deliver 25 pizzas', reward: 80, progress: (s) => [s.stats.pizzas, 25] },
-  { id: 'star20', icon: '🏆', title: 'Find 20 stars', reward: 150, progress: (s) => [s.stars.length, 20] },
+  {
+    id: 'star20',
+    onlyInHonkCity: true,
+    icon: '🏆',
+    title: 'Find 20 stars',
+    reward: 150,
+    progress: (s) => [s.stars.length, 20],
+  },
   {
     id: 'places',
+    onlyInHonkCity: true,
     icon: '🗺️',
-    title: `Find all ${PLACES.length} places on the island`,
+    title: `Find all ${IN_HONK_CITY.places} places on the island`,
     reward: 100,
-    progress: (s) => [s.found.length, PLACES.length],
+    progress: (s) => [s.found.length, IN_HONK_CITY.places],
   },
   {
     id: 'golds7',
+    onlyInHonkCity: true,
     icon: '🏆',
-    title: `Win gold in all ${COURSES.length} races`,
+    title: `Win gold in all ${IN_HONK_CITY.races} races`,
     reward: 200,
-    progress: (s) => [gold(s), COURSES.length],
+    progress: (s) => [gold(s), IN_HONK_CITY.races],
   },
-  { id: 'star40', icon: '🌠', title: `Find all ${STARS} stars`, reward: 250, progress: (s) => [s.stars.length, STARS] },
+  {
+    id: 'star40',
+    onlyInHonkCity: true,
+    icon: '🌠',
+    title: `Find all ${IN_HONK_CITY.stars} stars`,
+    reward: 250,
+    progress: (s) => [s.stars.length, IN_HONK_CITY.stars],
+  },
 ];
 export const isDone = (g: Goal, s: Save) => {
   const [n, max] = g.progress(s);
@@ -176,9 +247,9 @@ export function claim(s: Save): Goal[] {
   }
   return fresh;
 }
-/** The next thing to try: the open goal that is closest to done. */
-export function suggestion(s: Save): Goal | undefined {
-  return GOALS.filter((g) => !s.goals.includes(g.id))
+/** The next thing to try: the open goal that is closest to done. Somewhere else only what can be done there. */
+export function suggestion(s: Save, inHonkCity = true): Goal | undefined {
+  return GOALS.filter((g) => !s.goals.includes(g.id) && (inHonkCity || !g.onlyInHonkCity))
     .slice(0, 5)
     .sort((a, b) => {
       const r = (g: Goal) => {

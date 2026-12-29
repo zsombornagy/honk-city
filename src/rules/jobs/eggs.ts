@@ -17,6 +17,7 @@ export const eggs: JobDefinition = {
   icon: '🥚',
   name: 'Egg Express',
   about: 'Fresh eggs from Cabbage Corner. Drive as if they were made of glass.',
+  onlyInHonkCity: true,
   color: 0xf4e3b0,
   fragile: { icon: '🥚', what: 'cargo', warning: '🥚 Crack!' },
   alwaysOnMap: true,

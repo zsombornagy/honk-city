@@ -66,6 +66,7 @@ export const FAR: Partial<Record<BuildingKind, (a: Architect, b: Building) => vo
   barn: (a, b) => hut(a, b, 3.1, true),
   shop: (a, b) => block(a, b, 'plaster', 3.8),
   tower: (a, b) => block(a, b, 'plaster', 4),
+  shed: (a, b) => hut(a, b, 1),
   diner: (a, b) => a.plain.box(0xc4ccd2, b.w - INSET, b.h - INSET, b.d - INSET),
   fuel: (a, b) => a.plain.box(b.color, b.w - INSET, 0.5, b.d * 0.6, 0, b.h + 0.1, b.d * 0.2),
   church(a, b) {

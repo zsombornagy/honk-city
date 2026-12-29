@@ -1,8 +1,8 @@
 import { onRoad } from '../cityRoads';
 import { directionOf, KERB, type Point } from '../grid';
+import { HONK_CITY } from '../nature';
 import type { Building } from '../types';
 import { land } from './land';
-import { planCountry } from './towns';
 
 /** What can be found out there without anybody saying so. The ids are in the saves: never change one. */
 export type Discovery = 'cat' | 'bigCat' | 'train' | 'bricks' | 'cubes' | 'gem' | 'wall' | 'broom' | 'owl';
@@ -24,7 +24,7 @@ export const HIDEOUTS = {
 export const YARD = { half: 8, door: 2.9, height: 3.2 };
 
 export const inHideout = (x: number, z: number) =>
-  Object.values(HIDEOUTS).some((h) => Math.hypot(h.x - x, h.z - z) < h.free);
+  HONK_CITY && Object.values(HIDEOUTS).some((h) => Math.hypot(h.x - x, h.z - z) < h.free);
 
 /** From the middle of the yard: metres to its right, and metres to the front. */
 export function fromYard(x: number, z: number): [aside: number, front: number] {
@@ -35,7 +35,7 @@ export function fromYard(x: number, z: number): [aside: number, front: number] {
     dz = z - mz;
   return [dx * c - dz * s, dx * s + dz * c];
 }
-export const inYard = (x: number, z: number) => fromYard(x, z).every((v) => Math.abs(v) < YARD.half);
+export const inYard = (x: number, z: number) => HONK_CITY && fromYard(x, z).every((v) => Math.abs(v) < YARD.half);
 
 /** A cat and the way it looks. */
 export interface CatPlace extends Point {
@@ -55,19 +55,18 @@ function byTheDoor(b: Building, side: 1 | -1): CatPlace | undefined {
     return { x, z, y: b.y === undefined ? KERB + 0.08 : land.height(x, z), yaw: angle + side * 0.4 };
   }
 }
-/** Every so many houses there is a cat, in Honk City and on the island. */
-export function catPlaces(city: readonly Building[]): CatPlace[] {
+/** Every so many houses there is a cat, in Honk City and in the country around it. */
+export function catPlaces(city: readonly Building[], country: readonly Building[]): CatPlace[] {
   const pick = (all: readonly Building[], kinds: Building['kind'][], every: number) =>
     all
       .filter((b) => kinds.includes(b.kind))
       .filter((_, i) => i % every === 2)
       .flatMap((b, i) => byTheDoor(b, i % 2 ? 1 : -1) ?? []);
-  const { buildings } = planCountry();
   return [
     ...pick(city, ['house'], 5),
     ...pick(city, ['shop'], 9),
-    ...pick(buildings, ['house'], 9),
-    ...pick(buildings, ['timber'], 36),
-    ...pick(buildings, ['chalet'], 5),
+    ...pick(country, ['house'], HONK_CITY ? 9 : 30),
+    ...pick(country, ['timber'], 36),
+    ...pick(country, ['chalet'], 5),
   ];
 }

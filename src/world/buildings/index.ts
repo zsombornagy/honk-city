@@ -10,6 +10,7 @@ import { pizzeria } from './pizzeria';
 import { policeStation } from './policeStation';
 import { chalet, diner, fuel } from './roadside';
 import { school } from './school';
+import { shed } from './shed';
 import { shop } from './shop';
 import { skyscraper, statue } from './skyscraper';
 import { timber } from './timber';
@@ -36,4 +37,5 @@ export const BUILDINGS: Record<BuildingKind, DrawBuilding> = {
   fuel,
   skyscraper,
   statue,
+  shed,
 };

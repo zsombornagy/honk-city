@@ -77,7 +77,7 @@ function stopFor(x: number, z: number, facing: Facing, block: Block, name?: stri
 }
 
 /** Plans the city: block by block, then the beaches, the coast and the stars. Always gives the same city. */
-export function makeLayout(): Layout {
+export function honkCityLayout(): Layout {
   const rng = makeRng(42),
     blocks = allBlocks();
   const buildings: Building[] = [],
@@ -196,7 +196,20 @@ export function makeLayout(): Layout {
   ];
   for (const [bx, bz, ox, oz] of hide) star(roadAt(bx) + PITCH / 2 + ox, roadAt(bz) + PITCH / 2 + oz);
 
-  return { blocks, buildings, ramps, props, trees, stars, bowlingAlleys, ...complete(landmarks) };
+  const found = complete(landmarks),
+    { stop } = found.pizzeria;
+  return {
+    blocks,
+    buildings,
+    ramps,
+    props,
+    trees,
+    stars,
+    bowlingAlleys,
+    homes: buildings.filter((b) => b.kind === 'house' || b.kind === 'shop' || b.kind === 'tower'),
+    start: { x: stop.x - 24, y: 0, z: stop.z, yaw: Math.PI / 2 },
+    ...found,
+  };
 }
 
 const LANDMARKS: (keyof Landmarks)[] = [

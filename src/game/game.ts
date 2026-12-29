@@ -6,8 +6,9 @@ import { clamp, pick } from '../core/math';
 import { Effects } from '../effects';
 import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
-import { claim, STARS } from '../rules/goals';
-import { load, onSavedElsewhere, store, VIEWS, type View } from '../rules/save';
+import { claim } from '../rules/goals';
+import { mapTrouble } from '../rules/maps';
+import { load, onSavedElsewhere, progressOn, store, VIEWS, type View } from '../rules/save';
 import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
@@ -25,10 +26,13 @@ import {
   atHonkCity,
   BLOCKS,
   CITY_HALF,
+  HONK_CITY,
   inBigTown,
   LANE,
   type Layout,
   land,
+  MAP_ID,
+  MAP_NAME,
   makeGround,
   NETWORK,
   PITCH,
@@ -71,6 +75,7 @@ const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!'
  */
 export class Game implements GameContext {
   readonly save = load();
+  readonly progress = progressOn(this.save, MAP_ID);
   readonly layout: Layout;
   readonly ground: ReturnType<typeof makeGround>;
   readonly obstacles: Colliders;
@@ -82,7 +87,7 @@ export class Game implements GameContext {
   time = 0;
 
   readonly player: PlayerCar;
-  readonly traffic = new Traffic(16);
+  readonly traffic = new Traffic(HONK_CITY ? 16 : 0);
   readonly countryTraffic = new CountryTraffic(18);
   readonly people: People;
   readonly props: Props;
@@ -127,7 +132,9 @@ export class Game implements GameContext {
     this.hud = new Hud(ui, this.layout);
     this.frameRate = new FrameRate(this.stage.card);
     this.hud.root.append(this.frameRate.root);
-    this.people = new People(this.layout, 60, this.ground, (x, z, r, y) => this.obstacles.hit(x, z, r, y));
+    this.people = new People(this.layout, HONK_CITY ? 60 : 0, this.ground, (x, z, r, y) =>
+      this.obstacles.hit(x, z, r, y),
+    );
     this.props = new Props([...this.layout.props, ...planCountry().props]);
     this.stage.scene.add(
       city.group,
@@ -167,14 +174,16 @@ export class Game implements GameContext {
       },
     });
 
-    const { stop } = this.layout.pizzeria;
-    this.player.physics.place(stop.x - 24, stop.z, Math.PI / 2);
+    const { x, y, z, yaw } = this.layout.start;
+    this.player.physics.place(x, z, yaw, y);
     this.camera.snap();
     this.input.bindings = this.save.bindings;
     this.applySettings();
     this.connectParts();
     this.listenToBrowser();
     this.screens.welcome(!!this.save.bindings);
+    const trouble = mapTrouble();
+    if (trouble) this.hud.toast('🗺️ The map could not be opened', trouble, false, 8);
     this.stage.resize();
   }
 
@@ -332,7 +341,12 @@ export class Game implements GameContext {
     this.tellIfNotKept();
     if (this.save.stats.pizzas === 0 && !this.jobs.current && !this.greeted) {
       this.greeted = true;
-      this.hud.toast('🍕 Pizza Boing needs a driver!', 'Follow the arrow and stop in the glowing ring.', false, 6);
+      this.hud.toast(
+        HONK_CITY ? '🍕 Pizza Boing needs a driver!' : `🍕 Somebody in ${MAP_NAME} is hungry!`,
+        'Follow the arrow and stop in the glowing ring.',
+        false,
+        6,
+      );
     }
   }
   pause() {
@@ -403,7 +417,7 @@ export class Game implements GameContext {
             edge,
             clamp(s, Math.min(14, edge.length / 2), Math.max(edge.length - 14, edge.length / 2)),
           ),
-          way = Math.sin(c.yaw) * place.dx + Math.cos(c.yaw) * place.dz < 0 ? -1 : 1,
+          way = !edge.road?.oneWay && Math.sin(c.yaw) * place.dx + Math.cos(c.yaw) * place.dz < 0 ? -1 : 1,
           [dx, dz] = [place.dx * way, place.dz * way];
         c.place(place.x - dz * edge.lane, place.z + dx * edge.lane, Math.atan2(dx, dz), place.y + 0.5);
         this.land();
@@ -541,7 +555,7 @@ export class Game implements GameContext {
       dt,
       this.time,
     );
-    hud.purse(save.money, save.stars.length, STARS);
+    hud.purse(save.money, this.progress.stars.length, this.stars.count);
     hud.clock(save.hour);
     hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
     if (this.atGarage) {

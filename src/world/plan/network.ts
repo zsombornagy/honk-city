@@ -1,11 +1,12 @@
 import { clamp, lerp } from '../../core/math';
 import { cityRoute, onRoad } from './cityRoads';
-import { BLOCKS, type Crossing, LANE, type Point, ROAD_HALF, roadAt, shore } from './grid';
+import { BLOCKS, type Crossing, LANE, type Point, ROAD_HALF, roadAt } from './grid';
 import { nearestOn } from './island/curve';
-import { NODES } from './island/drawing';
 import { land } from './island/land';
 import type { Road } from './island/roadNet';
-import { atHonkCity } from './island/shape';
+import { atHonkCity, fromCity, HONK_CITY } from './nature';
+import { inVillage } from './place/village';
+import { NODES } from './ways';
 
 /** A place where roads meet, or where one ends. */
 export interface Node extends Point {
@@ -43,6 +44,8 @@ interface Place {
 
 /** Turning around costs so many metres when a way is chosen. */
 const TURNING = 50;
+/** Driving the wrong way counts as so many times the distance: only when there is no other way. */
+const WRONG_WAY = 8;
 
 class Network {
   readonly nodes = new Map<string, Node>();
@@ -54,8 +57,9 @@ class Network {
       this.nodes.set(id, { id, x, z, edges: [], crossing });
     };
     const crossingId = (i: number, j: number) => names[`${i},${j}`] ?? `${i},${j}`;
-    for (let i = 0; i <= BLOCKS; i++)
-      for (let j = 0; j <= BLOCKS; j++) node(crossingId(i, j), roadAt(i), roadAt(j), [i, j]);
+    if (HONK_CITY)
+      for (let i = 0; i <= BLOCKS; i++)
+        for (let j = 0; j <= BLOCKS; j++) node(crossingId(i, j), roadAt(i), roadAt(j), [i, j]);
     for (const [id, { at }] of Object.entries(NODES)) if (!this.nodes.has(id)) node(id, ...at);
     // The order decides which way calm drivers choose, so it is the one of the old city: east, west, south, north.
     const straight = (from: Node, to: Node) => {
@@ -71,7 +75,7 @@ class Network {
         name: 'Honk City',
       });
     };
-    for (let i = 0; i <= BLOCKS; i++)
+    for (let i = 0; HONK_CITY && i <= BLOCKS; i++)
       for (let j = 0; j <= BLOCKS; j++) {
         const here = this.nodes.get(crossingId(i, j))!;
         if (i < BLOCKS) straight(here, this.nodes.get(crossingId(i + 1, j))!);
@@ -138,9 +142,12 @@ class Network {
     const cost = new Map<Node, number>(),
       last = new Map<Node, Edge | undefined>(),
       done = new Set<Node>();
-    const direct = from.edge === to.edge ? Math.abs(from.s - to.s) : Infinity;
+    const direct =
+      from.edge === to.edge
+        ? Math.abs(from.s - to.s) * (from.edge.road?.oneWay && to.s < from.s ? WRONG_WAY : 1)
+        : Infinity;
     for (const [node, way] of [
-      [from.edge.a, from.s],
+      [from.edge.a, from.s * (from.edge.road?.oneWay ? WRONG_WAY : 1)],
       [from.edge.b, from.edge.length - from.s],
     ] as const) {
       let c = way;
@@ -156,7 +163,7 @@ class Network {
     const ends = new Map<Node, number>();
     for (const [node, way] of [
       [to.edge.a, to.s],
-      [to.edge.b, to.edge.length - to.s],
+      [to.edge.b, (to.edge.length - to.s) * (to.edge.road?.oneWay ? WRONG_WAY : 1)],
     ] as const)
       ends.set(node, Math.min(way, ends.get(node) ?? Infinity));
     let best = direct,
@@ -178,7 +185,7 @@ class Network {
       }
       for (const e of here.edges) {
         const next = e.a === here ? e.b : e.a,
-          c = least + e.length;
+          c = least + e.length * (e.road?.oneWay && e.b === here ? WRONG_WAY : 1);
         if (c >= (cost.get(next) ?? Infinity)) continue;
         cost.set(next, c);
         last.set(next, e);
@@ -223,7 +230,8 @@ export const pathLength = (path: Point[]) =>
 
 /** On a road in a town, where one must not drive too fast. */
 export function inTownTraffic(x: number, z: number): boolean {
-  if (shore(x, z) < 0) return onRoad(x, z);
-  const place = land.roads.near(x, z);
-  return place?.road.kind === 'street' || place?.road.kind === 'lane';
+  if (fromCity(x, z) < 0) return onRoad(x, z);
+  const kind = land.roads.near(x, z)?.road.kind;
+  // The main road of a village is also the road to the next one.
+  return kind === 'street' || kind === 'lane' || kind === 'village' || (kind === 'road' && inVillage(x, z));
 }

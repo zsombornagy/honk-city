@@ -20,7 +20,7 @@ const CELL = 24;
 /** Everything solid, in a coarse grid so a car only looks at its neighbourhood. */
 export class Colliders {
   private cells = new Map<number, Collider[]>();
-  private key = (cx: number, cz: number) => (cx + 100) * 1000 + cz + 100;
+  private key = (cx: number, cz: number) => (cx + 1000) * 4000 + cz + 1000;
 
   add(c: Collider) {
     for (let cx = Math.floor((c.x - c.hw) / CELL); cx <= Math.floor((c.x + c.hw) / CELL); cx++)
@@ -111,7 +111,7 @@ export function makeColliders(layout: Layout): Colliders {
     all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2 });
   }
   for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
-  const square = layout.blocks.find((b) => b.kind === 'fountainSquare')!;
-  all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
+  const square = layout.blocks.find((b) => b.kind === 'fountainSquare');
+  if (square) all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
   return all;
 }

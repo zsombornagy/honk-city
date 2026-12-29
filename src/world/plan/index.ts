@@ -5,7 +5,16 @@ export { cityRoute, inCity, nearestCrossing, onRoad } from './cityRoads';
 export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens } from './gardens';
 export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
-export * from './island/drawing';
+export {
+  HALF_WIDTH,
+  LAKE,
+  NEW_COLUMNS,
+  NEW_ROWS,
+  RIVER,
+  type RoadKind,
+  type Town,
+  type TownId,
+} from './island/drawing';
 export {
   type CatPlace,
   catPlaces,
@@ -16,24 +25,40 @@ export {
   inYard,
   YARD,
 } from './island/hideouts';
-export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
-export { ISLAND_STARS, onWay, PLACES, type Place, type Stand, wayByName } from './island/places';
+export { GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
+export { onWay, type Place, type Stand, wayByName } from './island/places';
+export type { Crop, Field, Square } from './island/planner';
 export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';
 export type { Road, RoadPoint } from './island/roadNet';
+export { riverPoints, SEA } from './island/shape';
+export { type Country, TOWN_WALL } from './island/towns';
+export { blockAt } from './map';
 export {
+  atHonkCity,
   coast,
   freshWater,
+  fromCity,
+  HONK_CITY,
   inBigTown,
   inRegion,
-  riverPoints,
-  SEA,
+  placeWaters,
   seaside,
   townAt,
   WORLD,
   wildHeight,
-} from './island/shape';
-export { type Country, type Crop, type Field, planCountry, type Square, TOWN_WALL } from './island/towns';
-export { makeLayout } from './layout';
-export { blockAt } from './map';
+} from './nature';
 export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, type WayPoint } from './network';
+export type { PlaceMap } from './place/format';
+export { inVillage } from './place/village';
+export {
+  HOME,
+  ISLAND_STARS,
+  MAP_CREDITS,
+  MAP_ID,
+  MAP_NAME,
+  makeLayout,
+  PLACES,
+  planCountry,
+} from './sights';
 export * from './types';
+export { NODES, TOWNS, WAYS } from './ways';

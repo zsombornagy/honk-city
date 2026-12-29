@@ -51,7 +51,8 @@ with a `course`. Medal times are worked out from the length and an average speed
 
 A goal is a line with a function that looks at the save: `progress: (s) => [s.stats.fires, 1]`. The game only ever
 **counts** things in `save.stats`; goals look at the counts. So the code for fires knows nothing about goals, and a new
-goal about something that is already counted is one line. `suggestion()` picks the next goal to show.
+goal about something that is already counted is one line. `suggestion()` picks the next goal to show. On the map of a real
+place it leaves out goals that are `onlyInHonkCity`.
 
 ## The garage
 
@@ -90,6 +91,9 @@ message, a reward or a fine.
 - **A browser that refuses to store** does not stop the game. The player is told once that nothing is kept.
 - **New fields are free.** `load()` lays the save over a new game, so whatever is missing starts at its default.
   TypeScript asks for a check in `CHECKS` for each one.
+- **Each map has its own progress.** Stars, places, medals and times of Honk City are in the save itself, those of other
+  maps in `elsewhere`, by the id of the map. `progressOn(save, id)` gives the right ones. Coins, cars and goals are shared.
+  The maps themselves are too big for `localStorage` and lie in a database of the browser ([maps.md](maps.md)).
 - **Changed fields need a step.** Raise `SAVE_VERSION` and add a function to `MIGRATIONS`. Steps run one after another
   from any old version. A step that players already have must never change.
 - **Ids are for ever.** Cars, horns, goals, courses, places, surprises, views and gear modes are stored by id. Change the text on the screen

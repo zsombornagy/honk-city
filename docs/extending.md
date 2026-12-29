@@ -40,9 +40,12 @@ done.
 One entry in `COURSES` in `src/rules/jobs/courses.ts`. With `inCity` gates are crossings, `[0, 0]` is the north-west
 corner. With `onIsland` they are places on named roads. The arrow finds the way between gates, and medal times follow from the length and the speeds.
 
+On a real place there are three races from rules, in `placeCourses.ts` there.
+
 ## A new goal
 
-One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: choose it once.
+One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: choose it once. One that can only be reached in Honk City gets
+`onlyInHonkCity`, and so does a job.
 
 ## A new car
 
@@ -76,6 +79,12 @@ The snapshot of the plan changes, because later blocks get other random numbers.
 ## Something new on the island
 
 Roads, mountains, villages, places and stars: see the table in [island.md](island.md#change-something).
+
+## A new map
+
+Of a real place: `npm run map -- "Hallstatt, Austria"`, then `npm run place -- maps/hallstatt.json`. See [maps.md](maps.md).
+A second one drawn by hand needs more: files like those in `src/world/plan/island`, and a choice between them in `nature.ts`,
+`ways.ts` and `sights.ts` in `src/world/plan`.
 
 ## A new surprise
 

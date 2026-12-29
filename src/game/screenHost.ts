@@ -1,14 +1,15 @@
 import { clockText } from '../core/text';
 import { controllerHelp } from '../input/controller';
 import { MEDAL_ICONS } from '../rules/jobs';
+import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
 import type { PlaceRow, ScreenHost, Task } from '../ui/screens';
-import { type Place, pathLength, route } from '../world/plan';
+import { HONK_CITY, MAP_ID, type Place, pathLength, route } from '../world/plan';
 import type { Game } from './game';
 import type { StartPoint } from './jobDirector';
 
 /** What the menus can see and do. The menus know nothing else about the game. */
 export function makeScreenHost(game: Game): ScreenHost {
-  const { save, sound, jobs, player, navigator, explorer, hud } = game;
+  const { save, progress, sound, jobs, player, navigator, explorer, hud } = game;
   const metresTo = (p: { x: number; z: number }) => Math.round(pathLength(route(player.physics, p)) / 10) * 10;
   const place = (p: Place): PlaceRow => {
     const found = explorer.isFound(p),
@@ -31,8 +32,8 @@ export function makeScreenHost(game: Game): ScreenHost {
   };
   const task = (point: StartPoint): Task => {
     const course = point.job?.course,
-      medal = course && MEDAL_ICONS[save.medals[course.id] ?? 0],
-      best = course && save.times[course.id];
+      medal = course && MEDAL_ICONS[progress.medals[course.id] ?? 0],
+      best = course && progress.times[course.id];
     return {
       icon: medal || point.icon,
       name: point.name,
@@ -92,6 +93,28 @@ export function makeScreenHost(game: Game): ScreenHost {
       const { connectedController: id } = game.input;
       return id === undefined ? undefined : controllerHelp(id);
     },
+    maps: async () => {
+      const go = (id?: string) => () => {
+          game.store();
+          chooseMap(id);
+          location.reload();
+        },
+        mine = await knownMaps();
+      return [
+        { name: 'Honk City', about: 'The city, and the big island around it.', here: HONK_CITY, play: go() },
+        ...mine.map(({ id, name }) => {
+          const here = id === MAP_ID;
+          return {
+            name,
+            about: 'A real place. This map is only on this computer.',
+            here,
+            play: go(id),
+            remove: here ? undefined : () => removeMap(id),
+          };
+        }),
+      ];
+    },
+    addMap: async (file) => (await addMap(file)).name,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
   };

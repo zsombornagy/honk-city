@@ -126,10 +126,22 @@ export const TOWNS: Town[] = [
   { id: 'alp', name: 'Yodel Hut', at: [-560, -1395], half: [46, 34], y: 150 },
 ];
 
-/** `street` has kerbs and pavements, `lane` is narrow and cobbled, `dirt` is a track. */
-export type RoadKind = 'road' | 'street' | 'lane' | 'dirt' | 'track';
+/**
+ * `street` has kerbs and pavements, `lane` is narrow and cobbled, `dirt` is a track in the fields. Only on maps of real
+ * places: `village` is a small street, `motorway` one side of a motorway, `slip` the way on or off it.
+ */
+export type RoadKind = 'road' | 'street' | 'lane' | 'dirt' | 'track' | 'village' | 'motorway' | 'slip';
 /** Half the width of the part that one drives on. */
-export const HALF_WIDTH: Record<RoadKind, number> = { road: 5, street: 7, lane: 3.7, dirt: 4.2, track: 8 };
+export const HALF_WIDTH: Record<RoadKind, number> = {
+  road: 5,
+  street: 7,
+  lane: 3.7,
+  dirt: 4.2,
+  track: 8,
+  village: 3.9,
+  motorway: 5.6,
+  slip: 3.8,
+};
 
 /** Places where roads meet. Height is only given where it matters. */
 export const NODES: Record<string, { at: Dot; y?: number }> = {
@@ -189,7 +201,10 @@ export interface Way {
   /** The steepest part of a road that follows the land: 0.1 is 10 metres up in 100. */
   steepest?: number;
   /** Parts that leave the ground, from a dot to another. */
-  over?: { kind: 'bridge' | 'tunnel'; from: Dot; to: Dot; rise?: number }[];
+  /** `ramp` is how many metres the way up is long; without it a bridge is one arch. */
+  over?: { kind: 'bridge' | 'tunnel'; from: Dot; to: Dot; rise?: number; ramp?: number }[];
+  /** Everybody drives from `from` to `to`. */
+  oneWay?: boolean;
 }
 export const WAYS: Way[] = [
   {

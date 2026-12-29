@@ -27,7 +27,7 @@ export class ThiefSystem {
       wanted = !!job?.definition.chasesThief;
     if (wanted && !car.visible) this.thief.start(this.player.physics);
     car.visible = wanted;
-    if (wanted) Object.assign(job.stop.spot, { x: car.x, z: car.z });
+    if (wanted) Object.assign(job.stop.spot, { x: car.x, y: car.y, z: car.z });
   }
 
   update(dt: number) {
@@ -38,7 +38,7 @@ export class ThiefSystem {
       { effects, hud, time } = this.game,
       body = this.player.chaseBody;
     this.thief.update(dt, time, body, this.game);
-    Object.assign(job.stop.spot, { x: car.x, z: car.z });
+    Object.assign(job.stop.spot, { x: car.x, y: car.y, z: car.z });
     const hard = this.player.hitChaser(car.touch(body), 0.3);
     if (hard > 2 && this.pause < 0) {
       this.pause = 1.3;

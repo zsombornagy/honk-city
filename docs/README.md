@@ -7,6 +7,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [architecture.md](architecture.md) | How the parts fit together: folders, start-up, one frame, who may talk to whom |
 | [world.md](world.md) | How a map of 36 letters becomes a city with roads, houses, traffic and people |
 | [island.md](island.md) | The big island around the city: a map drawn by hand and filled in by rules, and how it stays fast |
+| [maps.md](maps.md) | Real villages as maps: how a file is made, opened and turned into a world |
 | [controls.md](controls.md) | Steering wheels, pedals, gear sticks, keys and phones, and why learning a pedal is hard |
 | [driving.md](driving.md) | Physics, gears, car bodies, crashes, cameras, sound |
 | [smooth-frames.md](smooth-frames.md) | Why even frames matter more than many, and how the game keeps them even |
@@ -29,6 +30,7 @@ New here? Read architecture.md, then the recipe in extending.md that is closest 
 | Word | Meaning |
 |---|---|
 | Plan, layout | The city as plain data (`Layout`), without graphics |
+| Place | A real village that was opened from a map file, instead of Honk City with its island |
 | Land | The big island: heights and what the ground is made of |
 | Way, node | A road outside of the city, and a place where such roads meet |
 | Block | One of the 6 × 6 squares between the roads |

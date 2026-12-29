@@ -7,6 +7,7 @@ import {
   BLOCKS,
   CITY_HALF,
   directionOf,
+  HONK_CITY,
   ISLAND_CORNER,
   ISLAND_HALF,
   LAKE_RADIUS,
@@ -79,7 +80,7 @@ export class Hud {
     );
     this.chase.append(h('b', {}, '🚨 Police! Get away!'), h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
-    this.world = new WorldMap(this.drawPaper(layout));
+    this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
   }
 
   /** False behind the title, before the first drive. */

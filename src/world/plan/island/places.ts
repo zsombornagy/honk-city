@@ -2,7 +2,7 @@ import { type Edge, NETWORK } from '../network';
 import type { Star } from '../types';
 import { TOWNS, type TownId } from './drawing';
 import { land } from './land';
-import { planCountry } from './towns';
+import { planIsland } from './towns';
 
 /** A place on a road, and the direction to look along it. */
 export interface Stand {
@@ -68,10 +68,8 @@ const sight = (
   reach,
   arrive,
 });
-const inTunnel = onWay('Mole Tunnel', 0.5);
-
 /** In the order of the list next to the map. The order can change, but never an `id`: it is in the saves. */
-export const PLACES: Place[] = [
+export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
   town('cabbage', '🥬', 'A village that smells of soup.', onWay('Cabbage Road', 0.86)),
   town('pondside', '🦆', 'Where the river leaves the lake.', onWay('Duck Road', 0.72)),
   town('newCity', '🏙️', 'Glass towers that touch the clouds.', onWay('East Bridge', 0.97)),
@@ -88,7 +86,7 @@ export const PLACES: Place[] = [
     'The biggest duck in the world.',
     62,
     onWay('East Bridge', 0.985),
-    planCountry().statue,
+    planIsland().statue,
   ),
   sight(
     'tunnel',
@@ -121,7 +119,7 @@ const starOn = (name: string, part: number, aside = 0): Star => {
   return { x, y: (over ? y : land.height(x, z)) + 1.3, z };
 };
 /** In the saves they are numbers after those of the city, so new ones may only be added at the end. */
-export const ISLAND_STARS: Star[] = [
+export const islandStars = (): Star[] => [
   starOn('North Bridge', 0.38),
   starOn('East Bridge', 0.3),
   starOn('West Bridge', 0.36),
@@ -132,7 +130,7 @@ export const ISLAND_STARS: Star[] = [
   starOn('Canyon Run', 0.5),
   starOn('Hot Tyre Speedway', 0.55, 60),
   starOn('Lake Road', 0.45, -14),
-  starAt(planCountry().statue.x + 13, planCountry().statue.z + 13),
+  starAt(planIsland().statue.x + 13, planIsland().statue.z + 13),
   starAt(906, -738),
   starAt(1040, -930),
   starOn('Mill Road', 0.5, 26),

@@ -12,7 +12,8 @@ Where everything starts.
 
 | File | What for |
 |---|---|
-| `main.ts` | Loads the font and the surfaces, builds the city, creates the game, and moves the loading bar |
+| `main.ts` | Loads the font, finds out which map is played, and only then loads the rest |
+| `start.ts` | Paints the surfaces, builds the world, creates the game, and moves the loading bar |
 
 ## `src/core`
 
@@ -150,6 +151,7 @@ One file for each kind of building.
 | `roadside.ts` | Mountain hut, diner and petrol station |
 | `school.ts` | School |
 | `shop.ts` | Shops with flats above |
+| `shed.ts` | Garages and sheds in gardens |
 | `sign.ts` | Painted signs whose text always fits |
 | `skyscraper.ts` | Glass towers and the statue |
 | `timber.ts` | Crooked houses of the old town |
@@ -173,7 +175,7 @@ Draws the big island. See [island.md](island.md).
 | `sweep.ts` | Pulls a shape along a road |
 | `terrain.ts` | The ground in pieces, fine nearby and coarse far away |
 | `tunnel.ts` | The tunnel: tube, mouths and lamps |
-| `waters.ts` | Lake and river |
+| `waters.ts` | Lakes, rivers and ponds |
 
 ## `src/world/hideouts`
 
@@ -197,6 +199,7 @@ The city as data. No graphics, so it can be tested in a moment.
 | File | What for |
 |---|---|
 | `blocks.ts` | What stands on each kind of block |
+| `chart.ts` | What the maker of a world has to know about its nature |
 | `cityRoads.ts` | The grid of roads and the way through it |
 | `gardens.ts` | Bushes and paths around houses |
 | `grid.ts` | The measures of the city |
@@ -204,8 +207,11 @@ The city as data. No graphics, so it can be tested in a moment.
 | `index.ts` | What the rest of the game may know about the plan |
 | `layout.ts` | Plans the whole city |
 | `map.ts` | The map of 36 letters |
+| `nature.ts` | Coast, heights and water of the map that is played |
 | `network.ts` | All roads of the world as one net, and the shortest way |
+| `sights.ts` | Houses, places, stars and layout of the map that is played |
 | `types.ts` | Words of the plan: block, building, spot |
+| `ways.ts` | Roads and towns of the map that is played |
 
 ## `src/world/plan/island`
 
@@ -219,10 +225,27 @@ The big island as data.
 | `land.ts` | Height of the land, as the triangles that are drawn |
 | `noise.ts` | Chance that belongs to a place: hills and ridges |
 | `places.ts` | Places to find, and stars |
+| `planner.ts` | Finds room for houses, lamps and other things beside roads |
 | `plants.ts` | What grows where |
 | `roadNet.ts` | Roads, and how they cut into the land |
 | `shape.ts` | Coast, regions, water and distance to the sea |
 | `towns.ts` | Lanes, houses, squares and fields |
+
+## `src/world/plan/place`
+
+A real place from a map file, as data. See [maps.md](maps.md).
+
+| File | What for |
+|---|---|
+| `chosen.ts` | Which map is played. Has to be decided before anything asks |
+| `country.ts` | Houses, and which of them is the pizzeria, the school and so on |
+| `format.ts` | What is in a map file, and the check of it |
+| `layout.ts` | What jobs need to know about the place |
+| `nature.ts` | Hills from measured heights, a coast around them, rivers and ponds |
+| `shapes.ts` | Inside or outside of an outline, and how far from its edge |
+| `sights.ts` | Places to find, stars, and where one arrives |
+| `village.ts` | Where the village is, and where the open country begins |
+| `ways.ts` | Roads of the file in the words of the game |
 
 ## `src/effects`
 
@@ -245,6 +268,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | File | What for |
 |---|---|
 | `goals.ts` | Goals and their rewards |
+| `maps.ts` | Keeps map files in the browser, and remembers which one is played |
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
 | `shop.ts` | Paint and horns of the garage |
@@ -266,6 +290,7 @@ One file for each kind of job.
 | `index.ts` | The list of all jobs |
 | `job.ts` | One round: stops, clock, care |
 | `pizza.ts` | Deliver pizzas |
+| `placeCourses.ts` | Races on a real place, found by rules |
 | `post.ts` | Parcels for the whole island |
 | `race.ts` | Drive through all gates |
 | `schoolBus.ts` | Collect children |
@@ -321,11 +346,12 @@ Cars that chase or flee. They know nothing about coins or messages.
 
 | File | What for |
 |---|---|
+| `escape.ts` | Which street the thief takes, in the city and on free roads |
 | `materials.ts` | Stripes, light bars and bags |
 | `police.ts` | When the police come, when they give up, when they have you |
 | `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
 | `roadCar.ts` | Steering, walls and bumps for all of these cars |
-| `thief.ts` | Picks streets that lead away |
+| `thief.ts` | The thief: the car, and how fast it flees |
 
 ## `src/dev`
 

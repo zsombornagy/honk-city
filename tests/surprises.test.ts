@@ -23,7 +23,7 @@ import {
 } from '../src/world/plan';
 
 const layout = makeLayout();
-const cats = catPlaces(layout.buildings);
+const cats = catPlaces(layout.buildings, planCountry().buildings);
 const car = (x: number, z: number, vx = 0, vz = 0) => ({ x, y: land.drawn(x, z), z, vx, vz, r: 1.2 });
 const DT = 1 / 60;
 const solid = new Colliders();

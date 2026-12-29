@@ -15,7 +15,7 @@ import {
   medalTime,
   type Stop,
 } from '../rules/jobs';
-import { directionOf, land, type Point } from '../world/plan';
+import { directionOf, HONK_CITY, land, MAP_NAME, type Point } from '../world/plan';
 import { duckMesh } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
@@ -73,6 +73,8 @@ export class JobDirector {
   private readonly passengers: Passengers;
   private readonly target = new Marker('📦', 0xf2553d);
   private readonly duck = duckMesh();
+  /** Height of the road where it sits. */
+  private duckFloor = 0;
   private chatPause = 0;
 
   constructor(
@@ -81,7 +83,12 @@ export class JobDirector {
   ) {
     const { layout, stage } = game,
       garage = layout.garage.stop;
-    this.passengers = new Passengers(layout);
+    const { taxiStand } = layout;
+    this.passengers = new Passengers(
+      HONK_CITY
+        ? { x: taxiStand.x, y: 0, z: taxiStand.z - TO_PAVEMENT, dx: 0, dz: 1 }
+        : this.kerbside({ spot: taxiStand, task: 'pickup' }),
+    );
     this.startPoints = [
       ...JOBS.map((job): StartPoint => {
         const { x, z } = job.startsAt(layout),
@@ -106,7 +113,7 @@ export class JobDirector {
         z: garage.z,
         alwaysOnMap: true,
         armed: true,
-        marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z),
+        marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z, this.level(garage)),
       },
     ];
     this.duck.visible = false;
@@ -141,7 +148,8 @@ export class JobDirector {
       const [dx, dz] = directionOf(building.facing);
       return { x: spot.x - dx * TO_PAVEMENT, y: 0, z: spot.z - dz * TO_PAVEMENT, dx, dz };
     }
-    const yaw = building ? (building.yaw ?? 0) : (spot.yaw ?? 0) + Math.PI / 2,
+    // Beside the lane, on the side of the house
+    const yaw = spot.yaw === undefined ? (building?.yaw ?? Math.PI / 2) : spot.yaw + Math.PI / 2,
       dx = Math.sin(yaw),
       dz = Math.cos(yaw),
       out = (land.roads.near(spot.x, spot.z)?.road.half ?? 5) * 0.52 + 1.3,
@@ -186,11 +194,11 @@ export class JobDirector {
         `${roundMetres(this.distance())} m${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
       );
     } else {
-      const goal = suggestion(save);
+      const goal = suggestion(save, HONK_CITY);
       if (goal) {
         const [n, max] = goal.progress(save);
         hud.showJob('Free driving', `${goal.icon} ${goal.title}  (${Math.min(n, max)}/${max})`);
-      } else hud.showJob('Free driving', '🏆 You did everything! You rule Honk City.');
+      } else hud.showJob('Free driving', `🏆 You did everything! You rule ${MAP_NAME}.`);
     }
     this.useHose(spraying, dt);
     if (!inRing) this.standing = 0;
@@ -238,7 +246,7 @@ export class JobDirector {
   animate(dt: number, time: number) {
     if (this.duck.visible) {
       this.duck.rotation.y = time * 1.4;
-      this.duck.position.y = Math.abs(Math.sin(time * 5)) * 0.5;
+      this.duck.position.y = this.duckFloor + Math.abs(Math.sin(time * 5)) * 0.5;
     }
     const fill = Math.min(1, this.standing);
     for (const p of this.startPoints) p.marker.update(time, fill);
@@ -283,7 +291,10 @@ export class JobDirector {
     if (stop.task === 'pickup') this.passengers.wait(this.kerbside(stop), definition.riderSize);
     if (stop.task === 'hose') this.game.effects.fire.light(stop.building!);
     this.duck.visible = definition.shows === 'duck';
-    if (this.duck.visible) this.duck.position.set(stop.spot.x, 0, stop.spot.z);
+    if (this.duck.visible) {
+      this.duckFloor = this.level(stop.spot);
+      this.duck.position.set(stop.spot.x, this.duckFloor, stop.spot.z);
+    }
     this.onChange(job);
   }
 
@@ -330,7 +341,8 @@ export class JobDirector {
   private putOutFire() {
     const { fire, puffs } = this.game.effects;
     fire.group.visible = false;
-    for (let i = 0; i < 14; i++) puffs.add(fire.center.x + (i % 5) - 2, 1 + (i % 4), fire.center.z + (i % 3) - 1, 2);
+    for (let i = 0; i < 14; i++)
+      puffs.add(fire.center.x + (i % 5) - 2, fire.floor + 1 + (i % 4), fire.center.z + (i % 3) - 1, 2);
   }
 
   private finish(job: Job) {
@@ -342,14 +354,14 @@ export class JobDirector {
     this.end(definition.finished, job.earned);
   }
   private finishRace(job: Job, course: Course) {
-    const { save, hud } = this.game,
+    const { save, progress, hud } = this.game,
       { medal, time } = job,
-      best = save.times[course.id],
+      best = progress.times[course.id],
       record = !best || time < best;
     save.stats.races++;
     save.money += job.earned;
-    save.medals[course.id] = Math.max(save.medals[course.id] ?? 0, medal);
-    if (record) save.times[course.id] = time;
+    progress.medals[course.id] = Math.max(progress.medals[course.id] ?? 0, medal);
+    if (record) progress.times[course.id] = time;
     const next =
       medal < 3 &&
       `${medal ? 'The next medal is' : 'Bronze is'} under ${clockText(medalTime(course, job.length, (medal + 1) as Medal))}`;

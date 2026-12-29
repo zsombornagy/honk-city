@@ -11,6 +11,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run events` | Police that do not stick to the car, people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, sliders, looking around, the frame rate, the garage from the menu, losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
+| `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -37,6 +38,7 @@ cannot reach, add it there first and see it fail.
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
+| `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
 | `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
@@ -114,6 +116,7 @@ npm run playtest
 npm run events
 npm run controls
 npm run island
+npm run place
 ```
 
 GitHub Actions runs the first line again and then publishes. If it fails, the old version stays online.

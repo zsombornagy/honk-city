@@ -20,7 +20,9 @@
     "photos": "node tools/photos.mjs",
     "pictures": "node tools/pictures.mjs",
     "speed": "node tools/speed.mjs",
-    "loading": "node tools/loading.mjs"
+    "loading": "node tools/loading.mjs",
+    "map": "node tools/map.mjs",
+    "place": "node tools/place.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^6.0.0",

@@ -41,6 +41,18 @@ export class HouseFire {
     this.group.visible = false;
   }
   light(b: Building) {
+    if (b.yaw !== undefined) {
+      // On a real street the house looks to where it wants, and the ground has a height.
+      const s = Math.sin(b.yaw),
+        c = Math.cos(b.yaw),
+        out = b.d / 2 + 0.3;
+      this.at.set(b.x + s * out, (b.y ?? 0) + 0.8, b.z + c * out);
+      this.side.set(c, 0, -s).multiplyScalar(Math.min(b.w, 11) * 0.4);
+      this.height = Math.min(b.h, 8);
+      this.power = 1;
+      this.group.visible = true;
+      return;
+    }
     const dx = Math.sign(Math.round(b.stop.x - b.x)),
       dz = Math.sign(Math.round(b.stop.z - b.z));
     const east = b.facing % 2 === 1;
@@ -49,6 +61,10 @@ export class HouseFire {
     this.height = Math.min(b.h, 8);
     this.power = 1;
     this.group.visible = true;
+  }
+  /** Height of the ground in front of the house. */
+  get floor() {
+    return this.at.y - 0.8;
   }
   get center() {
     return P.set(this.at.x, this.at.y + this.height * 0.45, this.at.z).clone();

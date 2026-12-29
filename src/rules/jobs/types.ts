@@ -115,6 +115,8 @@ export interface JobDefinition {
   thanks?: string;
   /** Stays at the edge of the map when it is far away. */
   alwaysOnMap?: boolean;
+  /** Needs the villages, farms or mountains of the big island, so it is not on other maps. */
+  onlyInHonkCity?: boolean;
 
   /** Big message at the start. */
   announce(job: Job): { title: string; text: string };

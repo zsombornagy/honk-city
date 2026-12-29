@@ -9,7 +9,7 @@ import {
   SURPRISES,
 } from '../rules/surprises';
 import { addHideoutColliders, Hideouts } from '../world/hideouts';
-import { type Discovery, land } from '../world/plan';
+import { catPlaces, type Discovery, HONK_CITY, land, planCountry } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
@@ -28,9 +28,9 @@ export class Surprises {
     private readonly player: PlayerCar,
   ) {
     const { ground, obstacles, layout, stage, sound, hud, effects } = game;
-    addHideoutColliders(obstacles);
+    if (HONK_CITY) addHideoutColliders(obstacles);
     this.hideouts = new Hideouts(
-      layout.buildings,
+      catPlaces(layout.buildings, planCountry().buildings),
       (x, z, r, y) => obstacles.hit(x, z, r, y),
       (x, z, y) => ground.height(x, z, y),
     );

@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { CarInput } from '../core/controls';
 import type { Game } from '../game/game';
-import { jobById } from '../rules/jobs';
+import { JOBS, jobById } from '../rules/jobs';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
 import { land, onWay, PLACES, planCountry, type Stand } from '../world/plan';
@@ -39,6 +39,10 @@ export class TestBench {
   }
   get job() {
     return this.game.jobs.current;
+  }
+  /** Every job on this map. */
+  get jobIds() {
+    return JOBS.map((j) => j.id);
   }
   /** Without the number of the course. */
   get jobKind() {

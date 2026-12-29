@@ -9,7 +9,7 @@ import { CITY_LAWNS, GrassField, grassMap } from './grassField';
 import { makeGreenery, moveLeaves } from './greenery';
 import { Island } from './island';
 import { plain } from './materials';
-import { BLOCK_HALF, type Block, ISLAND_CORNER, ISLAND_HALF, KERB, type Layout, planGardens } from './plan';
+import { BLOCK_HALF, type Block, HONK_CITY, ISLAND_CORNER, ISLAND_HALF, KERB, type Layout, planGardens } from './plan';
 import { makeRoads } from './roads';
 import { makeRamps, makeRocks } from './scenery';
 import { dropMaterial, makeWater, moveWater } from './water';
@@ -52,18 +52,25 @@ export class City {
   private readonly pond = makeWater('pond');
   private readonly decals = new Decals();
   private readonly gardens;
-  private readonly grass: GrassField;
+  /** The lawns of Honk City. */
+  private readonly grass?: GrassField;
   readonly island = new Island();
-  private spray!: THREE.Points;
+  private spray?: THREE.Points;
   private readonly fine: { mesh: THREE.Object3D; x: number; z: number }[] = [];
 
   constructor(readonly layout: Layout) {
     this.gardens = planGardens(layout);
-    this.grass = new GrassField(grassMap(layout, this.gardens), CITY_LAWNS);
+    if (HONK_CITY) this.grass = new GrassField(grassMap(layout, this.gardens), CITY_LAWNS);
   }
 
   /** Builds the city bit by bit and reports how far it is, so that the loading screen can move. */
   *build(): Generator<number> {
+    this.sea();
+    if (!HONK_CITY) {
+      yield* this.island.build();
+      this.group.add(this.island.group);
+      return;
+    }
     this.terrain();
     this.group.add(...makeRoads(this.decals));
     yield 0;
@@ -74,7 +81,8 @@ export class City {
     for (const done of this.island.build()) yield 0.6 + done * 0.4;
     this.group.add(this.island.group);
     this.put(this.decals.mesh(), false);
-    this.group.add(this.grass.mesh, ...makeGreenery(this.layout, this.gardens), ...makeRamps(this.layout), makeRocks());
+    if (this.grass) this.group.add(this.grass.mesh);
+    this.group.add(...makeGreenery(this.layout, this.gardens), ...makeRamps(this.layout), makeRocks());
   }
 
   private put(mesh: THREE.Mesh | undefined, shadow = true) {
@@ -94,11 +102,13 @@ export class City {
     this.group.add(m);
   }
 
-  private terrain() {
+  private sea() {
     const sea = new THREE.Mesh(new THREE.CircleGeometry(6000, 64), makeWater('sea'));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -0.9;
     this.group.add(sea);
+  }
+  private terrain() {
     this.slab(islandShape(5), -0.55, 0xc9b27c, 'sand');
     this.slab(islandShape(0), 0.02, SAND, 'sand');
     this.slab(wavy(islandShape(-12)), 0.06, GRASS, 'grass');
@@ -167,9 +177,10 @@ export class City {
   update(time: number, camera: THREE.Vector3, car: { x: number; y: number; z: number; yaw: number }) {
     moveWater(time);
     moveLeaves(time, car);
-    this.grass.update(time, camera);
+    this.grass?.update(time, camera);
     this.island.update(camera, time);
     for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
+    if (!this.spray) return;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const t = (time * 0.7 + i / p.count) % 1.25,

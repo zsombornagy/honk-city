@@ -91,7 +91,7 @@ const explore = async (page) => {
     bench.pause();
     bench.unfreeze();
   });
-  await page.getByRole('button', { name: 'Map' }).click();
+  await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.locator('.task', { hasText: 'Muffin Top' }).getByRole('button', { name: 'Jump' }).click();
   await page.waitForTimeout(1200);
   const jumped = await page.evaluate(() => [bench.car.x, bench.car.y, bench.car.z, bench.playing]);

@@ -5,6 +5,9 @@ import type { JobDefinition, Reward, Stop, Task, Visit } from './types';
 /** Seconds that a stop allows for each metre, and to spare. */
 const STOP_SPEED = 8,
   STOP_SPARE = 16;
+/** Looking for the way takes a while on a map with many roads. Out of more than `MANY` houses only a few are asked. */
+const MANY = 300,
+  ASKED = 24;
 
 export interface Arrival extends Required<Reward> {
   perfect: boolean;
@@ -77,17 +80,18 @@ export class Job {
       layout,
       level,
       addHouse: (task, min, max) => {
-        const free = layout.buildings
-          .filter(
-            (b) =>
-              (b.kind === 'house' || b.kind === 'shop' || b.kind === 'tower') &&
-              !this.stops.some((s) => s.building === b),
-          )
-          .map((b) => ({
-            b,
-            way: pathLength(route(at, b.stop)),
-            direct: Math.hypot(b.stop.x - at.x, b.stop.z - at.z),
-          }));
+        const direct = (b: Building) => Math.hypot(b.stop.x - at.x, b.stop.z - at.z);
+        let homes = layout.homes.filter((b) => !this.stops.some((s) => s.building === b));
+        if (homes.length > MANY) {
+          // A house further away than that as the crow flies is certainly too far on the road.
+          const near = homes.filter((b) => direct(b) > min * 0.6 && direct(b) < max),
+            left = near.length ? near : homes;
+          homes = Array.from(
+            { length: Math.min(ASKED, left.length) },
+            () => left.splice(Math.floor(this.rng() * left.length), 1)[0],
+          );
+        }
+        const free = homes.map((b) => ({ b, way: pathLength(route(at, b.stop)), direct: direct(b) }));
         const good = free.filter((f) => f.way >= min && f.way <= max && f.direct > min * 0.6);
         add(task, (good.length ? pick(good, this.rng) : free.reduce((a, c) => (c.way > a.way ? c : a))).b);
       },

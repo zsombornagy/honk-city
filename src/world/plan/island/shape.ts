@@ -1,5 +1,5 @@
-import { clamp, lerp } from '../../../core/math';
-import { shore } from '../grid';
+import { lerp } from '../../../core/math';
+import { Chart } from '../chart';
 import { type Dot, nearestOn, through } from './curve';
 import { CANYON, COAST, LAKE, MESAS, PEAKS, RIVER, TOWNS } from './drawing';
 import { hills, ridges, rough, smoothstep } from './noise';
@@ -9,33 +9,6 @@ export const WORLD = { west: -1344, east: 1536, north: -2112, south: 576 };
 export const SEA = -0.9;
 /** Under water the ground goes down to here. */
 const DEEP = -13;
-
-/** Numbers on a coarse grid, for things that take long to calculate and change slowly. */
-class Chart {
-  private readonly wide: number;
-  private readonly values: Float32Array;
-  constructor(
-    private readonly cell: number,
-    f: (x: number, z: number) => number,
-  ) {
-    this.wide = Math.ceil((WORLD.east - WORLD.west) / cell) + 1;
-    const high = Math.ceil((WORLD.south - WORLD.north) / cell) + 1;
-    this.values = new Float32Array(this.wide * high);
-    for (let j = 0; j < high; j++)
-      for (let i = 0; i < this.wide; i++)
-        this.values[j * this.wide + i] = f(WORLD.west + i * cell, WORLD.north + j * cell);
-  }
-  at(x: number, z: number): number {
-    const u = clamp((x - WORLD.west) / this.cell, 0, this.wide - 1.001),
-      v = clamp((z - WORLD.north) / this.cell, 0, this.values.length / this.wide - 1.001),
-      i = Math.floor(u),
-      j = Math.floor(v),
-      a = j * this.wide + i,
-      b = a + this.wide,
-      d = this.values;
-    return lerp(lerp(d[a], d[a + 1], u - i), lerp(d[b], d[b + 1], u - i), v - j);
-  }
-}
 
 const coastLine = through(COAST, 24, true);
 /** Metres to the coast: positive on the big land, negative in the sea. */
@@ -53,7 +26,7 @@ function toCoast(x: number, z: number): number {
 let coastChart: Chart | undefined;
 /** Metres to the coast with small bays and points; positive on land. Honk City is not land here. */
 export function coast(x: number, z: number): number {
-  coastChart ??= new Chart(16, toCoast);
+  coastChart ??= new Chart(WORLD, 16, toCoast);
   return coastChart.at(x, z) + rough(x / 90, z / 90, 2, 71) * 13;
 }
 
@@ -205,16 +178,4 @@ export function freshWater(x: number, z: number): number | undefined {
   if (toLake(x, z) < 1.5) return LAKE.level;
   const r = river(x, z);
   return r && r.d < RIVER.width + 3 ? r.level : undefined;
-}
-/** On the island of Honk City, or in the water close around it. There the plan of the city counts. */
-export const atHonkCity = (x: number, z: number) => shore(x, z) < 34;
-/** How much one hears of the sea: 1 at the water, 0 inland. */
-export function seaside(x: number, z: number): number {
-  const inland = Math.max(-shore(x, z), coast(x, z));
-  return clamp(1 - inland / 60, 0, 1);
-}
-/** Whether many people live around here. */
-export function inBigTown(x: number, z: number): boolean {
-  const id = townAt(x, z)?.id;
-  return atHonkCity(x, z) || id === 'newCity' || id === 'oldTown';
 }

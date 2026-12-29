@@ -1,7 +1,7 @@
-import { shore } from '../grid';
+import { freshWater, fromCity, inRegion, townAt, WORLD } from '../nature';
 import { land } from './land';
 import { chance, hills, rough, smoothstep } from './noise';
-import { freshWater, inRegion, SEA, townAt, WORLD } from './shape';
+import { SEA } from './shape';
 
 export type PlantKind = 'pine' | 'broad' | 'bush' | 'cactus' | 'shrub' | 'rock';
 export interface Plant {
@@ -66,7 +66,7 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
         z = (gz + 0.12 + chance(gx, gz, 2) * 0.76) * ROOM;
       let left = chance(gx, gz, 3);
       // Most places stay empty anywhere.
-      if (left > 0.8 || shore(x, z) < 40) continue;
+      if (left > 0.8 || fromCity(x, z) < 40) continue;
       const y = land.drawn(x, z);
       if (y < SEA + 2.6) continue;
       const steep =

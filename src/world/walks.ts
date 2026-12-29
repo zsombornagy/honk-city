@@ -1,5 +1,17 @@
 import { clamp, lerp, makeRng } from '../core/math';
-import { BLOCK_HALF, type Block, KERB, land, type Point, planCountry, TOWN_WALL, TOWNS, townAt } from './plan';
+import {
+  BLOCK_HALF,
+  type Block,
+  HONK_CITY,
+  inVillage,
+  KERB,
+  land,
+  type Point,
+  planCountry,
+  TOWN_WALL,
+  TOWNS,
+  townAt,
+} from './plan';
 
 export interface Step extends Point {
   /** Height of the pavement. */
@@ -78,6 +90,7 @@ export function slabAt(x: number, z: number): number | undefined {
 
 /** Pavements, village streets and the market square of the island. Every walk is there as often as it needs people. */
 export function countryWalks(): Walk[] {
+  if (!HONK_CITY) return villageWalks();
   const all: Walk[] = [];
   for (const s of planCountry().squares) {
     if (s.kind !== 'paving' || s.round) continue;
@@ -116,6 +129,35 @@ export function countryWalks(): Walk[] {
     }
   }
   return all;
+}
+/** At most so many people live on the map of a real place: every one of them is thought of in every frame. */
+const VILLAGERS = 170;
+/** Beside the streets of a real village, where there are houses. */
+function villageWalks(): Walk[] {
+  const all: Walk[] = [];
+  for (const road of land.roads.roads) {
+    if (road.kind !== 'village' && road.kind !== 'road') continue;
+    let points: (Point & { y: number })[] = [];
+    const end = () => {
+      if (points.length > 6) all.push(lineWalk(points));
+      points = [];
+    };
+    for (let i = 1; i < road.points.length - 1; i++) {
+      const p = road.points[i],
+        q = road.points[i + 1],
+        o = road.points[i - 1],
+        l = Math.hypot(q.x - o.x, q.z - o.z) || 1,
+        away = road.half + 1.5,
+        x = p.x - ((q.z - o.z) / l) * away,
+        z = p.z + ((q.x - o.x) / l) * away;
+      // Not on a bridge, and not where another street begins
+      if (p.over || !inVillage(x, z) || p.s < 10 || p.s > road.length - 10 || land.roads.near(x, z, 0.6)) end();
+      else points.push({ x, y: land.open(x, z) + 0.05, z });
+    }
+    end();
+  }
+  const metres = all.reduce((sum, w) => sum + w.length, 0);
+  return all.flatMap((w) => Array.from({ length: Math.ceil((w.length / metres) * VILLAGERS) }, () => w));
 }
 /** The same people walk the same ways every time. */
 export const COUNTRY_RNG = () => makeRng(8);

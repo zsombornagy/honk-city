@@ -236,3 +236,27 @@ it gives a reason to leave the road.
 **Instead of** a list with a counter, which would turn them into one more task.
 **Costs.** Many players will miss most of them. And the documents have to warn before they tell: the details are only in
 [surprises.md](surprises.md).
+
+## 33. Real places as files that the player opens
+
+`npm run map` makes a file from OpenStreetMap, and the menu opens it. See [maps.md](maps.md).
+**Why.** Driving in one's own street is fun, but a public map of it says where somebody lives. A file stays with those who
+made it. And anybody can have a map without a new version of the game.
+**Instead of** maps that are part of the site, or a game that fetches any place by itself. That would need a server of
+others for every player, and hide the mistakes of a map until somebody drives into them.
+**Costs.** Somebody has to run a command and carry a file to the other computer. Each browser has to open it once.
+
+## 34. Another map loads the page again
+
+`main.ts` chooses the map, and only then loads the files that plan the world.
+**Why.** The plan is made of constants (`NETWORK`, `PLACES`, `land`) that dozens of files import. They stay simple
+constants, Honk City stays the same to the last digit, and nothing of the old map can be left over in memory.
+**Instead of** a world that is handed to every function. That is cleaner on paper and would have changed almost every file.
+**Costs.** Some seconds of loading. Asking for the world too early is a mistake that only shows when the game runs, so
+`choosePlace` throws an error then.
+
+## 35. Houses of real places are invented
+
+Place, size and direction are real, walls and colours are not.
+**Why.** The data has no more than that. And nobody asked the people who live there.
+**Costs.** Those who live there look for their own house by its place and not by its colour.

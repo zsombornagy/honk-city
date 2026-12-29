@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARS } from '../src/rules/goals';
+import { IN_HONK_CITY } from '../src/rules/goals';
 import { COURSES, Job, jobById } from '../src/rules/jobs';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
@@ -35,8 +35,14 @@ describe('places to find', () => {
 });
 
 describe('the stars of the island', () => {
+  it('are as many as the goals say, and so are the places and races', () => {
+    expect({
+      stars: layout.stars.length + ISLAND_STARS.length,
+      places: PLACES.length,
+      races: COURSES.length,
+    }).toEqual(IN_HONK_CITY);
+  });
   it('lie where a car can get', () => {
-    expect(layout.stars.length + ISLAND_STARS.length).toBe(STARS);
     const bad: string[] = [];
     ISLAND_STARS.forEach(({ x, y, z }, i) => {
       const name = `star ${i} at ${Math.round(x)}, ${Math.round(z)}`,

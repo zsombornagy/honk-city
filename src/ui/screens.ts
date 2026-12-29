@@ -7,6 +7,7 @@ import { type Save, VIEWS, type View } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS } from '../vehicles/catalog';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
+import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h } from './dom';
 import { type MapView, mapPicture } from './mapScreen';
 
@@ -31,7 +32,20 @@ export interface PlaceRow {
   jump?(): void;
 }
 
+/** A map that can be played. */
+export interface MapRow {
+  name: string;
+  about: string;
+  /** This one is played now. */
+  here: boolean;
+  play(): void;
+  remove?(): Promise<void>;
+}
+
 export interface ScreenHost {
+  maps(): Promise<MapRow[]>;
+  /** Keeps the map of a file, and returns its name. Throws an error with a text for the player. */
+  addMap(file: File): Promise<string>;
   tasks(): Task[];
   places(): PlaceRow[];
   /** Why one cannot jump to a place at the moment. */
@@ -209,7 +223,9 @@ export class Screens {
           h(
             'div',
             { class: 'lead' },
-            'Deliver pizza, catch the thief, race up the mountain and jump off everything. Best with a steering wheel.',
+            HONK_CITY
+              ? 'Deliver pizza, catch the thief, race up the mountain and jump off everything. Best with a steering wheel.'
+              : `Now in ${MAP_NAME}! Deliver pizza, catch the thief, race around the village and find all the stars.`,
           ),
           h(
             'div',
@@ -219,6 +235,7 @@ export class Screens {
               'div',
               { class: 'row' },
               button(wheel ? '✅ Steering wheel ready' : '🎮 Set up steering wheel', () => this.host.wheelSetup()),
+              button('🌍 Maps', () => this.maps(() => this.title(wheel))),
               button('🏆 Goals', () => this.goals(() => this.title(wheel))),
               button('🎁 What’s new', () => this.news(() => this.title(wheel))),
             ),
@@ -232,6 +249,7 @@ export class Screens {
             h('a', { href: './sounds/CREDITS.txt', target: '_blank', rel: 'noopener' }, 'Sound credits'),
             ' · ',
             h('a', { href: './licences.txt', target: '_blank', rel: 'noopener' }, 'Licences'),
+            !!MAP_CREDITS && ` · Map: ${MAP_CREDITS}`,
             ` · Version ${VERSION}`,
           ),
         ),
@@ -345,6 +363,7 @@ export class Screens {
             { class: 'row' },
             button('Keep driving', back, 'main'),
             button('🗺️ Map', () => this.map(() => this.pause())),
+            button('🌍 Other maps', () => this.maps(() => this.pause())),
             button('📋 Things to do', () => this.tasks(() => this.pause())),
             button('🏆 Goals', () => this.goals(() => this.pause())),
             !!surprises && button('🔎 Surprises', () => this.surprises(() => this.pause())),
@@ -397,7 +416,102 @@ export class Screens {
             {},
             'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, F fix the car, R back to the road, Q and E gears, Shift clutch, J and L look around, K look back. You can also drag the world with the mouse.',
           ),
-          h('small', {}, `Honk City ${VERSION}`),
+          h('small', {}, `Honk City ${VERSION}${MAP_CREDITS ? ` · Map: ${MAP_CREDITS}` : ''}`),
+        ),
+      ),
+      back,
+    );
+  }
+
+  /** Which world to drive in. The maps are looked up first, so it opens a moment later. */
+  async maps(back: () => void, said = '', added = '') {
+    const from = this.el,
+      rows = await this.host.maps();
+    // Somebody was faster and is on another screen already.
+    if (this.el !== from) return;
+    // Whoever has just opened a map wants to go there.
+    const before = rows.slice(
+        0,
+        rows.findIndex((m) => m.name === added && !m.here),
+      ),
+      focus = added ? 1 + before.reduce((n, m) => n + Number(!m.here) + Number(!!m.remove), 0) : 0;
+    const again = (text: string, name?: string) => this.maps(back, text, name),
+      file = h('input', {
+        type: 'file',
+        accept: '.json,application/json',
+        class: 'hidden',
+        onchange: () => {
+          const [picked] = file.files ?? [];
+          if (!picked) return;
+          this.host.addMap(picked).then(
+            (name) => again(`✅ ${name} is here. Off you go!`, name),
+            (error: Error) => again(`😕 ${error.message}`),
+          );
+        },
+      }),
+      busy = !!this.host.jobName();
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h(
+            'div',
+            { class: 'row', style: 'justify-content:space-between' },
+            h('h2', {}, 'Maps'),
+            button('Back', back, 'main'),
+          ),
+          !!said && h('p', { role: 'status' }, said),
+          busy && h('p', {}, 'Your job ends when you go to another map. You keep your coins and cars.'),
+          ...rows.map((m) =>
+            h(
+              'div',
+              { class: 'task' },
+              h('span', { class: 'icon' }, m.remove || m.name !== 'Honk City' ? '🏡' : '🏙️'),
+              h('div', {}, h('b', {}, m.name), h('small', {}, m.about)),
+              h(
+                'div',
+                { class: 'row' },
+                m.here ? h('small', {}, 'You are here') : button('Drive there', m.play),
+                m.remove && button('Remove', () => this.askToRemove(m, () => this.maps(back))),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { class: 'row' },
+            button('📂 Open a map file…', () => file.click()),
+            file,
+          ),
+          h(
+            'small',
+            {},
+            'A map file is made from OpenStreetMap, with real streets and houses. It stays on this computer. A mouse or the keyboard is needed to choose it.',
+          ),
+        ),
+      ),
+      back,
+      focus,
+    );
+  }
+  private askToRemove(m: MapRow, back: () => void) {
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h('h2', {}, `Remove “${m.name}”?`),
+          h('p', {}, 'To play it again you need its file. The stars and medals from there are kept.'),
+          h(
+            'div',
+            { class: 'row' },
+            button('Keep it', back, 'main'),
+            button('Remove it', () => void m.remove?.().then(back, back)),
+          ),
         ),
       ),
       back,
@@ -541,6 +655,7 @@ export class Screens {
                 'div',
                 {},
                 g.title,
+                !done && !HONK_CITY && g.onlyInHonkCity && h('small', {}, ' · in Honk City'),
                 !done && h('div', { class: 'bar' }, h('i', { style: `width:${(100 * n) / max}%` })),
               ),
               h('b', {}, done ? 'Done!' : `${Math.min(n, max)}/${max} · `, !done && coins(g.reward)),

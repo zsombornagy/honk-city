@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { coast, GRID, inRegion, land, SEA, townAt, WORLD } from '../plan';
+import { coast, GRID, HONK_CITY, inRegion, land, placeWaters, planCountry, SEA, townAt, WORLD } from '../plan';
 import { type Hole, makeLandMaterial } from './landMaterial';
 
 /** Side of a square of fine ground, and up to which distance it is laid. */
@@ -79,6 +79,17 @@ function makeSquare(x: number, z: number, cells: number, step: number, corner: C
   return { geometry: g, low, high };
 }
 
+/**
+ * Real places have narrow brooks and fields on hills. The rough ground is too coarse for them and would stick out through
+ * the water and the crops, so it lies lower there.
+ */
+function lowered(x: number, z: number, y: number): number {
+  if (HONK_CITY) return y;
+  const w = placeWaters?.water(x, z);
+  if (w && w.off < ROUGH) return Math.min(y, w.level - 1);
+  return planCountry().taken(x, z) ? y - 0.9 : y;
+}
+
 interface Chunk {
   x: number;
   z: number;
@@ -113,7 +124,7 @@ export class Terrain {
         old = known.get(k);
       if (old !== undefined) return old;
       const { y, edge } = land.rough(i * ROUGH, j * ROUGH),
-        h = y - 1.3 * Math.min(1, Math.max(0, (11 - edge) / 6));
+        h = lowered(i * ROUGH, j * ROUGH, y - 1.3 * Math.min(1, Math.max(0, (11 - edge) / 6)));
       known.set(k, h);
       return h;
     };

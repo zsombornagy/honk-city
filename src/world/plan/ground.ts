@@ -2,8 +2,8 @@ import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
 import { directionOf, KERB, LAKE_RADIUS, shore } from './grid';
 import { type GroundKind, land } from './island/land';
-import { atHonkCity } from './island/shape';
 import { blockAt } from './map';
+import { atHonkCity, HONK_CITY } from './nature';
 import type { Layout, Ramp } from './types';
 
 export function rampHeight(r: Ramp, x: number, z: number): number {
@@ -36,6 +36,12 @@ export function makeCityGround(layout: Layout) {
  * above. Without it the answer is the highest place to stand on.
  */
 export function makeGround(layout: Layout) {
+  if (!HONK_CITY)
+    return {
+      height: (x: number, z: number, y?: number): number => land.height(x, z, y),
+      surface: (x: number, z: number, y?: number): GroundKind => land.surface(x, z, y),
+      hilly: (_x: number, _z: number): boolean => true,
+    };
   const city = makeCityGround(layout);
   /** On the way from the grid of the city to one of the bridges. */
   const leaving = (x: number, z: number) =>

@@ -43,6 +43,9 @@ end of a jump, stars in hidden places, and 43 goals. *Menu → Things to do* lis
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
   villages. Places that you found are on the map (*Menu → Map*), and one click takes you there.
 
+- **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
+  real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
+  [How it works](docs/maps.md).
 - **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
   10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
@@ -105,6 +108,8 @@ npm run check      # format and lint rules (npm run format repairs most of them)
 npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
 npm run island     # robots on the big island: races, jobs, places, bridges, police
+npm run place      # robots on the map of a real place
+npm run map        # makes such a map: npm run map -- "Hallstatt, Austria"
 npm run controls   # menus with keys only, two tabs, fast screens
 npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
 npm run photos     # the photo album in docs/photos.md: everything at four times of the day
@@ -115,6 +120,11 @@ npm run speed      # frame rate and loading time of the built game
 ```
 
 Every push to `main` is tested and published on GitHub Pages. Only the built site is public.
+
+## Maps
+
+Maps of real places are made from data of [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
+contributors, under the ODbL. None is part of this repository.
 
 ## Sounds
 

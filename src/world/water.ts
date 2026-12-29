@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { dimAtNight } from '../graphics/lamplight';
 import { addWorldPosition, noiseTexture, patch, swap } from '../graphics/shaders';
-import { coast, ISLAND_CORNER, ISLAND_HALF, WORLD } from './plan';
+import { coast, HONK_CITY, ISLAND_CORNER, ISLAND_HALF, WORLD } from './plan';
 
 const clock = { value: 0 };
 /** Lets all water move. */
@@ -60,7 +60,8 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshSt
         vec2 d = abs(q) - ${(ISLAND_HALF - ISLAND_CORNER).toFixed(1)};
         float city = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - ${ISLAND_CORNER.toFixed(1)};
         vec2 at = (q - vec2(${WORLD.west.toFixed(1)}, ${WORLD.north.toFixed(1)})) / vec2(${(WORLD.east - WORLD.west).toFixed(1)}, ${(WORLD.south - WORLD.north).toFixed(1)});
-        return min(city, 5.5 - texture2D(coast, at).r);
+        float land = 5.5 - texture2D(coast, at).r;
+        return ${HONK_CITY ? 'min(city, land)' : 'land'};
       }`,
     );
     f = swap(

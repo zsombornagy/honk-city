@@ -1,0 +1,227 @@
+/**
+ * Plays on the map of a real place: opens its file in the menu as a player does, then a robot drives the jobs and the
+ * races there. `node tools/place.mjs` uses a village that does not exist; `node tools/place.mjs maps/some.json` any other.
+ */
+import { readFileSync } from 'node:fs';
+import { village } from '../tests/fixtures/village.ts';
+import { open, runParts } from './browser.mjs';
+
+const PARTS = ['menus', 'work', 'races'];
+const part = PARTS.find((p) => process.argv.includes(p)),
+  own = process.argv.slice(2).find((a) => a.endsWith('.json')),
+  text = own ? readFileSync(own, 'utf8') : JSON.stringify(village()),
+  { name } = JSON.parse(text);
+if (!part) {
+  // Two at a time: more would only wait for each other.
+  const args = (p) => (own ? [p, own] : [p]);
+  process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2, args })) ? 0 : 1);
+}
+let failed = false;
+const check = (what, good, seen) => {
+  console.log(good ? 'good   ' : 'WRONG  ', what, good ? '' : JSON.stringify(seen));
+  failed ||= !good;
+};
+const file = (content, called = 'map.json') => ({
+  name: called,
+  mimeType: 'application/json',
+  buffer: Buffer.from(content),
+});
+const ready = (page) =>
+  page.waitForFunction(() => window.bench && !document.querySelector('#loading'), undefined, { timeout: 120_000 });
+/** Presses a button that loads the page again, and waits until the game is there. */
+async function travel(page, button) {
+  await page.evaluate(() => {
+    window.old = true;
+  });
+  await button.click();
+  await page.waitForFunction(() => !window.old, undefined, { timeout: 30_000 });
+  await ready(page);
+}
+
+/** A new browser in which the map is opened from the menu. */
+async function visit(steps) {
+  const { page, errors, close } = await open();
+  await page.evaluate(() => bench.unfreeze());
+  await page.getByRole('button', { name: '🌍 Maps' }).click();
+  await page.locator('input[type=file]').setInputFiles(file(text));
+  await page.getByText(`${name} is here`).waitFor();
+  await travel(page, page.locator('.task', { hasText: name }).getByRole('button', { name: 'Drive there' }));
+  await page.evaluate(async () => {
+    window.plan = await import('/src/world/plan/index.ts');
+    window.put = (x, z, yaw = 0) => {
+      bench.car.place(x, z, yaw, plan.land.height(x, z) + 0.3);
+      bench.run(0.3, undefined, false);
+    };
+    bench.play();
+    bench.save.dayMode = 'day';
+  });
+  await steps(page, errors);
+  check('no errors in the browser', errors.length === 0, errors.slice(0, 3));
+  await close();
+}
+
+const drive = (ids, most) => async (page) => {
+  for (const id of ids) {
+    const once = () =>
+      page.evaluate(
+        ([id, most]) => {
+          const all = bench.jobIds.filter((j) => j.startsWith(id));
+          if (!all.length) return undefined;
+          bench.startJob(all[0]);
+          const start = bench.job.definition.startsAt(bench.layout);
+          bench.endJob();
+          put(start.x, start.z, start.yaw);
+          bench.startJob(all[0]);
+          const { job } = bench,
+            // Through gates like a racer, to doors like a careful driver, and after the thief like a hunter
+            robot = id === 'thief' ? bench.hunter : job.stop.task === 'through' ? bench.racer(0.85) : bench.autopilot;
+          let seconds = 0,
+            still = 0;
+          while (bench.job === job && seconds < most) {
+            bench.run(1, robot, false);
+            seconds++;
+            // With the nose against a wall: back up and turn, as everybody does.
+            still = Math.abs(bench.car.speed) < 0.5 && !bench.standing && id !== 'thief' ? still + 1 : 0;
+            if (still > 4) {
+              const turned = -(robot(bench).steer ?? 0) || 0.6;
+              bench.run(1.8, () => ({ brake: 1, gas: 0, steer: turned }), false);
+              still = 0;
+            }
+            if (bench.damage > 0.9) bench.fix();
+          }
+          const { x, z } = bench.car;
+          return {
+            done: job.done,
+            stop: job.index,
+            stops: job.stops.length,
+            seconds,
+            medal: job.medal,
+            metres: Math.round(job.length),
+            at: [x, z],
+          };
+        },
+        [id, most],
+      );
+    let r = await once();
+    // Whether a thief is caught is also a matter of luck.
+    for (let more = 0; more < 2 && r && !r.done && id === 'thief'; more++) r = await once();
+    if (!r) continue;
+    check(`${id}: ${r.metres} m in ${r.seconds} s${r.medal ? `, medal ${r.medal}` : ''}`, r.done, r);
+    await page.evaluate(() => bench.job && bench.endJob());
+  }
+};
+
+const menus = async (page) => {
+  const start = await page.evaluate(() => [plan.MAP_NAME, plan.HONK_CITY, bench.car.y > 1, !!bench.job]);
+  check('the game begins there, and not in the middle of a job', String(start) === `${name},false,true,false`, start);
+
+  const found = await page.evaluate(() => {
+    for (const p of plan.PLACES) put(p.arrive.x, p.arrive.z, p.arrive.yaw);
+    for (const p of plan.PLACES) {
+      const { x, z } = plan.NETWORK.nearest(p).at;
+      put(x, z);
+      if (bench.job) bench.endJob();
+    }
+    for (const { x, z } of plan.ISLAND_STARS) put(x, z);
+    const { save } = bench,
+      there = save.elsewhere[plan.MAP_ID];
+    return {
+      places: [there.found.length, plan.PLACES.length],
+      stars: [there.stars.length, plan.ISLAND_STARS.length],
+      city: [save.found.length, save.stars.length],
+    };
+  });
+  check('every place can be found', found.places[0] === found.places[1], found);
+  check('every star can be taken', found.stars[0] === found.stars[1], found);
+  check('they do not count for Honk City', String(found.city) === '0,0', found);
+
+  const swim = await page.evaluate(async () => {
+    const { south } = plan.WORLD,
+      splashes = bench.save.stats.splashes;
+    bench.car.place(0, south + 40, 0, 0);
+    bench.run(2, undefined, false);
+    await new Promise((done) => setTimeout(done, 700));
+    const { d } = plan.NETWORK.nearest(bench.car);
+    return [bench.save.stats.splashes - splashes, d < 5, bench.car.y > 1];
+  });
+  check('somebody in the sea comes back to a road', String(swim) === '1,true,true', swim);
+
+  const night = await page.evaluate(() => {
+    const { x, z, yaw } = bench.layout.start;
+    put(x, z, yaw);
+    bench.callPolice();
+    bench.setHour(23);
+    bench.run(1);
+    const chased = bench.police.cars.filter((c) => c.visible).length;
+    bench.police.stop();
+    return [chased > 0, bench.countryTraffic.length > 0, bench.people.length > 10];
+  });
+  check('police, traffic and people are there', night.every(Boolean), night);
+
+  await page.evaluate(() => {
+    bench.pause();
+    bench.unfreeze();
+  });
+  await page.getByRole('button', { name: '🌍 Other maps' }).click();
+  await page.getByText('You are here').waitFor();
+  for (const [content, says] of [
+    ['{}', 'This is not a map for this game.'],
+    ['no json', 'This is not a map for this game.'],
+    [JSON.stringify({ ...JSON.parse(text), version: 9 }), 'This map is for a newer game.'],
+    [JSON.stringify({ ...JSON.parse(text), roads: [] }), 'The map has no roads.'],
+  ]) {
+    await page.locator('input[type=file]').setInputFiles(file(content));
+    await page.locator('p[role=status]', { hasText: says }).waitFor({ timeout: 5000 });
+  }
+  check('wrong files are refused with a reason', true);
+
+  await travel(page, page.locator('.task', { hasText: 'Honk City' }).getByRole('button', { name: 'Drive there' }));
+  const home = await page.evaluate(async () => {
+    const plan = await import('/src/world/plan/index.ts');
+    return [plan.HONK_CITY, bench.save.stars.length, Object.keys(bench.save.elsewhere).length];
+  });
+  check('back in Honk City, and the progress is kept', String(home) === 'true,0,1', home);
+
+  // A map that is good as a file but cannot be played: it has no room for a house.
+  await page.evaluate(() => bench.unfreeze());
+  const flat = JSON.parse(text);
+  flat.id = 'empty';
+  flat.name = 'Empty Place';
+  flat.buildings = flat.buildings.slice(0, 1);
+  await page.getByRole('button', { name: '🌍 Maps' }).click();
+  await page.locator('input[type=file]').setInputFiles(file(JSON.stringify(flat)));
+  await page.getByText('Empty Place is here').waitFor();
+  await page.evaluate(() => {
+    window.old = true;
+  });
+  await page.locator('.task', { hasText: 'Empty Place' }).getByRole('button', { name: 'Drive there' }).click();
+  await page.getByText('The map could not be opened').waitFor({ timeout: 60_000 });
+  await ready(page);
+  check(
+    'a map that cannot be played leads back to Honk City',
+    await page.evaluate(async () => (await import('/src/world/plan/index.ts')).HONK_CITY),
+  );
+  await page.evaluate(() => bench.unfreeze());
+  await page.getByRole('button', { name: '🌍 Maps' }).click();
+  const row = page.locator('.task', { hasText: 'Empty Place' });
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove it' }).click();
+  await page.getByText('Open a map file').waitFor();
+  check('a map can be removed', (await row.count()) === 0);
+};
+
+const everything = async (page, errors) => {
+  await menus(page);
+  // The broken map is told in the console as well, on purpose.
+  const real = errors.filter((e) => !/There is no room/.test(e));
+  errors.length = 0;
+  errors.push(...real);
+};
+await visit(
+  {
+    menus: everything,
+    work: drive(['pizza', 'taxi', 'fire', 'bus', 'ambulance'], 600),
+    races: drive(['ducks', 'thief', 'race:near', 'race:middle', 'race:far'], 1500),
+  }[part],
+);
+process.exit(failed ? 1 : 0);

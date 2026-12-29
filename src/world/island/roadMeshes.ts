@@ -32,6 +32,15 @@ const LOOKS: Record<RoadKind, Look> = {
     white = max(white, bar);
     white *= step(10.0, end);`,
   },
+  // The streets of a real village: no paint, and grass up to the asphalt
+  village: { surface: 'asphalt', color: 0x7b7875, shoulder: 0x84805f, paint: '' },
+  motorway: { surface: 'asphalt', color: 0x6a6968, shoulder: 0x8d8b86, paint: DASHES },
+  slip: {
+    surface: 'asphalt',
+    color: 0x6f6e6c,
+    shoulder: 0x8d8b86,
+    paint: 'white = max(white, stripe(abs(across), half_ - 0.42, 0.07));',
+  },
   lane: { surface: 'paving', color: 0xa39a8c, shoulder: 0x8c8375, paint: '' },
   dirt: {
     surface: 'sand',

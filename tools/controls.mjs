@@ -468,7 +468,7 @@ await check('the map says why one cannot jump', async () => {
       },
       [job, police],
     );
-    await find('Map');
+    await find('🗺️ Map');
     await press('Enter');
     return page.evaluate(() => document.querySelector('.places p')?.textContent ?? '');
   };

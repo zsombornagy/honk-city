@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RELEASES, releasesSince } from '../src/rules/releases';
-import { load, migrate, newSave, SAVE_VERSION, store } from '../src/rules/save';
+import { load, migrate, newSave, progressOn, SAVE_VERSION, store } from '../src/rules/save';
 
 /** A browser that keeps one text. */
 const browserWith = (text: string | null) => {
@@ -32,6 +32,22 @@ describe('saves', () => {
   it.each([null, '', 'not json', 'null'])('starts a new game with %j', (text) => {
     browserWith(text);
     expect(load()).toEqual(newSave());
+  });
+  it('keeps the progress of each map apart', () => {
+    const save = { ...newSave(), stars: [1, 2] };
+    progressOn(save, 'nowhere').stars.push(7);
+    expect(progressOn(save, 'honkCity').stars).toEqual([1, 2]);
+    expect(progressOn(save, 'somewhere').stars).toEqual([]);
+    browserWith(JSON.stringify(save));
+    expect(progressOn(load(), 'nowhere').stars).toEqual([7]);
+  });
+  it('mends the progress of a map without losing the others', () => {
+    const good = { stars: [3], medals: { near: 2 }, times: { near: 61 }, found: ['church'] };
+    browserWith(
+      JSON.stringify({ ...newSave(), elsewhere: { good, half: { stars: 'many', found: ['pond'] }, bad: 5 } }),
+    );
+    const { elsewhere } = load();
+    expect(elsewhere).toEqual({ good, half: { stars: [], medals: {}, times: {}, found: ['pond'] } });
   });
   it('shows the news to old players, not to new ones', () => {
     browserWith(null);

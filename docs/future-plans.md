@@ -15,6 +15,7 @@ help, and which moment do they want again? That says more than any list.
 | Gears on touch screens: hide the gear stick modes, or add buttons for them | One can choose a gear stick there, but has nothing to shift with |
 | “Try again” when the game itself does not load | If the main script does not arrive, the loading screen stays for ever |
 | Better pictures again after a slow moment | Quality goes down when frames are slow, and stays down until the page is loaded again |
+| Maps drawn by hand besides Honk City, and ramps, pins or parcels on real places | When somebody has played on a real place for a while: see what is missing there |
 | A choice “beautiful / fast” in the menu | Only if a computer really struggles; see “Measure first” |
 
 Small things that look wrong: the engine tray sticks out of some cars after a crash, and splinters can fly through the
@@ -28,8 +29,8 @@ day.
 - **With real things:** a steering wheel with its own stick, a phone in the hand, small speakers.
 - **Below 20 pictures per second** the game runs slower than real time, race clocks as well, because `src/game/game.ts`
   takes at most 50 ms per frame. That protects the physics. Change it only if somebody notices.
-- **The download** is one script of about 1 MB (300 kB packed). Splitting it helps only if the download turns out to be
-  the slow part, and not the building of the city.
+- **The download** is about 1 MB of scripts (300 kB packed), nearly all in one file. Splitting it further helps only if the
+  download turns out to be the slow part, and not the building of the city.
 
 ## In the code
 

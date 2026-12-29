@@ -24,6 +24,7 @@ export const post: JobDefinition = {
   icon: '📮',
   name: 'Island Post',
   about: 'Parcels from Tootopolis to villages all over the island.',
+  onlyInHonkCity: true,
   color: 0xe05a4a,
   fragile: { icon: '📦', what: 'cargo', warning: '📦 Crunch! Was that the parcel?' },
   alwaysOnMap: true,

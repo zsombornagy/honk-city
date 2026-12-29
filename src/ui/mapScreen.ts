@@ -1,4 +1,4 @@
-import { WORLD } from '../world/plan';
+import { MAP_NAME, WORLD } from '../world/plan';
 import { h } from './dom';
 import type { MapPin } from './hud';
 import type { WorldMap } from './worldMap';
@@ -21,7 +21,7 @@ export function mapPicture({ world, x, z, yaw, pins }: MapView): HTMLCanvasEleme
       width: WIDE,
       height: Math.round((WORLD.south - WORLD.north) * scale),
       role: 'img',
-      'aria-label': 'Map of the island',
+      'aria-label': `Map of ${MAP_NAME}`,
     }),
     g = canvas.getContext('2d')!,
     at = (p: { x: number; z: number }) => [(p.x - WORLD.west) * scale, (p.z - WORLD.north) * scale] as const;

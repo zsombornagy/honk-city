@@ -3,7 +3,7 @@ import { clamp, wrapAngle } from '../../core/math';
 import { Batch } from '../../graphics/batch';
 import type { Contact, MovingBody } from '../motion';
 import type { CatPlace } from '../plan';
-import { HIDEOUTS, land } from '../plan';
+import { HIDEOUTS, HONK_CITY, land } from '../plan';
 
 interface Coat {
   fur: number;
@@ -186,7 +186,7 @@ export class Cats {
     // Looks down to the bay
     this.giant.position.set(x, land.drawn(x, z) - 0.25, z);
     this.giant.rotation.y = 0.5;
-    this.group.add(this.giant);
+    if (HONK_CITY) this.group.add(this.giant);
     this.pose(0);
   }
   get cats() {

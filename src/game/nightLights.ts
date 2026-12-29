@@ -3,7 +3,7 @@ import type { Glow, Lamp } from '../graphics/lamplight';
 import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { CountryTraffic } from '../world/countryTraffic';
-import { type Building, directionOf, ISLAND_HALF, planCountry, TOWNS } from '../world/plan';
+import { type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, TOWNS } from '../world/plan';
 import type { Props } from '../world/props';
 import type { Traffic } from '../world/traffic';
 import type { GameContext } from './context';
@@ -34,6 +34,9 @@ const BRIGHT = new Set<Building['kind']>([
 const FIREFLIES = 90;
 /** From further away one does not see a street lamp any more. */
 const GLOW_REACH = 1100;
+
+/** On the map of a real place houses are everywhere. There the light on the ground moves along, in steps of so many metres. */
+const MOVING = { side: 620, step: 100 };
 
 /** A town with its lamps. The graphics card keeps the light on the ground for one town at a time. */
 interface Area {
@@ -69,14 +72,18 @@ export class NightLights {
   ) {
     const { buildings, blocks } = game.layout,
       rng = makeRng(23);
-    this.areas = [
-      { x: 0, z: 0, side: (ISLAND_HALF + 6) * 2 },
-      ...TOWNS.map(({ at, half }) => ({ x: at[0], z: at[1], side: Math.max(...half) * 2 + 60 })),
-    ].map((a) => ({ ...a, shops: [], lamps: [], glows: [] }));
+    this.areas = (
+      HONK_CITY
+        ? [
+            { x: 0, z: 0, side: (ISLAND_HALF + 6) * 2 },
+            ...TOWNS.map(({ at, half }) => ({ x: at[0], z: at[1], side: Math.max(...half) * 2 + 60 })),
+          ]
+        : [{ x: 0, z: 0, side: 1e5 }]
+    ).map((a) => ({ ...a, shops: [], lamps: [], glows: [] }));
     for (const b of [...buildings, ...planCountry().buildings])
       if (BRIGHT.has(b.kind)) this.areaOf(b)?.shops.push(...shopLamps(b));
     const parks = blocks.filter((b) => b.kind === 'park' || b.kind === 'lake');
-    for (let i = 0; i < FIREFLIES; i++) {
+    for (let i = 0; i < FIREFLIES && parks.length; i++) {
       const park = parks[i % parks.length],
         a = rng() * 6.28,
         r = 14 + rng() * 13;
@@ -100,12 +107,15 @@ export class NightLights {
       // A big town is seen from further away than a village next to the camera
       view = (a: Area) => (far(a) > 0 ? far(a) / a.side : far(a)),
       here = this.areas.reduce((a, b) => (view(b) < view(a) ? b : a));
-    if (here !== this.area) {
+    if (!HONK_CITY) this.moveAlong(here, eye);
+    else if (here !== this.area) {
       this.area = here;
       lamplight.drawTown([...here.lamps, ...here.shops], here.x, here.z, here.side);
     }
     const lamps: Lamp[] = [],
-      glows: Glow[] = this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows);
+      glows: Glow[] = HONK_CITY
+        ? this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows)
+        : [...this.nearGlows];
     const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0) => {
       const { head, tail } = lampSpots(spec),
         fx = Math.sin(p.yaw),
@@ -177,6 +187,22 @@ export class NightLights {
       }
     lamplight.showGlows(glows);
     lamplight.drawNear(lamps, stage.camera);
+  }
+
+  /** The middle of the light that lies on the ground now. */
+  private middle = { x: Infinity, z: Infinity };
+  private nearGlows: Glow[] = [];
+  private moveAlong(all: Area, eye: { x: number; z: number }) {
+    const { side, step } = MOVING,
+      x = Math.round(eye.x / step) * step,
+      z = Math.round(eye.z / step) * step;
+    if (this.area === all && x === this.middle.x && z === this.middle.z) return;
+    this.area = all;
+    this.middle = { x, z };
+    const within = (reach: number) => (l: { x: number; z: number }) =>
+      Math.max(Math.abs(l.x - x), Math.abs(l.z - z)) < reach;
+    this.game.stage.lamplight.drawTown([...all.lamps, ...all.shops].filter(within(side / 2 + 25)), x, z, side);
+    this.nearGlows = all.glows.filter(within(GLOW_REACH * 0.7));
   }
 
   private areaOf(p: { x: number; z: number }) {

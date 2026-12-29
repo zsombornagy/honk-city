@@ -2,12 +2,16 @@ import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math';
 import { Driver, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
-import { atHonkCity, type Edge, land, NETWORK, type Node, type Point } from './plan';
+import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind } from './plan';
 
 /** Cars appear and disappear this far from the player, where nobody looks. */
 const APPEAR = [170, 330],
   GONE = 400,
   SIGHT = 360;
+/** Tracks and race courses have no traffic. */
+const hasTraffic = (e: Edge) => !!e.road && e.road.kind !== 'dirt' && e.road.kind !== 'track';
+/** How fast people drive on each kind of road, in metres a second. */
+const FAST: Partial<Record<RoadKind, number>> = { road: 14.5, motorway: 27, slip: 13, village: 10, street: 10 };
 /** How many cars there are for each kilometre of road around the player, on the land and in town. */
 const PER_KILOMETRE = 5,
   PER_KILOMETRE_IN_TOWN = 11;
@@ -49,8 +53,9 @@ export class CountryTraffic {
     this.near = [];
     this.wanted = 0;
     for (const edge of NETWORK.edges) {
-      if (!edge.road || edge.road.kind === 'dirt' || edge.road.kind === 'track') continue;
-      const busy = (edge.road.kind === 'road' ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) / 1000,
+      if (!hasTraffic(edge)) continue;
+      const calm = edge.road!.kind !== 'street' && edge.road!.kind !== 'lane',
+        busy = (calm ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) / 1000,
         metres = edge.length / (edge.points.length - 1);
       for (const q of edge.points) {
         const d = Math.hypot(q.x - p.x, q.z - p.z);
@@ -64,13 +69,17 @@ export class CountryTraffic {
   private appear(d: CountryDriver) {
     const { edge, s } = this.near[Math.floor(Math.random() * this.near.length)];
     d.edge = edge;
-    d.way = Math.random() < 0.5 ? 1 : -1;
+    d.way = edge.road!.oneWay || Math.random() < 0.5 ? 1 : -1;
     d.s = s;
     const at = this.lane(d, 0);
     if (this.list.some((o) => o !== d && !o.parked && Math.hypot(o.x - at.x, o.z - at.z) < 25)) return;
     Object.assign(d, { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(at.dx, at.dz), speed: 8, dizzy: 0, waiting: 0 });
     d.mesh.repair();
     d.parked = false;
+  }
+  private park(d: CountryDriver) {
+    d.parked = true;
+    d.mesh.root.visible = false;
   }
   /** A point in the right lane, `ahead` metres further on. */
   private lane(d: CountryDriver, ahead: number) {
@@ -83,10 +92,13 @@ export class CountryTraffic {
   /** At a junction: any road that has asphalt, but not the way back. */
   private turnOff(d: CountryDriver) {
     const node: Node = d.way > 0 ? d.edge.b : d.edge.a,
-      roads = node.edges.filter((e) => e !== d.edge && e.road && e.road.kind !== 'dirt' && e.road.kind !== 'track');
+      // Not into a one-way street from its end
+      roads = node.edges.filter((e) => e !== d.edge && hasTraffic(e) && !(e.road!.oneWay && e.a !== node));
     // The city has drivers of its own, and at the end of a road one turns around.
     if (!roads.length || node.crossing) {
-      d.way = d.way > 0 ? -1 : 1;
+      // Nobody turns around on a motorway: at the edge of the map the car is gone.
+      if (d.edge.road!.oneWay) this.park(d);
+      else d.way = d.way > 0 ? -1 : 1;
       return;
     }
     d.edge = roads[Math.floor(Math.random() * roads.length)];
@@ -112,12 +124,12 @@ export class CountryTraffic {
       if (d.parked) continue;
       const dist = Math.hypot(car.x - d.x, car.z - d.z);
       if (dist > GONE) {
-        d.parked = true;
-        d.mesh.root.visible = false;
+        this.park(d);
         continue;
       }
       if (d.dizzy > 0) d.slide(dt);
       else this.drive(d, dt, car, reckless);
+      if (d.parked) continue;
       const steep =
         (land.height(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5, d.y + 1.5) -
           land.height(d.x - Math.sin(d.yaw) * 1.5, d.z - Math.cos(d.yaw) * 1.5, d.y + 1.5)) /
@@ -136,11 +148,11 @@ export class CountryTraffic {
     d.s = clamp(d.s, 0, d.edge.length) + ((d.x - here.x) * here.dx + (d.z - here.z) * here.dz) * d.way;
     const left = d.way > 0 ? d.edge.length - d.s : d.s;
     if (left < 6) this.turnOff(d);
+    if (d.parked) return;
     const turn = d.steer(this.lane(d, 6 + d.speed * 0.35), dt),
       later = this.lane(d, 10 + d.speed * 1.5),
       bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),
-      kind = d.edge.road!.kind,
-      fast = kind === 'road' ? 14.5 : kind === 'street' ? 10 : 6;
+      fast = FAST[d.edge.road!.kind] ?? 6;
     let want = Math.min(fast, left < 22 ? 7 : Infinity, 5 + 9.5 / (1 + bend * 2.5) - Math.abs(turn) * 4);
     want = Math.max(2.5, want);
     want = Math.min(want, d.behind(car, 6.5));

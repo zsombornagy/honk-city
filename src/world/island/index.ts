@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
-import { inHideout, Plants, planCountry } from '../plan';
+import { HONK_CITY, inHideout, Plants, planCountry } from '../plan';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
@@ -39,9 +39,11 @@ export class Island {
     this.group.add(this.settlements.group, this.fields.group);
     for (const done of this.settlements.build()) yield 0.75 + done * 0.15;
     for (const done of this.fields.build()) yield 0.9 + done * 0.05;
-    this.group.add(...makeIslandRoads(), ...makeBridges(), ...makeTunnels(), ...makeRails(), ...makeWaters());
+    this.group.add(...makeIslandRoads(), ...makeBridges(), ...makeTunnels(), ...makeWaters());
+    if (HONK_CITY) this.group.add(...makeRails());
     // The graphics card only knows one tunnel at a time.
-    setTunnel(findTunnels()[0].line);
+    const [tunnel] = findTunnels();
+    if (tunnel) setTunnel(tunnel.line);
     yield 1;
   }
   /** What needs the graphics card. Once, before the first picture. */
@@ -65,7 +67,7 @@ export function addIslandColliders(all: Colliders) {
   for (const c of [
     ...bridgeWalls(),
     ...tunnelWalls(),
-    ...railWalls(),
+    ...(HONK_CITY ? railWalls() : []),
     ...plantColliders(plants),
     ...settlementColliders(),
   ])

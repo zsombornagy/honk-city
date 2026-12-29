@@ -34,7 +34,9 @@ export type BuildingKind =
   | 'diner'
   | 'fuel'
   | 'skyscraper'
-  | 'statue';
+  | 'statue'
+  // Only on maps of real places
+  | 'shed';
 export type PropKind = 'cone' | 'bin' | 'hydrant' | 'lamp' | 'mailbox' | 'bench' | 'crate' | 'duck' | 'pin';
 
 /** x and z are the middle; column and row count blocks from the north-west corner. */
@@ -57,6 +59,8 @@ export interface Building {
   /** Outside of Honk City houses stand at any angle and height. `yaw` is added to `facing`. */
   yaw?: number;
   y?: number;
+  /** On a slope: so many metres of wall are under the house. */
+  foot?: number;
   color: number;
   accent: number;
   sign?: string;
@@ -112,4 +116,8 @@ export interface Layout extends Landmarks {
   stars: Star[];
   /** The middle of each set of ten pins. */
   bowlingAlleys: Point[];
+  /** Where people live and work: pizza, passengers and fires are there. */
+  homes: Building[];
+  /** Where the first drive begins. */
+  start: { x: number; y: number; z: number; yaw: number };
 }

@@ -57,6 +57,7 @@ export class Settlements {
       this.group.add(...a.meshes());
       yield 0.6;
     }
+    this.addFeet(buildings);
     const pavings = new Batch(),
       lawns = new Batch();
     for (const s of squares) {
@@ -67,10 +68,24 @@ export class Settlements {
         pavings.ground(0xb5a994, new THREE.CylinderGeometry(s.w / 2, s.w / 2, 0.4, 40), s.x, y - 0.14, s.z);
       else pavings.wall(PAVING, s.w, 0.4, s.d, s.x, y - 0.32, s.z);
     }
-    this.group.add(pavings.mesh(surface('paving'), false)!, lawns.mesh(surface('grass'), false)!, ...townWall());
+    if (squares.length)
+      this.group.add(pavings.mesh(surface('paving'), false)!, lawns.mesh(surface('grass'), false)!, ...townWall());
     yield 1;
   }
 
+  /** Walls under houses on a slope. They are so simple that they can stay when the houses are taken down. */
+  private addFeet(buildings: readonly Building[]) {
+    const parts = new Map<string, Batch>();
+    for (const { x, y = 0, z, w, d, yaw = 0, foot } of buildings) {
+      if (!foot) continue;
+      const key = `${Math.floor(x / 600)},${Math.floor(z / 600)}`,
+        b = parts.get(key) ?? new Batch();
+      parts.set(key, b);
+      b.at.makeRotationY(yaw).setPosition(x, y - foot, z);
+      b.box(0x99938a, w + 0.04, foot + 0.02, d + 0.04);
+    }
+    for (const b of parts.values()) this.group.add(b.mesh(plain)!);
+  }
   private makeBlades(b: Building) {
     const f = new Batch();
     for (let i = 0; i < 4; i++) {

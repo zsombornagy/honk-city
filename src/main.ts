@@ -2,32 +2,30 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import './ui/style.css';
-import { Game } from './game/game';
-import { SURFACES, surface } from './graphics/textures';
+import { chosenMap, giveUpMap } from './rules/maps';
 import { failed, loaded, progress } from './ui/loading';
-import { City } from './world/city';
-import { makeLayout } from './world/plan';
+import { choosePlace } from './world/plan/place/chosen';
 
-async function start() {
+/**
+ * Only what is needed to know which map is played. The rest of the game plans its world while its files are loaded, so it
+ * is loaded after that.
+ */
+async function main() {
   await progress(0.05, 'Unpacking the traffic lights…');
-  // The signs in the city are painted with this font, so it has to be there first.
-  await Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 20px Fredoka`))).catch(() => {});
-  for (const [i, kind] of SURFACES.entries()) {
-    await progress(
-      0.1 + (0.4 * i) / SURFACES.length,
-      i < SURFACES.length / 2 ? 'Laying bricks, one by one…' : 'Rolling out the grass…',
-    );
-    surface(kind);
+  // The signs in the city are painted with this font, so it has to be there first. Ł has a file of its own.
+  await Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 20px Fredoka`, 'AŁ'))).catch(() => {});
+  const map = await chosenMap();
+  choosePlace(map);
+  try {
+    await (await import('./start')).start();
+  } catch (error) {
+    if (!map) throw error;
+    // Whatever is wrong with it: nobody should be stuck on a map that does not start.
+    giveUpMap(error);
+    location.reload();
+    return;
   }
-  const city = new City(makeLayout());
-  for (const done of city.build())
-    await progress(0.5 + done * 0.35, done < 0.5 ? 'Building houses…' : 'Baking the pizza on the roof…');
-  await progress(0.88, 'Teaching people to jump out of the way…');
-  const game = new Game(document.querySelector('canvas')!, document.querySelector('#ui')!, city);
-  await progress(0.95, 'Polishing the cars…');
-  if (import.meta.env.DEV) (await import('./dev')).openTestBench(game);
-  await game.start();
   await progress(1, 'Honk honk!');
   loaded();
 }
-start().catch(failed);
+main().catch(failed);

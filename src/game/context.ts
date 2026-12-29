@@ -1,7 +1,7 @@
 import type { Sound } from '../audio/sound';
 import type { Effects } from '../effects';
 import type { Input } from '../input/input';
-import type { Save } from '../rules/save';
+import type { Progress, Save } from '../rules/save';
 import type { Hud } from '../ui/hud';
 import type { Colliders } from '../world/colliders';
 import type { Layout, makeGround } from '../world/plan';
@@ -13,6 +13,8 @@ import type { Stage } from './stage';
  */
 export interface GameContext {
   readonly save: Save;
+  /** What was found and won on the map that is played. In Honk City it is a part of the save itself. */
+  readonly progress: Progress;
   readonly layout: Layout;
   readonly ground: ReturnType<typeof makeGround>;
   /** Houses, trees and everything else that does not move. */

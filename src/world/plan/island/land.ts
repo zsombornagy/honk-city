@@ -1,8 +1,9 @@
 import { lerp } from '../../../core/math';
+import { freshWater, inRegion, wildHeight } from '../nature';
 import type { RoadKind } from './drawing';
 import { smoothstep } from './noise';
 import { RoadNet } from './roadNet';
-import { freshWater, inRegion, SEA, wildHeight } from './shape';
+import { SEA } from './shape';
 
 /** The ground is drawn as triangles with corners so many metres apart. The wheels feel the same triangles. */
 export const GRID = 4;
@@ -93,4 +94,3 @@ export class Land {
   }
 }
 export const land = new Land();
-export { atHonkCity } from './shape';
