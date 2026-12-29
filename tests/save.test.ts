@@ -45,6 +45,69 @@ describe('saves', () => {
     store(save);
     expect(load()).toEqual(save);
   });
+  it('keeps what is good when a save is damaged, and a copy of it', () => {
+    const texts = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => texts.get(key) ?? null,
+      setItem: (key: string, value: string) => texts.set(key, value),
+    });
+    const damaged = JSON.stringify({
+      version: 2,
+      money: 40,
+      stars: null,
+      cars: ['bean', 'spaceship'],
+      car: 'spaceship',
+      stats: { pizzas: 3, taxi: 'many' },
+      medals: { block: 2, tour: 'gold' },
+      hour: -3,
+      volume: 'loud',
+      view: 'above',
+      goals: ['pizza1', 7],
+      bindings: { steer: { id: 'Wheel', n: 0, index: 0, left: -1, right: null }, gears: 5 },
+    });
+    texts.set('honk-city', damaged);
+    const fresh = newSave();
+    expect(load()).toEqual({
+      ...fresh,
+      money: 40,
+      stats: { ...fresh.stats, pizzas: 3 },
+      medals: { block: 2 },
+      goals: ['pizza1'],
+      bindings: { gears: {}, actions: {} },
+    });
+    expect(texts.get('honk-city-damaged')).toBe(damaged);
+  });
+  const wheel = {
+    gears: { '1': { kind: 'button', id: 'Stick', n: 0, index: 1 } },
+    actions: { horn: { kind: 'button', id: 'Wheel', n: 0, index: 4 } },
+    steer: { id: 'Wheel', n: 0, index: 0, left: -1, right: 1 },
+    gas: { kind: 'axis', id: 'Wheel', n: 0, index: 2, rest: 1, full: -1 },
+  };
+  it.each([
+    '{"version":1,"money":12,"stats":{"pizzas":3}}',
+    JSON.stringify({
+      ...newSave(),
+      colors: { bean: 255 },
+      medals: { block: 1 },
+      times: { block: 41.5 },
+      bindings: wheel,
+    }),
+  ])('makes no copy of a good save, also of an old one', (good) => {
+    const texts = new Map([['honk-city', good]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => texts.get(key) ?? null,
+      setItem: (key: string, value: string) => texts.set(key, value),
+    });
+    expect(load()).toMatchObject(JSON.parse(good).bindings ? { bindings: wheel } : { money: 12 });
+    expect([...texts.keys()]).toEqual(['honk-city']);
+  });
+  it('plays with a save from a newer game and keeps what it does not know', () => {
+    browserWith(JSON.stringify({ ...newSave(), version: SAVE_VERSION + 1, money: 9, boats: ['duck'] }));
+    const save = load();
+    save.money += 5;
+    store(save);
+    expect(load()).toMatchObject({ version: SAVE_VERSION + 1, money: 14, boats: ['duck'] });
+  });
   it('plays on when the browser does not let it save', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => null,
@@ -52,6 +115,6 @@ describe('saves', () => {
         throw new Error('no space');
       },
     });
-    expect(() => store(newSave())).not.toThrow();
+    expect(store(newSave())).toBe(false);
   });
 });

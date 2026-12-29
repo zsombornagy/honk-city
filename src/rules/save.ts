@@ -1,9 +1,11 @@
 import type { HornId } from '../audio/sound';
 import type { DayMode } from '../core/clock';
+import { DAY_MODES } from '../core/clock';
 import type { Bindings } from '../input/bindings';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
 import { VERSION } from './releases';
+import { HORNS } from './shop';
 
 /** Everything that is counted, for the goals. */
 export interface Stats {
@@ -141,15 +143,129 @@ export function migrate(save: AnySave): AnySave {
   return { ...save, version };
 }
 
+type Table = Record<string, unknown>;
+const isTable = (v: unknown): v is Table => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Each check returns what is good about a value, or undefined when nothing is. */
+type Check<T> = (v: unknown) => T | undefined;
+const number =
+  (low = 0, high = Number.MAX_VALUE): Check<number> =>
+  (v) =>
+    typeof v === 'number' && v >= low && v <= high ? v : undefined;
+const text: Check<string> = (v) => (typeof v === 'string' ? v : undefined);
+const oneOf =
+  <T extends string>(all: readonly T[]): Check<T> =>
+  (v) =>
+    all.find((a) => a === v);
+const list =
+  <T>(check: Check<T>): Check<T[]> =>
+  (v) =>
+    Array.isArray(v) ? v.map(check).filter((x) => x !== undefined) : undefined;
+const table =
+  <T>(check: Check<T>): Check<Record<string, T>> =>
+  (v) => {
+    if (!isTable(v)) return undefined;
+    const good: Record<string, T> = {};
+    for (const [key, value] of Object.entries(v)) {
+      const kept = check(value);
+      if (kept !== undefined) good[key] = kept;
+    }
+    return good;
+  };
+/** A wheel, pedal or button that was set up: which device, and which numbers of it. */
+const control: Check<Table> = (v) =>
+  isTable(v) &&
+  typeof v.id === 'string' &&
+  typeof v.n === 'number' &&
+  typeof v.index === 'number' &&
+  Object.entries(v).every(([key, x]) => key === 'id' || key === 'kind' || number(-1e6, 1e6)(x) !== undefined)
+    ? v
+    : undefined;
+const bindings: Check<Bindings> = (v) => {
+  if (!isTable(v)) return undefined;
+  const good: Table = {};
+  for (const [key, value] of Object.entries(v)) {
+    const kept = key === 'gears' || key === 'actions' ? table(control)(value) : control(value);
+    if (kept) good[key] = kept;
+  }
+  good.gears ??= {};
+  good.actions ??= {};
+  return good as unknown as Bindings;
+};
+const names = <T extends string>(all: Record<T, unknown>) => Object.keys(all) as T[];
+/** The rules know nothing of car models. With a new car or gear mode, TypeScript asks for it here. */
+const CARS: Record<CarId, true> = { bean: true, pickup: true, icecream: true, rocket: true, monster: true };
+const GEARS: Record<GearMode, true> = { auto: true, stick: true, clutch: true };
+const count = number(),
+  horn = oneOf(HORNS.map((o) => o.id)),
+  car = oneOf(names(CARS));
+const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
+  version: count,
+  money: count,
+  stars: list(count),
+  cars: list(car),
+  car,
+  colors: table(number(0, 0xffffff)),
+  horns: list(horn),
+  horn,
+  stats: (v) => ({ ...newSave().stats, ...table(count)(v) }),
+  medals: table(count),
+  times: table(count),
+  goals: list(text),
+  found: list(text),
+  gearMode: oneOf(names(GEARS)),
+  steerRange: number(0.01, 1),
+  volume: number(0, 1),
+  bindings,
+  view: oneOf(names(VIEWS)),
+  hour: number(0, 24),
+  dayMode: oneOf(names(DAY_MODES)),
+  seenVersion: text,
+};
+/** Takes everything that is good from a save that may be damaged. The rest starts as in a new game. */
+export function mend(old: AnySave): Save {
+  const save: AnySave = { ...old };
+  for (const [key, check] of Object.entries(CHECKS)) {
+    if (!(key in save)) continue;
+    const good = check(save[key]);
+    if (good === undefined) delete save[key];
+    else save[key] = good;
+  }
+  const whole: Save = { ...newSave(), ...save };
+  // Nobody is without a car and a horn.
+  if (!whole.cars.length) whole.cars = ['bean'];
+  if (!whole.cars.includes(whole.car)) whole.car = whole.cars[0];
+  if (!whole.horns.length) whole.horns = ['beep'];
+  if (!whole.horns.includes(whole.horn)) whole.horn = whole.horns[0];
+  return whole;
+}
+/** Whether something of `old` was lost: new fields do not count. */
+const lost = (old: AnySave, save: Save) =>
+  Object.entries(old).some(([key, value]) =>
+    key === 'stats' && isTable(value)
+      ? Object.entries(value).some(([k, n]) => (save.stats as unknown as Table)[k] !== n)
+      : JSON.stringify(value) !== JSON.stringify((save as unknown as Table)[key]),
+  );
+
 export function load(): Save {
-  const fresh = newSave();
+  let kept: string | null = null;
   try {
-    const text = localStorage.getItem(KEY);
-    if (!text) return fresh;
-    const old = migrate(JSON.parse(text)) as Partial<Save>;
-    return { ...fresh, ...old, stats: { ...fresh.stats, ...old.stats } };
+    kept = localStorage.getItem(KEY);
+    if (!kept) return newSave();
+    const old = migrate(JSON.parse(kept)),
+      save = mend(old);
+    if (lost(old, save)) keepDamaged(kept);
+    return save;
   } catch {
-    return fresh;
+    if (kept) keepDamaged(kept);
+    return newSave();
+  }
+}
+/** The game writes over a damaged save soon. Somebody who looks for it later finds it here. */
+function keepDamaged(text: string) {
+  try {
+    localStorage.setItem(`${KEY}-damaged`, text);
+  } catch {
+    /* no room for it */
   }
 }
 /** Another tab of the game has saved something: what this one knows is out of date. */
@@ -158,10 +274,12 @@ export function onSavedElsewhere(tell: () => void) {
     if (e.key === KEY) tell();
   });
 }
-export function store(s: Save) {
+/** False when the browser keeps nothing, as in some private windows. One can play all the same. */
+export function store(s: Save): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    return true;
   } catch {
-    /* private window: play without saving */
+    return false;
   }
 }
