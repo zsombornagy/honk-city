@@ -148,10 +148,10 @@ original was never touched.
 
 ## 22. Light, not only shapes
 
-One fixed afternoon with a low, warm sun, haze, soft dark corners and glow, instead of only more details on every model.
+Warm sun, haze, soft dark corners and glow, instead of only more details on every model.
 **Why.** Light changes everything on the screen at once and costs the same however big the city gets. More triangles only help
 what is close.
-**Instead of** a day that passes: every hour would need its own balance of light, and night needs lamps that light the road.
+At first it was one fixed afternoon. Decision 24 let the day pass.
 **Costs.** The picture is drawn into a buffer first, about 2 to 3 ms for each frame. Slow computers do without the dark
 corners. Our own shader parts depend on the version of Three.js.
 
@@ -160,3 +160,23 @@ corners. Our own shader parts depend on the version of Three.js.
 Rooms are painted by a shader, grass exists only around the eye, clouds and islands are drawn once.
 **Why.** A driver passes a window in half a second. It has to look right, not be right.
 **Costs.** None of these can become part of the game: nobody will ever walk into such a room.
+
+## 24. A day that passes, with lamps in a map
+
+Five rows of colours for the height of the sun, and all lamps of the town painted into a map of the ground.
+**Why.** The same streets look new four times. A table can be tuned by eye and tested by numbers: no jump at midnight, no
+moon while the sun shines. The map costs the same for one lamp and for three hundred, and measured there is no
+difference between a frame by day and by night.
+**Instead of** a physical model of the air, which is right but hard to steer, and of lamps of Three.js, which would
+have been affordable for perhaps ten of them.
+**Costs.** Lamps throw no shadows and shine through walls. Only the light that comes most strongly at a place decides the
+direction. A long bridge over a road would need a second map.
+
+## 25. Photos with names instead of descriptions
+
+`npm run photos` takes over 400 small photos and writes [photos.md](photos.md), where each has a name to copy.
+**Why.** "The third house looks odd in the evening" is hard to find, `house_c_evening` is not. After a change git shows
+which photos are different, also where nobody expected it.
+**Instead of** a test that fails when a picture changes: most changes of pictures are wanted, and graphics cards round differently.
+**Costs.** About 11 MB in the repository, and more with each change of the light, because then all photos are new. If that
+becomes too much, take the photos before a release only.

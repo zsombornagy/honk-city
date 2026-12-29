@@ -42,9 +42,15 @@ bowling pins at the end of a jump, stars in hidden places, and 34 goals.
   10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
+- **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the menu you can stay
+  at the time of day you like best.
 - **In the menu the game stops completely** and saves, so it can stay open for days.
 
 ![The police are coming](docs/images/police.jpg)
+
+![Driving home along the sea at night](docs/images/night.jpg)
+
+**[The photo album](docs/photos.md)** shows every place, car and person at four times of the day.
 
 ## How it is made
 
@@ -69,7 +75,8 @@ Six ideas worth a look:
   (`src/graphics/textures.ts`), so light catches every brick and window frame.
 - **Cars that fall apart.** Every corner near a crash is pushed in, and the car is sawn into pieces that hang, drag
   and fly off (`src/vehicles/wreck.ts`). A repair lets them fly back.
-- **An afternoon in shaders.** Low sun and haze, waves, 15,000 tufts of grass that travel with the camera, and rooms
+- **A day in shaders.** Sun, moon, haze and stars from one small table, three hundred lamps painted into a single map of
+  light (`src/graphics/lamplight.ts`), waves, 15,000 tufts of grass that travel with the camera, and rooms
   behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
   the five cars sound different, react to the gas pedal, and cough when they are damaged.
@@ -87,6 +94,7 @@ npm run playtest   # the robot driver (first: npx playwright install chromium)
 npm run events     # police, crashes and repairs, bowling, sounds, and the pause that costs nothing
 npm run controls   # menus with keys only, two tabs, fast screens
 npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
+npm run photos     # the photo album in docs/photos.md: everything at four times of the day
 npm run pictures   # new pictures for this page and the portfolio
 npm run build      # the published site in dist/
 npm run loading    # the loading screen: fast, on a slow connection, and without 3D

@@ -71,6 +71,7 @@ frame. What the parts do is in the parts.
 | `passengers.ts` | People who wait, jump in and wave goodbye |
 | `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, fines, rewards |
 | `navigator.ts` | The way to the next stop: line, arrow and pins on the map |
+| `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
 | `screenHost.ts` | Everything that menus can see and do |
 

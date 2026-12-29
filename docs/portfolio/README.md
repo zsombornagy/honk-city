@@ -20,4 +20,5 @@ robot driver plays the game to test it.
 | `taxi.webp` | An ice cream van carries a passenger who asks a question in a speech bubble. |
 | `inside.webp` | The view from the driver's seat, with a steering wheel, gauges, a mirror and red dice. |
 | `police.webp` | A police car with flashing lights chases a red sports car. |
+| `night.webp` | A yellow car drives along the sea at night, headlights on, under a full moon. |
 | `garage.webp` | The garage menu with five cars, paint colours and horns. |

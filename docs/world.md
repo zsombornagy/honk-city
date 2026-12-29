@@ -97,10 +97,37 @@ Bushes are not in the way of a car: they hug the walls, and their shader bends t
 
 | File | How it works |
 |---|---|
-| `src/graphics/air.ts` | The direction of the sun, and haze that is warmer when one looks towards it |
-| `src/graphics/sky.ts` | Clouds, islands and sun, drawn once into a cube that is also used for reflections |
+| `src/core/clock.ts` | The time of day: how fast it goes, and the choices in the menu |
+| `src/graphics/daylight.ts` | `Daylight`: every colour and strength of light for an hour. Plain numbers, tested without a screen |
+| `src/graphics/air.ts` | Haze that is warmer when one looks towards the sun, and mist on the ground in the morning |
+| `src/graphics/sky.ts` | Clouds, sun, moon, stars and islands behind everything, and what they throw onto shiny things |
+| `src/graphics/lamplight.ts` | The lamps of the town, see below |
+| `src/game/nightLights.ts` | Collects the lamps: streets, shops, cars, police, fire, rings, and fireflies in the parks |
 | `src/graphics/picture.ts` | What happens to the finished picture, see below |
-| `src/game/stage.ts` | The sun as a lamp, its shadows, and what is switched off on slow computers |
+| `src/game/stage.ts` | The sun or the moon as a lamp, its shadows, and what is switched off on slow computers |
+
+### Day and night
+
+A day takes about 16 minutes, the night a third of it. `Game` moves `save.hour`, and `Stage.setHour` turns it into light.
+
+**The light of an hour** comes from `LOOKS` in `daylight.ts`: five rows with all colours, one for each height of the sun,
+from deep night to noon. Everything between two rows is mixed. To change a mood, change a row and look at the
+[photo album](photos.md). There is one lamp with shadows. In the twilight the sun fades out, the lamp moves to the moon
+while it is dark, and fades in again, so nobody sees it jump. It turns in steps of a fifth of a degree: with a new
+direction in every frame the edges of all shadows would shiver.
+
+**Numbers for every shader.** Whoever wants all materials to know something (how dark it is, how bright the lamps are)
+puts it into `EVERYWHERE` in `shaders.ts`. One change is seen by all of them at once.
+
+**Hundreds of lamps for the price of one.** Lamps of Three.js cost time in every pixel for each lamp. So `LampMap`
+paints the light of all lamps into a map of the ground, seen from above, and every surface looks up its own place.
+A second texture remembers where the light comes from, so walls, cars and people are lit from the right side. There are two such
+maps: one of the town, painted again only when a street lamp falls or stands up, and a sharper one around the player for
+everything that moves. The price: these lamps throw no shadows, and light goes through walls.
+
+**Windows** light up one by one at dusk, because each room compares a number of its own with `townAwake`.
+
+### The picture
 
 A frame is drawn into a picture with more brightness than a screen can show. `Picture` then makes corners darker (from
 the depth of the picture, at half the size), lets very bright spots glow, and at last turns it into colours for the

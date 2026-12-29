@@ -11,6 +11,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run events` | Police, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, sliders, two tabs, fast screens, impatient clicks | 10 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
+| `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 40 s | no |
 | `npm run loading` | The loading screen: fast, slow, and without 3D (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build) | 20 s | no |
 
@@ -31,6 +32,8 @@ cannot reach, add it there first and see it fail.
 | `save.test.ts` | Migration steps, broken saves, a browser that refuses to store |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
+| `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
+| `album.test.ts` | The photo album is complete and its names are unique |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
@@ -52,9 +55,20 @@ bench.save.money;
 
 `run` calls `Game.advance` again and again without waiting for the clock. The second argument takes over the controls;
 `bench.autopilot` is a driver that finds the way by itself. You can use all of this in the console of the browser while you
-work on something: `bench.place(0, 0, 0)`, `bench.changeCar('monster')`.
+work on something: `bench.place(0, 0, 0)`, `bench.changeCar('monster')`, `bench.setHour(21)`.
 
 Because the bench is the only door, the inside of the game can be rebuilt without touching the tools.
+
+## The photo album
+
+[photos.md](photos.md) shows the city, the cars and the people at four times of the day, next to each other. Each photo has a name to
+copy. `npm run photos` takes them all again and writes the page; `npm run photos -- car_bean` only those whose name
+starts like this. The list is `tools/photoList.mjs`: a new photo is one entry there. Never give an old name to a
+different photo, because people use the names to talk about them.
+
+Every scene starts with a new game, a fixed clock and fixed chance. Graphics cards still round a little differently each
+time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
+shows exactly what a change did to the picture.** Look at that list before you commit.
 
 ## Recordings: proof for a refactor
 

@@ -78,6 +78,17 @@ The snapshot of the plan changes, because later blocks get other random numbers.
 `PropKind` in `src/world/plan/types.ts`, its properties and shape in `src/world/propKinds.ts`, and `prop('kind', x, z)` in a
 block.
 
+## A new lamp
+
+Everything that shines at night is collected in `src/game/nightLights.ts`. Lamps that stand still belong to `shops` or
+`lightStreets`, moving ones are pushed to `lamps` in `update`. `glows` is what one sees of the lamp itself. Something that
+should shine by itself multiplies its `totalEmissiveRadiance` with `townLamps`, like the signs in
+`src/world/buildings/sign.ts`.
+
+## A new photo
+
+An entry in `GROUPS` in `tools/photoList.mjs`, then `npm run photos -- its_name`. The page is written again as well.
+
 ## A new button
 
 1. Add it to `ACTIONS` in `src/input/bindings.ts` and give it a key in `src/input/input.ts`.
@@ -91,14 +102,15 @@ works with the horn.
 
 1. A new entry at the top of `RELEASES` in `src/rules/releases.ts`, in words for players.
 2. The same number in the package files: `npm version 1.5.0 --no-git-tag-version`. A test compares them.
-3. Push to `main`, wait until it is online, then tag that commit: `git tag v1.5.0 && git push origin v1.5.0`.
+3. `npm run photos`, so that the album shows this version.
+4. Push to `main`, wait until it is online, then tag that commit: `git tag v1.5.0 && git push origin v1.5.0`.
 
 The number reads *big change . new things . repairs*. Everybody who has played before sees the news once, before the title
 screen. Changes that no player notices need no version.
 
 ## A new system
 
-For something that goes on while driving, such as weather or fuel:
+For something that goes on while driving, such as rain or fuel:
 
 1. A class in `src/game` that takes `GameContext`, and other systems by name if it really needs them.
 2. Create it in `Game`, and call its `update` at the right place in `updateGame`. [architecture.md](architecture.md#one-frame)
