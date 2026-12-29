@@ -335,6 +335,9 @@ await check('phones have a horn, and buttons that do not lie on each other', asy
     [320, 568],
     [360, 640],
     [390, 844],
+    [360, 330],
+    [422, 390],
+    [500, 375],
     [667, 375],
     [844, 390],
   ]) {
@@ -362,7 +365,7 @@ await check('phones have a horn, and buttons that do not lie on each other', asy
         );
     }
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/phone-${width}.jpg`, type: 'jpeg' });
-    if (width === 360) {
+    if (height === 640) {
       const finger = await p.context().newCDPSession(p);
       const at = (name) => {
         const b = boxes.find((b) => b.name.includes(name));

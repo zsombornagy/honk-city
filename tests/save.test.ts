@@ -55,8 +55,8 @@ describe('saves', () => {
       version: 2,
       money: 40,
       stars: null,
-      cars: ['bean', 'spaceship'],
-      car: 'spaceship',
+      cars: ['pickup', 5],
+      car: 'bean',
       stats: { pizzas: 3, taxi: 'many' },
       medals: { block: 2, tour: 'gold' },
       hour: -3,
@@ -70,6 +70,8 @@ describe('saves', () => {
     expect(load()).toEqual({
       ...fresh,
       money: 40,
+      cars: ['pickup'],
+      car: 'pickup',
       stats: { ...fresh.stats, pizzas: 3 },
       medals: { block: 2 },
       goals: ['pizza1'],
@@ -107,6 +109,14 @@ describe('saves', () => {
     save.money += 5;
     store(save);
     expect(load()).toMatchObject({ version: SAVE_VERSION + 1, money: 14, boats: ['duck'] });
+  });
+  it('does not throw away what was bought in a newer game', () => {
+    const newer = { ...newSave(), cars: ['spaceship', 'pickup'], car: 'spaceship', horns: ['whale'], horn: 'whale' };
+    browserWith(JSON.stringify(newer));
+    const save = load();
+    expect(save).toMatchObject({ car: 'pickup', horn: 'beep' });
+    store(save);
+    expect(load()).toMatchObject({ cars: ['spaceship', 'pickup'], horns: ['beep', 'whale'] });
   });
   it('plays on when the browser does not let it save', () => {
     vi.stubGlobal('localStorage', {

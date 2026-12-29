@@ -198,14 +198,16 @@ const GEARS: Record<GearMode, true> = { auto: true, stick: true, clutch: true };
 const count = number(),
   horn = oneOf(HORNS.map((o) => o.id)),
   car = oneOf(names(CARS));
+/** Also ids that this game does not know: an old tab must not throw away what was bought in a newer game. */
+const owned = <T extends string>() => list(text) as Check<T[]>;
 const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   version: count,
   money: count,
   stars: list(count),
-  cars: list(car),
+  cars: owned(),
   car,
   colors: table(number(0, 0xffffff)),
-  horns: list(horn),
+  horns: owned(),
   horn,
   stats: (v) => ({ ...newSave().stats, ...table(count)(v) }),
   medals: table(count),
@@ -232,10 +234,10 @@ export function mend(old: AnySave): Save {
   }
   const whole: Save = { ...newSave(), ...save };
   // Nobody is without a car and a horn.
-  if (!whole.cars.length) whole.cars = ['bean'];
-  if (!whole.cars.includes(whole.car)) whole.car = whole.cars[0];
-  if (!whole.horns.length) whole.horns = ['beep'];
-  if (!whole.horns.includes(whole.horn)) whole.horn = whole.horns[0];
+  if (!whole.cars.some(car)) whole.cars.unshift('bean');
+  if (!whole.cars.includes(whole.car)) whole.car = whole.cars.find(car) ?? 'bean';
+  if (!whole.horns.some(horn)) whole.horns.unshift('beep');
+  if (!whole.horns.includes(whole.horn)) whole.horn = whole.horns.find(horn) ?? 'beep';
   return whole;
 }
 /** Whether something of `old` was lost: new fields do not count. */

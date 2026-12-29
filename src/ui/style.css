@@ -327,7 +327,13 @@ button {
   bottom: calc(38px + var(--size));
 }
 @media (orientation: landscape) and (max-height: 620px) {
-  /* The map is above the steering buttons, so the horn is next to them. */
+  /* The map is above the steering buttons, so the horn is next to it. */
+  .touch .horn {
+    left: 142px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 500px) {
+  /* Room for five buttons side by side */
   .touch .horn {
     left: calc(2 * var(--second) - var(--edge));
     bottom: 24px;
