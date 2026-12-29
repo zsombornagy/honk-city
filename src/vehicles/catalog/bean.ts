@@ -85,6 +85,7 @@ export const bean: CarDefinition = {
   eyeLevel: 0.6,
   mirrors: { height: 0.15, painted: true },
   doorHandles: { count: 1, color: CHROME },
+  shirt: 0x4aa8ff,
   wheels: { width: 0.24, rim: 0.66, spokes: 8, spokeWidth: 0.22, spokeColor: CHROME, inset: 0.17 },
   antenna: [0, 1.52, -0.85],
   addDetails(kit) {

@@ -96,6 +96,17 @@ export function housing({ arch, sill, wheelY }: BodyShape, inner: number, outer:
   return g;
 }
 
+/** Where a mirror sits on the body, on the left side. */
+export function mirrorAt(spec: CarSpec) {
+  const { body, cabin, mirrors } = CAR_CATALOG[spec.id];
+  if (!cabin) {
+    const [y, z] = mirrors.at ?? [1.5, 1.22];
+    return { x: curve(body.width)(z), y, z };
+  }
+  const z = cabin.low.front - 0.42;
+  return { x: cabin.low.w, y: curve(body.top)(z) + 0.12, z };
+}
+
 /** Draws everything but the wheels. */
 export function drawCar(spec: CarSpec): CarDrawing {
   const { cabin, archGap, mirrors, doorHandles, addDetails, ...design } = CAR_CATALOG[spec.id];
@@ -147,15 +158,21 @@ export function drawCar(spec: CarSpec): CarDrawing {
 
   const noseHeight = (body.sill + top(front)) / 2;
   // Mirrors, door handles, wipers
-  const mz = cabin ? cabin.low.front - 0.42 : 1.22,
-    my = cabin ? top(mz) + 0.12 : 1.5,
-    mx = (cabin ? cabin.low.w : width(mz)) + 0.05;
+  const mirror = mirrorAt(spec),
+    { y: my, z: mz } = mirror,
+    mx = mirror.x + 0.05;
   bothSides((s) => {
     plain.add(new THREE.BoxGeometry(0.16, 0.035, 0.05), PLASTIC, s * mx, my - 0.05, mz);
     (mirrors.painted ? painted : plain).add(pebble(0.13, mirrors.height, 0.17), PLASTIC, s * (mx + 0.13), my, mz);
     metal.add(pebble(0.1, 0.11, 0.02), CHROME, s * (mx + 0.13), my, mz - 0.085);
     for (const g of body.gaps.slice(0, doorHandles.count))
-      metal.add(pebble(0.035, 0.035, 0.17), doorHandles.color, s * (width(g) + 0.02), top(g) - 0.24, g + 0.14);
+      metal.add(
+        pebble(0.035, 0.035, 0.17),
+        doorHandles.color,
+        s * (width(g) + 0.02),
+        doorHandles.y ?? top(g) - 0.24,
+        g + 0.14,
+      );
   });
   if (cabin)
     for (const x of [-0.28, 0.22])

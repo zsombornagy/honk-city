@@ -6,6 +6,7 @@ import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
 import { HONK_CITY, MAP_ID, NETWORK, type Place, type Point, pathLength, route } from '../world/plan';
 import type { Game } from './game';
 import type { Destination, StartPoint } from './jobDirector';
+import { Portraits } from './portraits';
 
 /** What the menus can see and do. The menus know nothing else about the game. */
 export function makeScreenHost(game: Game): ScreenHost {
@@ -69,6 +70,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       },
     };
   };
+  const portraits = new Portraits(game.stage);
   return {
     save,
     tasks: () => jobs.startPoints.map(task),
@@ -114,6 +116,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       player.change();
       game.loop.drawStill();
     },
+    picture: (spec, show) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, show),
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
     play: () => game.play(),

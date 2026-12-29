@@ -1,9 +1,11 @@
 import { clamp, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
-import { CAR_SPECS } from '../vehicles/catalog';
-import type { Contact, MovingBody } from './motion';
+import { type CarId, carSpec } from '../vehicles/catalog';
+import { type Contact, circlesOf, type MovingBody } from './motion';
 import type { Point } from './plan';
 
+/** What people drive here. */
+export const ON_THE_ROAD: CarId[] = ['bean', 'pickup', 'wagon', 'icecream', 'bean', 'taxi', 'goat', 'camper'];
 const COLORS = [0xf2f2f2, 0x4a7fb5, 0x59a96a, 0xe0a030, 0x9a6fb0, 0x707884, 0x3fb8b0];
 /** Dented cars are whole again when they are this far away. */
 const MENDED = 110;
@@ -39,7 +41,7 @@ export class Driver {
   private spin = 0;
 
   constructor(number: number) {
-    this.mesh = new CarMesh(CAR_SPECS[[0, 1, 0, 2, 0, 1][number % 6]], COLORS[number % COLORS.length]);
+    this.mesh = new CarMesh(carSpec(ON_THE_ROAD[number % ON_THE_ROAD.length]), COLORS[number % COLORS.length]);
   }
 
   slide(dt: number) {
@@ -89,32 +91,34 @@ export class Driver {
   touch(car: MovingBody, before?: TrafficContact): TrafficContact | undefined {
     const { spec } = this.mesh;
     let contact = before;
-    if (Math.hypot(car.x - this.x, car.z - this.z) >= 7 || car.y - this.y >= 1.5 || this.y - car.y > LEVEL)
+    const reach = car.long ? 10 : 7;
+    if (Math.hypot(car.x - this.x, car.z - this.z) >= reach || car.y - this.y >= 1.5 || this.y - car.y > LEVEL)
       return contact;
     // The other car as two circles, front and back.
-    for (const s of [-1, 1]) {
-      const ox = car.x - (this.x + Math.sin(this.yaw) * s * spec.length * 0.25),
-        oz = car.z - (this.z + Math.cos(this.yaw) * s * spec.length * 0.25);
-      const o = Math.hypot(ox, oz) || 0.01,
-        depth = car.r + spec.width * 0.6 - o;
-      if (depth > 0 && (!contact || depth > contact.depth)) {
-        contact = {
-          nx: ox / o,
-          nz: oz / o,
-          mesh: this.mesh,
-          yaw: this.yaw,
-          depth,
-          vx: this.dizzy > 0 ? this.px : Math.sin(this.yaw) * this.speed,
-          vz: this.dizzy > 0 ? this.pz : Math.cos(this.yaw) * this.speed,
-          push: (x, z) => {
-            this.px = x;
-            this.pz = z;
-            this.spin = clamp((ox * z - oz * x) * 0.12 * s, -4, 4);
-            this.dizzy = 1.6;
-          },
-        };
+    for (const { x, z } of circlesOf(car))
+      for (const s of [-1, 1]) {
+        const ox = x - (this.x + Math.sin(this.yaw) * s * spec.length * 0.25),
+          oz = z - (this.z + Math.cos(this.yaw) * s * spec.length * 0.25);
+        const o = Math.hypot(ox, oz) || 0.01,
+          depth = car.r + spec.width * 0.6 - o;
+        if (depth > 0 && (!contact || depth > contact.depth)) {
+          contact = {
+            nx: ox / o,
+            nz: oz / o,
+            mesh: this.mesh,
+            yaw: this.yaw,
+            depth,
+            vx: this.dizzy > 0 ? this.px : Math.sin(this.yaw) * this.speed,
+            vz: this.dizzy > 0 ? this.pz : Math.cos(this.yaw) * this.speed,
+            push: (px, pz) => {
+              this.px = px;
+              this.pz = pz;
+              this.spin = clamp((ox * pz - oz * px) * 0.12 * s, -4, 4);
+              this.dizzy = 1.6;
+            },
+          };
+        }
       }
-    }
     return contact;
   }
   /** `dist` is how far the player is. */

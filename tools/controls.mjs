@@ -99,6 +99,47 @@ await check('every gear change counts on a fast screen', async () => {
   assert.equal(gears, '1,-1,1,-1,1,-1,1,-1,1,-1,1,-1');
 });
 
+await check('the garage has a picture of every car, painted in its colour', async () => {
+  const seen = await page.evaluate(async () => {
+    const { bench } = window,
+      money = bench.save.money;
+    bench.play();
+    bench.save.money = 1e5;
+    bench.openGarage();
+    const all = () => [...document.querySelectorAll('.card img')];
+    for (let i = 0; i < 400 && !all().every((p) => p.src); i++) await new Promise((next) => setTimeout(next, 50));
+    /** The colour in the middle of the picture of the first car. */
+    const middle = async () => {
+      const [first] = all();
+      for (let i = 0; i < 100 && !first.src; i++) await new Promise((next) => setTimeout(next, 50));
+      await first.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: 300, height: 168 }).getContext('2d');
+      g.drawImage(first, 0, 0);
+      const { data } = g.getImageData(0, 0, 300, 168),
+        sum = [0, 0, 0, 0];
+      for (let i = 0; i < data.length; i++) sum[i % 4] += data[i];
+      return sum;
+    };
+    const pictures = all().map((p) => p.src),
+      yellow = await middle();
+    document.querySelector('[aria-label="Blue paint"]').click();
+    const painted = await middle();
+    const log = {
+      cars: bench.carIds.length,
+      pictures: new Set(pictures).size,
+      full: yellow[3] / 255 / (300 * 168),
+      changed: painted[2] / painted[0] > (yellow[2] / yellow[0]) * 1.2,
+    };
+    delete bench.save.colors.bean;
+    bench.changeCar('bean');
+    bench.save.money = money;
+    bench.play();
+    return log;
+  });
+  assert.equal(seen.pictures, seen.cars);
+  assert(seen.full > 0.12 && seen.full < 0.8, `the car fills ${seen.full} of its picture`);
+  assert(seen.changed, 'the picture follows the paint');
+});
 await check('the engine is silent in the garage', async () => {
   const loud = await page.evaluate(() => {
     const { bench } = window,

@@ -2,7 +2,24 @@ import type { EngineVoice } from '../../audio/engineModel';
 import type { Batch } from '../../graphics/batch';
 import type { BodyShape, CabinShape } from '../loft';
 
-export type CarId = 'bean' | 'pickup' | 'icecream' | 'rocket' | 'monster';
+export type CarId =
+  | 'bean'
+  | 'wagon'
+  | 'taxi'
+  | 'pickup'
+  | 'goat'
+  | 'icecream'
+  | 'camper'
+  | 'hotdog'
+  | 'bus'
+  | 'rocket'
+  | 'muscle'
+  | 'fireengine'
+  | 'monster'
+  | 'hotrod'
+  | 'limo'
+  | 'duck'
+  | 'comet';
 
 /** How a car drives and behaves in the game: plain numbers, no geometry. */
 export interface CarSpec {
@@ -114,11 +131,15 @@ export interface CarDefinition {
   archGap: number;
   /** Eyes of the driver, from the bottom (0) to the top (1) of the windows. */
   eyeLevel: number;
-  mirrors: { height: number; painted: boolean };
-  doorHandles: { count: number; color: number };
+  /** `at` is the height and the place along the car. Only for a car without a cabin of its own. */
+  mirrors: { height: number; painted: boolean; at?: [y: number, z: number] };
+  /** `y` is their height, if they are not just below the edge of the body. */
+  doorHandles: { count: number; color: number; y?: number };
   wheels: WheelStyle;
   /** Only for a car without a cabin of its own; otherwise it is worked out from the cabin. */
   seat?: Seat;
+  /** What the driver wears. */
+  shirt: number;
   /** Foot of a springy antenna. */
   antenna?: [number, number, number];
   addDetails(kit: DetailKit): void;

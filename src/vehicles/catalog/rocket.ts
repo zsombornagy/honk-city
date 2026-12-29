@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pebble } from '../loft';
 import { BLACK, CHROME } from './colors';
-import { airIntake, bonnetSeam, exhaust, fuelFlap, headlamp, indicator, tailLamp } from './parts';
+import { airIntake, bonnetSeam, exhaust, fuelFlap, headlamp, indicator, tailLamp, topStripes } from './parts';
 import type { CarDefinition } from './types';
 
 /** A low sports car with a rear wing. */
@@ -75,6 +75,7 @@ export const rocket: CarDefinition = {
   eyeLevel: 0.68,
   mirrors: { height: 0.15, painted: true },
   doorHandles: { count: 1, color: BLACK },
+  shirt: 0xf5f5f0,
   wheels: { width: 0.3, rim: 0.74, spokes: 10, spokeWidth: 0.11, spokeColor: CHROME, inset: 0.17 },
   addDetails(kit) {
     const { plain, metal, painted, front, back, bothSides, numberPlate } = kit;
@@ -122,23 +123,11 @@ export const rocket: CarDefinition = {
     bonnetSeam(kit, [1.12, 1.9]);
     fuelFlap(kit, 0.7, -0.72, 0.06);
     // Two white stripes from nose to tail
-    for (const s of [-1, 1])
-      for (const [from, to] of [
-        [1.02, 1.12],
-        [1.13, 1.89],
-        [1.91, 2.1],
-      ]) {
-        const n = 24,
-          strip = new THREE.PlaneGeometry(0.16, 1, 4, n),
-          at = strip.attributes.position;
-        for (let i = 0; i < at.count; i++) {
-          const z = from + (0.5 - at.getY(i)) * (to - from),
-            x = s * 0.13 + at.getX(i);
-          at.setXYZ(i, x, kit.onTop(Math.abs(x), z) + 0.007, z);
-        }
-        strip.computeVertexNormals();
-        plain.add(strip, 0xf7f7f2);
-      }
+    topStripes(kit, 0.13, 0.16, [
+      [1.02, 1.12],
+      [1.13, 1.89],
+      [1.91, 2.1],
+    ]);
     numberPlate(0.5, back - 0.022, Math.PI);
   },
 };

@@ -55,8 +55,14 @@ One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: 
    opens it, and `engine` how it sounds.
 3. Add it to the list in `src/vehicles/catalog/index.ts`.
 
-Garage, inside view, crashes, traffic and tests follow. Look at it with `node tools/gallery.mjs <folder> cars`,
-`node tools/inside.mjs <folder>` and `node tools/wrecks.mjs <folder>`.
+4. TypeScript asks for the id in `CARS` in `src/rules/save.ts`. Give it a place in the order of prices, two photos in
+   `MORE_CARS` in `tools/photoList.mjs`, and a line in the [map of the code](code-map.md).
+
+No names, badges or shapes of real makes: a round badge on a van or a blue oval is enough to look like one.
+
+The garage with its picture, the inside view, crashes and tests follow. To see it in traffic, add it to `ON_THE_ROAD` in
+`src/world/driver.ts`. Look at it with `node tools/gallery.mjs <folder> cars [ids]`,
+`node tools/inside.mjs <folder> [ids]` and `node tools/wrecks.mjs <folder> [ids]`.
 
 ## A new building
 

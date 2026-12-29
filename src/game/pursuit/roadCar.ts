@@ -2,7 +2,7 @@ import { clamp, damp, wrapAngle } from '../../core/math';
 import { CarMesh } from '../../vehicles/carMesh';
 import { type CarId, type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Colliders } from '../../world/colliders';
-import type { Contact, MovingBody } from '../../world/motion';
+import { type Contact, circlesOf, type MovingBody } from '../../world/motion';
 import type { Point, WorldGround } from '../../world/plan';
 
 /** The player, as far as police and thieves care. */
@@ -97,16 +97,17 @@ export class RoadCar {
     if (car.y - this.y > 1.5 || this.y - car.y > 3) return undefined;
     let best: ChaseContact | undefined,
       end = 1;
-    for (const s of [-1, 1]) {
-      const ox = car.x - (this.x + Math.sin(this.yaw) * s * this.spec.length * 0.25),
-        oz = car.z - (this.z + Math.cos(this.yaw) * s * this.spec.length * 0.25);
-      const d = Math.hypot(ox, oz) || 0.01,
-        depth = car.r + this.spec.width * 0.6 - d;
-      if (depth > 0 && (!best || depth > best.depth)) {
-        best = { nx: ox / d, nz: oz / d, depth, into: 0, car: this };
-        end = s;
+    for (const { x, z } of circlesOf(car))
+      for (const s of [-1, 1]) {
+        const ox = x - (this.x + Math.sin(this.yaw) * s * this.spec.length * 0.25),
+          oz = z - (this.z + Math.cos(this.yaw) * s * this.spec.length * 0.25);
+        const d = Math.hypot(ox, oz) || 0.01,
+          depth = car.r + this.spec.width * 0.6 - d;
+        if (depth > 0 && (!best || depth > best.depth)) {
+          best = { nx: ox / d, nz: oz / d, depth, into: 0, car: this };
+          end = s;
+        }
       }
-    }
     if (!best) return undefined;
     const vx = this.dizzy > 0 ? this.px : Math.sin(this.yaw) * this.speed,
       vz = this.dizzy > 0 ? this.pz : Math.cos(this.yaw) * this.speed;

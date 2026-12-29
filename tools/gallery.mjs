@@ -1,7 +1,7 @@
 // Close-up pictures of the cars and buildings, to judge them: node tools/gallery.mjs <folder> [cars|city]
 import { open } from './browser.mjs';
 
-const [out, what = 'cars'] = process.argv.slice(2);
+const [out, what = 'cars', ...only] = process.argv.slice(2);
 const { page, errors, close } = await open({ width: 1400, height: 800 });
 await page.evaluate(() => {
   const bench = window.bench;
@@ -14,15 +14,19 @@ const shoot = async (name, cam, at, fov = 40) => {
   await page.screenshot({ path: `${out}/${name}.png` });
 };
 if (what === 'cars') {
-  for (const id of ['bean', 'pickup', 'icecream', 'rocket', 'monster']) {
+  const cars = only.length ? only : await page.evaluate(() => window.bench.carIds);
+  for (const id of cars) {
     await page.evaluate((id) => {
       const bench = window.bench;
       bench.changeCar(id);
       bench.car.place(24, 216, Math.PI / 2);
       window.bench.run(0.05);
     }, id);
-    const up = { icecream: 1.9, monster: 1.5 }[id] ?? 0.8,
-      far = { icecream: 1.5, monster: 1.4, pickup: 1.15 }[id] ?? 1;
+    // As far away as the car is big
+    const { up, far } = await page.evaluate(() => {
+      const { length, hoseHeight } = window.bench.spec;
+      return { up: hoseHeight * 0.48, far: Math.max(length / 4.1, hoseHeight / 1.9) };
+    });
     await shoot(`car-${id}-front`, [24 + 4.4 * far, up + 1 * far, 216 + 4.4 * far], [24, up, 216]);
     await shoot(`car-${id}-back`, [24 - 5 * far, up + 1.3 * far, 216 + 3.4 * far], [24, up, 216]);
   }

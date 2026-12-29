@@ -125,10 +125,11 @@ await hour(17.2);
 await page.evaluate(() => {
   const bench = window.bench;
   bench.save.money = 450;
-  bench.save.cars = ['bean', 'pickup', 'icecream'];
+  bench.save.cars = ['bean', 'wagon', 'pickup'];
   bench.openGarage();
   window.bench.run(0.1);
 });
+await page.waitForFunction(() => [...document.querySelectorAll('.card img')].every((i) => i.src));
 await shot('docs/images/garage.jpg');
 // The portfolio site uses webp.
 for (const [name, from] of [

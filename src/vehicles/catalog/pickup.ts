@@ -76,6 +76,7 @@ export const pickup: CarDefinition = {
   eyeLevel: 0.6,
   mirrors: { height: 0.15, painted: true },
   doorHandles: { count: 2, color: CHROME },
+  shirt: 0xe0a030,
   wheels: { width: 0.24, rim: 0.66, spokes: 6, spokeWidth: 0.22, spokeColor: 0x9aa1aa, inset: 0.17 },
   addDetails(kit) {
     const { plain, metal, bothSides } = kit;

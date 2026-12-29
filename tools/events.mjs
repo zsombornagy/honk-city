@@ -307,6 +307,35 @@ const other = await page.evaluate(() => {
 say('traffic', other);
 assert(other.dented && other.mine && other.whole);
 
+// A bus is longer than its middle: its nose touches the car in front, its tail the one behind, and people jump in time.
+const long = await page.evaluate(() => {
+  const bench = window.bench,
+    log = {};
+  for (const [name, side] of [
+    ['nose', -1],
+    ['tail', 1],
+  ]) {
+    const d = bench.traffic.find((c) => c.dizzy <= 0);
+    bench.changeCar('bus');
+    // Four metres between the middles, so only the end of the bus is in the other car.
+    bench.place(d.x + Math.sin(d.yaw) * side * 4.4, d.z + Math.cos(d.yaw) * side * 4.4, d.yaw, 0);
+    const before = Math.hypot(bench.car.x - d.x, bench.car.z - d.z);
+    bench.run(0.1, undefined, false);
+    log[name] = Math.hypot(bench.car.x - d.x, bench.car.z - d.z) - before;
+  }
+  // And it stops with its nose at a wall, not in it.
+  const wall = bench.layout.buildings.find((b) => b.kind === 'shop' && b.facing === 0);
+  bench.place(wall.x, wall.z + wall.d / 2 + 14, Math.PI, 6);
+  bench.run(3, () => ({ gas: 0.4 }), false);
+  log.wall = bench.car.z - bench.spec.length / 2 - (wall.z + wall.d / 2);
+  bench.fix();
+  bench.run(1.6, undefined, false);
+  bench.changeCar('bean');
+  return log;
+});
+say('long cars', long);
+assert(long.nose > 0.3 && long.tail > 0.3 && long.wall > -0.15);
+
 const pins = await page.evaluate(() => {
   const bench = window.bench,
     rolls = [];

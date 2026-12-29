@@ -163,3 +163,113 @@ export function rearWiper(kit: DetailKit, y: number, z: number, lean: number) {
     .add(new THREE.BoxGeometry(0.42, 0.014, 0.016), BLACK, 0.16, y + 0.03, z, lean, 0, 0.08)
     .add(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), BLACK, -0.03, y, z, Math.PI / 2);
 }
+/** A stripe on each side of the middle, over bonnet and boot. `spans` are from and to along z, one for each panel. */
+export function topStripes(kit: DetailKit, x: number, width: number, spans: [number, number][], color = 0xf7f7f2) {
+  for (const s of [-1, 1])
+    for (const [from, to] of spans) {
+      const n = 24,
+        strip = new THREE.PlaneGeometry(width, 1, 4, n),
+        at = strip.attributes.position;
+      for (let i = 0; i < at.count; i++) {
+        const z = from + (0.5 - at.getY(i)) * (to - from),
+          px = s * x + at.getX(i);
+        at.setXYZ(i, px, kit.onTop(Math.abs(px), z) + 0.007, z);
+      }
+      strip.computeVertexNormals();
+      kit.plain.add(strip, color);
+    }
+}
+/** Dark panes in the side of a van or a bus. The driver has a real window. */
+export function sidePanes(kit: DetailKit, y: number, height: number, spans: [number, number][]) {
+  kit.bothSides((s) => {
+    for (const [from, to] of spans) {
+      const z = (from + to) / 2,
+        x = s * kit.onSide(y, z);
+      kit.plain.add(pebble(0.03, height + 0.07, to - from + 0.07, 9), BLACK, x, y, z);
+      kit.metal.add(pebble(0.036, height, to - from, 9), 0x20303c, x, y, z);
+    }
+  });
+}
+/** Two rails with bars between them on the roof. */
+export function roofRack(kit: DetailKit, y: number, x: number, [from, to]: [number, number], color = CHROME) {
+  const { metal } = kit,
+    long = to - from,
+    z = (from + to) / 2;
+  kit.bothSides((s) => {
+    metal.add(new THREE.CylinderGeometry(0.018, 0.018, long, 8), color, s * x, y + 0.09, z, Math.PI / 2);
+    for (const f of [0.08, 0.5, 0.92]) metal.box(color, 0.03, 0.12, 0.03, s * x, y - 0.03, from + long * f);
+  });
+  for (let i = 0; i < 5; i++)
+    metal.add(
+      new THREE.CylinderGeometry(0.012, 0.012, x * 2, 6),
+      color,
+      0,
+      y + 0.09,
+      from + long * (0.08 + i * 0.21),
+      0,
+      0,
+      Math.PI / 2,
+    );
+}
+/** A beacon on the roof. It is one of the lamps, so it shines at night. */
+export function beacon(kit: DetailKit, color: number, x: number, y: number, z: number, r = 0.09) {
+  kit.metal.add(new THREE.CylinderGeometry(r * 1.15, r * 1.25, 0.05, 18), CHROME, x, y, z);
+  headlamp(kit, new THREE.SphereGeometry(r, 18, 10).scale(1, 1.25, 1), 'plain', [x, y + r, z], 0, 0, color);
+}
+
+export interface Face {
+  lamps: 'round' | 'square';
+  /** Where the lamps are from the middle, and how far they look to the side. */
+  at: number;
+  turn?: number;
+  /** Two next to each other on each side. */
+  double?: boolean;
+  grille: [width: number, height: number];
+  bars?: number;
+  bumper: number;
+  tail: TailPicture;
+  /** The back wall can be opened like a hatch: from and to in height. */
+  hatch: [low: number, high: number];
+}
+/** Grille, lamps, bumpers, plates and seams that ordinary cars have in common. */
+export function carFace(kit: DetailKit, f: Face) {
+  const { plain, metal, front, back, noseHeight, sill, bothSides, numberPlate } = kit,
+    y = noseHeight + 0.07,
+    [w, h] = f.grille,
+    bars = f.bars ?? 3,
+    turn = f.turn ?? 0.3,
+    chrome = f.bumper === CHROME;
+  metal.add(pebble(w + 0.07, h + 0.06, 0.05, 6), CHROME, 0, y, front - 0.004);
+  plain.add(pebble(w, h, 0.07, 6), 0x0b0c0e, 0, y, front - 0.002);
+  for (let i = 0; i < bars; i++)
+    metal.box(CHROME, w * 0.94, 0.012, 0.02, 0, y - h / 2 + ((i + 0.7) * h) / (bars + 0.6), front + 0.03);
+  const r = Math.min(0.12, h * 0.55 + 0.02),
+    lamp = (x: number, z: number) => {
+      if (f.lamps === 'round') {
+        metal.add(new THREE.TorusGeometry(r, 0.018, 8, 26), CHROME, x, y, z + 0.02, 0, Math.sign(x) * turn);
+        const glass = new THREE.SphereGeometry(r, 22, 10, 0, 6.3, 0, 1.45).rotateX(Math.PI / 2).scale(1, 1, 0.45);
+        headlamp(kit, glass, 'round', [x, y, z], Math.sign(x) * turn);
+      } else {
+        plain.add(pebble(r * 2.5, r * 1.9, 0.08, 6), BLACK, x, y, z, 0, Math.sign(x) * turn);
+        headlamp(kit, pebble(r * 2.2, r * 1.6, 0.1, 5), 'square', [x, y, z + 0.01], Math.sign(x) * turn);
+      }
+    };
+  bothSides((s) => {
+    lamp(s * f.at, front - 0.03);
+    if (f.double) lamp(s * (f.at - r * 2.25), front - 0.005);
+    indicator(kit, pebble(0.15, 0.045, 0.05), [s * f.at, y - r - 0.045, front - 0.005], s * turn);
+    const tail = { tall: [0.12, 0.26], round: [0.2, 0.2], slit: [0.34, 0.09], plain: [0.3, 0.12] }[f.tail],
+      shape = pebble(tail[0], tail[1], 0.07, f.tail === 'round' ? 2 : 5);
+    metal.add(pebble(tail[0] + 0.03, tail[1] + 0.03, 0.05, f.tail === 'round' ? 2 : 5), CHROME, s * f.at, y, back);
+    tailLamp(kit, shape, f.tail, [s * f.at, y, back - 0.012]);
+  });
+  const by = sill + 0.13,
+    half = kit.widthAt(front) * 1.86;
+  (chrome ? metal : plain)
+    .add(pebble(half, 0.13, 0.17, 6), f.bumper, 0, by, front + 0.02)
+    .add(pebble(half, 0.13, 0.17, 6), f.bumper, 0, by, back - 0.02);
+  bootSeam(kit, f.at - 0.13, f.hatch[0], f.hatch[1]);
+  metal.add(pebble(0.26, 0.03, 0.03), CHROME, 0, f.hatch[1] - 0.05, back - 0.012);
+  numberPlate(by, front + 0.115, 0);
+  numberPlate(by, back - 0.115, Math.PI);
+}

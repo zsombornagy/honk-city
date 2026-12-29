@@ -12,6 +12,22 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.6.0',
+    date: '2026-12-29',
+    title: 'Twelve new cars',
+    news: [
+      {
+        icon: '🚗',
+        text: 'Twelve new cars in the garage, from a wooden estate car to a racing car that goes 230 km/h.',
+      },
+      { icon: '🚒', text: 'Among them: a fire engine, a school bus, a taxi, a camper and a very long limousine.' },
+      { icon: '🌭', text: 'And a sausage. And a duck.' },
+      { icon: '🖼️', text: 'The garage shows a picture of every car, in the colour that you chose for it.' },
+      { icon: '🔑', text: 'Three new goals for people who collect cars.' },
+      { icon: '🚙', text: 'Some of the new cars drive around in the city as well.' },
+    ],
+  },
+  {
     version: '2.5.0',
     date: '2026-12-29',
     title: 'Put a pin on it',

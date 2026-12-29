@@ -95,15 +95,27 @@ One file for each car: numbers for driving, for the shop, and for the shape.
 | File | What for |
 |---|---|
 | `bean.ts` | The first car, small and free |
+| `bus.ts` | The school bus |
+| `camper.ts` | The camper with its surfboards |
 | `colors.ts` | Colours of parts that every car has |
+| `comet.ts` | The racing car, the fastest and dearest |
+| `duck.ts` | A rubber duck on wheels |
+| `fireengine.ts` | The fire engine |
+| `goat.ts` | The square off-roader |
+| `hotdog.ts` | The sausage |
+| `hotrod.ts` | The hot rod: wheels beside the body, engine in the open |
 | `icecream.ts` | The ice cream van |
 | `index.ts` | All cars in the order of the garage |
+| `limo.ts` | The long limousine |
 | `monster.ts` | The monster truck |
-| `parts.ts` | Lamps, seams, strips, air intakes and exhausts to choose from |
+| `muscle.ts` | The wide car with the big engine |
+| `parts.ts` | Lamps, faces, seams, strips, panes, racks and exhausts to choose from |
 | `pickup.ts` | The pickup, also used by the police |
 | `rocket.ts` | The sports car |
+| `taxi.ts` | The taxi with a sign that shines |
 | `truckTrim.ts` | Grille, lamps and bumpers that the trucks share |
 | `types.ts` | What a car has to say about itself |
+| `wagon.ts` | The estate car with wood and luggage |
 
 ## `src/world`
 
@@ -333,6 +345,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | Messages, fines and rewards of the police |
+| `portraits.ts` | Paints the pictures of the cars in the garage |
 | `screenHost.ts` | What menus may see and do |
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |

@@ -211,7 +211,26 @@ const bindings: Check<Bindings> = (v) => {
 };
 const names = <T extends string>(all: Record<T, unknown>) => Object.keys(all) as T[];
 /** The rules know nothing of car models. With a new car or gear mode, TypeScript asks for it here. */
-const CARS: Record<CarId, true> = { bean: true, pickup: true, icecream: true, rocket: true, monster: true };
+const CARS: Record<CarId, true> = {
+  bean: true,
+  wagon: true,
+  taxi: true,
+  pickup: true,
+  goat: true,
+  icecream: true,
+  camper: true,
+  hotdog: true,
+  bus: true,
+  rocket: true,
+  muscle: true,
+  fireengine: true,
+  monster: true,
+  hotrod: true,
+  limo: true,
+  duck: true,
+  comet: true,
+};
+export const CAR_COUNT = Object.keys(CARS).length;
 const GEARS: Record<GearMode, true> = { auto: true, stick: true, clutch: true };
 const count = number(),
   horn = oneOf(HORNS.map((o) => o.id)),

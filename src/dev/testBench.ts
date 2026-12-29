@@ -3,7 +3,7 @@ import type { CarInput } from '../core/controls';
 import type { Game } from '../game/game';
 import type { Bindings } from '../input/bindings';
 import { JOBS, jobById } from '../rules/jobs';
-import type { CarId } from '../vehicles/catalog';
+import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
 import { land, onWay, PLACES, planCountry, type Stand } from '../world/plan';
 
@@ -160,6 +160,12 @@ export class TestBench {
   }
   fix() {
     this.game.player.repair();
+  }
+  get carIds() {
+    return CAR_SPECS.map((c) => c.id);
+  }
+  get spec() {
+    return this.game.player.spec;
   }
   changeCar(id: CarId) {
     this.save.car = id;

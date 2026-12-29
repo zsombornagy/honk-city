@@ -39,7 +39,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also seven races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 43 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 46 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -97,7 +97,7 @@ Seven ideas worth a look:
   light (`src/graphics/lamplight.ts`), waves, 15,000 tufts of grass that travel with the camera, and rooms
   behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
-  the five cars sound different, react to the gas pedal, and cough when they are damaged.
+  the 17 cars sound different, react to the gas pedal, and cough when they are damaged.
 - **A robot test driver.** `npm run playtest` finishes the jobs of the city in the real game (`npm run island` does those
   of the island), then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.

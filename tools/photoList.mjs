@@ -18,8 +18,35 @@ const CARS = {
   rocket: 'Rocket',
   monster: 'Big Stomper',
 };
-const HIGH = { icecream: 1.9, monster: 1.5 },
-  FAR = { icecream: 1.5, monster: 1.4, pickup: 1.15 };
+/** Cars that came later, with two photos each instead of four: the album is long enough. */
+const MORE_CARS = {
+  wagon: 'Timber Tim',
+  taxi: 'Checkers',
+  goat: 'Billy Goat',
+  camper: 'Snoozy',
+  hotdog: 'Sir Sausage',
+  bus: 'Big Banana',
+  muscle: 'Growly Gus',
+  fireengine: 'Captain Splash',
+  hotrod: 'Flaming Fred',
+  limo: 'Long Larry',
+  duck: 'Captain Quack',
+  comet: 'Night Comet',
+};
+const HIGH = { icecream: 1.9, monster: 1.5, camper: 1.1, hotdog: 1.1, bus: 1.3, fireengine: 1.3, duck: 1.3, goat: 1.1 },
+  FAR = {
+    icecream: 1.5,
+    monster: 1.4,
+    pickup: 1.15,
+    wagon: 1.1,
+    goat: 1.2,
+    camper: 1.25,
+    hotdog: 1.25,
+    bus: 1.6,
+    fireengine: 1.6,
+    limo: 1.45,
+    duck: 1.3,
+  };
 /** Where cars stand for their portraits: the road along the southern beach. */
 const X = 24,
   Z = 216;
@@ -308,7 +335,7 @@ export const GROUPS = [
   },
   {
     name: 'Cars',
-    scenes: Object.entries(CARS).map(([car, name]) => {
+    scenes: Object.entries({ ...CARS, ...MORE_CARS }).map(([car, name]) => {
       const up = HIGH[car] ?? 0.8,
         k = FAR[car] ?? 1,
         view = (title, x, y, z, fov = 40) => ({
@@ -320,8 +347,10 @@ export const GROUPS = [
         photos: {
           [`car_${car}_front`]: view('from the front', 4.4, 1, 4.4),
           [`car_${car}_back`]: view('from behind', -5, 1.3, 3.4),
-          [`car_${car}_side`]: view('from the side', 0.3, 0.3, 6.6),
-          [`car_${car}_above`]: view('from above', -2, 6.4, 3.2),
+          ...(car in CARS && {
+            [`car_${car}_side`]: view('from the side', 0.3, 0.3, 6.6),
+            [`car_${car}_above`]: view('from above', -2, 6.4, 3.2),
+          }),
         },
       };
     }),

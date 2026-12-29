@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
-import { carParts, drawCar } from './carParts';
+import { carParts, drawCar, mirrorAt } from './carParts';
 import { CAR_CATALOG, type CarId, type CarSpec } from './catalog';
 import { CHROME } from './catalog/colors';
 import { drawSeats } from './interior';
@@ -171,9 +171,7 @@ export function wreckParts(spec: CarSpec): WreckParts {
     ['mirrorLeft', 1],
     ['mirrorRight', -1],
   ] as const) {
-    const mx = cabin ? cabin.low.w : width(1.22),
-      mz = cabin ? cabin.low.front - 0.42 : 1.22,
-      my = cabin ? top(mz) + 0.12 : 1.5;
+    const { x: mx, y: my, z: mz } = mirrorAt(spec);
     pieces[id] = piece(
       {
         hinge: new THREE.Vector3(s * mx, my - 0.05, mz),

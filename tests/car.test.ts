@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
+import { newSave } from '../src/rules/save';
 import { CarPhysics, type Ground } from '../src/vehicles/carPhysics';
-import { CAR_SPECS } from '../src/vehicles/catalog';
+import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
 
 const flat: Ground = { height: () => 0, surface: () => 'road' };
 const idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false };
@@ -78,5 +79,24 @@ describe('the gearbox', () => {
     };
     expect(go(1)).toBeGreaterThan(go(5) * 3);
     expect(go(-1)).toBeLessThan(-3);
+  });
+});
+
+describe('the garage', () => {
+  it('goes from cheap to dear, and the first car is free', () => {
+    const prices = CAR_SPECS.map((c) => c.price);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect(prices[0]).toBe(0);
+    expect(newSave().cars).toEqual([CAR_SPECS[0].id]);
+  });
+  it('has no two cars with the same name or joke', () => {
+    for (const key of ['id', 'name', 'blurb'] as const)
+      expect(new Set(CAR_SPECS.map((c) => c[key])).size).toBe(CAR_SPECS.length);
+  });
+  it('has cars that are as long as their drawing', () => {
+    for (const { spec, body } of Object.values(CAR_CATALOG)) {
+      expect(body.top.at(-1)![0] * 2, spec.id).toBeCloseTo(spec.length);
+      expect(body.top[0][0], spec.id).toBeCloseTo(-spec.length / 2);
+    }
   });
 });

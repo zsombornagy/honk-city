@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
-import type { CarSpec, Seat } from './catalog';
+import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { pebble } from './loft';
 
 const LEATHER = 0x7a3b2e,
-  SHIRTS = { bean: 0x4aa8ff, pickup: 0xe0a030, icecream: 0xff8fc4, rocket: 0xf5f5f0, monster: 0x5fcf80 },
   SKIN = 0xf0c39c;
 
 /** Two seats, behind the eyes of the driver so that they are never in the picture from inside. */
@@ -52,7 +51,7 @@ export function interiorGeometry(spec: CarSpec, seat: Seat): THREE.BufferGeometr
 
   // The driver, round like everybody in this city
   const r = Math.min(0.165, Math.max(0.12, roof - y + 0.03)),
-    shirt = SHIRTS[spec.id],
+    shirt = CAR_CATALOG[spec.id].shirt,
     headY = y - 0.01;
   b.add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12), shirt, x, y - 0.44, z - 0.13, -0.12)
     .ball(SKIN, r, x, headY, z - 0.08, 14)

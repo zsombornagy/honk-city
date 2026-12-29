@@ -40,7 +40,8 @@ it, and every repair makes it new; the button is there from that moment on. The 
 
 ## Collisions and damage (`src/game/playerCar.ts`)
 
-The car is two circles, one at each end. A hit moves it out of the wall, takes away the speed into the wall and turns it
+The car is two circles, one at each end. A car longer than 5 m has a third one in the middle, and other cars see all three
+(`PlayerCar.outline`); for shorter ones the middle is enough. What knocks over cones and makes people jump is `PlayerCar.nose`. A hit moves it out of the wall, takes away the speed into the wall and turns it
 along the wall. Every bump goes through one place, `bump()`:
 
 1. Too soft, or too soon after the last one: nothing.
@@ -94,7 +95,14 @@ view is worked out from the same curves.
 No code outside the catalog asks *which* car it is. If one needs something special, it becomes a number or a property in
 `CarSpec`: `hoseHeight`, `chaseDistance`, `engine`. That is why a new car needs no change anywhere else.
 
-`parts.ts` in the same folder has what cars share: lamps with a reflector or a pattern in the glass, the gaps around bonnet
+A car without a cabin of its own, such as a bus or a van, is one long body. It says itself where the driver sits (`seat`) and where the
+mirrors and handles are, and `sidePanes` draws windows for the passengers. A car whose wheels stand beside its body, such as the hot
+rod, has an `archGap` that makes the arches vanish.
+
+The pieces for a crash (`wreckParts`) are only sawn for the car of the player and those in traffic (`ON_THE_ROAD` in
+`src/world/driver.ts`). The others follow when somebody takes them in the garage, so more cars do not make loading longer.
+
+`parts.ts` in the same folder has what cars share, and `carFace` puts together what an ordinary car has at both ends: lamps with a reflector or a pattern in the glass, the gaps around bonnet
 and boot, air intakes, exhausts. `kit.onTop(x, z)` and `kit.onSide(y, z)` say where the paint is, so a line or a strip follows the
 body when its curves change.
 

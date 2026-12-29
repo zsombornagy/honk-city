@@ -60,6 +60,14 @@ A car or horn is bought once and stays. Paint is free. Prices of cars are in the
 `src/rules/shop.ts`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Game.garageClosed` says why the
 second one is shut during a job, a chase or a rescue; otherwise it would be a way out of a chase.
 
+Seventeen cars cost from nothing to 1200 coins, and one job pays 10 to 60. So there is always one that is nearly affordable, and one
+to dream of. Cars differ in more than speed: grass does not slow down some, and heavy ones push traffic aside. The three goals
+for collectors (`cars4`, `cars10`, `carsAll`) count what is in `save.cars`; a new car makes the last one longer for those who have not
+reached it yet.
+
+`Portraits` in `src/game/portraits.ts` paints the pictures of the cars, see
+[decisions.md](decisions.md#36-the-garage-paints-its-own-pictures-of-the-cars).
+
 ## Surprises (`src/rules/surprises.ts`)
 
 Some things are never announced: no goal, no pin and no line in the news speaks of them. Each pays a few coins when it is

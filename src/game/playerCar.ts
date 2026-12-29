@@ -8,6 +8,7 @@ import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import { crashAt } from '../vehicles/wreck';
+import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
 import type { Contact, MovingBody } from '../world/motion';
 import type { GameContext } from './context';
@@ -17,6 +18,8 @@ import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 const STEP = 1 / 120;
 /** Seven changes without the clutch in a row. */
 const GEAR_WEAR = 0.15;
+/** Longer cars than this, in metres, need more than two circles for their shape. */
+const LONG = 5;
 /** Crashes below this speed only make a noise. */
 const HARMLESS = 4.5;
 const REPAIR_SECONDS = 1.4,
@@ -92,8 +95,28 @@ export class PlayerCar {
     const { x, y, z, vx, vz } = this.physics;
     return { x, y, z, vx, vz, r: radius };
   }
+  /** What other cars can touch. A bus is more than its middle. */
+  get outline(): MovingBody {
+    const { length, width } = this.spec,
+      { yaw } = this.physics,
+      r = width * 0.6,
+      reach = length / 2 - r;
+    return {
+      ...this.body(r),
+      long: length > LONG ? { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } : undefined,
+    };
+  }
+  /** What knocks over cones and makes people jump. In front of a long car that is its nose, and not the middle. */
+  get nose(): MovingBody {
+    const { length } = this.spec,
+      { yaw } = this.physics,
+      r = Math.min(length * 0.36, 1.7),
+      ahead = length > LONG ? (length / 2 - 0.65 - r) * (this.physics.speed < 0 ? -1 : 1) : 0,
+      body = this.body(r);
+    return { ...body, x: body.x + Math.sin(yaw) * ahead, z: body.z + Math.cos(yaw) * ahead };
+  }
   get chaseBody(): PlayerBody {
-    return { ...this.body(this.spec.width * 0.6), yaw: this.physics.yaw, mass: this.spec.mass };
+    return { ...this.outline, yaw: this.physics.yaw, mass: this.spec.mass };
   }
 
   private makeMesh() {
@@ -106,6 +129,8 @@ export class PlayerCar {
   change() {
     this.damage = this.repairTime = this.gearWear = 0;
     this.physics.spec = carSpec(this.game.save.car);
+    // Now there is time to saw it into pieces, and in its first crash there is none.
+    wreckParts(this.physics.spec);
     this.mesh.dispose();
     this.mesh = this.makeMesh();
     this.game.sound.setEngine(this.spec.engine);
@@ -226,9 +251,10 @@ export class PlayerCar {
     if (c.airborne && c.y - this.game.ground.height(c.x, c.z, c.y) > 4) return;
     const fx = Math.sin(c.yaw),
       fz = Math.cos(c.yaw),
-      offset = c.spec.length * 0.28,
-      radius = c.spec.width * 0.55;
-    for (const end of [1, -1]) {
+      radius = c.spec.width * 0.55,
+      offset = Math.max(c.spec.length * 0.28, c.spec.length / 2 - radius);
+    // Between the two ends of a long car there would be room for a lamp post.
+    for (const end of c.spec.length > LONG ? [1, -1, 0] : [1, -1]) {
       const hit = this.game.obstacles.hit(c.x + fx * offset * end, c.z + fz * offset * end, radius, c.y + 0.5);
       if (!hit) continue;
       c.x += hit.nx * hit.depth;

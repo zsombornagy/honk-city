@@ -66,7 +66,8 @@ export const icecream: CarDefinition = {
   archGap: 0.06,
   eyeLevel: 0.6,
   mirrors: { height: 0.3, painted: false },
-  doorHandles: { count: 1, color: CHROME },
+  doorHandles: { count: 1, color: CHROME, y: 1.12 },
+  shirt: 0xff8fc4,
   wheels: { width: 0.24, rim: 0.66, spokes: 6, spokeWidth: 0.22, spokeColor: CHROME, inset: 0.17 },
   seat: { eye: [0.42, 1.84, 0.62], cowl: 1.56, cowlY: 1.36, half: 0.95, roof: 2.3, header: 1.1, belt: 1.3 },
   addDetails(kit) {

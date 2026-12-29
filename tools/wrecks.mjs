@@ -1,10 +1,17 @@
 // Pictures of every car after a light crash and when it is broken, from behind, from the side and from inside:
 // node tools/wrecks.mjs <folder> [cars...]
+import { readdirSync, readFileSync } from 'node:fs';
 import { open, runParts } from './browser.mjs';
 
+// Every file of the catalog that describes a car
+const CARS = readdirSync(new URL('../src/vehicles/catalog', import.meta.url))
+  .filter((f) =>
+    readFileSync(new URL(`../src/vehicles/catalog/${f}`, import.meta.url), 'utf8').includes(': CarDefinition = {'),
+  )
+  .map((f) => f.replace('.ts', ''));
 const [out, ...cars] = process.argv.slice(2);
 if (cars.length !== 1) {
-  const all = cars.length ? cars : ['bean', 'pickup', 'icecream', 'rocket', 'monster'];
+  const all = cars.length ? cars : CARS;
   process.exit((await runParts(process.argv[1], all, { atOnce: 3, args: (car) => [out, car] })) ? 0 : 1);
 }
 const { page, errors, close } = await open({ width: 960, height: 540 });

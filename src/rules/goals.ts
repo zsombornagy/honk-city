@@ -1,4 +1,4 @@
-import type { Save } from './save';
+import { CAR_COUNT, type Save } from './save';
 
 /** How much there is on the map of Honk City. Written down, because the goals are the same on every map. */
 export const IN_HONK_CITY = { stars: 40, places: 14, races: 7 };
@@ -128,6 +128,7 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.found.length, 7],
   },
   { id: 'car', icon: '🚗', title: 'Buy a new car', reward: 25, progress: (s) => [s.cars.length - 1, 1] },
+  { id: 'cars4', icon: '🔑', title: 'Own 4 cars', reward: 40, progress: (s) => [s.cars.length, 4] },
   {
     id: 'drift',
     icon: '💨',
@@ -200,6 +201,7 @@ export const GOALS: Goal[] = [
     progress: (s) => [gold(s), 3],
   },
   { id: 'pizza25', icon: '👑', title: 'Deliver 25 pizzas', reward: 80, progress: (s) => [s.stats.pizzas, 25] },
+  { id: 'cars10', icon: '🚘', title: 'Own 10 cars', reward: 100, progress: (s) => [s.cars.length, 10] },
   {
     id: 'star20',
     onlyInHonkCity: true,
@@ -231,6 +233,13 @@ export const GOALS: Goal[] = [
     title: `Find all ${IN_HONK_CITY.stars} stars`,
     reward: 250,
     progress: (s) => [s.stars.length, IN_HONK_CITY.stars],
+  },
+  {
+    id: 'carsAll',
+    icon: '🏰',
+    title: 'Own every car in the garage',
+    reward: 300,
+    progress: (s) => [s.cars.length, CAR_COUNT],
   },
 ];
 export const isDone = (g: Goal, s: Save) => {

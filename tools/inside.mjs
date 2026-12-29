@@ -10,7 +10,9 @@ await page.evaluate(() => {
   bench.save.stats.pizzas = 1;
   bench.startJob('pizza');
 });
-for (const id of ['bean', 'pickup', 'icecream', 'rocket', 'monster']) {
+const only = process.argv.slice(3);
+const cars = only.length ? only : await page.evaluate(() => window.bench.carIds);
+for (const id of cars) {
   await page.evaluate((id) => {
     const bench = window.bench;
     bench.changeCar(id);

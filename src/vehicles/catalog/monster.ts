@@ -74,6 +74,7 @@ export const monster: CarDefinition = {
   eyeLevel: 0.6,
   mirrors: { height: 0.3, painted: true },
   doorHandles: { count: 2, color: CHROME },
+  shirt: 0x5fcf80,
   wheels: { width: 0.72, rim: 0.5, spokes: 6, spokeWidth: 0.22, spokeColor: 0x9aa1aa, inset: 0.12, tread: true },
   addDetails(kit) {
     const { plain, metal, axles, bothSides } = kit;

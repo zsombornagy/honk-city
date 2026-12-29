@@ -14,12 +14,13 @@ import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
-import { CAR_SPECS, carSpec } from '../vehicles/catalog';
+import { type CarId, carSpec } from '../vehicles/catalog';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
 import { type Colliders, makeColliders } from '../world/colliders';
 import { CountryTraffic } from '../world/countryTraffic';
+import { ON_THE_ROAD } from '../world/driver';
 import { addIslandColliders } from '../world/island';
 import { People } from '../world/people';
 import {
@@ -192,7 +193,8 @@ export class Game implements GameContext {
     this.city.island.paint(this.stage.renderer);
     this.advance(1 / 60);
     // Everything for the first crash, because in the middle of it there is no time.
-    for (const spec of CAR_SPECS) wreckParts(spec);
+    // The other cars in the garage follow when somebody takes them.
+    for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
     const samples = wreckSamples();
     this.stage.scene.add(samples);
     await this.stage.prepare();
@@ -546,7 +548,7 @@ export class Game implements GameContext {
     const speed = player.velocity,
       job = jobs.current?.definition;
 
-    const body = player.body(player.spec.width * 0.6),
+    const body = player.outline,
       reckless = this.recklessCars;
     for (const cars of [this.traffic, this.countryTraffic]) {
       const contact = cars.update(dt, this.time, body, reckless);
@@ -598,7 +600,7 @@ export class Game implements GameContext {
   private knockThingsOver(dt: number) {
     const { player } = this,
       c = player.physics,
-      body = player.body(player.spec.length * 0.36);
+      body = player.nose;
     const keep = this.props.update(dt, body);
     c.vx *= keep;
     c.vz *= keep;

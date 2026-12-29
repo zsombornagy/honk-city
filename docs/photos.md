@@ -626,6 +626,174 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Big Stomper, from above](photos/car_monster_above_dawn.webp)](photos/car_monster_above_dawn.webp) | [![Big Stomper, from above](photos/car_monster_above_day.webp)](photos/car_monster_above_day.webp) | [![Big Stomper, from above](photos/car_monster_above_evening.webp)](photos/car_monster_above_evening.webp) | [![Big Stomper, from above](photos/car_monster_above_night.webp)](photos/car_monster_above_night.webp) |
 | `car_monster_above_dawn` | `car_monster_above_day` | `car_monster_above_evening` | `car_monster_above_night` |
 
+### Timber Tim, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Timber Tim, from the front](photos/car_wagon_front_dawn.webp)](photos/car_wagon_front_dawn.webp) | [![Timber Tim, from the front](photos/car_wagon_front_day.webp)](photos/car_wagon_front_day.webp) | [![Timber Tim, from the front](photos/car_wagon_front_evening.webp)](photos/car_wagon_front_evening.webp) | [![Timber Tim, from the front](photos/car_wagon_front_night.webp)](photos/car_wagon_front_night.webp) |
+| `car_wagon_front_dawn` | `car_wagon_front_day` | `car_wagon_front_evening` | `car_wagon_front_night` |
+
+### Timber Tim, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Timber Tim, from behind](photos/car_wagon_back_dawn.webp)](photos/car_wagon_back_dawn.webp) | [![Timber Tim, from behind](photos/car_wagon_back_day.webp)](photos/car_wagon_back_day.webp) | [![Timber Tim, from behind](photos/car_wagon_back_evening.webp)](photos/car_wagon_back_evening.webp) | [![Timber Tim, from behind](photos/car_wagon_back_night.webp)](photos/car_wagon_back_night.webp) |
+| `car_wagon_back_dawn` | `car_wagon_back_day` | `car_wagon_back_evening` | `car_wagon_back_night` |
+
+### Checkers, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Checkers, from the front](photos/car_taxi_front_dawn.webp)](photos/car_taxi_front_dawn.webp) | [![Checkers, from the front](photos/car_taxi_front_day.webp)](photos/car_taxi_front_day.webp) | [![Checkers, from the front](photos/car_taxi_front_evening.webp)](photos/car_taxi_front_evening.webp) | [![Checkers, from the front](photos/car_taxi_front_night.webp)](photos/car_taxi_front_night.webp) |
+| `car_taxi_front_dawn` | `car_taxi_front_day` | `car_taxi_front_evening` | `car_taxi_front_night` |
+
+### Checkers, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Checkers, from behind](photos/car_taxi_back_dawn.webp)](photos/car_taxi_back_dawn.webp) | [![Checkers, from behind](photos/car_taxi_back_day.webp)](photos/car_taxi_back_day.webp) | [![Checkers, from behind](photos/car_taxi_back_evening.webp)](photos/car_taxi_back_evening.webp) | [![Checkers, from behind](photos/car_taxi_back_night.webp)](photos/car_taxi_back_night.webp) |
+| `car_taxi_back_dawn` | `car_taxi_back_day` | `car_taxi_back_evening` | `car_taxi_back_night` |
+
+### Billy Goat, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Billy Goat, from the front](photos/car_goat_front_dawn.webp)](photos/car_goat_front_dawn.webp) | [![Billy Goat, from the front](photos/car_goat_front_day.webp)](photos/car_goat_front_day.webp) | [![Billy Goat, from the front](photos/car_goat_front_evening.webp)](photos/car_goat_front_evening.webp) | [![Billy Goat, from the front](photos/car_goat_front_night.webp)](photos/car_goat_front_night.webp) |
+| `car_goat_front_dawn` | `car_goat_front_day` | `car_goat_front_evening` | `car_goat_front_night` |
+
+### Billy Goat, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Billy Goat, from behind](photos/car_goat_back_dawn.webp)](photos/car_goat_back_dawn.webp) | [![Billy Goat, from behind](photos/car_goat_back_day.webp)](photos/car_goat_back_day.webp) | [![Billy Goat, from behind](photos/car_goat_back_evening.webp)](photos/car_goat_back_evening.webp) | [![Billy Goat, from behind](photos/car_goat_back_night.webp)](photos/car_goat_back_night.webp) |
+| `car_goat_back_dawn` | `car_goat_back_day` | `car_goat_back_evening` | `car_goat_back_night` |
+
+### Snoozy, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Snoozy, from the front](photos/car_camper_front_dawn.webp)](photos/car_camper_front_dawn.webp) | [![Snoozy, from the front](photos/car_camper_front_day.webp)](photos/car_camper_front_day.webp) | [![Snoozy, from the front](photos/car_camper_front_evening.webp)](photos/car_camper_front_evening.webp) | [![Snoozy, from the front](photos/car_camper_front_night.webp)](photos/car_camper_front_night.webp) |
+| `car_camper_front_dawn` | `car_camper_front_day` | `car_camper_front_evening` | `car_camper_front_night` |
+
+### Snoozy, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Snoozy, from behind](photos/car_camper_back_dawn.webp)](photos/car_camper_back_dawn.webp) | [![Snoozy, from behind](photos/car_camper_back_day.webp)](photos/car_camper_back_day.webp) | [![Snoozy, from behind](photos/car_camper_back_evening.webp)](photos/car_camper_back_evening.webp) | [![Snoozy, from behind](photos/car_camper_back_night.webp)](photos/car_camper_back_night.webp) |
+| `car_camper_back_dawn` | `car_camper_back_day` | `car_camper_back_evening` | `car_camper_back_night` |
+
+### Sir Sausage, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Sir Sausage, from the front](photos/car_hotdog_front_dawn.webp)](photos/car_hotdog_front_dawn.webp) | [![Sir Sausage, from the front](photos/car_hotdog_front_day.webp)](photos/car_hotdog_front_day.webp) | [![Sir Sausage, from the front](photos/car_hotdog_front_evening.webp)](photos/car_hotdog_front_evening.webp) | [![Sir Sausage, from the front](photos/car_hotdog_front_night.webp)](photos/car_hotdog_front_night.webp) |
+| `car_hotdog_front_dawn` | `car_hotdog_front_day` | `car_hotdog_front_evening` | `car_hotdog_front_night` |
+
+### Sir Sausage, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Sir Sausage, from behind](photos/car_hotdog_back_dawn.webp)](photos/car_hotdog_back_dawn.webp) | [![Sir Sausage, from behind](photos/car_hotdog_back_day.webp)](photos/car_hotdog_back_day.webp) | [![Sir Sausage, from behind](photos/car_hotdog_back_evening.webp)](photos/car_hotdog_back_evening.webp) | [![Sir Sausage, from behind](photos/car_hotdog_back_night.webp)](photos/car_hotdog_back_night.webp) |
+| `car_hotdog_back_dawn` | `car_hotdog_back_day` | `car_hotdog_back_evening` | `car_hotdog_back_night` |
+
+### Big Banana, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Big Banana, from the front](photos/car_bus_front_dawn.webp)](photos/car_bus_front_dawn.webp) | [![Big Banana, from the front](photos/car_bus_front_day.webp)](photos/car_bus_front_day.webp) | [![Big Banana, from the front](photos/car_bus_front_evening.webp)](photos/car_bus_front_evening.webp) | [![Big Banana, from the front](photos/car_bus_front_night.webp)](photos/car_bus_front_night.webp) |
+| `car_bus_front_dawn` | `car_bus_front_day` | `car_bus_front_evening` | `car_bus_front_night` |
+
+### Big Banana, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Big Banana, from behind](photos/car_bus_back_dawn.webp)](photos/car_bus_back_dawn.webp) | [![Big Banana, from behind](photos/car_bus_back_day.webp)](photos/car_bus_back_day.webp) | [![Big Banana, from behind](photos/car_bus_back_evening.webp)](photos/car_bus_back_evening.webp) | [![Big Banana, from behind](photos/car_bus_back_night.webp)](photos/car_bus_back_night.webp) |
+| `car_bus_back_dawn` | `car_bus_back_day` | `car_bus_back_evening` | `car_bus_back_night` |
+
+### Growly Gus, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Growly Gus, from the front](photos/car_muscle_front_dawn.webp)](photos/car_muscle_front_dawn.webp) | [![Growly Gus, from the front](photos/car_muscle_front_day.webp)](photos/car_muscle_front_day.webp) | [![Growly Gus, from the front](photos/car_muscle_front_evening.webp)](photos/car_muscle_front_evening.webp) | [![Growly Gus, from the front](photos/car_muscle_front_night.webp)](photos/car_muscle_front_night.webp) |
+| `car_muscle_front_dawn` | `car_muscle_front_day` | `car_muscle_front_evening` | `car_muscle_front_night` |
+
+### Growly Gus, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Growly Gus, from behind](photos/car_muscle_back_dawn.webp)](photos/car_muscle_back_dawn.webp) | [![Growly Gus, from behind](photos/car_muscle_back_day.webp)](photos/car_muscle_back_day.webp) | [![Growly Gus, from behind](photos/car_muscle_back_evening.webp)](photos/car_muscle_back_evening.webp) | [![Growly Gus, from behind](photos/car_muscle_back_night.webp)](photos/car_muscle_back_night.webp) |
+| `car_muscle_back_dawn` | `car_muscle_back_day` | `car_muscle_back_evening` | `car_muscle_back_night` |
+
+### Captain Splash, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Captain Splash, from the front](photos/car_fireengine_front_dawn.webp)](photos/car_fireengine_front_dawn.webp) | [![Captain Splash, from the front](photos/car_fireengine_front_day.webp)](photos/car_fireengine_front_day.webp) | [![Captain Splash, from the front](photos/car_fireengine_front_evening.webp)](photos/car_fireengine_front_evening.webp) | [![Captain Splash, from the front](photos/car_fireengine_front_night.webp)](photos/car_fireengine_front_night.webp) |
+| `car_fireengine_front_dawn` | `car_fireengine_front_day` | `car_fireengine_front_evening` | `car_fireengine_front_night` |
+
+### Captain Splash, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Captain Splash, from behind](photos/car_fireengine_back_dawn.webp)](photos/car_fireengine_back_dawn.webp) | [![Captain Splash, from behind](photos/car_fireengine_back_day.webp)](photos/car_fireengine_back_day.webp) | [![Captain Splash, from behind](photos/car_fireengine_back_evening.webp)](photos/car_fireengine_back_evening.webp) | [![Captain Splash, from behind](photos/car_fireengine_back_night.webp)](photos/car_fireengine_back_night.webp) |
+| `car_fireengine_back_dawn` | `car_fireengine_back_day` | `car_fireengine_back_evening` | `car_fireengine_back_night` |
+
+### Flaming Fred, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Flaming Fred, from the front](photos/car_hotrod_front_dawn.webp)](photos/car_hotrod_front_dawn.webp) | [![Flaming Fred, from the front](photos/car_hotrod_front_day.webp)](photos/car_hotrod_front_day.webp) | [![Flaming Fred, from the front](photos/car_hotrod_front_evening.webp)](photos/car_hotrod_front_evening.webp) | [![Flaming Fred, from the front](photos/car_hotrod_front_night.webp)](photos/car_hotrod_front_night.webp) |
+| `car_hotrod_front_dawn` | `car_hotrod_front_day` | `car_hotrod_front_evening` | `car_hotrod_front_night` |
+
+### Flaming Fred, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Flaming Fred, from behind](photos/car_hotrod_back_dawn.webp)](photos/car_hotrod_back_dawn.webp) | [![Flaming Fred, from behind](photos/car_hotrod_back_day.webp)](photos/car_hotrod_back_day.webp) | [![Flaming Fred, from behind](photos/car_hotrod_back_evening.webp)](photos/car_hotrod_back_evening.webp) | [![Flaming Fred, from behind](photos/car_hotrod_back_night.webp)](photos/car_hotrod_back_night.webp) |
+| `car_hotrod_back_dawn` | `car_hotrod_back_day` | `car_hotrod_back_evening` | `car_hotrod_back_night` |
+
+### Long Larry, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Long Larry, from the front](photos/car_limo_front_dawn.webp)](photos/car_limo_front_dawn.webp) | [![Long Larry, from the front](photos/car_limo_front_day.webp)](photos/car_limo_front_day.webp) | [![Long Larry, from the front](photos/car_limo_front_evening.webp)](photos/car_limo_front_evening.webp) | [![Long Larry, from the front](photos/car_limo_front_night.webp)](photos/car_limo_front_night.webp) |
+| `car_limo_front_dawn` | `car_limo_front_day` | `car_limo_front_evening` | `car_limo_front_night` |
+
+### Long Larry, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Long Larry, from behind](photos/car_limo_back_dawn.webp)](photos/car_limo_back_dawn.webp) | [![Long Larry, from behind](photos/car_limo_back_day.webp)](photos/car_limo_back_day.webp) | [![Long Larry, from behind](photos/car_limo_back_evening.webp)](photos/car_limo_back_evening.webp) | [![Long Larry, from behind](photos/car_limo_back_night.webp)](photos/car_limo_back_night.webp) |
+| `car_limo_back_dawn` | `car_limo_back_day` | `car_limo_back_evening` | `car_limo_back_night` |
+
+### Captain Quack, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Captain Quack, from the front](photos/car_duck_front_dawn.webp)](photos/car_duck_front_dawn.webp) | [![Captain Quack, from the front](photos/car_duck_front_day.webp)](photos/car_duck_front_day.webp) | [![Captain Quack, from the front](photos/car_duck_front_evening.webp)](photos/car_duck_front_evening.webp) | [![Captain Quack, from the front](photos/car_duck_front_night.webp)](photos/car_duck_front_night.webp) |
+| `car_duck_front_dawn` | `car_duck_front_day` | `car_duck_front_evening` | `car_duck_front_night` |
+
+### Captain Quack, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Captain Quack, from behind](photos/car_duck_back_dawn.webp)](photos/car_duck_back_dawn.webp) | [![Captain Quack, from behind](photos/car_duck_back_day.webp)](photos/car_duck_back_day.webp) | [![Captain Quack, from behind](photos/car_duck_back_evening.webp)](photos/car_duck_back_evening.webp) | [![Captain Quack, from behind](photos/car_duck_back_night.webp)](photos/car_duck_back_night.webp) |
+| `car_duck_back_dawn` | `car_duck_back_day` | `car_duck_back_evening` | `car_duck_back_night` |
+
+### Night Comet, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Night Comet, from the front](photos/car_comet_front_dawn.webp)](photos/car_comet_front_dawn.webp) | [![Night Comet, from the front](photos/car_comet_front_day.webp)](photos/car_comet_front_day.webp) | [![Night Comet, from the front](photos/car_comet_front_evening.webp)](photos/car_comet_front_evening.webp) | [![Night Comet, from the front](photos/car_comet_front_night.webp)](photos/car_comet_front_night.webp) |
+| `car_comet_front_dawn` | `car_comet_front_day` | `car_comet_front_evening` | `car_comet_front_night` |
+
+### Night Comet, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Night Comet, from behind](photos/car_comet_back_dawn.webp)](photos/car_comet_back_dawn.webp) | [![Night Comet, from behind](photos/car_comet_back_day.webp)](photos/car_comet_back_day.webp) | [![Night Comet, from behind](photos/car_comet_back_evening.webp)](photos/car_comet_back_evening.webp) | [![Night Comet, from behind](photos/car_comet_back_night.webp)](photos/car_comet_back_night.webp) |
+| `car_comet_back_dawn` | `car_comet_back_day` | `car_comet_back_evening` | `car_comet_back_night` |
+
 ## What the player sees
 
 ### Inside: Bean

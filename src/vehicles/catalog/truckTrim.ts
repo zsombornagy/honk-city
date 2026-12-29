@@ -24,8 +24,8 @@ export function truckTrim(kit: DetailKit, { grille, raise, bumpers }: TruckTrim)
   for (let i = 0; i < 15; i++)
     plain.box(0x2a2c31, 0.01, h - 0.08, 0.012, -0.49 + i * 0.07, y - h / 2 + 0.04, front + 0.028);
   metal
-    .add(pebble(0.24, 0.12, 0.03), CHROME, 0, y, front + 0.045)
-    .add(pebble(0.18, 0.07, 0.03), 0x2456b0, 0, y, front + 0.052);
+    .add(pebble(0.15, 0.15, 0.03, 2), CHROME, 0, y, front + 0.045)
+    .add(pebble(0.11, 0.11, 0.03, 2), 0xffc93c, 0, y, front + 0.052);
   const top = heightAt(back),
     by = sill + 0.1;
   bothSides((s) => {
