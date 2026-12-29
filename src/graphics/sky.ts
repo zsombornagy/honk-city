@@ -78,11 +78,12 @@ vec3 skyAt(vec3 d){
   c += glow * vec3(16.0, 15.0, 13.0) * smoothstep(0.9992, 0.9996, toSun) * (1.0 - thick * 0.9) * min(1.0, power * 1.2 + 0.1)
     * step(0.001, sunColor.r);
 
-  // Other islands far away
+  // Other islands far away. Always the sharpest noise: where the angle jumps from one end of the circle to the other,
+  // the graphics card would take the most blurred one, and that is a line of dashes in the south.
   float a = atan(d.x, d.z) / 6.2831853;
   for (int i = 0; i < 2; i++) {
-    float k = float(i), ridge = texture2D(noise, vec2(a * (2.0 + k), 0.13 + k * 0.4)).r;
-    ridge = (ridge - 0.42 - k * 0.04) * (0.17 - k * 0.05) + (texture2D(noise, vec2(a * 9.0, 0.6 + k * 0.2)).g - 0.5) * 0.012;
+    float k = float(i), ridge = textureLod(noise, vec2(a * (2.0 + k), 0.13 + k * 0.4), 0.0).r;
+    ridge = (ridge - 0.42 - k * 0.04) * (0.17 - k * 0.05) + (textureLod(noise, vec2(a * 9.0, 0.6 + k * 0.2), 0.0).g - 0.5) * 0.012;
     vec3 land = mix(far, vec3(0.35, 0.57, 0.6) * haze, 0.3 + k * 0.17);
     c = mix(c, mix(far, land, smoothstep(0.0, 0.03, d.y)), smoothstep(0.0, 0.0022, ridge - d.y) * step(0.0, d.y));
   }
