@@ -10,8 +10,7 @@ const clock = { value: 0 };
 const visitor = { value: new THREE.Vector4(1e4, 1e4, 0, 1) };
 export const moveLeaves = (time: number, car: { x: number; y: number; z: number; yaw: number }) => {
   clock.value = time;
-  // Nobody touches a bush from the air.
-  visitor.value.set(car.x, car.y < 1 ? car.z : 1e4, Math.sin(car.yaw), Math.cos(car.yaw));
+  visitor.value.set(car.x, car.z, Math.sin(car.yaw), Math.cos(car.yaw));
 };
 
 /** Small twigs with leaves; four different ones in one picture. */
@@ -199,7 +198,7 @@ class Foliage {
   }
 }
 
-interface Species {
+export interface Species {
   leaves: THREE.BufferGeometry;
   wood: THREE.BufferGeometry;
   needles: boolean;
@@ -246,9 +245,9 @@ function conifer(seed: number, leaf: number, tints: number[]): Species {
         at = out
           .clone()
           .multiplyScalar(reach * 0.52)
-          .setY(1.0 + t * 5.05 + rng() * 0.12);
+          .setY(1.0 + t * 4.95 + rng() * 0.12);
       // The twig hangs from the trunk: the top of the picture is at the trunk.
-      const droop = 0.42 + rng() * 0.22;
+      const droop = 0.42 + rng() * 0.22 + 0.75 * t ** 6;
       E.set(-Math.PI / 2 + droop, 0, 0);
       Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 - a).multiply(new THREE.Quaternion().setFromEuler(E));
       leaves.twig(at, out.clone().setY(0.75).normalize(), size, leaf, 0.62 + 0.4 * t + rng() * 0.12, Q);
@@ -257,19 +256,35 @@ function conifer(seed: number, leaf: number, tints: number[]): Species {
   return { leaves: leaves.geometry(), wood: wood.geometry()!, needles: true, tints };
 }
 
-/** Trees and bushes. Every kind is drawn in one go no matter how many there are. */
-export function makeGreenery(layout: Layout, gardens: Gardens): THREE.Object3D[] {
-  const all: THREE.Object3D[] = [],
-    leafy = leafMaterial(false),
-    needly = leafMaterial(true),
-    bark = surface('bark');
+function growSpecies() {
   const greens = [0xffffff, 0xf2ffe0, 0xe4f2d8, 0xfff4d0],
-    broad = [
+    bush = new Foliage(makeRng(3)),
+    blossom = new Foliage(makeRng(6));
+  // A flowering bush has a second heap of small bright twigs.
+  bush.heap(0, 0.75, 0, 0.92, 34, 0.95, 0x5a9a3e, 0.9);
+  blossom.heap(0, 0.8, 0, 1.04, 26, 0.2, 0xffffff, 0.95);
+  return {
+    leafy: leafMaterial(false),
+    needly: leafMaterial(true),
+    bark: surface('bark'),
+    broad: [
       broadleaf(11, 0x8a6a50, 0x5fa040, 1, greens),
       broadleaf(23, 0x7a5c46, 0x4b8f3c, 1.06, greens),
       broadleaf(37, 0xd8d2c6, 0x8bb548, 1.12, [0xffffff, 0xfff0b0, 0xf6ffd8]),
     ],
-    pines = [conifer(5, 0x3f7d50, greens), conifer(8, 0x35704e, greens)];
+    pines: [conifer(5, 0x3f7d50, greens), conifer(8, 0x35704e, greens)],
+    bush: bush.geometry(),
+    blossom: blossom.geometry(),
+  };
+}
+let grown: ReturnType<typeof growSpecies> | undefined;
+/** The shapes and materials of all trees and bushes; the city and the wild share them. */
+export const species = () => (grown ??= growSpecies());
+
+/** Trees and bushes of the city. Every kind is drawn in one go no matter how many there are. */
+export function makeGreenery(layout: Layout, gardens: Gardens): THREE.Object3D[] {
+  const all: THREE.Object3D[] = [],
+    { leafy, needly, bark, broad, pines, bush, blossom } = species();
   const m = new THREE.Matrix4(),
     up = new THREE.Vector3(0, 1, 0),
     color = new THREE.Color();
@@ -298,15 +313,10 @@ export function makeGreenery(layout: Layout, gardens: Gardens): THREE.Object3D[]
       plant(kind.leaves, kind.needles ? needly : leafy, places, kind.tints);
     });
 
-  // Bushes; a flowering one has a second heap of small bright twigs
-  const green = new Foliage(makeRng(3)),
-    blossom = new Foliage(makeRng(6));
-  green.heap(0, 0.75, 0, 0.92, 34, 0.95, 0x5a9a3e, 0.9);
-  blossom.heap(0, 0.8, 0, 1.04, 26, 0.2, 0xffffff, 0.95);
   const bushes = gardens.bushes.map((b) => ({ ...b, y: 0.16 }));
-  plant(green.geometry(), leafy, bushes, [0xffffff, 0xe8ffd8, 0xd8f0d8, 0xfff2c8]);
+  plant(bush, leafy, bushes, [0xffffff, 0xe8ffd8, 0xd8f0d8, 0xfff2c8]);
   plant(
-    blossom.geometry(),
+    blossom,
     leafy,
     bushes.filter((b) => b.flowers),
     [0xff6f8f, 0xffd24a, 0xffffff, 0xc98af0, 0xff8a5a],

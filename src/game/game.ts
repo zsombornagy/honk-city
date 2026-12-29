@@ -149,6 +149,7 @@ export class Game implements GameContext {
 
   /** Prepares the graphics card, draws the first picture and lets the game run. */
   async start() {
+    this.city.island.paint(this.stage.renderer);
     this.advance(1 / 60);
     // Everything for the first crash, because in the middle of it there is no time.
     for (const spec of CAR_SPECS) wreckParts(spec);

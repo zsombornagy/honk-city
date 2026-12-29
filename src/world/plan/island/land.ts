@@ -7,7 +7,7 @@ import { freshWater, inRegion, SEA, wildHeight } from './shape';
 /** The ground is drawn as triangles with corners so many metres apart. The wheels feel the same triangles. */
 export const GRID = 4;
 /** The drawn land lies this much lower under a road, so that it never shows through the asphalt. */
-const DIP = 0.35;
+const DIP = 0.2;
 /** Height of a tunnel, and how far below a bridge somebody still counts as on it. */
 export const TUNNEL_HEIGHT = 6.4;
 

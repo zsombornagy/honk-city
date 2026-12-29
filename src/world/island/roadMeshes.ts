@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { lerp } from '../../core/math';
 import { patch, swap } from '../../graphics/shaders';
 import { type SurfaceKind, surface } from '../../graphics/textures';
-import { land, NODES, type Road, type RoadKind } from '../plan';
+import { inRegion, land, NODES, ROAD_HALF, type Road, type RoadKind, type RoadPoint } from '../plan';
 import { type Station, stations } from './sweep';
 
 /** Top of a road over what the wheels feel. In the city it is the same. */
 const TOP = 0.08;
+/** Sand blows over the edge of the roads in the desert. */
+const DESERT = new THREE.Color(0xe2ac6c);
 
 interface Look {
   surface: SurfaceKind;
@@ -112,22 +115,24 @@ class Strips {
   /** `ends` is added to the distance to both ends: there is no paint near a crossing. */
   road(line: Station[], road: Road, ends: [number, number], bare: (i: number) => boolean) {
     const { half } = road,
-      wide = 6,
+      corners = 6,
       first = this.pos.length / 3;
     line.forEach((p, i) => {
-      const drop = bare(i) ? 0.05 : 0.95,
+      const drop = bare(i) ? 0.05 : 0.62,
+        wide = bare(i) ? 1.3 : 2,
         a = line[Math.max(0, i - 1)],
         b = line[Math.min(line.length - 1, i + 1)],
         slope = (b.y - a.y) / (b.s - a.s || 1),
         // Forward is (rz, -rx).
         up = [-slope * p.rz, 1, slope * p.rx];
+      const side = this.side.clone().lerp(DESERT, inRegion('desert', p.x, p.z));
       for (const [r, down, c] of [
-        [-half - 1.3, drop, this.side],
-        [-half - 0.35, 0.02, this.side],
+        [-half - wide, drop, side],
+        [-half - 0.4, 0.03, side],
         [-half, 0, this.top],
         [half, 0, this.top],
-        [half + 0.35, 0.02, this.side],
-        [half + 1.3, drop, this.side],
+        [half + 0.4, 0.03, side],
+        [half + wide, drop, side],
       ] as const)
         this.corner(p.x + p.rx * r, p.y + TOP - down, p.z + p.rz * r, c, up, [
           r,
@@ -136,9 +141,9 @@ class Strips {
           half,
         ]);
       if (!i) return;
-      for (let k = 0; k < wide - 1; k++) {
-        const at = first + (i - 1) * wide + k;
-        this.index.push(at, at + 1, at + wide + 1, at, at + wide + 1, at + wide);
+      for (let k = 0; k < corners - 1; k++) {
+        const at = first + (i - 1) * corners + k;
+        this.index.push(at, at + 1, at + corners + 1, at, at + corners + 1, at + corners);
       }
     });
   }
@@ -179,6 +184,15 @@ class Strips {
   }
 }
 
+/** A road out of the city without its first metres, which lie on a crossing of the city. */
+function fromTheKerb(points: readonly RoadPoint[]): RoadPoint[] {
+  const next = points.findIndex((p) => p.s > ROAD_HALF),
+    a = points[next - 1],
+    b = points[next],
+    t = (ROAD_HALF - 0.05 - a.s) / (b.s - a.s);
+  return [{ ...a, x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), s: ROAD_HALF - 0.05 }, ...points.slice(next)];
+}
+
 /** Every road outside of Honk City. */
 export function makeIslandRoads(): THREE.Object3D[] {
   const strips = new Map<RoadKind, Strips>(),
@@ -193,8 +207,7 @@ export function makeIslandRoads(): THREE.Object3D[] {
   // Where only two roads meet, the lines go on.
   const end = (node: string) => (node.startsWith('city') || meeting.get(node)!.length > 2 ? 0 : 100);
   for (const road of land.roads.roads) {
-    // The first metres belong to the crossing of the city.
-    const points = road.from.startsWith('city') ? road.points.filter((p) => p.s > 6.5) : road.points;
+    const points = road.from.startsWith('city') ? fromTheKerb(road.points) : road.points;
     of(road.kind).road(stations(points), road, [end(road.from), end(road.to)], (i) => !!points[i].over);
   }
   for (const [node, roads] of meeting) {

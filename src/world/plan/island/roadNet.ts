@@ -47,6 +47,8 @@ const LEVEL = 10;
 /** Side of the squares in which pieces of road are looked up, and how far a road shapes the land around it. */
 const CELL = 32,
   REACH = 78;
+/** So many metres beside a road are as high as the road. */
+const SHOULDER = 2.5;
 /** Where a road and the wild land count the same, in metres from the edge of the road. */
 const EVEN = 15;
 
@@ -182,12 +184,12 @@ export class RoadNet {
         out = d - half;
       if (out >= REACH) continue;
       edge = Math.min(edge, out);
-      const near = Math.max(out, 0.5),
+      const near = Math.max(out - SHOULDER, 0.5),
         w = long * (1 / near ** 3 - 1 / REACH ** 3);
       sum += w * lerp(a.y, b.y, t);
       all += w;
     }
-    if (edge < 0.5) return { y: sum / all, edge };
+    if (edge < SHOULDER + 0.5) return { y: sum / all, edge };
     const free = 2 / EVEN ** 2;
     return { y: (sum + free * wild()) / (all + free), edge };
   }

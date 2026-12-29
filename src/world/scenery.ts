@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import { makeRng } from '../core/math';
+import { makeRng, type Rng } from '../core/math';
 import { Batch, canvasTexture } from '../graphics/batch';
 import { surface } from '../graphics/textures';
 import { ISLAND_HALF, type Layout, shore } from './plan';
 
-/** Rocks where the beach meets the sea. */
-export function makeRocks(): THREE.Object3D {
-  const rng = makeRng(17),
-    g = new THREE.IcosahedronGeometry(1, 3),
+/** A stone about two metres wide. */
+export function rockShape(rng: Rng, detail: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, detail),
     at = g.attributes.position,
     v = new THREE.Vector3();
   // Flat faces, like split stone: everything outside of a few planes is pressed onto them.
@@ -24,7 +23,13 @@ export function makeRocks(): THREE.Object3D {
     at.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
-  const b = new Batch().add(g, 0xffffff).geometry()!,
+  return new Batch().add(g, 0xffffff).geometry()!;
+}
+/** Rocks where the beach meets the sea. */
+export function makeRocks(): THREE.Object3D {
+  const rng = makeRng(17),
+    v = new THREE.Vector3(),
+    b = rockShape(rng, 3),
     count = 110,
     mesh = new THREE.InstancedMesh(b, surface('stucco'), count),
     m = new THREE.Matrix4(),

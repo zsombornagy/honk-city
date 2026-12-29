@@ -7,6 +7,7 @@ export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
 export * from './island/drawing';
 export { atHonkCity, GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
+export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';
 export type { Road, RoadPoint } from './island/roadNet';
 export { coast, freshWater, inRegion, riverPoints, SEA, townAt, WORLD } from './island/shape';
 export { makeLayout } from './layout';

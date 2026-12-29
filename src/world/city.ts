@@ -5,7 +5,7 @@ import { BLOCK_GROUNDS, PAVING } from './blockGrounds';
 import { BUILDINGS } from './buildings';
 import { Architect } from './buildings/architect';
 import { Decals } from './decals';
-import { GrassField } from './grassField';
+import { CITY_LAWNS, GrassField, grassMap } from './grassField';
 import { makeGreenery, moveLeaves } from './greenery';
 import { Island } from './island';
 import { plain } from './materials';
@@ -59,7 +59,7 @@ export class City {
 
   constructor(readonly layout: Layout) {
     this.gardens = planGardens(layout);
-    this.grass = new GrassField(layout, this.gardens);
+    this.grass = new GrassField(grassMap(layout, this.gardens), CITY_LAWNS);
   }
 
   /** Builds the city bit by bit and reports how far it is, so that the loading screen can move. */
@@ -168,7 +168,7 @@ export class City {
     moveWater(time);
     moveLeaves(time, car);
     this.grass.update(time, camera);
-    this.island.update(camera);
+    this.island.update(camera, time);
     for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
