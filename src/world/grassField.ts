@@ -9,19 +9,24 @@ import {
   type Gardens,
   ISLAND_HALF,
   KERB,
-  LAKE_RADIUS,
   LAWN_HALF,
   type Layout,
   land,
+  meadowLine,
+  type Point,
+  pondLine,
   ROAD_HALF,
 } from './plan';
 
 /** Side of the square of grass that travels with the camera, and how many tufts stand in it. */
 const FIELD = 64,
   TUFTS = 15000,
-  BLADES = 5;
-const MAP = 1024,
-  SPAN = (ISLAND_HALF + 4) * 2;
+  BLADES = 5,
+  /** So many blades of a tuft may carry a flower, and how far its petals reach. */
+  HEADS = 3,
+  PETALS = 0.062;
+const MAP = 1280,
+  SPAN = (ISLAND_HALF + 70) * 2;
 /** For the constructor: the map of the city stands still. */
 export const CITY_LAWNS = { span: SPAN, middle: { value: new THREE.Vector2() }, wild: false };
 
@@ -44,9 +49,12 @@ export function grassMap(layout: Layout, { paths }: Gardens) {
   };
   rect('#000', 0, 0, SPAN, SPAN);
   c.fillStyle = '#f00';
-  c.beginPath();
-  c.roundRect(-ISLAND_HALF + 13, -ISLAND_HALF + 13, (ISLAND_HALF - 13) * 2, (ISLAND_HALF - 13) * 2, 67);
-  c.fill();
+  const line = (points: Point[]) => {
+    c.beginPath();
+    for (const p of points) c.lineTo(p.x, p.z);
+    c.fill();
+  };
+  line(meadowLine());
   rect('#000', 0, 0, (CITY_HALF + ROAD_HALF) * 2 + 0.8, (CITY_HALF + ROAD_HALF) * 2 + 0.8);
   for (const b of layout.blocks) {
     if (!BLOCK_KINDS[b.kind].green) continue;
@@ -56,7 +64,10 @@ export function grassMap(layout: Layout, { paths }: Gardens) {
       rect('#000', b.x, b.z, BLOCK_HALF * 2, 4);
       disc('#000', b.x, b.z, 8.4);
     }
-    if (b.kind === 'lake') disc('#000', b.x, b.z, LAKE_RADIUS + 2);
+    if (b.kind === 'lake') {
+      c.fillStyle = '#000';
+      line(pondLine(2).map((p) => ({ x: p.x + b.x, z: p.z + b.z })));
+    }
   }
   for (const b of layout.buildings) {
     const turned = directionOf(b.facing)[0] !== 0;
@@ -99,7 +110,8 @@ export class GrassField {
     const rng = makeRng(5),
       g = new THREE.InstancedBufferGeometry(),
       pos: number[] = [],
-      tip: number[] = [];
+      tip: number[] = [],
+      petal: number[] = [];
     for (let i = 0; i < BLADES; i++) {
       const a = (i / BLADES) * 6.28 + rng(),
         r = 0.05 + rng() * 0.13,
@@ -113,12 +125,28 @@ export class GrassField {
       pos.push(x + Math.cos(turn) * w, 0, z + Math.sin(turn) * w);
       pos.push(x + Math.cos(a) * lean, h, z + Math.sin(a) * lean);
       tip.push(0, 0, 1);
+      petal.push(0, 0, 0);
+      if (i >= HEADS) continue;
+      // A flower at the end of this blade, a bit tilted. Its height is a part of the height of the tuft, like that of the blade.
+      const at = (k: number) => {
+        const b = turn + (k * Math.PI) / 2;
+        return [
+          x + Math.cos(a) * lean + Math.cos(b) * PETALS,
+          h + Math.cos(b - a) * 0.09,
+          z + Math.sin(a) * lean + Math.sin(b) * PETALS,
+        ];
+      };
+      for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...at(k));
+      tip.push(1, 1, 1, 1, 1, 1);
+      // Which corner it is, 1 to 4: the shader cuts five petals out of the square.
+      petal.push(1, 2, 3, 1, 3, 4);
     }
     const spots = new Float32Array(TUFTS * 3);
     for (let i = 0; i < TUFTS; i++) spots.set([rng() * FIELD, rng() * FIELD, rng()], i * 3);
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(BLADES * 3).fill([0, 1, 0]).flat(), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(tip.length).fill([0, 1, 0]).flat(), 3));
     g.setAttribute('tip', new THREE.Float32BufferAttribute(tip, 1));
+    g.setAttribute('petal', new THREE.Float32BufferAttribute(petal, 1));
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 3));
     g.instanceCount = TUFTS;
 
@@ -144,8 +172,10 @@ export class GrassField {
           uniform vec2 lawnMiddle;
           uniform sampler2D noise;
           attribute float tip;
+          attribute float petal;
           attribute vec3 spot;
-          varying vec3 blade;`,
+          varying vec3 blade;
+          varying vec3 bloom;`,
           ),
           '#include <begin_vertex>',
           `vec2 corner = eye.xz - ${(FIELD / 2).toFixed(1)};
@@ -165,14 +195,34 @@ export class GrassField {
         if (tall < 0.01) transformed = vec3(0.0, -99.0, 0.0);
         else transformed += vec3(root.x, ground, root.y);
         float dry = texture2D(noise, root * 0.011).r * 0.6 + texture2D(noise, root * 0.05).g * 0.4;
-        blade = mix(vec3(0.1, 0.26, 0.05), vec3(0.3, 0.43, 0.1), smoothstep(0.25, 0.75, dry)) * (0.72 + tip * 0.75) * (0.8 + 0.4 * spot.z);
-        // A few daisies
-        blade = mix(blade, vec3(0.95, 0.9, 0.75), step(0.985, spot.z) * step(0.5, tip) * step(0.5, wild.y));`,
+        float moist = texture2D(noise, root * 0.0031).g;
+        blade = mix(vec3(0.09, 0.25, 0.05), vec3(0.36, 0.42, 0.1), smoothstep(0.3, 0.75, dry)) * (0.72 + tip * 0.75) * (0.8 + 0.4 * spot.z);
+        blade = mix(blade, blade * vec3(0.68, 0.92, 0.75), smoothstep(0.4, 0.7, moist));
+        // Daisies here and there, and whole patches of flowers, each patch in a colour of its own
+        float garden = smoothstep(0.58, 0.68, texture2D(noise, root * 0.017).b), hue = texture2D(noise, root * 0.0071).a;
+        vec3 petals = hue < 0.42 ? vec3(0.9, 0.16, 0.07) : hue < 0.52 ? vec3(0.98, 0.76, 0.1) : hue < 0.6 ? vec3(0.45, 0.3, 0.85) : vec3(0.95, 0.9, 0.78);
+        float blooms = step(mix(0.975, 0.72, garden * (1.0 - cut)), spot.z) * step(0.5, wild.y + garden);
+        float corner_ = petal * 1.5708;
+        bloom = vec3(cos(corner_), sin(corner_), step(0.5, petal));
+        if (petal > 0.5) {
+          if (blooms < 0.5) transformed = vec3(0.0, -99.0, 0.0);
+          blade = mix(vec3(0.95, 0.9, 0.75), petals, step(0.3, garden)) * (0.85 + 0.4 * fract(spot.z * 57.0));
+        }`,
         );
         shader.fragmentShader = swap(
-          swap(shader.fragmentShader, '#include <common>', '#include <common>\nvarying vec3 blade;'),
+          swap(
+            shader.fragmentShader,
+            '#include <common>',
+            '#include <common>\nvarying vec3 blade;\nvarying vec3 bloom;',
+          ),
           '#include <color_fragment>',
-          'diffuseColor.rgb = blade;',
+          `diffuseColor.rgb = blade;
+          if (bloom.z > 0.5) {
+            float r = length(bloom.xy);
+            if (r > 0.52 + 0.18 * cos(5.0 * atan(bloom.y, bloom.x))) discard;
+            // Yellow in the middle
+            diffuseColor.rgb = mix(vec3(0.85, 0.55, 0.05), blade, smoothstep(0.16, 0.22, r));
+          }`,
         );
         // Both sides of a blade are lit like the ground below it.
         shader.fragmentShader = swap(

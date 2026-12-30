@@ -470,15 +470,27 @@ const WALL = `
       float streaks = texture2D(noise, along * vec2(0.13, 0.009)).b;
       float dirt = smoothstep(2.4, 0.1, vWorld.y + age * 1.2) * 0.3 + smoothstep(0.5, 0.95, streaks) * 0.16;
       diffuseColor.rgb *= (0.9 + 0.2 * age) * (1.0 - dirt * step(0.05, tint));`;
+/**
+ * No meadow is one colour: `turf` is fresh and dark where it is damp, yellow where it is dry, with clover and a few bare spots. City and
+ * country use the same, so that nobody sees where one ends. It needs `broad`, `patches` and `small`: noise of three sizes.
+ */
+export const TURF = `
+      float damp = smoothstep(0.3, 0.7, broad.g * 0.6 + patches.b * 0.4), dry = smoothstep(0.42, 0.78, patches.r * 0.55 + small.g * 0.25 + broad.r * 0.2);
+      vec3 turf = mix(vec3(0.98, 1.0, 0.86), vec3(0.6, 0.8, 0.62), damp);
+      turf = mix(turf, vec3(1.42, 1.13, 0.74), dry * (1.0 - 0.55 * damp));
+      turf = mix(turf, vec3(0.62, 0.92, 0.95), smoothstep(0.6, 0.72, patches.a * 0.6 + small.r * 0.4) * 0.5);
+      turf *= 0.84 + 0.32 * small.b;
+      float bare = smoothstep(0.7, 0.8, small.a * 0.45 + patches.g * 0.55) * 0.55;
+      turf = mix(turf, vec3(1.5, 0.98, 0.95), bare);`;
 /** Seen from far away the ground must not look like a repeated picture. */
 const WEATHER: Partial<Record<SurfaceKind, string>> = {
   grass: `
-      vec4 patches = texture2D(noise, vWorld.xz * 0.011), small = texture2D(noise, vWorld.xz * 0.05);
-      diffuseColor.rgb *= mix(vec3(0.78, 0.88, 0.72), vec3(1.16, 1.06, 0.86), smoothstep(0.25, 0.75, patches.r * 0.6 + small.g * 0.4));
-      diffuseColor.rgb *= 0.86 + 0.28 * small.b;`,
+      vec4 broad = texture2D(noise, vWorld.xz * 0.0031), patches = texture2D(noise, vWorld.xz * 0.011), small = texture2D(noise, vWorld.xz * 0.05);
+      ${TURF}
+      diffuseColor.rgb *= turf;`,
   sand: `
-      vec4 patches = texture2D(noise, vWorld.xz * 0.013);
-      diffuseColor.rgb *= 0.86 + 0.24 * patches.r;`,
+      vec4 patches = texture2D(noise, vWorld.xz * 0.013), small = texture2D(noise, vWorld.xz * 0.06);
+      diffuseColor.rgb *= (0.84 + 0.24 * patches.r) * mix(vec3(1.0), vec3(0.94, 0.88, 0.8), smoothstep(0.5, 0.75, small.g));`,
   asphalt: `
       vec4 patches = texture2D(noise, vWorld.xz * 0.009), small = texture2D(noise, vWorld.xz * 0.043);
       diffuseColor.rgb *= 0.78 + 0.26 * patches.g + 0.2 * small.g;`,

@@ -8,19 +8,20 @@ import {
   CITY_HALF,
   directionOf,
   HONK_CITY,
-  ISLAND_CORNER,
   ISLAND_HALF,
-  LAKE_RADIUS,
   type Layout,
+  meadowLine,
   type Point,
+  pondLine,
   ROAD_HALF,
   roadAt,
+  shoreLine,
 } from '../world/plan';
 import { coins, h } from './dom';
 import { WorldMap } from './worldMap';
 
 const SCALE = 2,
-  HALF = ISLAND_HALF + 20;
+  HALF = ISLAND_HALF + 75;
 /** Dots of the round map for each metre. */
 const CITY_ZOOM = 2.1,
   COUNTRY_ZOOM = 1.05;
@@ -101,20 +102,14 @@ export class Hud {
       g = c.getContext('2d')!;
     g.scale(SCALE, SCALE);
     g.translate(HALF, HALF);
-    const island = (grow: number, color: string) => {
+    const island = (line: Point[], color: string) => {
       g.fillStyle = color;
       g.beginPath();
-      g.roundRect(
-        -ISLAND_HALF - grow,
-        -ISLAND_HALF - grow,
-        (ISLAND_HALF + grow) * 2,
-        (ISLAND_HALF + grow) * 2,
-        ISLAND_CORNER + grow,
-      );
+      for (const p of line) g.lineTo(p.x, p.z);
       g.fill();
     };
-    island(0, '#f3dfa8');
-    island(-12, '#a5d98a');
+    island(shoreLine(), '#f3dfa8');
+    island(meadowLine(), '#a5d98a');
     g.fillStyle = '#6d7280';
     const len = (CITY_HALF + ROAD_HALF) * 2;
     for (let i = 0; i <= BLOCKS; i++) {
@@ -127,7 +122,7 @@ export class Hud {
       if (b.kind === 'lake') {
         g.fillStyle = '#55bfe0';
         g.beginPath();
-        g.arc(b.x, b.z, LAKE_RADIUS, 0, 7);
+        for (const p of pondLine()) g.lineTo(b.x + p.x, b.z + p.z);
         g.fill();
       }
     }

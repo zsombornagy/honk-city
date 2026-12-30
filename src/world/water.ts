@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { dimAtNight } from '../graphics/lamplight';
 import { addWorldPosition, noiseTexture, patch, swap } from '../graphics/shaders';
-import { coast, HONK_CITY, ISLAND_CORNER, ISLAND_HALF, WORLD } from './plan';
+import { coast, HONK_CITY, shore, WORLD } from './plan';
 
 const clock = { value: 0 };
 /** Lets all water move. */
@@ -29,6 +29,20 @@ function coastChart() {
   return chart;
 }
 
+const CITY_CHART = { side: 900, dots: 180 };
+/** The same for Honk City with all its small bays: the nearer coast needs the finer chart. */
+function cityChart() {
+  const { side, dots } = CITY_CHART,
+    data = new Uint16Array(dots * dots),
+    at = (i: number) => ((i + 0.5) / dots - 0.5) * side;
+  for (let j = 0; j < dots; j++)
+    for (let i = 0; i < dots; i++) data[j * dots + i] = THREE.DataUtils.toHalfFloat(shore(at(i), at(j)));
+  const t = new THREE.DataTexture(data, dots, dots, THREE.RedFormat, THREE.HalfFloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Water with waves; the sea also gets lighter and foams where it meets the beach. */
 export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
@@ -44,6 +58,7 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshSt
     shader.uniforms.clock = clock;
     shader.uniforms.noise = { value: noiseTexture() };
     if (kind === 'sea') shader.uniforms.coast = { value: coastChart() };
+    if (kind === 'sea') shader.uniforms.cityCoast = { value: cityChart() };
     let f = swap(
       shader.fragmentShader,
       '#include <common>',
@@ -51,14 +66,14 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshSt
       uniform float clock;
       uniform sampler2D noise;
       uniform sampler2D coast;
+      uniform sampler2D cityCoast;
       float swell(vec2 q){
         return texture2D(noise, q * 0.021 + clock * vec2(0.004, 0.0025)).g
           + texture2D(noise, q * 0.057 - clock * vec2(0.006, 0.009)).b * 0.45
           + texture2D(noise, q * 0.19 + clock * vec2(0.021, -0.013)).a * 0.16;
       }
       float shore(vec2 q){
-        vec2 d = abs(q) - ${(ISLAND_HALF - ISLAND_CORNER).toFixed(1)};
-        float city = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - ${ISLAND_CORNER.toFixed(1)};
+        float city = texture2D(cityCoast, q / ${CITY_CHART.side.toFixed(1)} + 0.5).r;
         vec2 at = (q - vec2(${WORLD.west.toFixed(1)}, ${WORLD.north.toFixed(1)})) / vec2(${(WORLD.east - WORLD.west).toFixed(1)}, ${(WORLD.south - WORLD.north).toFixed(1)});
         float land = 5.5 - texture2D(coast, at).r;
         return ${HONK_CITY ? 'min(city, land)' : 'land'};

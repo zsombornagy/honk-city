@@ -1,6 +1,6 @@
 import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
-import { directionOf, KERB, LAKE_RADIUS, shore } from './grid';
+import { directionOf, inPond, KERB, shore } from './grid';
 import { type GroundKind, land } from './island/land';
 import { SEA } from './island/shape';
 import { blockAt } from './map';
@@ -25,7 +25,7 @@ export function makeCityGround(layout: Layout) {
     },
     surface(x: number, z: number): 'road' | 'grass' | 'water' {
       if (onRoad(x, z)) return 'road';
-      if (shore(x, z) > 0 || Math.hypot(x - lake.x, z - lake.z) < LAKE_RADIUS) return 'water';
+      if (shore(x, z) > 0 || inPond(x - lake.x, z - lake.z)) return 'water';
       const kind = blockAt(x, z);
       return kind && !BLOCK_KINDS[kind].green ? 'road' : 'grass';
     },

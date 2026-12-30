@@ -167,7 +167,11 @@ export class Daylight {
     this.daylight = lerp(0.045, 1, smooth(-0.2, 0.3, h));
     this.lamps = smooth(0.12, -0.03, h);
     this.stars = smooth(-0.07, -0.26, h);
-    this.mist = 0.62 * smooth(4, 6, hour) * smooth(9, 6.8, hour) + 0.1 * this.night;
+    // Thick in the morning, a veil in the evening, and never quite gone at night
+    this.mist =
+      0.74 * smooth(4, 6, hour) * smooth(9.6, 7, hour) +
+      0.3 * smooth(17.6, 19.6, hour) * smooth(23, 20.6, hour) +
+      0.16 * this.night;
     this.awake =
       this.lamps * (hour > 12 ? lerp(0.62, 0.42, smooth(22, 24, hour)) : lerp(0.18, 0.42, smooth(4, 6.5, hour)));
     this.exposure = lerp(0.95, 1.15, this.night);

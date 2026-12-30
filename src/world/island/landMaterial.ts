@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { addWorldPosition, noiseTexture, patch, swap } from '../../graphics/shaders';
-import { surface, TILE } from '../../graphics/textures';
+import { surface, TILE, TURF } from '../../graphics/textures';
 import { SNOW_LINE } from '../plan';
 
 /** A box without ground: the mouth of a tunnel. Middle of its near end, the way in, half its width, its length, its top. */
@@ -79,8 +79,8 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       // Meadow, the same as in the city; drier up in the mountains, dark under trees
       vec3 meadow = mix(vec3(0.227, 0.407, 0.107), vec3(0.33, 0.38, 0.13), smoothstep(45.0, 130.0, high));
       meadow = mix(meadow, vec3(0.17, 0.23, 0.075), vKinds.y * 0.75);
-      vec3 ground = blades * meadow * mix(vec3(0.78, 0.88, 0.72), vec3(1.16, 1.06, 0.86), smoothstep(0.25, 0.75, patches.r * 0.6 + small.g * 0.4));
-      ground *= (0.86 + 0.28 * small.b) * (0.84 + 0.32 * broad.g);
+      ${TURF}
+      vec3 ground = blades * meadow * turf;
 
       // Beach and desert
       float beach = smoothstep(2.1, 1.2, vWorld.y + (small.g - 0.5) * 1.3);

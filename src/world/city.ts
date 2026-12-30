@@ -10,7 +10,17 @@ import { makeGreenery, moveLeaves } from './greenery';
 import { Island } from './island';
 import type { Owner } from './looseThings';
 import { plain } from './materials';
-import { BLOCK_HALF, type Block, HONK_CITY, ISLAND_CORNER, ISLAND_HALF, KERB, type Layout, planGardens } from './plan';
+import {
+  BLOCK_HALF,
+  type Block,
+  HONK_CITY,
+  KERB,
+  type Layout,
+  meadowLine,
+  type Point,
+  planGardens,
+  shoreLine,
+} from './plan';
 import { makeRoads } from './roads';
 import { makeRamps, makeRocks } from './scenery';
 import { dropMaterial, makeWater, moveWater } from './water';
@@ -19,33 +29,8 @@ const GRASS = 0x83ab5c,
   SAND = 0xeed9a4,
   PATH = 0xcabfae;
 
-function islandShape(grow: number): THREE.Shape {
-  const h = ISLAND_HALF + grow,
-    r = ISLAND_CORNER + grow,
-    s = new THREE.Shape();
-  s.moveTo(-h + r, -h);
-  s.lineTo(h - r, -h);
-  s.absarc(h - r, -h + r, r, -Math.PI / 2, 0, false);
-  s.lineTo(h, h - r);
-  s.absarc(h - r, h - r, r, 0, Math.PI / 2, false);
-  s.lineTo(-h + r, h);
-  s.absarc(-h + r, h - r, r, Math.PI / 2, Math.PI, false);
-  s.lineTo(-h, -h + r);
-  s.absarc(-h + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
-  return s;
-}
-
-/** The meadow ends where the wind lets it, not along a ruler. */
-function wavy(shape: THREE.Shape): THREE.Shape {
-  const points = shape.getSpacedPoints(700);
-  return new THREE.Shape(
-    points.map((p, i) => {
-      const a = (i / 700) * Math.PI * 2,
-        out = Math.sin(a * 41) * 0.5 + Math.sin(a * 97 + 2) * 0.45 + Math.sin(a * 17 + 1) * 0.7;
-      return p.clone().multiplyScalar(1 + out / p.length());
-    }),
-  );
-}
+/** A shape lies on its back later, and then its y points to the north. */
+const shapeOf = (points: Point[]) => new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, -p.z)));
 
 /** Draws the plan: sea, island, roads, and block by block what stands on them. */
 export class City {
@@ -114,9 +99,13 @@ export class City {
     this.group.add(sea);
   }
   private terrain() {
-    this.slab(islandShape(5), -0.55, 0xc9b27c, 'sand');
-    this.slab(islandShape(0), 0.02, SAND, 'sand');
-    this.slab(wavy(islandShape(-12)), 0.06, GRASS, 'grass');
+    this.slab(shapeOf(shoreLine(5)), -0.55, 0xc9b27c, 'sand');
+    // No sand below the grass: seen from a plane, two layers so close together would flicker.
+    const beach = shapeOf(shoreLine()),
+      meadow = meadowLine();
+    beach.holes.push(shapeOf(meadow.map(({ x, z }) => ({ x: x * 0.997, z: z * 0.997 }))));
+    this.slab(beach, 0.02, SAND, 'sand');
+    this.slab(shapeOf(meadow), 0.06, GRASS, 'grass');
   }
 
   private block(b: Block) {

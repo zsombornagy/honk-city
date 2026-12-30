@@ -3,7 +3,8 @@ import { Sound } from '../audio/sound';
 import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
 import { clamp, pick } from '../core/math';
-import { Effects } from '../effects';
+import { Effects, Nature } from '../effects';
+import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
@@ -110,6 +111,8 @@ export class Game implements GameContext {
   readonly surprises: Surprises;
   /** Only where there is an airport. */
   readonly rides?: Rides;
+  /** Leaves in the wind, butterflies and birds. */
+  readonly nature: Nature;
   readonly screens: Screens;
   private readonly frameRate: FrameRate;
 
@@ -135,6 +138,7 @@ export class Game implements GameContext {
     this.effects = new Effects(this.ground);
     this.obstacles = makeColliders(this.layout);
     addIslandColliders(this.obstacles);
+    this.nature = new Nature(this.ground, (x, z, r, y) => this.obstacles.hit(x, z, r, y));
     this.loose = new LooseThings(this.obstacles, city.loose, this.ground);
     this.stage = new Stage(canvas);
     this.hud = new Hud(ui, this.layout);
@@ -146,6 +150,7 @@ export class Game implements GameContext {
     this.props = new Props([...this.layout.props, ...planCountry().props]);
     this.stage.scene.add(
       city.group,
+      this.nature.group,
       this.people.group,
       this.props.group,
       this.traffic.group,
@@ -708,6 +713,11 @@ export class Game implements GameContext {
     this.props.show(stage.camera.position);
     this.surprises.hideouts.show(stage.camera.position);
     this.effects.update(dt, time);
+    const { position: eye } = stage.camera,
+      floor = this.ground.height(eye.x, eye.z, eye.y),
+      over = land.roads.overAt(c.x, c.z);
+    moveAir(time, floor, dt);
+    this.nature.update(dt, time, c, eye, stage.light.daylight, over?.over === 'tunnel' && Math.abs(over.y - c.y) < 5);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
     const sitting = this.save.view === 'inside' && this.hud.visible && !player.ride;

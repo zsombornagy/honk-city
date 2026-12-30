@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import type { Batch } from '../graphics/batch';
 import type { SurfaceKind } from '../graphics/textures';
-import { type Block, type BlockKind, LAKE_RADIUS } from './plan';
+import { type Block, type BlockKind, type Point, pondLine } from './plan';
 
 export const PAVING = 0xd9d2c5;
 const PLAZA = 0xe8d9bd,
   SAND = 0xf3dfa8,
   CONCRETE = 0xc9c3b8;
+
+const shapeOf = (points: Point[]) =>
+  new THREE.ShapeGeometry(new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, -p.z))));
 
 export interface GroundTools {
   /** Flat coloured shapes, relative to the middle of the block. */
@@ -47,14 +50,8 @@ export const BLOCK_GROUNDS: Record<BlockKind, BlockGround> = {
   },
   lake: {
     draw(b, { on, top, water, add }) {
-      on('sand').ground(
-        SAND,
-        new THREE.CylinderGeometry(LAKE_RADIUS + 1.6, LAKE_RADIUS + 1.6, 0.02, 48),
-        0,
-        top + 0.01,
-        0,
-      );
-      const pond = new THREE.Mesh(new THREE.CircleGeometry(LAKE_RADIUS, 48), water);
+      on('sand').ground(SAND, shapeOf(pondLine(1.6)).rotateX(-Math.PI / 2), 0, top + 0.02, 0);
+      const pond = new THREE.Mesh(shapeOf(pondLine()), water);
       pond.rotation.x = -Math.PI / 2;
       pond.position.set(b.x, top + 0.04, b.z);
       add(pond);

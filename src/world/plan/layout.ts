@@ -5,12 +5,14 @@ import {
   CITY_HALF,
   directionOf,
   type Facing,
+  HEADLANDS,
   ISLAND_HALF,
   LANE,
   PITCH,
   type Point,
   roadAt,
   type Spot,
+  shore,
 } from './grid';
 import { allBlocks } from './map';
 import type { Block, Building, Landmarks, Layout, Prop, PropKind, Ramp, Star, Tree } from './types';
@@ -195,6 +197,20 @@ export function honkCityLayout(): Layout {
     [2, 5, 0, 14],
   ];
   for (const [bx, bz, ox, oz] of hide) star(roadAt(bx) + PITCH / 2 + ox, roadAt(bz) + PITCH / 2 + oz);
+
+  // A small wood on every headland. Its own chance, so that nothing else moves when the coast changes.
+  const seeds = makeRng(71);
+  for (const h of HEADLANDS)
+    for (let i = 0; i < h.out * 0.5; i++) {
+      const a = seeds() * Math.PI * 2,
+        r = Math.sqrt(seeds()) * h.reach * 0.75,
+        x = h.x + Math.sin(a) * r,
+        z = h.z + Math.cos(a) * r;
+      // Behind the beach, off the track of the ramps, and never two in the same place
+      if (shore(x, z) > -13 || Math.max(Math.abs(x), Math.abs(z)) < ISLAND_HALF - 3) continue;
+      if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5)) continue;
+      trees.push({ x, z, size: 0.8 + seeds() * 0.8, pine: seeds() < 0.35 });
+    }
 
   const found = complete(landmarks),
     { stop } = found.pizzeria;

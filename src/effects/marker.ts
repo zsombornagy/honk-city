@@ -13,10 +13,13 @@ const picture = (emoji: string) =>
     c.fillText(emoji, 64, 70);
   });
 
-/** How high the beam goes: over the houses, so that one sees from the next street where to go. */
-const BEAM = 38;
-/** The picture floats over the roof of the highest car. */
-const PICTURE = 4.3;
+/**
+ * The beam hangs in the sky and does not touch the road: it is there to be seen from far away, over houses and trees. Whoever is
+ * near sees only the ring.
+ */
+const BEAM = { from: 17, to: 78 };
+/** The picture floats at the lower end of the beam, high over every car. */
+const PICTURE = 13.5;
 /** Directions in which the ring asks how high the ground is. */
 const SPOKES = 24;
 /** From the middle to the edge: how far, and how strong the light is. A glow, then the ring itself. */
@@ -52,7 +55,7 @@ function disc(): THREE.BufferGeometry {
   return g;
 }
 
-/** Soft at both sides, and fading into the sky. */
+/** Soft at both sides, and fading into the sky at both ends. */
 const lightFade = () =>
   canvasTexture(32, 64, (c) => {
     const across = c.createLinearGradient(0, 0, 32, 0);
@@ -69,13 +72,15 @@ const lightFade = () =>
     c.fillRect(0, 0, 32, 64);
     const up = c.createLinearGradient(0, 0, 0, 64);
     up.addColorStop(0, 'rgba(0,0,0,0)');
-    up.addColorStop(1, 'rgba(0,0,0,1)');
+    up.addColorStop(0.6, 'rgba(0,0,0,.85)');
+    up.addColorStop(0.82, 'rgba(0,0,0,1)');
+    up.addColorStop(1, 'rgba(0,0,0,0)');
     c.globalCompositeOperation = 'destination-in';
     c.fillStyle = up;
     c.fillRect(0, 0, 32, 64);
   });
 
-/** A glowing ring on the road, a thin beam of light above it and a small picture: "stop here". */
+/** A glowing ring on the road, and high above it a small picture and a thin beam of light: "stop here". */
 export class Marker {
   readonly group = new THREE.Group();
   /** The light that the ring throws on the road at night. */
@@ -102,7 +107,7 @@ export class Marker {
     );
     this.ring.position.y = 0.2;
     this.beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, BEAM).translate(0, BEAM / 2, 0),
+      new THREE.PlaneGeometry(2, BEAM.to - BEAM.from).translate(0, (BEAM.from + BEAM.to) / 2, 0),
       patch(
         new THREE.MeshBasicMaterial({
           color,
@@ -136,7 +141,7 @@ export class Marker {
     );
     const tex = picture(emoji);
     this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    this.icon.scale.setScalar(1.9);
+    this.icon.scale.setScalar(3.4);
     this.group.add(this.ring, this.beam, this.icon);
   }
   private pictures = new Map<string, THREE.Texture>();

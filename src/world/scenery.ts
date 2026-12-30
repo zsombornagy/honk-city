@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeRng, type Rng } from '../core/math';
 import { Batch, canvasTexture } from '../graphics/batch';
 import { surface } from '../graphics/textures';
-import { ISLAND_HALF, type Layout, shore } from './plan';
+import { type Layout, shoreAt } from './plan';
 
 /** A stone about two metres wide. */
 export function rockShape(rng: Rng, detail: number): THREE.BufferGeometry {
@@ -30,7 +30,7 @@ export function makeRocks(): THREE.Object3D {
   const rng = makeRng(17),
     v = new THREE.Vector3(),
     b = rockShape(rng, 3),
-    count = 110,
+    count = 150,
     mesh = new THREE.InstancedMesh(b, surface('stucco'), count),
     m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
@@ -38,16 +38,7 @@ export function makeRocks(): THREE.Object3D {
   for (let i = 0; i < count; i++) {
     // In groups, always outside of the beach
     const group = Math.floor(i / 5),
-      a = group * 2.39996 + (rng() - 0.5) * 0.05,
-      out = ISLAND_HALF + 3.5 + rng() * 5,
-      side = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-    let x = (Math.cos(a) / side) * out,
-      z = (Math.sin(a) / side) * out;
-    // The corners of the island are round.
-    const push = shore(x, z) - (out - ISLAND_HALF),
-      l = Math.hypot(x, z);
-    x -= (x / l) * push;
-    z -= (z / l) * push;
+      { x, z } = shoreAt(group * 2.39996 + (rng() - 0.5) * 0.05, 2 + rng() * 5);
     const s = 0.5 + rng() * rng() * 2.4;
     q.setFromEuler(new THREE.Euler(rng() * 6.28, rng() * 6.28, rng() * 6.28));
     mesh.setMatrixAt(i, m.compose(v.set(x, -0.75, z), q, new THREE.Vector3(s, s * (0.7 + rng() * 0.4), s)));

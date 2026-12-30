@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { CarInput } from '../core/controls';
 import type { Game } from '../game/game';
+import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
 import { JOBS, jobById } from '../rules/jobs';
 import { CAR_SPECS, type CarId } from '../vehicles/catalog';
@@ -61,6 +62,10 @@ export class TestBench {
   /** Cars on the roads of the island, only those near the player. */
   get countryTraffic() {
     return this.game.countryTraffic.cars;
+  }
+  /** Birds and butterflies. */
+  get nature() {
+    return this.game.nature;
   }
   /** Everybody on foot. */
   get people() {
@@ -284,6 +289,7 @@ export class TestBench {
     stage.camera.lookAt(...at);
     stage.camera.updateMatrixWorld();
     this.game.city.island.update(stage.camera.position, this.time, true);
+    moveAir(this.time, this.game.ground.height(from[0], from[2], from[1]), 0);
     this.game.props.show(stage.camera.position);
     this.game.surprises.hideouts.show(stage.camera.position);
     stage.lightAround(...at);
