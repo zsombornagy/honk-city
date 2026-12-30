@@ -14,7 +14,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, through all rings in the sky, over a tower, against it and onto a roof, under a bridge, a roll, a landing, and back into the car, also in the middle of the air | 14 s | no |
-| `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps | 35 s | no |
+| `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |
@@ -47,6 +47,8 @@ cannot reach, add it there first and see it fail.
 | `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; others wait for the nose of a long car |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
+| `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
+| `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, and never point two ways |
 | `rooms.test.ts` | A room behind a window is as high as the window |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |

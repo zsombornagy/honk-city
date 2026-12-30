@@ -4,7 +4,7 @@
  * - **pops**: along nine roads the same view is drawn twice, with the details for the place before and for this one. What differs has
  *   appeared, disappeared or changed its shape in one moment.
  * - **flicker**: the camera moves by three millimetres. Only edges may change, never a whole piece of a wall or a road.
- * - **camera**: a car drives close to houses, and the camera behind it must not jump.
+ * - **camera**: a car drives close to houses, and the camera behind it must not jump. It never ends up in a house or outside of the tunnel.
  */
 import { open, runParts } from './browser.mjs';
 
@@ -28,6 +28,8 @@ const FROM_THE_AIR = [
 ];
 /** The picture is cut into squares of 32 by 32 pixels. So many of the 1024 may change at once: a leaf or an edge, not a house. */
 const MOST = { pops: 130, flicker: 80 };
+/** One or two small programs for shadows depend on what the first picture shows. */
+const LATE = 3;
 /** Metres that the camera may come closer or go away within one frame. */
 const JUMP = { behind: 0.45, far: 0.95 };
 
@@ -45,6 +47,7 @@ const check = (what, good, seen) => {
 };
 await page.evaluate(async () => {
   window.plan = await import('/src/world/plan/index.ts');
+  window.tunnels = await import('/src/world/island/tunnel.ts');
   bench.freeze();
   bench.play();
   bench.save.dayMode = 'day';
@@ -78,7 +81,10 @@ await page.evaluate(async () => {
 });
 
 if (part.startsWith('pops')) {
-  await page.evaluate(() => bench.emptyWorld());
+  const programs = await page.evaluate(() => {
+    bench.emptyWorld();
+    return bench.programs;
+  });
   for (const [name, ...road] of ROADS.filter((_, i) => i % 2 === Number(part.at(-1)))) {
     const [most, where] = await page.evaluate(([road, from, to]) => {
       const STEP = 2;
@@ -100,6 +106,8 @@ if (part.startsWith('pops')) {
     }, road);
     check(`${name}: nothing pops up`, most < MOST.pops, `${most} of 1024 pixels after ${where} m`);
   }
+  const more = (await page.evaluate(() => bench.programs)) - programs;
+  check('the graphics card had learnt nearly everything before the drive', more <= LATE, `${more} new programs`);
 }
 
 if (part === 'flicker') {
@@ -160,6 +168,62 @@ if (part === 'camera') {
     check(`the camera (${view}) comes closer beside a house`, near < 6, `${near.toFixed(1)} m`);
     check(`the camera (${view}) never jumps`, worst < jump, `${worst.toFixed(2)} m in one frame`);
   }
+}
+if (part === 'camera') {
+  const back = await page.evaluate(() => {
+    bench.save.view = 'behind';
+    // In front of every tenth house of the city, nose to the wall
+    const off = [];
+    for (const b of bench.layout.buildings.filter((_, i) => i % 10 === 0)) {
+      const yaw = Math.atan2(b.x - b.stop.x, b.z - b.stop.z),
+        // A turned house or one far from its street: as near as a car gets
+        out = Math.max(b.w, b.d) / 2 + 4,
+        x = b.x - Math.sin(yaw) * out,
+        z = b.z - Math.cos(yaw) * out;
+      for (let k = 0; k < 60; k++) bench.cameraBehind(x, z, yaw, 0, k === 0);
+      const first = bench.cameraBehind(x, z, yaw, 0, false, true);
+      let last = first;
+      for (let k = 0; k < 120; k++) last = bench.cameraBehind(x, z, yaw, 0, false, true);
+      off.push(first - last);
+    }
+    return { most: Math.max(...off), houses: off.length };
+  });
+  check('looking back never shows the inside of a house', back.most < 0.3, JSON.stringify(back));
+
+  const out = await page.evaluate(() => {
+    let most = 0;
+    for (const id of ['bean', 'fireengine', 'bus']) {
+      bench.changeCar(id);
+      for (const view of ['behind', 'far']) {
+        bench.save.view = view;
+        for (const { line } of tunnels.findTunnels())
+          for (const way of [1, -1])
+            for (const side of [-3, 0, 3]) {
+              const road = way > 0 ? line : [...line].reverse();
+              for (const [i, p] of road.entries()) {
+                const to = road[Math.min(i + 1, road.length - 1)],
+                  from = road[Math.max(0, i - 1)],
+                  yaw = Math.atan2(to.x - from.x, to.z - from.z);
+                bench.car.y = p.y;
+                for (let k = 0; k < 40; k++) bench.cameraBehind(p.x + p.rx * side, p.z + p.rz * side, yaw, 0, k === 0);
+                const { x, z } = bench.eye;
+                // Beside the line, as long as it is between the two mouths
+                const d = line.slice(1).map((b, j) => {
+                  const a = line[j],
+                    dx = b.x - a.x,
+                    dz = b.z - a.z,
+                    t = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz);
+                  return t < 0 || t > 1 ? Infinity : Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+                });
+                const least = Math.min(...d);
+                if (Number.isFinite(least)) most = Math.max(most, least);
+              }
+            }
+      }
+    }
+    return most;
+  });
+  check('the camera stays in the tunnel', out < 6.6, `${out.toFixed(1)} m beside the middle of the road`);
 }
 if (errors.length) check('no errors', false, errors.slice(0, 3));
 await close();

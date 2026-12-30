@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../../core/math';
 import { Batch } from '../../graphics/batch';
-import { dissolve } from '../../graphics/dissolve';
+import { dissolve, dissolveShadow, sample } from '../../graphics/dissolve';
 import { addWorldPosition, noiseTexture, patch, swap } from '../../graphics/shaders';
 import { type Crop, type Field, GRID, land, planCountry } from '../plan';
 import { DRAWN } from './terrain';
@@ -147,12 +147,20 @@ export class Fields {
   readonly group = new THREE.Group();
   private readonly patches: { fine: THREE.Object3D; simple: THREE.Object3D; x: number; z: number }[] = [];
 
+  private readonly taught: THREE.Mesh[] = [];
+  /** See `sample`. */
+  samples() {
+    return this.taught;
+  }
+
   *build(): Generator<number> {
     const { fields } = planCountry(),
       ground = furrows(),
       material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
       materials = [dissolve(material, { within: CLOSE }), dissolve(material, { beyond: CLOSE, within: PLANTS })],
+      shadow = dissolveShadow({ within: CLOSE }),
       sheaves = new Map<Crop, (THREE.BufferGeometry | undefined)[]>();
+    this.taught.push(sample(materials[0], shadow, 'same'), sample(materials[1], undefined, 'same'));
     const q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0),
       at = new THREE.Vector3(),
@@ -193,6 +201,7 @@ export class Fields {
           });
           far.instanceMatrix = near.instanceMatrix;
           near.castShadow = f.crop !== 'wheat';
+          near.customDepthMaterial = shadow;
           for (const mesh of [near, far]) {
             mesh.receiveShadow = true;
             mesh.computeBoundingSphere();

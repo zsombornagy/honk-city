@@ -14,6 +14,8 @@ const HEAD = 1.9,
   BACK_INSIDE = -2.6;
 /** Seconds that the camera behind the car looks ahead for houses. */
 const SOON = 0.25;
+/** Metres above the road: just below the ceiling of a tunnel. */
+const UNDER_ROOF = 5.6;
 const TURN = new THREE.Quaternion(),
   HEAD_TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
@@ -23,6 +25,7 @@ export class CameraRig {
   /** Direction of the camera behind the car; it follows the car a little late. */
   private yaw = 0;
   private readonly leash = new Leash();
+  private lookedBack = false;
   /** Small turn of the head into a corner. */
   private glance = 0;
   /** Where the player looks on purpose: to the left, and up or down. */
@@ -51,8 +54,10 @@ export class CameraRig {
     player.shake = damp(player.shake, 0, 6, dt);
     this.lookAround(dt);
     const { ride } = player;
-    // From inside it goes straight to its place behind the car.
-    if (!hud.visible || save.view === 'inside' || save.view === 'bonnet') this.leash.drop();
+    // From inside it goes straight to its place behind the car, and with a look back straight to the other side.
+    const { back } = this.game.input.look;
+    if (!hud.visible || save.view === 'inside' || save.view === 'bonnet' || back !== this.lookedBack) this.leash.drop();
+    this.lookedBack = back;
     if (!hud.visible) this.flyOverCity();
     else if (ride && (save.view === 'inside' || save.view === 'bonnet')) this.sitInRide(ride, save.view);
     else if (save.view === 'inside') this.sitInside(dt);
@@ -157,7 +162,8 @@ export class CameraRig {
         c.x + c.vx * soon - cx * k,
         c.z + c.vz * soon - cz * k,
         0.6,
-        c.y + lerp(1, up, k / back),
+        // Not higher than the camera can be in a tunnel, or it would look over the walls there.
+        c.y + lerp(1, Math.min(up, UNDER_ROOF), k / back),
         () => {},
       );
     const distance = this.leash.update(back, (k) => wall(k, 0) || wall(k, SOON), dt);
@@ -171,7 +177,7 @@ export class CameraRig {
       { position: p } = camera,
       floor = height(p.x, p.z, c.y + 2);
     p.y = Math.max(p.y, floor + 1.3, height((p.x + c.x) / 2, (p.z + c.z) / 2, c.y + 2) + 1.1);
-    if (height(p.x, p.z) > floor + 7) p.y = Math.min(p.y, floor + 5.6);
+    if (height(p.x, p.z) > floor + 7) p.y = Math.min(p.y, floor + UNDER_ROOF);
     // Ahead of the car while driving; whoever flies around it wants to see the car itself.
     const ahead = 5 * Math.max(0, Math.cos(this.around));
     camera.lookAt(c.x + cx * ahead, c.y + 1.5, c.z + cz * ahead);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeRng, pick } from '../../core/math';
 import { Batch } from '../../graphics/batch';
-import { DOTS, detailEye, dissolve, dissolveShadow } from '../../graphics/dissolve';
+import { DOTS, detailEye, dissolve, dissolveShadow, sample } from '../../graphics/dissolve';
 import { patch, swap } from '../../graphics/shaders';
 import { surface } from '../../graphics/textures';
 import type { Collider } from '../colliders';
@@ -67,6 +67,11 @@ class Copies {
     this.tinted = parts.map(([, , tinted]) => tinted);
   }
   private readonly tinted: boolean[];
+  samples() {
+    return this.meshes.map((m, i) =>
+      sample(m.material as THREE.Material, m.customDepthMaterial, this.tinted[i] ? 'tinted' : 'same'),
+    );
+  }
   start() {
     this.n = 0;
   }
@@ -176,6 +181,10 @@ export class Forest implements Owner {
       [dissolveShadow({ within: BUSHES })],
     );
     for (const c of [...this.near, this.bushes]) this.group.add(...c.meshes);
+  }
+  /** See `sample`. The first of the broad trees and of the pines stand for all others, which have the same leaves. */
+  samples(): THREE.Mesh[] {
+    return [this.near[0], this.near[this.broadCount], this.bushes].flatMap((c) => c.samples());
   }
   look(thing: object): Look | undefined {
     const plant = thing as Plant,

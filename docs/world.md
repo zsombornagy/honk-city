@@ -199,7 +199,9 @@ What is far away is drawn with less detail, or not at all. A switch from one to 
 
 The distance is that of the whole thing (or of each corner, with `corners`) to `detailEye`, the camera of the big picture. `Stage.draw` sets
 it, so the mirror shows the same trees as the window. **Whatever the code hides by distance has to be gone by itself before.** So the
-limit in the code is the second number plus the size of the group. A shadow needs `dissolveShadow`.
+limit in the code is the second number plus the size of the group. A shadow needs `dissolveShadow`, and the
+first picture needs a `sample` of the new material and its shadow (`Island.samples`). Otherwise the graphics card learns the program when the first such thing
+comes near, and the picture stands still for a moment.
 
 `npm run calm` drives along nine roads and counts what changes from one step to the next.
 

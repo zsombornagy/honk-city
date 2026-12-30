@@ -310,6 +310,10 @@ export class TestBench {
     navigator.hideArrows();
     this.draw();
   }
+  /** Programs on the graphics card. A new one while somebody drives is a long frame. */
+  get programs() {
+    return this.game.stage.renderer.info.programs!.length;
+  }
   /** Only what stands still: nobody drives, walks, flies or points the way. */
   emptyWorld() {
     const { game } = this;
@@ -353,8 +357,9 @@ export class TestBench {
     return { colors, wide, high };
   }
   /** The car stands here, driving so fast, and the camera behind it gets one more moment. `first`: it was somewhere else before. */
-  cameraBehind(x: number, z: number, yaw: number, speed: number, first: boolean, dt = 1 / 60) {
-    const { camera, ground } = this.game;
+  cameraBehind(x: number, z: number, yaw: number, speed: number, first: boolean, back = false, dt = 1 / 60) {
+    const { camera, ground, input } = this.game;
+    input.look.back = back;
     Object.assign(this.car, { x, z, y: ground.height(x, z, this.car.y), yaw });
     this.car.vx = Math.sin(yaw) * speed;
     this.car.vz = Math.cos(yaw) * speed;

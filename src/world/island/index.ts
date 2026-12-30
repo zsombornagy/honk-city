@@ -60,6 +60,12 @@ export class Island {
   paint(renderer: THREE.WebGLRenderer) {
     this.forest.paint(renderer);
   }
+  /** What the graphics card has to know before the first drive. */
+  samples(): THREE.Group {
+    const group = new THREE.Group();
+    group.add(...this.settlements.samples(), ...this.forest.samples(), ...this.fields.samples());
+    return group;
+  }
   /** `whole` builds everything that can be seen at once: for photos, because it takes a while. */
   update(camera: THREE.Vector3, time: number, whole = false) {
     this.forest.update(camera);

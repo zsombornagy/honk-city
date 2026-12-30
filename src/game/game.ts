@@ -210,13 +210,16 @@ export class Game implements GameContext {
     // The other cars in the garage follow when somebody takes them.
     for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
     const samples = wreckSamples();
-    this.stage.scene.add(samples);
+    const island = this.city.island.samples();
+    this.stage.scene.add(samples, island);
     await this.stage.prepare();
     samples.removeFromParent();
     // Somebody may switch to the view from inside: draw it once now, so that it does not stutter then.
     this.camera.drawMirror();
     this.player.mesh.sitInside(false);
     this.camera.draw();
+    // Only now, because shadows are learnt while drawing.
+    island.removeFromParent();
     this.sound.load();
     this.loop.wake();
   }

@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
-import { dissolve } from '../../graphics/dissolve';
-import { surface } from '../../graphics/textures';
+import { dissolve, sample } from '../../graphics/dissolve';
+import { roomMaterial } from '../../graphics/rooms';
+import { type SurfaceKind, surface } from '../../graphics/textures';
 import { PAVING } from '../blockGrounds';
 import { BUILDINGS } from '../buildings';
 import { Architect } from '../buildings/architect';
 import { drawFar, FAR } from '../buildings/far';
 import { HUB } from '../buildings/farm';
+import { signMesh } from '../buildings/sign';
 import { type Collider, ROOF, turnedBox } from '../colliders';
-import { plain } from '../materials';
+import { glass, metal, plain } from '../materials';
 import { type Building, land, planCountry, TOWN_WALL } from '../plan';
 import { wallBetween } from './bridges';
 import { DRAWN } from './terrain';
@@ -20,6 +22,8 @@ export const BUILD = 250;
 const LEAVE = 330;
 /** Seconds in which the details of a house appear on it, or disappear again. */
 const FADE = 0.5;
+/** What houses are made of. */
+const WALLS: SurfaceKind[] = ['brick', 'plaster', 'panel', 'office', 'siding', 'stucco', 'bricks', 'tiles'];
 
 interface Group {
   x: number;
@@ -90,6 +94,10 @@ class Fade {
     const copy = dissolve(material, { share: this.share });
     if (!own) this.copies.set(material, copy);
     return copy;
+  }
+  /** Something small of every sort that will ever fade. */
+  samples(materials: readonly THREE.Material[]): THREE.Mesh[] {
+    return materials.map((m) => sample(this.copy(m, false)));
   }
   /** Everything as it should be, at once. */
   finish() {
@@ -184,6 +192,11 @@ export class Settlements {
   }
 
   /** Builds one house per call, and everything that is closer than `atOnce` when somebody was put there. */
+  /** See `sample`. */
+  samples(): THREE.Mesh[] {
+    const sign = signMesh('', 8, 1, '#fff').material as THREE.Material;
+    return this.coming.samples([...WALLS.map(surface), plain, metal, glass, roomMaterial(), sign]);
+  }
   update(camera: THREE.Vector3, time: number, atOnce: number) {
     for (const [i, m] of this.blades.entries()) m.rotation.z = time * 0.7 + i * 1.3;
     const dt = Math.max(0, time - this.last);

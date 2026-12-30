@@ -15,6 +15,8 @@ const FADE_OUT = 0.45,
   NEARLY_GONE = 0.25;
 /** An arrow less than so many metres from an old one is the same arrow. */
 const SAME = 0.6;
+/** So many arrows may lie under the car from one picture to the next. */
+const DRIVEN_OVER = 2;
 
 /** An arrow head that lies flat and points along +z: red, with a white edge around it. */
 function chevron(): THREE.BufferGeometry {
@@ -55,6 +57,8 @@ interface Laid extends Arrow {
   seen: number;
   matrix: THREE.Matrix4;
   leaves: boolean;
+  /** It belongs to a way that is no longer right: the new ones wait until it is gone. */
+  wrong: boolean;
 }
 
 /** Arrows that lie on the road and show the way. */
@@ -136,14 +140,18 @@ export class RoadArrows {
     for (const a of arrows) {
       const i = old.findIndex((o) => Math.hypot(o.x - a.x, o.z - a.z) < SAME && Math.cos(o.yaw - a.yaw) > 0.8);
       now.push(
-        i < 0 ? { ...a, seen: 0, matrix: new THREE.Matrix4(), leaves: false } : { ...old.splice(i, 1)[0], ...a },
+        i < 0
+          ? { ...a, seen: 0, matrix: new THREE.Matrix4(), leaves: false, wrong: false }
+          : { ...old.splice(i, 1)[0], ...a },
       );
     }
-    // What is left over goes. One in front of the bumper is so small already that nobody sees it go.
-    for (const a of old) if (a.size > 0.1) leaving.push({ ...a, leaves: true });
+    // What is left over goes. One or two are only those that the car has just driven over, and the others do not wait for them.
+    const wrong = old.length > DRIVEN_OVER;
+    for (const a of old) leaving.push({ ...a, leaves: true, wrong });
     for (const a of leaving) a.seen -= dt / FADE_OUT;
     const stay = leaving.filter((a) => a.seen > 0).slice(-MOST_ARROWS);
-    if (!stay.some((a) => a.seen > NEARLY_GONE)) for (const a of now) a.seen = Math.min(1, a.seen + dt / FADE_IN);
+    if (!stay.some((a) => a.wrong && a.seen > NEARLY_GONE))
+      for (const a of now) a.seen = Math.min(1, a.seen + dt / FADE_IN);
     this.laid = [...now, ...stay];
   }
   /** Puts it flat on the road, also on a slope. Returns the height there. */

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { swap } from './shaders';
+import { EVERYWHERE, swap } from './shaders';
 
 /** Where the player looks from. Every distance at which something changes is measured from here, also in a mirror. */
 export const detailEye = { value: new THREE.Vector3() };
@@ -26,6 +26,8 @@ function change(material: THREE.Material, { beyond, within, share, corners }: Ho
       m ? `1.0 - smoothstep(${m[0].toFixed(1)}, ${m[1].toFixed(1)}, away)` : without;
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
+    // A copy that is made before `connectMaterials` would never get these.
+    Object.assign(shader.uniforms, EVERYWHERE);
     shader.uniforms.detailEye = detailEye;
     if (share) shader.uniforms.share = share;
     shader.vertexShader = swap(
@@ -77,3 +79,24 @@ export function dissolve<T extends THREE.Material>(material: T, how: How): T {
 /** The shadow of such a thing goes in the same way. */
 export const dissolveShadow = (how: How) =>
   change(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), how) as THREE.MeshDepthMaterial;
+
+/**
+ * Something too small to be seen, with this material and its shadow. It has to be in the first picture: the graphics card learns the
+ * programs then, and not when the first tree comes near, which would stop the picture for a moment. `copies` says whether it is drawn many
+ * times, and whether each copy has a colour of its own, because those are other programs.
+ */
+export function sample(material: THREE.Material, shadow?: THREE.Material, copies?: 'same' | 'tinted'): THREE.Mesh {
+  const shape = new THREE.PlaneGeometry(0.001, 0.001);
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(1), 3));
+  const mesh = copies ? new THREE.InstancedMesh(shape, material, 1) : new THREE.Mesh(shape, material);
+  if (mesh instanceof THREE.InstancedMesh) {
+    mesh.setMatrixAt(0, new THREE.Matrix4());
+    if (copies === 'tinted') mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+  }
+  if (shadow) mesh.customDepthMaterial = shadow;
+  mesh.castShadow = !!shadow;
+  mesh.receiveShadow = true;
+  // Wherever the first picture looks.
+  mesh.frustumCulled = false;
+  return mesh;
+}

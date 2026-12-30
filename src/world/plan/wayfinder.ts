@@ -46,6 +46,8 @@ export class Wayfinder {
   /** When the arrows changed the last time, and where the target was at the last look. */
   private changed = -Infinity;
   private seen = { x: Infinity, z: Infinity };
+  /** A new target: the next arrows may turn around at once. */
+  private open = true;
 
   clear() {
     this.path = [];
@@ -71,6 +73,7 @@ export class Wayfinder {
       return;
     }
     if (!same) this.changed = time;
+    if (other) this.open = true;
     const known = Number.isFinite(this.target.x),
       left = this.guide.length + this.shift - this.s;
     this.path = fresh;
@@ -118,8 +121,9 @@ export class Wayfinder {
     this.find(car);
     const wrong = this.wrong(car),
       { back } = this,
-      patient = time - this.changed < PATIENCE,
+      patient = !this.open && time - this.changed < PATIENCE,
       turn = wrong > WRONG || (!!back && wrong > RIGHT);
+    this.open = false;
     if (patient ? !!back : turn) {
       if (!back || (!patient && Math.hypot(back.x - car.x, back.z - car.z) > TURN_AGAIN)) {
         this.changed = time;

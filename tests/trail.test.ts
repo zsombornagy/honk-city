@@ -109,6 +109,17 @@ describe('the arrows on the road', () => {
     expect(gap(way.path.at(-1)!, other)).toBeLessThan(1);
     expect(way.arrows(astray, bumper(astray), 0, 2.7).some((a) => a.x > roadAt(3) + 3)).toBe(true);
   });
+  it('turn around at once when a new target lies behind the car', () => {
+    const way = new Wayfinder(),
+      car = { x: roadAt(2) - LANE, z: roadAt(2) + 30, yaw: 0 },
+      behind = { x: roadAt(2) + LANE, z: roadAt(2) + 4 };
+    way.look(car, { x: roadAt(2) - LANE, z: roadAt(5) }, 10);
+    way.arrows(car, bumper(car), 0, 10);
+    way.look(car, behind, 11);
+    const arrows = way.arrows(car, bumper(car), 0, 11);
+    expect(arrows[0].z).toBeGreaterThan(car.z);
+    expect(Math.abs(wrapAngle(arrows.at(-1)!.yaw - Math.PI))).toBeLessThan(0.3);
+  });
   it('are not there without a way', () => {
     expect(new Wayfinder().arrows(inLane, inLane, 0)).toEqual([]);
   });
