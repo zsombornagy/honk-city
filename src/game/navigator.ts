@@ -50,7 +50,7 @@ export class Navigator {
     const c = this.player.physics,
       { save } = this.game;
     // The very first drive leads to the pizzeria.
-    const to = this.jobs.next ?? (save.stats.pizzas === 0 ? this.jobs.startPoints[0] : undefined);
+    const to = this.jobs.next ?? (save.stats.pizzas === 0 && !this.jobs.closed ? this.jobs.startPoints[0] : undefined);
     this.age += dt;
     if (to && this.age > REFRESH) {
       this.path = route(c, to, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) });
@@ -81,7 +81,12 @@ export class Navigator {
       job = jobs.current;
     const pins: MapPin[] = job
       ? [{ x: job.stop.spot.x, z: job.stop.spot.z, icon: job.definition.chasesThief ? '🧦' : '📍', far: true }]
-      : jobs.startPoints.map((p) => ({ x: p.x, z: p.z, icon: p.icon, far: p === to || p.alwaysOnMap }));
+      : (jobs.closed ? [] : jobs.startPoints).map((p) => ({
+          x: p.x,
+          z: p.z,
+          icon: p.icon,
+          far: p === to || p.alwaysOnMap,
+        }));
     // Something that has no ring of its own: a place to find, or a pin that the player has put on the map.
     const { destination } = jobs;
     if (!job && destination && !destination.marker)

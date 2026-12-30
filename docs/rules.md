@@ -90,6 +90,34 @@ message, a reward or a fine.
   third to two thirds of a second late, and every few seconds has another idea, such as watching from behind, pushing, driving beside or cutting in.
   Whoever stands still is surrounded. A car that has overtaken then turns around quickly, because one that is slow and far away
   counts as stuck and starts again somewhere else.
+### The chase from the menu
+
+In the code it is a *hunt*, because every other chase is a *chase*. `Police.startHunt(seconds)` starts it, and `police.hunt` is there as
+long as it goes on. What it pays is in `src/rules/hunt.ts`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Rest: menu, 4 s head start
+  Rest --> Chased: back
+  Chased --> Rest: lost, all cars shaken off
+  Chased --> [*]: caught, 3 coins for each whole minute
+  Chased --> [*]: won
+  Rest --> [*]: won
+  Rest --> [*]: given up in the menu
+  Chased --> [*]: given up in the menu
+```
+
+- The second car joins after 18 s, the third one after 60 s.
+- They come from where the player will be in 4 seconds, at least 70 m away. From behind they would never see a fast car again.
+- A car that is 45 m behind for 3 s, or stuck, has lost the player and stays away for 12 s. When none is left there are 8 s of rest.
+- Caught is who is slower than 4 m/s next to them for 3 s. Creeping in circles does not help, and there is time to back out of a
+  corner.
+- No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide.
+- The numbers come from a robot that drives like a person who is no expert. It wins about half of the hunts of five minutes, more
+  with a fast car.
+
+### The thief
+
 - The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
 - `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump.
 

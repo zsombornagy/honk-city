@@ -168,6 +168,13 @@ export const GOALS: Goal[] = [
     reward: 50,
     progress: (s) => [s.stats.escapes, 5],
   },
+  {
+    id: 'hunt1',
+    icon: '🚔',
+    title: 'Win a police chase from the menu',
+    reward: 30,
+    progress: (s) => [s.stats.hunts, 1],
+  },
   { id: 'thief5', icon: '🧦', title: 'Catch 5 thieves', reward: 60, progress: (s) => [s.stats.thieves, 5] },
   { id: 'knock', icon: '💥', title: 'Knock over 100 things', reward: 30, progress: (s) => [s.stats.knocked, 100] },
   {
@@ -199,6 +206,13 @@ export const GOALS: Goal[] = [
     title: 'Win 3 gold medals',
     reward: 100,
     progress: (s) => [gold(s), 3],
+  },
+  {
+    id: 'hunt5',
+    icon: '⏱️',
+    title: 'Win a police chase of 5 minutes',
+    reward: 60,
+    progress: (s) => [s.stats.longestHunt, 5],
   },
   { id: 'pizza25', icon: '👑', title: 'Deliver 25 pizzas', reward: 80, progress: (s) => [s.stats.pizzas, 25] },
   { id: 'cars10', icon: '🚘', title: 'Own 10 cars', reward: 100, progress: (s) => [s.cars.length, 10] },
@@ -233,6 +247,13 @@ export const GOALS: Goal[] = [
     title: `Find all ${IN_HONK_CITY.stars} stars`,
     reward: 250,
     progress: (s) => [s.stars.length, IN_HONK_CITY.stars],
+  },
+  {
+    id: 'hunt15',
+    icon: '🦊',
+    title: 'Win a police chase of 15 minutes',
+    reward: 150,
+    progress: (s) => [s.stats.longestHunt, 15],
   },
   {
     id: 'carsAll',

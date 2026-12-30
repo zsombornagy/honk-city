@@ -422,6 +422,12 @@ export class Game implements GameContext {
     if (this.police.police.active) return 'not in a police chase';
     return this.rescuing ? 'in a moment' : undefined;
   }
+  /** A chase against the clock. It ends by itself, or in the menu. */
+  startHunt(minutes: number) {
+    if (this.garageClosed) return;
+    this.play();
+    this.police.startHunt(minutes);
+  }
   /** Puts the car back on the nearest road. */
   rescue() {
     if (this.rescuing) return;
@@ -555,6 +561,7 @@ export class Game implements GameContext {
       if (contact) player.hitTraffic(contact);
     }
     police.update(dt, speed, job);
+    jobs.closed = !!police.police.hunt;
     this.thief.update(dt);
     police.soundSiren(dt, job);
     player.updateDamage(dt);

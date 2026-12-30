@@ -3,6 +3,7 @@ import { DAY_MODES, type DayMode } from '../core/clock';
 import { clamp } from '../core/math';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
+import { HUNT_MINUTES, huntReward } from '../rules/hunt';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
 import { type Save, VIEWS, type View } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
@@ -76,7 +77,11 @@ export interface ScreenHost {
   coin(): void;
   play(): void;
   wheelSetup(): void;
-  /** Why one cannot change the car now, if there is a reason. */
+  /** A police chase that takes so many minutes. */
+  startHunt(minutes: number): void;
+  /** Undefined when there is no such chase. */
+  giveUp(): (() => void) | undefined;
+  /** Why one cannot change the car or start a chase now, if there is a reason. */
   garageClosed(): string | undefined;
   garage(): void;
   /** Undefined without a job. */
@@ -296,6 +301,7 @@ export class Screens {
     const s = this.host.save,
       back = () => this.host.play(),
       cancelJob = this.host.cancelJob(),
+      giveUp = this.host.giveUp(),
       closed = this.host.garageClosed(),
       surprises = this.host.surprises();
     const modes = h('div', { class: 'row' });
@@ -405,6 +411,14 @@ export class Screens {
             closed
               ? h('button', { class: 'btn', disabled: true }, `🚗 Cars · ${closed}`)
               : button('🚗 Cars', () => this.host.garage()),
+            giveUp
+              ? button('🏳️ Give up the chase', () => {
+                  giveUp();
+                  back();
+                })
+              : closed
+                ? h('button', { class: 'btn', disabled: true }, `🚨 Police chase · ${closed}`)
+                : button('🚨 Police chase', () => this.hunt(() => this.pause())),
             button('🎮 Steering wheel', () => this.host.wheelSetup()),
             button('🎁 What’s new', () => this.news(() => this.pause())),
             button('🛟 Back to the road', () => {
@@ -774,6 +788,55 @@ export class Screens {
         ),
       ),
       back,
+    );
+  }
+
+  /** Chosen last, so that it is the first one next time. */
+  private huntMinutes = 5;
+  hunt(back: () => void) {
+    const { longestHunt } = this.host.save.stats;
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h(
+            'div',
+            { class: 'row', style: 'justify-content:space-between' },
+            h('h2', {}, '🚨 Police chase'),
+            button('Back', back, 'main'),
+          ),
+          h('p', {}, 'How long can you get away? Keep moving: whoever stops next to a police car is caught.'),
+          h(
+            'p',
+            {},
+            'They never give up. Shake them off, and you can rest for a moment. Then they come back, and later there are more of them.',
+          ),
+          h(
+            'div',
+            { class: 'cards' },
+            ...HUNT_MINUTES.map((minutes) =>
+              h(
+                'button',
+                {
+                  class: 'btn card',
+                  onclick: () => {
+                    this.huntMinutes = minutes;
+                    this.host.startHunt(minutes);
+                  },
+                },
+                h('b', {}, minutes === 1 ? '1 minute' : `${minutes} minutes`),
+                h('em', {}, coins(huntReward(minutes))),
+                longestHunt >= minutes && h('small', {}, '🏅 Done!'),
+              ),
+            ),
+          ),
+        ),
+      ),
+      back,
+      1 + HUNT_MINUTES.indexOf(this.huntMinutes),
     );
   }
 

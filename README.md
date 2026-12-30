@@ -39,7 +39,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also seven races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 46 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 49 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -49,6 +49,7 @@ end of a jump, stars in hidden places, and 46 goals. *Menu → Things to do* lis
 - **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
   [How it works](docs/maps.md).
+- **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide in.
 - **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
   10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button

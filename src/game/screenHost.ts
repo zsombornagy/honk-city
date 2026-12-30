@@ -77,9 +77,11 @@ export function makeScreenHost(game: Game): ScreenHost {
     places: () => explorer.places.map(place),
     pick,
     noJump: () =>
-      game.police.police.active
-        ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
-        : undefined,
+      game.police.police.hunt
+        ? 'No jumping in a chase! Win it, or give up in the menu.'
+        : game.police.police.active
+          ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
+          : undefined,
     target: () => {
       const { destination } = jobs;
       return destination && !jobs.current
@@ -123,6 +125,8 @@ export function makeScreenHost(game: Game): ScreenHost {
     wheelSetup: () => game.openWheelSetup(),
     garageClosed: () => game.garageClosed,
     garage: () => game.openGarage(),
+    startHunt: (minutes) => game.startHunt(minutes),
+    giveUp: () => (game.police.police.hunt ? () => game.police.giveUp() : undefined),
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.rescue(),

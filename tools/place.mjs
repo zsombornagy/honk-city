@@ -162,7 +162,11 @@ const menus = async (page) => {
     bench.run(1);
     const chased = bench.police.cars.filter((c) => c.visible).length;
     bench.police.stop();
-    return [chased > 0, bench.countryTraffic.length > 0, bench.people.length > 10];
+    bench.startHunt(1);
+    bench.run(6, undefined, false);
+    const hunted = bench.police.cars.filter((c) => c.visible).length;
+    bench.police.stop();
+    return [chased > 0, hunted > 0, bench.countryTraffic.length > 0, bench.people.length > 10];
   });
   check('police, traffic and people are there', night.every(Boolean), night);
 

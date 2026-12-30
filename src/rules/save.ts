@@ -37,6 +37,9 @@ export interface Stats {
   eggs: number;
   hikers: number;
   tunnelHonks: number;
+  /** Chases against the clock that were won, and the minutes of the longest one. */
+  hunts: number;
+  longestHunt: number;
 }
 /** What was found and won on one map. */
 export interface Progress {
@@ -125,6 +128,8 @@ export const newSave = (): Save => ({
     eggs: 0,
     hikers: 0,
     tunnelHonks: 0,
+    hunts: 0,
+    longestHunt: 0,
   },
   goals: [],
   elsewhere: {},

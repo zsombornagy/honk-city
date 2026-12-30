@@ -24,6 +24,9 @@ export class PoliceCar extends RoadCar {
   private lights: THREE.MeshStandardMaterial[] = [];
   /** Seconds without getting anywhere. */
   stuck = 0;
+  /** In a hunt: seconds of being too far behind, and seconds until it comes back after it has lost the player. */
+  behind = 0;
+  away = 0;
   /** Metres to the player. */
   distance = 999;
   /** What the officer wants at the moment: metres behind the player and to the left, and until when. */

@@ -270,3 +270,13 @@ any work, and it changes with the paint.
 keep the graphics card busy while the game rests.
 **Costs.** The pictures appear one after the other when the garage opens for the first time, in one or two seconds together. Whoever
 drives out earlier gets the rest next time: painting would make the driving stutter.
+
+## 37. The chase from the menu uses the same police
+
+`Police` has a second way to play, `hunt`, instead of a class of its own or a job.
+**Why.** The hard part is how officers drive, and that is the same. Only three things differ: when cars come, when they go, and what
+ends it. A job has stops, a ring at the beginning and a way to go; a hunt has none of them.
+**Instead of** a longer version of the usual chase. There the police give up, one can hide in the garage, and a car
+that was left behind is put next to the player again. That is fine for one minute, but in five it is either too easy or never
+gives a moment to breathe.
+**Costs.** Some lines in `Police` ask which of the two it is.

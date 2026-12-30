@@ -8,7 +8,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm test` | Rules, physics, plan, bindings, saves, layers | 1 s | yes |
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every job of the city can be finished in the real game (parcels, eggs and hikers are in `island`); a pretend wheel can be set up and drives | 10 s | no |
-| `npm run events` | Police that do not stick to the car, people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
+| `npm run events` | Police that do not stick to the car, a chase from the menu (won, lost, given up), people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
@@ -48,6 +48,7 @@ cannot reach, add it there first and see it fail.
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
+| `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, and what it pays |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |

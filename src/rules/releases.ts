@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.7.0',
+    date: '2026-12-30',
+    title: 'Catch me if you can',
+    news: [
+      {
+        icon: '🚨',
+        text: 'A police chase whenever you like: “Police chase” in the menu. Choose from 1 to 15 minutes.',
+      },
+      { icon: '🏆', text: 'Get away until the time is up and you win coins. The longer the chase, the more.' },
+      { icon: '🚓', text: 'They never give up, and up to three cars come. Shake them all off for a moment of rest.' },
+      { icon: '🚔', text: 'Three new goals for people who cannot be caught.' },
+    ],
+  },
+  {
     version: '2.6.0',
     date: '2026-12-29',
     title: 'Twelve new cars',

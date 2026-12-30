@@ -281,6 +281,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | File | What for |
 |---|---|
 | `goals.ts` | Goals and their rewards |
+| `hunt.ts` | The police chase from the menu: how long, and what it pays |
 | `maps.ts` | Keeps map files in the browser, and remembers which one is played |
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
@@ -345,7 +346,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
-| `policeSystem.ts` | Messages, fines and rewards of the police |
+| `policeSystem.ts` | Messages, fines and rewards of the police, also in a chase against the clock |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
 | `screenHost.ts` | What menus may see and do |
 | `stage.ts` | Scene, camera, light, and the graphics card |

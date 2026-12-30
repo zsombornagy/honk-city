@@ -1,9 +1,11 @@
 import { clamp } from '../core/math';
+import { clockText } from '../core/text';
+import { comfort, huntReward, winHunt } from '../rules/hunt';
 import type { JobDefinition } from '../rules/jobs';
 import { inTownTraffic } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
-import { Police, SPEED_LIMIT } from './pursuit/police';
+import { type Hunt, Police, SPEED_LIMIT } from './pursuit/police';
 
 const FINE = 10,
   ESCAPE_REWARD = 15;
@@ -25,6 +27,8 @@ export class PoliceSystem {
     // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
     const limitApplies = !job?.mayDriveFast;
     if (!limitApplies && police.active) police.stop();
+    // It is gone when the police say how it ended.
+    const { hunt } = police;
     switch (police.update(dt, time, body, this.game, limitApplies)) {
       case 'start':
         hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 4);
@@ -37,9 +41,22 @@ export class PoliceSystem {
         this.reward('They went to buy doughnuts.');
         break;
       case 'caught':
-        this.fine();
+        if (hunt) this.lose(hunt);
+        else this.fine();
+        break;
+      case 'lost':
+        hud.toast('🕶️ They have lost you!', 'Catch your breath. They will be back.', true, 3);
+        sound.coin(2);
+        break;
+      case 'back':
+        hud.toast('🚨 Here they come!', '', true, 2);
+        sound.horn('beep', 0.4);
+        break;
+      case 'won':
+        this.win(hunt!);
     }
-    hud.showChase(police.active ? police.escaped : undefined);
+    if (police.hunt) this.showHunt(police.hunt);
+    hud.showChase(police.active && !police.hunt ? police.escaped : undefined);
     const near = limitApplies && !police.active && inTownTraffic(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
     hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
     if (police.active) for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35);
@@ -57,6 +74,57 @@ export class PoliceSystem {
     if (!this.police.active) return;
     this.police.stop();
     this.reward('They drove past the garage.');
+  }
+
+  // ---- The chase against the clock --------------------------------------------------------------
+
+  startHunt(minutes: number) {
+    const { hud, sound } = this.game;
+    // Nobody starts with a wreck.
+    this.player.repairAtOnce();
+    this.police.startHunt(minutes * 60);
+    sound.fanfare();
+    hud.toast(`🚨 Get away for ${clockText(minutes * 60)}!`, 'Go! They are on their way.', true, 4);
+  }
+  giveUp() {
+    this.police.stop();
+    this.game.hud.toast('🏳️ The chase is over', 'The police wave goodbye.');
+  }
+  /** In the place where a job tells how it goes: the time, and how nearly they have the player. */
+  private showHunt({ left, total }: Hunt) {
+    const { caught, nearest } = this.police;
+    this.game.hud.showJob(
+      `🚨 Get away! ${clockText(Math.ceil(left))}`,
+      caught > 0.15
+        ? 'They have you! Drive!'
+        : nearest > 500
+          ? 'Nobody to be seen …'
+          : `+${huntReward(total / 60)} coins if they do not stop you`,
+      { time: left / total, care: 1 - caught, icon: '👮' },
+    );
+  }
+  private win({ total }: Hunt) {
+    const { save, sound, hud } = this.game,
+      coins = winHunt(save.stats, total / 60);
+    save.money += coins;
+    sound.fanfare();
+    sound.cheer();
+    hud.toast(`🏆 You won! +${coins} coins`, `${clockText(total)} and they never got you.`, true, 6);
+    this.game.store();
+  }
+  private lose({ left, total }: Hunt) {
+    const { save, sound, hud } = this.game,
+      coins = comfort(total - left);
+    save.money += coins;
+    this.player.stop();
+    hud.toast(
+      '👮 Got you!',
+      `You kept going for ${clockText(total - left)}.${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
+      true,
+      6,
+    );
+    sound.pop();
+    this.game.store();
   }
 
   private reward(why: string) {

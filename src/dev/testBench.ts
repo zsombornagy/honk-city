@@ -79,6 +79,9 @@ export class TestBench {
   callPolice() {
     this.game.police.police.call(this.game.player.chaseBody);
   }
+  startHunt(minutes: number) {
+    this.game.startHunt(minutes);
+  }
   get path() {
     return this.game.navigator.path;
   }

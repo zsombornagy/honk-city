@@ -50,6 +50,13 @@ Object.assign(
     const bench = window.bench,
       log = {},
       c = bench.car;
+    // The same chance every time: otherwise the police sometimes push this driver into a corner it cannot get out of.
+    const chance = Math.random;
+    let n = 7;
+    Math.random = () => {
+      n = (n * 16807) % 2147483647;
+      return n / 2147483647;
+    };
     window.bench.run(9, () => ({ handbrake: true }));
     // Around the outside of the city, flat out and slower only for the corners.
     c.place(-219.4, -200, 0);
@@ -91,11 +98,67 @@ Object.assign(
     log.caughtAgain = bench.save.stats.caught - 1;
     log.kmhMax = Math.round(bench.save.stats.topSpeed);
     bench.police.stop();
+    Math.random = chance;
     return log;
   }),
 );
 say('police', chase);
 assert(!chase.slow && chase.started && chase.caught === 1 && chase.fine === 10 && chase.escapes === 1);
+
+// A chase from the menu: rings and garage are closed, it can be won, lost and given up, and nobody jumps out of it.
+const hunt = await page.evaluate(() => {
+  const bench = window.bench,
+    { save } = bench,
+    log = {},
+    choose = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(text)),
+    start = (minutes) => {
+      bench.pause();
+      choose('Police chase').click();
+      choose(minutes).click();
+    },
+    title = () => document.querySelector('.job b').textContent;
+  const { x, z } = bench.layout.garage.stop;
+  bench.place(x, z, 0);
+  bench.run(0.1, undefined, false);
+  start('2 minutes');
+  bench.run(2.5, undefined, false);
+  log.garage = bench.playing;
+  log.title = title();
+  bench.pause();
+  log.closed = choose('Cars').disabled;
+  choose('Map').click();
+  log.hint = document.querySelector('.places p[role=status]')?.textContent;
+  bench.play();
+  // Stands still and is caught
+  const { hunts } = save.stats,
+    fined = save.stats.caught;
+  let t = 0;
+  while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
+  log.caughtAfter = t / 4;
+  log.lost = save.stats.hunts === hunts && save.stats.caught === fined;
+  // Gives up
+  start('5 minutes');
+  bench.run(1, undefined, false);
+  bench.pause();
+  choose('Give up').click();
+  log.givenUp = !bench.police.active && bench.playing;
+  // Is always somewhere else, and wins
+  start('1 minute');
+  const { money } = save;
+  for (let i = 0; i < 62 && bench.police.hunt; i++) {
+    bench.place(i % 8 < 4 ? 219 : -219, 100, 0, 12);
+    bench.run(1, () => ({ gas: 0.4 }), false);
+  }
+  log.won = save.stats.hunts - hunts;
+  log.paid = save.money - money;
+  log.after = title();
+  return log;
+});
+say('hunt', hunt);
+assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
+assert.match(hunt.hint, /^No jumping in a chase/);
+assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);
+assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('Get away'));
 
 // The police do not hang on the player as if on a rod: they fall back, come close and change sides.
 const loose = await page.evaluate(() => {

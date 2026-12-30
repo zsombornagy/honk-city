@@ -68,6 +68,8 @@ export class JobDirector {
   }
   /** Where the arrow leads without a job, chosen in the list of things to do. */
   destination?: Destination;
+  /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren. */
+  closed = false;
   /** Seconds the car has been standing in a ring. */
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
@@ -198,6 +200,8 @@ export class JobDirector {
       this.destination = undefined;
       this.game.sound.coin(1);
       hud.toast('📍 Here we are!', 'This is where you put the pin.', true, 3);
+    } else if (this.closed) {
+      // The police say how the chase goes, in the same place.
     } else if (this.destination) {
       hud.showJob(
         `${this.destination.icon} ${this.destination.name}`,
@@ -217,7 +221,7 @@ export class JobDirector {
   private waitAtStartPoint(dt: number, standing: boolean): 'started' | 'waiting' | undefined {
     let result: 'waiting' | undefined;
     for (const p of this.startPoints) {
-      p.marker.group.visible = !this.current || !p.job;
+      p.marker.group.visible = !this.closed && (!this.current || !p.job);
       if (!this.near(p)) {
         p.armed = true;
         continue;
