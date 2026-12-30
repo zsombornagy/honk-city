@@ -89,6 +89,12 @@ export function grassMap(layout: Layout, { paths }: Gardens) {
   return t;
 }
 
+/** One wind for all fields. */
+const clock = { value: 0 };
+export const moveGrass = (time: number) => {
+  clock.value = time;
+};
+
 /**
  * Blades of grass, but only around the camera: one square of tufts that is laid out again and again like a
  * carpet, and a map that says where grass grows. The graphics card does all of it, in a single draw call.
@@ -97,7 +103,6 @@ export class GrassField {
   readonly mesh: THREE.Mesh;
   /** Every camera has its own square, also the mirror in the car. */
   private readonly eye = { value: new THREE.Vector3() };
-  private readonly clock = { value: 0 };
 
   /**
    * `lawns` is a map of where grass grows: a square of `span` metres around `middle`, which may move. Red is how much
@@ -156,7 +161,7 @@ export class GrassField {
       (shader) => {
         Object.assign(shader.uniforms, {
           eye: this.eye,
-          clock: this.clock,
+          clock,
           noise: { value: noiseTexture() },
           lawns: { value: lawns },
           lawnMiddle: map.middle,
@@ -242,7 +247,7 @@ export class GrassField {
 
   /** `high` is how far the camera is above the ground. */
   update(time: number, camera: THREE.Vector3, high = camera.y) {
-    this.clock.value = time;
+    moveGrass(time);
     const { x, y } = this.map.middle.value,
       reach = (this.map.span + FIELD) / 2;
     // From high above nobody sees blades.

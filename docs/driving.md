@@ -158,7 +158,10 @@ is golden and on the round map, the one after it pale.
 ## Cameras (`src/game/cameraRig.ts`)
 
 Behind, far behind, on the bonnet, inside, and the flight behind the title screen. The outer cameras come closer instead of
-looking through a wall. Inside, the eyes are fixed to the car and the wheel on the screen turns exactly as far as the
+looking through a house. `Leash` (`src/game/leash.ts`) says how close: it finds the wall to the centimetre, looks a quarter of a second
+ahead, moves like a spring, and waits a moment before it goes back. It looks over low walls and past trees. Before, the camera
+took half a metre at a time and up to 11 m in one frame, which trembled along every house. For the fifth of a second that the spring needs, one may
+see through the corner of a house; that is the smaller evil. Inside, the eyes are fixed to the car and the wheel on the screen turns exactly as far as the
 real one. The mirror is a second, small picture of the city. It costs about a sixth of the big one, so
 it is drawn in every frame: at half the rhythm it jerks, and the frames are not even. Only a computer that has no other quality left to give up
 (`Stage.simplest`) draws it every other frame.

@@ -37,6 +37,7 @@ How things are drawn. Knows nothing about cars or cities.
 | `air.ts` | Haze that is warm and bright towards the sun |
 | `batch.ts` | Melts many painted shapes into one, because every single mesh costs time; also text and pictures on a canvas |
 | `daylight.ts` | Colours and strength of all light for each time of day |
+| `dissolve.ts` | Lets things come and go in dots instead of popping up, by their distance or by the clock |
 | `lamplight.ts` | The light of hundreds of lamps, kept in small maps |
 | `picture.ts` | From the scene to the screen: dark corners, glow, colours, smooth edges |
 | `rooms.ts` | Rooms behind windows, drawn by a shader without any shapes |
@@ -364,6 +365,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `explorer.ts` | Finds places on the island |
 | `game.ts` | Creates and connects the parts, and decides their order |
 | `jobDirector.ts` | Runs jobs in the street |
+| `leash.ts` | How far the camera is behind the car, when houses are in the way |
 | `loop.ts` | Calls the game for each frame, or lets it rest |
 | `navigator.ts` | The way to the next stop: on the maps, and as arrows on the road |
 | `nightLights.ts` | Every lamp that shines at night |

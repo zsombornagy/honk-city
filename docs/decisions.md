@@ -292,7 +292,9 @@ Something that moves, like the thief, has no beam, and its sign is right over it
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
 **How.** They are nailed to the road. `Guide` is the right lane as a line, and where an arrow lies depends only on its distance from the
 end of that line, never on the car. `Wayfinder` keeps a way until the car is 13 m beside it or another one is 12 m shorter, because
-two ways of the same length would take turns. Only a car that looks the wrong way gets arrows of its own: a curve back into the lane, laid
+two ways of the same length would take turns. New arrows then stay for 2.5 seconds at least, however the car turns, because somebody who
+drives around for fun saw them switch there and back; a new target gets its arrows at once. `RoadArrows` lets the old ones fade out before the
+new ones appear, and both are half see-through: the road is what one looks at. Only a car that looks the wrong way gets arrows of its own: a curve back into the lane, laid
 once and again after 16 m. When the target itself moves, as the thief does, the counting moves along.
 The first version laid the arrows anew from the car in every frame. That was right in every frame, and flickered as soon as somebody
 did not follow them exactly.
@@ -341,3 +343,15 @@ distance to the water, which the foam, the beach and the rocks need as well.
 starts, and every place on the beach would have to be checked and moved.
 **Costs.** The distance is only exact near the water. The streets inside are still a grid, on purpose: children learn their way
 around quickly.
+
+## 43. Things dissolve in dots
+
+What is only drawn nearby disappears in a pattern of dots over a stretch of the way ([world.md](world.md#near-and-far)).
+**Why.** Children who played saw houses, trees and bushes pop in and out all the time. A measurement agreed: from one frame to the next, whole
+squares of the picture changed at once.
+**Instead of** half transparent things. Those have to be drawn from back to front, throw no proper shadow and show their own inside;
+a forest of them is slow and wrong. Also instead of drawing everything further away: the edge would be further away, but still an edge, and
+the computer of a player is five years old. Skyscrapers are the exception. There are few of them, and a simple shape could never hide
+behind the real one against the sky.
+**Costs.** Looking closely one can see the dots. Within the stretch two versions of a tree are drawn. The ground has to know its own coarse
+shape, four more numbers for each corner.

@@ -78,14 +78,17 @@ Everything on the island at once would be far too much, so each part has its own
 
 | What | Near | Far |
 |---|---|---|
-| Land (`terrain.ts`) | Squares of 4 m, laid while driving | Coarse squares of the whole island, always there, with holes where fine ones lie |
-| Houses (`settlements.ts`) | Built one per frame from 250 m on, taken down at 330 m | Simple boxes in the colour of the house, with lit windows |
-| Trees (`forest.ts`) | Twigs up to 110 m | Two crossed pictures, painted at the start from the real tree |
-| Fields (`fields.ts`) | Every leaf up to 42 m | Simple plants up to 130 m, then the colour of the ground |
+| Land (`terrain.ts`) | Squares of 4 m, laid while driving. From 235 to 325 m they take the shape of the coarse ones | Coarse squares of the whole island, always there, with holes where fine ones lie |
+| Houses (`settlements.ts`) | Built one per frame from 250 m on, taken down at 330 m. A group fades in and out in half a second | Simple boxes in the colour of the house, with lit windows. They stay inside of the real house. Skyscrapers, windmills and the duck are always real |
+| Trees (`forest.ts`) | Twigs, which dissolve from 82 to 104 m | Two crossed pictures, painted at the start from the real tree |
+| Fields (`fields.ts`) | Every leaf, up to 32 to 44 m | Simple plants up to 100 to 132 m, then the colour of the ground |
 | Grass (`meadow.ts`) | Tufts around the camera | The colour of the ground |
-| Street things (`props.ts`) | Groups of 200 m | Nothing |
+| Street things (`props.ts`) | Groups of 200 m, which dissolve from 240 to 300 m | Nothing |
 | Roads, bridges, tunnel, rails | Always there | Always there |
 | The airport (`airport.ts`) | Always there | Always there |
+
+Nothing in this table may *pop*: one kind always turns into the other over a stretch of the way. How that works is in
+[world.md](world.md#near-and-far), and `npm run calm` measures it.
 
 Trees, stones, cacti and rails can be knocked away one by one. How that works is in [world.md](world.md), why in
 [decisions.md](decisions.md), number 40.
@@ -108,8 +111,8 @@ What happens there is in [driving.md](driving.md#the-plane).
 
 ## Life
 
-- **Traffic** (`countryTraffic.ts`): 18 cars for the whole island. They appear 170 to 330 m from the player and vanish when
-  they are 400 m away, so there is always somebody on the road. `Driver` in `driver.ts` is what they share with the cars of the city.
+- **Traffic** (`countryTraffic.ts`): 18 cars for the whole island. They vanish when they are 400 m away and appear somewhere
+  else, so there is always somebody on the road: behind the player from 170 m on, but ahead only beyond 310 m, where a car is a dot. `Driver` in `driver.ts` is what they share with the cars of the city.
 - **People** walk along `countryWalks` in towns and villages.
 - **Police** comes from the nearest place it could wait. Fast driving is only forbidden in towns.
 - **Lamps**: there is one map of lamp light, painted for the town that is nearest. See [world.md](world.md#day-and-night).

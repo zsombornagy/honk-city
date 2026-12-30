@@ -78,6 +78,37 @@ describe('the arrows on the road', () => {
       for (const a of lay(onWay(name, 0.3), onWay(name, 0.7)))
         expect(land.roads.overAt(a.x, a.z, 1) ?? land.roads.near(a.x, a.z, 1), name).toBeDefined();
   });
+  it('do not change their mind all the time while somebody turns around and around', () => {
+    const way = new Wayfinder(),
+      changes: number[] = [];
+    let before = '';
+    for (let time = 0; time < 30; time += 0.1) {
+      // Once around every four seconds, in the middle of a crossing
+      const car = { x: roadAt(2), z: roadAt(2), yaw: (time / 4) * Math.PI * 2 };
+      way.look(car, far, time);
+      // The first arrows begin at the bumper, so look at one that every car would see.
+      const [, , , a] = way.arrows(car, bumper(car), 0, time),
+        now = a ? Math.abs(wrapAngle(a.yaw)) > Math.PI / 2 || Math.abs(a.x - inLane.x) > 3 : false;
+      if (String(now) !== before) changes.push(time);
+      before = String(now);
+    }
+    for (const [i, t] of changes.slice(1).entries()) expect(t - changes[i]).toBeGreaterThan(2.3);
+  });
+  it('wait a moment before they show another way, but show another target at once', () => {
+    const way = new Wayfinder(),
+      other = { x: roadAt(4), z: roadAt(2) - LANE };
+    way.look(inLane, far, 0);
+    const [first] = way.arrows(inLane, bumper(inLane), 0, 0),
+      // Suddenly in another street, where the old way is no good
+      astray = { x: roadAt(3) - LANE, z: roadAt(1) + 40, yaw: 0 };
+    way.look(astray, far, 1);
+    expect(way.arrows(astray, bumper(astray), 0, 1).every((a) => Math.abs(a.x - first.x) < 2)).toBe(true);
+    way.look(astray, far, 2.6);
+    expect(gap(way.arrows(astray, bumper(astray), 0, 2.6)[1], astray)).toBeLessThan(15);
+    way.look(astray, other, 2.7);
+    expect(gap(way.path.at(-1)!, other)).toBeLessThan(1);
+    expect(way.arrows(astray, bumper(astray), 0, 2.7).some((a) => a.x > roadAt(3) + 3)).toBe(true);
+  });
   it('are not there without a way', () => {
     expect(new Wayfinder().arrows(inLane, inLane, 0)).toEqual([]);
   });

@@ -66,7 +66,7 @@ a car stands there.
 
 **The wall that is none** is drawn like the others and left out of `yardWalls()`, the list of what is solid.
 
-**Cost.** What is more than 330 m from the camera is hidden, and its parts stand still. Cats are drawn up to 110 m, except for the
+**Cost.** What is more than 700 m from the camera is hidden, and its parts stand still. Cats are drawn up to 110 m, except for the
 big one, which can be seen from the road.
 
 ## Checks

@@ -82,8 +82,8 @@ architect moves, all batches move along, also one that was fetched earlier: `wal
 shader follows the line of sight into an imagined box and finds the wall, the floor or the shelf that it hits. So a room
 moves correctly when one drives past, for the price of two triangles. Far office windows are painted into the wall.
 
-Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which is
-hidden beyond 200 m.
+Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which
+dissolves from 120 to 165 m.
 
 ### Ground, water and plants
 
@@ -170,6 +170,12 @@ A frame is drawn into a picture with more brightness than a screen can show. `Pi
 the depth of the picture, at half the size), lets very bright spots glow, and at last turns it into colours for the
 screen. The mirror in the car is drawn without these steps.
 
+**Depth is counted backwards** (`reversedDepthBuffer` in `Stage`), in numbers that are finest near zero. That is just as exact at 2 km as at
+2 m. The usual way is only exact near the camera: seen from the plane, the paving and the lawns of the city, which lie a centimetre
+above each other, flickered all over. Whoever reads the depth in a shader has to ask for `USE_REVERSED_DEPTH_BUFFER`, as `Picture` and
+`Sky` do. In TypeScript, never look at the `z` of `project(camera)`, and never change `projectionMatrix` by hand: Three.js works it
+out again. Two surfaces in *exactly* the same place flicker all the same. So every kind of road lies 3 mm above the one before.
+
 Shadows cover a square of 190 m in front of the camera. It moves in whole pixels of the shadow picture, otherwise all
 edges would crawl while driving.
 
@@ -179,6 +185,23 @@ then sharpness, one step at a time. *Frame rate* in the menu shows the numbers a
 Three.js has no official way to change a part of its shaders. `patch` and `swap` in `src/graphics/shaders.ts` are the only
 door, and `swap` stops with an error when the text it looks for is gone, so an update of Three.js cannot break the picture
 silently.
+
+### Near and far
+
+What is far away is drawn with less detail, or not at all. A switch from one to the other catches the eye, even at the edge of it. So
+`dissolve` (`src/graphics/dissolve.ts`) makes a copy of a material that comes or goes in fine dots:
+
+| | For |
+|---|---|
+| `within: [a, b]` | Whole up to `a` metres, gone at `b` |
+| `beyond: [a, b]` | The other way round. With the same numbers, the two versions of a tree fill each other's holes exactly |
+| `share` | A number from 0 to 1 instead of a distance: houses that have just been built |
+
+The distance is that of the whole thing (or of each corner, with `corners`) to `detailEye`, the camera of the big picture. `Stage.draw` sets
+it, so the mirror shows the same trees as the window. **Whatever the code hides by distance has to be gone by itself before.** So the
+limit in the code is the second number plus the size of the group. A shadow needs `dissolveShadow`.
+
+`npm run calm` drives along nine roads and counts what changes from one step to the next.
 
 ## What moves in the city
 

@@ -223,7 +223,7 @@ function roomPictures() {
 }
 
 /** Metres from the floor to the ceiling, if the window is not higher. */
-const HIGH = { home: 2.7, shop: 3.1 };
+export const HIGH = { home: 2.7, shop: 3.1 };
 /** So many different rooms are possible. */
 const SEEDS = 1024;
 /** Gives a shader `roomBehind(...)`. It needs `vWorld` and `vFacing`. */
@@ -240,7 +240,7 @@ export function addRooms(shader: Shader) {
     }
     // at: metres from the lower left corner of the room. shop: 0 for a home, 1 for a shop.
     vec3 roomBehind(vec2 at, vec2 size, float seed, float shop){
-      // On its way here the number is rounded a little differently for every pixel, and \`chance\` makes a big thing of it: the room would
+      // A graphics card may round the number a little differently for every pixel, and \`chance\` makes a big thing of it: the room would
       // flicker between two looks. One of ${SEEDS} numbers is always the same.
       seed = floor(seed * ${SEEDS}.0 + 0.5) / ${SEEDS}.0;
       vec3 n = normalize(vFacing), look = vWorld - cameraPosition;

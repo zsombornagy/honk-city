@@ -14,6 +14,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, through all rings in the sky, over a tower, against it and onto a roof, under a bridge, a roll, a landing, and back into the car, also in the middle of the air | 14 s | no |
+| `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |
@@ -46,13 +47,15 @@ cannot reach, add it there first and see it fail.
 | `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; others wait for the nose of a long car |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
+| `rooms.test.ts` | A room behind a window is as high as the window |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
 | `police.test.ts` | The usual chase: police that do not bounce off, that catch somebody who drives on, that stop them and then drive away; ramps, and no wheels in the water |
-| `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives |
+| `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |
+| `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
 | `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill |
@@ -127,6 +130,7 @@ npm run controls
 npm run island
 npm run plane
 npm run place
+npm run calm
 ```
 
 GitHub Actions runs the first line again and then publishes. If it fails, the old version stays online.

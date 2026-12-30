@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.11.1',
+    date: '2026-12-30',
+    title: 'A calm picture',
+    news: [
+      { icon: '🏙️', text: 'Houses, trees and fields no longer pop up while you drive. They appear softly.' },
+      { icon: '🎥', text: 'The camera behind the car moves smoothly beside houses. No more jumping.' },
+      {
+        icon: '🔺',
+        text: 'The arrows on the road are easier on the eyes, and they do not change their mind all the time.',
+      },
+      { icon: '✨', text: 'No more flickering streets and lawns, also not from the plane.' },
+    ],
+  },
+  {
     version: '2.11.0',
     date: '2026-12-30',
     title: 'Life in the air',

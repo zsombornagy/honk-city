@@ -26,7 +26,8 @@ export class Leash {
   update(most: number, blocked: (metres: number) => boolean, dt: number): number {
     const free = freeWay(most, blocked);
     this.metres ??= free;
-    const closer = free < this.metres;
+    // Also when it has arrived at the wall: the waiting begins when the wall ends.
+    const closer = free < most - 0.05 && free < this.metres + 0.05;
     this.wait = closer ? WAIT : this.wait - dt;
     // While it waits it comes to rest where it is.
     this.pull(closer || this.wait <= 0 ? free : this.metres, closer || this.wait > 0 ? IN : OUT, dt);

@@ -6,8 +6,17 @@ import type { Bindings } from '../input/bindings';
 import { JOBS, jobById } from '../rules/jobs';
 import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
+import { moveGrass } from '../world/grassField';
+import { moveLeaves } from '../world/greenery';
 import { land, onWay, PLACES, planCountry, type Stand } from '../world/plan';
+import { moveWater } from '../world/water';
 
+/** One picture as numbers, from the lower left corner. */
+export interface Pixels {
+  colors: Uint8Array;
+  wide: number;
+  high: number;
+}
 export type Control = (bench: TestBench) => Partial<CarInput>;
 
 /**
@@ -300,6 +309,58 @@ export class TestBench {
     this.game.nightLights.update();
     navigator.hideArrows();
     this.draw();
+  }
+  /** Only what stands still: nobody drives, walks, flies or points the way. */
+  emptyWorld() {
+    const { game } = this;
+    this.hideUi();
+    for (const { group } of [game.traffic, game.countryTraffic, game.people, game.nature, game.effects])
+      group.visible = false;
+    game.player.mesh.root.visible = false;
+    for (const p of game.jobs.startPoints) p.marker.group.visible = false;
+    game.navigator.hideArrows();
+  }
+  /** The world gets ready for somebody who looks from here: which houses, trees and fields are drawn with all details. `whole`: at once. */
+  prepare(eye: [number, number, number], time: number, whole = false) {
+    const { city, props, surprises, stage } = this.game,
+      at = stage.camera.position.clone().set(...eye);
+    city.update(time, at, { x: eye[0], y: eye[1], z: eye[2], yaw: 0 });
+    if (whole) city.island.update(at, time, true);
+    props.show(at);
+    surprises.hideouts.show(at);
+  }
+  /** Moves only the eye. What is drawn with all details stays as it was. */
+  lookAt(eye: [number, number, number], at: [number, number, number]) {
+    const { stage } = this.game;
+    stage.setFieldOfView(60);
+    stage.camera.position.set(...eye);
+    stage.camera.lookAt(...at);
+    stage.camera.updateMatrixWorld();
+    stage.lightAround(eye[0], eye[1] - 1.5, eye[2]);
+  }
+  /** Draws, and returns every pixel. No wind blows, so two pictures differ only where something has changed. */
+  pixels(): Pixels {
+    const { x, y, z } = this.eye;
+    moveWater(0);
+    moveGrass(0);
+    moveLeaves(0, { x, y, z, yaw: 0 });
+    this.draw();
+    const gl = this.game.stage.renderer.getContext(),
+      wide = gl.drawingBufferWidth,
+      high = gl.drawingBufferHeight,
+      colors = new Uint8Array(wide * high * 4);
+    gl.readPixels(0, 0, wide, high, gl.RGBA, gl.UNSIGNED_BYTE, colors);
+    return { colors, wide, high };
+  }
+  /** The car stands here, driving so fast, and the camera behind it gets one more moment. `first`: it was somewhere else before. */
+  cameraBehind(x: number, z: number, yaw: number, speed: number, first: boolean, dt = 1 / 60) {
+    const { camera, ground } = this.game;
+    Object.assign(this.car, { x, z, y: ground.height(x, z, this.car.y), yaw });
+    this.car.vx = Math.sin(yaw) * speed;
+    this.car.vz = Math.cos(yaw) * speed;
+    if (first) camera.snap();
+    camera.update(dt);
+    return Math.hypot(this.eye.x - x, this.eye.z - z);
   }
   /** Everything in the picture as numbers: how many corners, where, and how big. */
   shapes() {

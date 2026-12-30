@@ -157,6 +157,7 @@ made of them.
 - **Comments say why**, in simple words. What the code does, the code says.
 - **Old saves load**, and an older tab does not destroy what a newer game has stored.
 - **It is there for everybody:** keyboard, wheel, controller and phone; big and small windows; fast and slow screens.
+- **The picture stays calm:** nothing pops up, flickers or trembles. `npm run calm` drives past and looks.
 - **It costs little:** nothing while the game rests, no long frames while driving.
 - **Players hear about it** in `src/rules/releases.ts`, if they can notice it.
 - **Somebody else has looked.** A code review before every release, and its findings are fixed.

@@ -117,6 +117,7 @@ npm run events     # police, crashes and repairs, bowling, sounds, and the pause
 npm run island     # robots on the big island: races, jobs, places, bridges, police
 npm run plane      # a whole trip by plane
 npm run place      # robots on the map of a real place
+npm run calm       # nothing pops up, flickers or jumps
 npm run map        # makes such a map: npm run map -- "Hallstatt, Austria"
 npm run controls   # menus with keys only, two tabs, fast screens
 npm run record     # writes down whole test drives; `-- compare` proves that a change altered nothing
