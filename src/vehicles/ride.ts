@@ -17,6 +17,8 @@ export interface Pose {
 }
 /** Something else than a car that the player can drive. While somebody sits in it the car of the player waits. */
 export interface Ride {
+  /** For sentences such as "not in a plane". */
+  readonly name: string;
   readonly root: THREE.Object3D;
   readonly voice: EngineVoice;
   /** What it touches, as a circle around its middle. */
@@ -32,11 +34,18 @@ export interface Ride {
     size: number;
   }[];
   readonly pose: Pose;
+  /** From its middle to its nose: there it touches others, and there its lamp is. Nothing for whatever is short. */
+  readonly nose: number;
+  /** What the dial says, where a car shows its gear. */
+  readonly dial: string;
   /** For the ear and for the dial: 0 idles, 1 is everything the engine has. */
   readonly power: number;
   step(input: CarInput, dt: number): void;
-  /** Whatever turns on it. */
-  animate(dt: number): void;
+  /**
+   * Puts the model where it is to be seen, and turns whatever turns on it. `at` is a little further on than `pose`, by so many seconds:
+   * a picture comes between two steps.
+   */
+  show(at: Omit<Pose, 'speed'>, ahead: number, dt: number): void;
   /** Lands on a roof with its top at this height. True if it helps itself, and there is no wall to run into. */
   hop(top: number): boolean;
   /** Against a wall; returns how hard, in m/s. */

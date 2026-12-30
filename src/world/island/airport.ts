@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
-import { patch, swap } from '../../graphics/shaders';
 import { surface } from '../../graphics/textures';
 import { signMesh } from '../buildings/sign';
 import type { Collider } from '../colliders';
-import { glass, metal, plain } from '../materials';
+import { glass, lampGlass, metal, plain } from '../materials';
 import { AIRPORT, AIRPORT_HOUSES, PARKED_PLANE, RUNWAY, TARMAC } from '../plan';
 
 const { y: FLOOR, name: NAME } = AIRPORT,
@@ -59,16 +58,7 @@ function lamps(): THREE.Object3D {
       const end = Math.abs(at) > w / 2 - 1;
       b.cylinder(end ? 0xff5040 : 0xffe9b0, 0.22, 0.26, 0.35, x + at, FLOOR, z + s * (d / 2 + 0.8), 8);
     }
-  return b.mesh(
-    patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), 'runway-lamps', (shader) => {
-      shader.fragmentShader = swap(
-        shader.fragmentShader,
-        '#include <emissivemap_fragment>',
-        'totalEmissiveRadiance += diffuseColor.rgb * (0.25 + 5.0 * townLamps);',
-      );
-    }),
-    false,
-  )!;
+  return b.mesh(lampGlass, false)!;
 }
 
 function houses(): THREE.Object3D[] {

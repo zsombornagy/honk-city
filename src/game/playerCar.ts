@@ -104,7 +104,7 @@ export class PlayerCar {
   }
   /** What other cars can touch. A bus is more than its middle. */
   get outline(): MovingBody {
-    if (this.ride) return this.body(this.ride.radius);
+    if (this.ride) return this.rideBody(this.ride);
     const { length, width } = this.spec,
       { yaw } = this.physics,
       r = width * 0.6,
@@ -116,12 +116,18 @@ export class PlayerCar {
   }
   /** What knocks over cones and makes people jump. In front of a long car that is its nose, and not the middle. */
   get nose(): MovingBody {
-    if (this.ride) return this.body(this.ride.radius);
+    if (this.ride) return this.rideBody(this.ride);
     const { length } = this.spec,
       { yaw } = this.physics,
       r = Math.min(length * 0.36, 1.7),
       ahead = length > LONG ? (length / 2 - 0.65 - r) * (this.physics.speed < 0 ? -1 : 1) : 0,
       body = this.body(r);
+    return { ...body, x: body.x + Math.sin(yaw) * ahead, z: body.z + Math.cos(yaw) * ahead };
+  }
+  /** Of a long one only the nose is in the way of others. */
+  private rideBody({ nose, radius, pose: { yaw } }: Ride): MovingBody {
+    const body = this.body(radius),
+      ahead = Math.max(0, nose - radius);
     return { ...body, x: body.x + Math.sin(yaw) * ahead, z: body.z + Math.cos(yaw) * ahead };
   }
   get chaseBody(): PlayerBody {
@@ -340,7 +346,8 @@ export class PlayerCar {
       if (!hit) continue;
       c.x += hit.nx * hit.depth;
       c.z += hit.nz * hit.depth;
-      const into = -(c.vx * hit.nx + c.vz * hit.nz);
+      const { vx = 0, vz = 0 } = hit,
+        into = -((c.vx - vx) * hit.nx + (c.vz - vz) * hit.nz);
       if (into <= 0) continue;
       c.vx += hit.nx * into * 1.3;
       c.vz += hit.nz * into * 1.3;
@@ -592,11 +599,7 @@ export class PlayerCar {
   /** Puts the model where the physics is. */
   pose(dt: number, sitting: boolean) {
     if (this.ride) {
-      const { root } = this.ride,
-        { x, y, z, yaw, pitch, roll } = this.physics;
-      root.position.set(x, y + 0.1, z);
-      root.rotation.set(pitch, yaw, roll);
-      this.ride.animate(dt);
+      this.ride.show(this.physics, this.stepTime, dt);
       return;
     }
     const c = this.physics,

@@ -7,6 +7,7 @@ import { land } from './land';
 import { chance } from './noise';
 import { type Crop, corners, type Field, Planner, type Square, WALLS, type Wish } from './planner';
 import type { Plant } from './plants';
+import { RAILWAY } from './railway';
 import type { Road } from './roadNet';
 import { coast, inRegion, toLake, townAt } from './shape';
 
@@ -460,6 +461,15 @@ function makeCountry(): Country & { statue: Point } {
     }),
   );
   farms(p);
+  // Last of all, so that no other house changes its number: cats and parcels go by that.
+  for (const { name, house, ring } of RAILWAY!.stations)
+    p.build(
+      { kind: 'station', w: 12, d: 6.2, h: 3.7, color: 0xf0e2c4, accent: 0x9a4a3a, sign: name.toUpperCase() },
+      house.x,
+      house.z,
+      house.yaw,
+      { x: ring.x, z: ring.z, label: `${name} Station` },
+    );
   const crops = p.fields.map((f) => corners(f.x, f.z, f.w + 3, f.d + 3, f.yaw));
   return {
     buildings: p.buildings,

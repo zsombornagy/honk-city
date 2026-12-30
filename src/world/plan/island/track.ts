@@ -1,6 +1,7 @@
 import { clamp, lerp } from '../../../core/math';
 import { roadBed } from '../nature';
 import { type Dot, nearestOn, through } from './curve';
+import { smoothstep } from './noise';
 import type { Road, RoadPoint } from './roadNet';
 
 /** The railway goes once around the middle of the island and ends where it begins. First the coast, then east, then along the lake. */
@@ -71,6 +72,9 @@ const STEP = 5,
   STEEPEST = 0.034;
 /** So many metres before and behind a road the rails are as high as the road. */
 const LEVEL = 7;
+/** Rails cannot lean: so many metres of the road on both sides of them are level, and further out it finds back to its own height. */
+const ROAD_LEVEL = 5,
+  ROAD_BLEND = 34;
 
 /** Where a road crosses the rails on the ground. */
 export interface TrackCrossing {
@@ -92,7 +96,21 @@ export interface Rails {
   yards: Road[];
 }
 
-/** The rails, as a road that no car knows of: it shapes the land in the same way. It meets the roads at their own height. */
+/** Makes a road level where it crosses the rails, and leaves its ends and its bridges as they are. */
+function levelRoad({ road: { points, length }, roadS, y }: TrackCrossing) {
+  for (const way of [-1, 1]) {
+    const side = points.filter((p) => (p.s - roadS) * way > 0),
+      fixed = side.filter((p) => p.over || p.s === 0 || p.s === length).map((p) => Math.abs(p.s - roadS)),
+      room = Math.min(ROAD_BLEND, ...fixed);
+    for (const p of side) {
+      const d = Math.abs(p.s - roadS);
+      if (d < room) p.y = lerp(y, p.y, smoothstep(ROAD_LEVEL, room, d));
+    }
+  }
+}
+
+/** The rails, as a road that no car knows of: it shapes the land in the same way. It meets the roads at their height, and
+ * makes them level there. */
 export function layTrack(roads: readonly Road[]): Rails {
   const line = through(LINE, STEP, true);
   line.push(line[0]);
@@ -137,6 +155,7 @@ export function layTrack(roads: readonly Road[]): Rails {
         });
       }
   crossings.sort((a, b) => a.s - b.s);
+  crossings.forEach(levelRoad);
   /** Around the end of the line it goes on at the beginning. */
   const between = (a: number, b: number) => {
       const d = Math.abs(a - b);

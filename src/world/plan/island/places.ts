@@ -3,6 +3,7 @@ import type { Star } from '../types';
 import { BOARDING } from './airport';
 import { AIRPORT, TOWNS, type TownId } from './drawing';
 import { land } from './land';
+import { RAILWAY } from './railway';
 import { planIsland } from './towns';
 
 /** A place on a road, and the direction to look along it. */
@@ -118,6 +119,15 @@ export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
     60,
     onWay('Airport Road', 0.6),
     BOARDING,
+  ),
+  sight(
+    'railway',
+    '🚂',
+    `${RAILWAY!.stations[0].name} Station`,
+    'Listen for the whistle behind the North Bridge.',
+    45,
+    RAILWAY!.stations[0].car,
+    RAILWAY!.stations[0].house,
   ),
 ];
 

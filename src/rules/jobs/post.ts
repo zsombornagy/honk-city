@@ -1,4 +1,4 @@
-import { onWay, planCountry, townAt } from '../../world/plan';
+import { type Building, onWay, planCountry, townAt } from '../../world/plan';
 import type { JobDefinition, RideLines } from './types';
 
 const LINES: RideLines = {
@@ -11,11 +11,12 @@ const LINES: RideLines = {
   late: ['This was for my last birthday.', 'I moved here to wait for it.'],
   shaken: ['It was a vase. Now it is a puzzle.', 'It rattles. It did not rattle before.'],
 };
+const NOBODY_LIVES: Building['kind'][] = ['barn', 'windmill', 'station'];
 /** Everybody who lives outside of the big towns. */
 const villagers = () =>
   planCountry().buildings.filter((b) => {
     const town = townAt(b.x, b.z)?.id;
-    return town && town !== 'newCity' && b.kind !== 'barn' && b.kind !== 'windmill';
+    return town && town !== 'newCity' && !NOBODY_LIVES.includes(b.kind);
   });
 
 /** Long ways over the whole island. */

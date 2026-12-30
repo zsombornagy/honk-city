@@ -32,6 +32,7 @@ const BRIGHT = new Set<Building['kind']>([
   'skyscraper',
   'diner',
   'fuel',
+  'station',
 ]);
 /** Higher than this the lamp of a plane does not reach the ground, metres. */
 const RUNWAY_LAMP = 30;

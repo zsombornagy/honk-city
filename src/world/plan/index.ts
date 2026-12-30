@@ -41,11 +41,19 @@ export { GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/
 export { onWay, type Place, type Stand, wayByName } from './island/places';
 export type { Crop, Field, Square } from './island/planner';
 export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';
-export { aheadOnTrack, besideTrack, onTrack, PLATFORM_HALF, RAILWAY, type TrainStation } from './island/railway';
+export {
+  aheadOnTrack,
+  besideTrack,
+  onTrack,
+  PLATFORM,
+  PLATFORM_HALF,
+  RAILWAY,
+  type TrainStation,
+} from './island/railway';
 export type { Road, RoadPoint } from './island/roadNet';
 export { riverPoints, SEA } from './island/shape';
 export { type Country, TOWN_WALL } from './island/towns';
-export type { TrackCrossing } from './island/track';
+export { alongTrack, type TrackCrossing } from './island/track';
 export { blockAt } from './map';
 export {
   atHonkCity,

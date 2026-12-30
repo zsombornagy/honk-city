@@ -1,10 +1,12 @@
 import type { CarInput } from '../core/controls';
 import { PlaneMesh } from './planeMesh';
 import { type Air, type Edges, PlanePhysics } from './planePhysics';
-import type { Ride } from './ride';
+import type { Pose, Ride } from './ride';
 
 /** The plane of the airport: how it flies and how it looks. */
 export class Plane implements Ride {
+  readonly name = 'plane';
+  readonly nose = 0;
   readonly pose: PlanePhysics;
   readonly voice = {
     cylinders: 9,
@@ -44,7 +46,15 @@ export class Plane implements Ride {
   step(input: CarInput, dt: number) {
     this.pose.step(input, dt);
   }
-  animate(dt: number) {
+  get dial() {
+    return `${Math.round(this.pose.y)} m`;
+  }
+  show({ x, y, z, yaw, pitch, roll }: Omit<Pose, 'speed'>, _ahead: number, dt: number) {
+    this.root.position.set(x, y + 0.1, z);
+    this.root.rotation.set(pitch, yaw, roll);
+    this.animate(dt);
+  }
+  private animate(dt: number) {
     this.mesh.animate(this.running ? 0.3 + this.power * 0.7 : 0, dt);
   }
   hop(top: number) {

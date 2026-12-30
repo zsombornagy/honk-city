@@ -7,11 +7,14 @@ import { Airport, airportWalls } from './airport';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
+import { LevelCrossings } from './levelCrossings';
 import { Meadow } from './meadow';
 import { Rails, railWalls } from './rails';
 import { makeIslandRoads } from './roadMeshes';
 import { BUILD, Settlements, settlementColliders } from './settlements';
+import { makeStations, stationWalls } from './stations';
 import { Terrain } from './terrain';
+import { makeTracks } from './tracks';
 import { findTunnels, makeTunnels, tunnelMouths, tunnelWalls } from './tunnel';
 import { makeWaters } from './waters';
 
@@ -31,6 +34,8 @@ export class Island {
   private readonly forest = new Forest(plants);
   private airport?: Airport;
   private readonly rails = HONK_CITY ? new Rails() : undefined;
+  /** Only where there is a railway. */
+  readonly crossings = HONK_CITY ? new LevelCrossings() : undefined;
   /** Whoever draws what a car can knock away. */
   readonly loose: Owner[] = this.rails ? [this.forest, this.rails] : [this.forest];
   /** Where the ground was laid last. */
@@ -49,7 +54,7 @@ export class Island {
     if (this.rails) this.group.add(this.rails.mesh);
     if (HONK_CITY) {
       this.airport = new Airport();
-      this.group.add(this.airport.group);
+      this.group.add(this.airport.group, ...makeTracks(), ...makeStations(), this.crossings!.group);
     }
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
@@ -84,7 +89,7 @@ export function addIslandColliders(all: Colliders) {
   for (const c of [
     ...bridgeWalls(),
     ...tunnelWalls(),
-    ...(HONK_CITY ? [...railWalls(), ...airportWalls()] : []),
+    ...(HONK_CITY ? [...railWalls(), ...airportWalls(), ...stationWalls()] : []),
     ...plantColliders(plants),
     ...settlementColliders(),
   ])

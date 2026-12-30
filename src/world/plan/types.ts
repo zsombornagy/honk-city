@@ -25,6 +25,7 @@ export type BuildingKind =
   | 'fireStation'
   | 'policeStation'
   // Only on the big island
+  | 'station'
   | 'timber'
   | 'church'
   | 'townHall'

@@ -13,6 +13,7 @@ import { school } from './school';
 import { shed } from './shed';
 import { shop } from './shop';
 import { skyscraper, statue } from './skyscraper';
+import { station } from './station';
 import { timber } from './timber';
 import { tower } from './tower';
 
@@ -38,4 +39,5 @@ export const BUILDINGS: Record<BuildingKind, DrawBuilding> = {
   skyscraper,
   statue,
   shed,
+  station,
 };

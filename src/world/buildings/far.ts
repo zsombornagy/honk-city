@@ -62,6 +62,7 @@ const block = (a: Architect, b: Building, kind: 'office' | 'plaster', from = 0) 
  */
 export const FAR: Partial<Record<BuildingKind, (a: Architect, b: Building) => void>> = {
   house: hipped,
+  station: hipped,
   timber: (a, b) => hut(a, b, b.d * 0.5),
   chalet: (a, b) => hut(a, b, b.w * 0.24, true),
   barn: (a, b) => hut(a, b, 3.1, true),

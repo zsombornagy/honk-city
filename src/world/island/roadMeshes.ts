@@ -15,7 +15,7 @@ const LAYER = 0.003;
 /** Sand blows over the edge of the roads in the desert. */
 const DESERT = new THREE.Color(0xe2ac6c);
 
-interface Look {
+export interface Look {
   surface: SurfaceKind;
   color: number;
   shoulder: number;
@@ -70,10 +70,10 @@ const LOOKS: Record<RoadKind, Look> = {
   },
 };
 
-function roadMaterial(kind: RoadKind) {
-  const base = surface(LOOKS[kind].surface),
+function roadMaterial(name: string, look: Look) {
+  const base = surface(look.surface),
     material = base.clone();
-  return patch(material, `road-${kind}`, (shader) => {
+  return patch(material, `road-${name}`, (shader) => {
     base.onBeforeCompile(shader, undefined as never);
     shader.vertexShader = swap(
       swap(shader.vertexShader, '#include <common>', '#include <common>\nattribute vec4 lane;\nvarying vec4 vLane;'),
@@ -97,7 +97,7 @@ function roadMaterial(kind: RoadKind) {
       `#include <roughnessmap_fragment>
       float across = vLane.x, along = vLane.y, half_ = vLane.w, end = min(vLane.y, vLane.z), white = 0.0;
       if (abs(across) < half_) {
-        ${LOOKS[kind].paint}
+        ${look.paint}
         vec4 wear = texture2D(noise, vWorld.xz * 0.21);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.78, 0.72), white * step(8.5, end) * (0.95 - 0.5 * smoothstep(0.55, 0.8, wear.b)));
       }`,
@@ -107,8 +107,8 @@ function roadMaterial(kind: RoadKind) {
 
 const KINDS = Object.keys(LOOKS) as RoadKind[];
 
-/** The strips of all roads of one kind in one mesh: the road itself, and gravel that disappears in the ground. */
-class Strips {
+/** The strips of all roads of one kind in one mesh: the road itself, and gravel that disappears in the ground. The bed of the railway too. */
+export class Strips {
   private readonly pos: number[] = [];
   private readonly nor: number[] = [];
   private readonly uv: number[] = [];
@@ -119,7 +119,10 @@ class Strips {
   private readonly side = new THREE.Color();
   /** Height of the middle of the road above its plan. */
   private readonly lift: number;
-  constructor(look: Look, layer: number) {
+  constructor(
+    private readonly look: Look,
+    layer: number,
+  ) {
     this.lift = TOP + layer * LAYER;
     this.top.set(look.color);
     this.side.set(look.shoulder);
@@ -185,7 +188,7 @@ class Strips {
       this.index.push(first, a, a + 1, a, b, b + 1, a, b + 1, a + 1);
     }
   }
-  mesh(kind: RoadKind) {
+  mesh(name: string) {
     const g = new THREE.BufferGeometry();
     for (const [name, list, n] of [
       ['position', this.pos, 3],
@@ -196,9 +199,9 @@ class Strips {
     ] as const)
       g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
     g.setIndex(this.index);
-    const mesh = new THREE.Mesh(g, roadMaterial(kind));
+    const mesh = new THREE.Mesh(g, roadMaterial(name, this.look));
     mesh.receiveShadow = true;
-    mesh.name = `roads-${kind}`;
+    mesh.name = `roads-${name}`;
     return mesh;
   }
 }

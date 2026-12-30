@@ -19,10 +19,21 @@ export interface TrainStation {
   /** What is paved for cars: the place in front of the station, and the way to the road. */
   yard: Road;
   drive: Road;
+  /** The house, between the platform and the yard. `yaw` is where its front looks: at the yard. */
+  house: Stand;
+  /** Lamps on the platform: the bulbs. */
+  lamps: Stand[];
   /** Here a driver gets into the train, and finds the car again later. */
   ring: Stand;
   car: Stand;
 }
+/** The house of a station: from the rails to its middle, and from the middle of the platform along to it. */
+const HOUSE_OUT = 9.2,
+  HOUSE_ALONG = 14;
+/** The platform lies between these, in metres from the middle of the rails, and so high over them. */
+export const PLATFORM = { from: 1.95, to: 5.6, high: 0.55 };
+/** Bulbs over the platform. */
+const LAMP_HIGH = 4.3;
 /** A place beside the rails: at `s` metres, and `out` metres to the right of the middle. */
 export function besideTrack(track: Road, s: number, out: number): Stand {
   const { x, y, z, dx, dz } = onTrack(track, s);
@@ -39,11 +50,14 @@ function plan() {
   return {
     track,
     crossings,
+    /** A place on the rails, so many metres along the line. */
+    at: (s: number) => onTrack(track, s),
     stations: STOPS.map(({ name, icon, side, way }, i): TrainStation => {
       const s = stops[i],
         toRoad = way < 0 ? 1 : -1,
         beside = (along: number) => besideTrack(track, s + toRoad * along, side * (YARD_OUT + 2)),
-        car = beside(14);
+        car = beside(14),
+        house = besideTrack(track, s - toRoad * HOUSE_ALONG, side * HOUSE_OUT);
       return {
         name,
         icon,
@@ -53,6 +67,11 @@ function plan() {
         stop: (s + ENGINE_AHEAD) % track.length,
         yard: yards[i * 2],
         drive: yards[i * 2 + 1],
+        house: { ...house, yaw: house.yaw - (side * Math.PI) / 2 },
+        lamps: [-23.6, -3.5, 10, 23].map((along) => {
+          const at = besideTrack(track, s + toRoad * along, side * 4.9);
+          return { ...at, y: at.y + LAMP_HIGH };
+        }),
         ring: beside(3),
         // It looks to the road.
         car: { ...car, yaw: car.yaw + (toRoad > 0 ? 0 : Math.PI) },

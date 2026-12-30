@@ -17,6 +17,12 @@ const FAST: Partial<Record<RoadKind, number>> = { road: 14.5, motorway: 27, slip
 const PER_KILOMETRE = 5,
   PER_KILOMETRE_IN_TOWN = 11;
 
+/** The end of the lane in front of a level crossing. `yaw` is where the drivers look who have to wait there. */
+export interface Barrier extends Point {
+  y: number;
+  yaw: number;
+}
+
 class CountryDriver extends Driver {
   edge!: Edge;
   /** 1 from `edge.a` to `edge.b`, -1 back. */
@@ -115,6 +121,8 @@ export class CountryTraffic {
     car: MovingBody,
     reckless: readonly (Point & { y?: number })[] = [],
     yaw = Math.atan2(car.vx, car.vz),
+    /** Barriers that are down. */
+    closed: readonly Barrier[] = [],
   ): TrafficContact | undefined {
     this.pause -= dt;
     if (this.pause < 0) {
@@ -132,7 +140,7 @@ export class CountryTraffic {
         continue;
       }
       if (d.dizzy > 0) d.slide(dt);
-      else this.drive(d, dt, car, reckless);
+      else this.drive(d, dt, car, reckless, closed);
       if (d.parked) continue;
       const steep =
         (land.height(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5, d.y + 1.5) -
@@ -146,7 +154,13 @@ export class CountryTraffic {
     }
     return contact;
   }
-  private drive(d: CountryDriver, dt: number, car: MovingBody, reckless: readonly (Point & { y?: number })[]) {
+  private drive(
+    d: CountryDriver,
+    dt: number,
+    car: MovingBody,
+    reckless: readonly (Point & { y?: number })[],
+    closed: readonly Barrier[],
+  ) {
     // How far it really came along the road. Before the first and after the last point `lane` stays at that point.
     const here = this.lane(d, 0);
     d.s = clamp(d.s, 0, d.edge.length) + ((d.x - here.x) * here.dx + (d.z - here.z) * here.dz) * d.way;
@@ -161,6 +175,8 @@ export class CountryTraffic {
     want = Math.max(2.5, want);
     want = Math.min(want, d.behindAll(car, 6.5));
     for (const o of reckless) want = Math.min(want, d.behind(o, 9));
+    // Only for who comes from this side: the other way around it is behind the rails, and there one may not stop.
+    for (const b of closed) if (Math.cos(d.yaw - b.yaw) > 0) want = Math.min(want, d.behind(b, 3.4));
     if (d.waiting < 5) for (const o of this.list) if (o !== d && !o.parked) want = Math.min(want, d.behind(o, 6.5));
     d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
     if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);

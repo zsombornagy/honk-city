@@ -26,6 +26,9 @@ export interface Hit {
   nz: number;
   depth: number;
   top?: number;
+  /** Set when it moves: how fast. */
+  vx?: number;
+  vz?: number;
 }
 const CELL = 24;
 /** Over its walls a house has a roof of about so many metres. Above that a plane has room. */
@@ -35,6 +38,8 @@ export const ROOF = 3;
 export class Colliders {
   /** Loose things that flew away. They are not in the way until they are back. */
   readonly gone = new Set<object>();
+  /** Things that move and stop everybody, such as a train: each one answers like `hit`. */
+  readonly moving: ((x: number, z: number, r: number, y?: number) => Hit | undefined)[] = [];
   private cells = new Map<number, Collider[]>();
   private key = (cx: number, cz: number) => (cx + 1000) * 4000 + cz + 1000;
 
@@ -109,6 +114,10 @@ export class Colliders {
           }
           if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth, top: c.high };
         }
+    for (const ask of this.moving) {
+      const hit = ask(x, z, r, y);
+      if (hit && (!best || hit.depth > best.depth)) best = hit;
+    }
     return best;
   }
 }
