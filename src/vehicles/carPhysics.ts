@@ -108,7 +108,7 @@ export class CarPhysics {
       const under = UNDER_WHEEL[spec.offroad ? 'road' : this.ground.surface(this.x, this.z, this.y)];
       const grip = spec.grip * under.grip;
       if (hills) {
-        const pull = this.pullOfTheSlope(input, forward, drive.accel);
+        const pull = this.pullOfTheSlope(input, forward);
         forward += pull.forward * dt;
         side += pull.side * dt;
       }
@@ -149,7 +149,8 @@ export class CarPhysics {
       const rise =
         this.ground.height(this.x + fx * half, this.z + fz * half, this.y) -
         this.ground.height(this.x - fx * half, this.z - fz * half, this.y);
-      const slope = Math.abs(rise) < (hills ? 3.5 : 1.6) ? Math.atan2(rise, half * 2) : 0;
+      // More than that is no slope but an edge, over which one end of the car looks.
+      const slope = Math.abs(rise) < (hills ? half * 2 * WALL : 1.6) ? Math.atan2(rise, half * 2) : 0;
       this.pitch = damp(
         this.pitch,
         -slope - clamp(drive.accel * 0.006 - drive.brake * Math.sign(forward) * 0.045, -0.05, 0.06),
@@ -169,7 +170,7 @@ export class CarPhysics {
       rise = ground.height(x + dx * reach, z + dz * reach, y) - ground.height(x - dx * reach, z - dz * reach, y);
     return clamp(rise / (reach * 2), -1.2, 1.2);
   }
-  private pullOfTheSlope(input: CarInput, speed: number, push: number) {
+  private pullOfTheSlope(input: CarInput, speed: number) {
     const fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw),
       half = this.spec.length * 0.4,
@@ -178,7 +179,9 @@ export class CarPhysics {
     const held = this.gearbox.mode === 'auto' && Math.abs(speed) < 0.5 && input.gas < 0.05 && input.brake < 0.05;
     const along = pull(this.slopeTo(fx, fz, half)),
       most = this.spec.power * HELP_UPHILL,
-      forward = along * push < 0 ? clamp(along, -most, most) : along;
+      // Only against the pedal: whoever lets go rolls down as before.
+      { gear, throttle } = this.gearbox,
+      forward = throttle > 0.05 && along * gear < 0 ? clamp(along, -most, most) : along;
     return { forward: held ? 0 : forward, side: held ? 0 : pull(this.slopeTo(-fz, fx, 1)) };
   }
 

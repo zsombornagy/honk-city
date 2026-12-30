@@ -19,14 +19,18 @@ const IDEAS: (() => { back: number; side: number })[] = [
   () => ({ back: some(-10, -6), side: some(-2, 2) }),
 ];
 
-/** The place of somebody who is alone with a slow car: at its corner. Alone nobody can close a road. */
-const ALONE = { back: 4, side: 2.6 };
-/** Around a car that is slow: metres behind it and to the left. The first one blocks the way, the others close the sides. */
-const AROUND = [
-  { back: -5.4, side: 0.4 },
-  { back: 0.6, side: 3.1 },
-  { back: 0.6, side: -3.1 },
-];
+/** A place around a slow car. */
+export type Place = 'front' | 'left' | 'right';
+/** Metres behind the player and to the left. */
+const AROUND: Record<Place, { back: number; side: number }> = {
+  front: { back: -5.4, side: 0.4 },
+  left: { back: 0.6, side: 3.1 },
+  right: { back: 0.6, side: -3.1 },
+};
+/** Who is alone stays at a corner, on the side where it is. Alone nobody can close a road. */
+const CORNER = { back: 4, side: 2.6 };
+/** Around the player with room between the cars: so far beside it, and so far behind it. */
+const PAST = { back: 6.5, side: 3.6 };
 /** Slower than this, in m/s, they surround the player. */
 const SLOW = 6;
 
@@ -84,9 +88,9 @@ export class PoliceCar extends RoadCar {
   /**
    * Close to the player. Nobody can drive exactly beside another car: an officer reacts late, so in a bend this car
    * goes too far out, and every few seconds there is another idea, such as falling back or pushing from behind. `place` is
-   * its number among the cars that are there, if there are others: around a slow car everybody has a place of their own.
+   * where it belongs around a slow car, if it is not alone with it.
    */
-  chase(p: PlayerBody, time: number, dt: number, place?: number): { aim: Point; want: number } {
+  chase(p: PlayerBody, time: number, dt: number, place?: Place): { aim: Point; want: number } {
     const speed = Math.hypot(p.vx, p.vz);
     this.seen.push({ time, x: p.x, z: p.z, yaw: p.yaw, speed });
     while (this.seen.length > 1 && this.seen[1].time <= time - this.late) this.seen.shift();
@@ -99,13 +103,21 @@ export class PoliceCar extends RoadCar {
     if (this.plan.left <= 0) this.plan = { ...pick(IDEAS)(), left: 1.6 + Math.random() * 2.4 };
     // Whoever stands still is surrounded.
     const slow = speed < SLOW,
-      { back, side: beside } = !slow ? this.plan : place === undefined ? ALONE : AROUND[place];
-    this.back = damp(this.back, back, slow ? 2.5 : 1.1, dt);
-    this.side = damp(this.side, beside, slow ? 2.5 : 1.3, dt);
-    // To the front one drives around the player, not through.
-    const here = (this.x - old.x) * fx + (this.z - old.z) * fz,
-      left = (this.x - old.x) * fz - (this.z - old.z) * fx;
-    if (slow && back < 0 && here < 1) this.side = Math.sign(left || 1) * 3.6;
+      ahead = (this.x - old.x) * fx + (this.z - old.z) * fz,
+      left = (this.x - old.x) * fz - (this.z - old.z) * fx,
+      wish = !slow
+        ? this.plan
+        : place
+          ? AROUND[place]
+          : { back: CORNER.back, side: CORNER.side * Math.sign(left || 1) };
+    this.back = damp(this.back, wish.back, slow ? 2.5 : 1.1, dt);
+    this.side = damp(this.side, wish.side, slow ? 2.5 : 1.3, dt);
+    // Around the player and never through: beside it to the front, and behind it to the other side.
+    const wrongSide = slow && place !== 'front' && wish.side * left < 0;
+    if ((wrongSide && ahead > -PAST.back + 1) || (slow && place === 'front' && ahead < 1))
+      this.side = PAST.side * Math.sign(left || 1);
+    // It lets a player who moves drive ahead. Beside one who stands still it stays where it is.
+    if (wrongSide && speed > 1.5) this.back = PAST.back;
 
     const side = this.side + Math.sin(time * 1.7 + this.late * 20) * 0.5,
       x = old.x + fx * (passed - this.back) + fz * side,
@@ -113,7 +125,7 @@ export class PoliceCar extends RoadCar {
     const behind = (x - this.x) * fx + (z - this.z) * fz;
     // Whoever overtook has to turn around when the player stops. Too slow for that, it would count as stuck.
     const gap = Math.hypot(x - this.x, z - this.z),
-      least = speed < 8 ? clamp(gap * 1.4, 3, 14) : 6;
+      least = wrongSide ? 0 : speed < 8 ? clamp(gap * 1.4, 3, 14) : 6;
     return {
       // A little ahead of that place, or the car would turn on the spot when it gets there.
       aim: { x: x + fx * 7, z: z + fz * 7 },

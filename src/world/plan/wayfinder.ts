@@ -16,6 +16,8 @@ const LOOK = { back: 40, ahead: 60 };
 /** Radians between the car and the way: from the first on it looks the wrong way, below the second it is right again. */
 const WRONG = 2,
   RIGHT = 1.2;
+/** Nothing drives so many metres between two looks: that is another target. */
+const LEAP = 20;
 /** The arrows that turn around lie still until the car is so far from where they were laid. */
 const TURN_AGAIN = 16;
 
@@ -45,7 +47,8 @@ export class Wayfinder {
   /** Looks for a better way. Now and then is enough. */
   look(car: Car, to: Point) {
     const fresh = route(car, to, { x: Math.sin(car.yaw), z: Math.cos(car.yaw) }),
-      moved = Math.hypot(to.x - this.target.x, to.z - this.target.z) > 0.5;
+      far = Math.hypot(to.x - this.target.x, to.z - this.target.z),
+      moved = far > 0.5;
     if (!moved && this.stillGood(car, fresh)) {
       this.path = [car, ...this.ahead(car, to)];
       return;
@@ -58,7 +61,8 @@ export class Wayfinder {
     // A thief drives on, and must not pull the arrows along.
     this.shift = !known ? 0 : moved ? left - (this.guide.length - this.s) : this.shift;
     this.target = { x: to.x, z: to.z };
-    this.back = undefined;
+    // Whoever turns around after a thief needs the same curve until it is done.
+    if (!moved || far > LEAP) this.back = undefined;
   }
   private stillGood(car: Car, fresh: Point[]) {
     if (!this.guide.length) return false;

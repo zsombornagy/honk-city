@@ -61,6 +61,25 @@ describe('driving', () => {
           expect(back, `${id} at ${steep}`).toBeGreaterThan(-1);
         }
     });
+    it('a car lies on the slope it climbs, however steep', () => {
+      for (const { id } of CAR_SPECS)
+        for (const steep of [0.7, 1.2, 2]) {
+          const car = new CarPhysics(CAR_SPECS.find((c) => c.id === id)!, slope(steep));
+          car.place(0, 60, 0);
+          for (let t = 0; t < 2; t += 1 / 120) car.step({ ...idle, gas: 1 }, 1 / 120);
+          expect(Math.abs(-car.pitch - Math.atan(steep)), `${id} at ${steep}`).toBeLessThan(0.12);
+        }
+    });
+    it('letting go of the gas is no brake on the way down', () => {
+      const down = (gas: number) => {
+        const car = new CarPhysics(CAR_SPECS.find((c) => c.id === 'bean')!, slope(1));
+        car.place(0, 400, Math.PI);
+        car.vz = -10;
+        for (let t = 0; t < 4; t += 1 / 120) car.step({ ...idle, gas }, 1 / 120);
+        return car.speed;
+      };
+      expect(down(0)).toBeGreaterThan(14);
+    });
     it('every car stops at a slope that is too steep, without a dent', () => {
       for (const { id } of CAR_SPECS) {
         const { bumps, back } = climb(id, 2.8, -5, 4);

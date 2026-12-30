@@ -19,6 +19,8 @@ vi.mock('../src/vehicles/carMesh', () => ({
 
 const DT = 1 / 60;
 const layout = makeLayout();
+/** Nothing but a flat field. */
+const flat = Object.assign(Object.create(null), { height: () => 0, surface: () => 'road', hilly: () => false });
 const around = { obstacles: new Colliders(), ground: makeGround(layout) };
 const still: PlayerBody = { x: 3.4, y: 0, z: 0, vx: 0, vz: 0, r: 1.1, yaw: 0, mass: 1 };
 /** Along a street at an even speed. */
@@ -60,6 +62,33 @@ describe('a police car that touches the player', () => {
   });
   it('is thrown aside by a real crash', () => {
     expect(touch(12).c.dizzy).toBeGreaterThan(0);
+  });
+});
+
+describe('a police car around a slow player', () => {
+  it('goes around it, and never through', () => {
+    const creep = (t: number): PlayerBody => ({ x: 0, y: 0, z: t * 3, vx: 0, vz: 3, r: 1.2, yaw: 0, mass: 1 });
+    for (const place of ['front', 'left', 'right', undefined] as const)
+      for (const [x, z] of [
+        [3.5, 0],
+        [-3.5, 0],
+        [0.5, -9],
+      ]) {
+        const c = new PoliceCar();
+        c.place(x, z, 0);
+        c.speed = 3;
+        let least = 99;
+        for (let t = 0; t < 12; t += DT) {
+          const { aim, want } = c.chase(creep(t), t, DT, place);
+          c.drive(aim, want, DT, { ...around, ground: flat }, t);
+          least = Math.min(least, Math.hypot(c.x, c.z - t * 3));
+        }
+        const name = `${place} from ${x}`;
+        expect(least, name).toBeGreaterThan(1.9);
+        if (place === 'left') expect(c.x, name).toBeGreaterThan(1.5);
+        if (place === 'right') expect(c.x, name).toBeLessThan(-1.5);
+        if (place === 'front') expect(c.z - 36, name).toBeGreaterThan(2);
+      }
   });
 });
 

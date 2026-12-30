@@ -66,14 +66,12 @@ export class Guide {
       to = path.at(-1)!,
       start = NETWORK.nearest(from),
       end = NETWORK.nearest(to);
-    const middle: Point[] = [start.at],
-      lanes = [start.edge.lane];
-    for (const p of [...path.slice(1, -1), end.at]) {
-      if (between(p, middle.at(-1)!) <= 0.5) continue;
-      middle.push(p);
-      lanes.push(p === end.at ? end.edge.lane : (NETWORK.laneAt(p) ?? LANE));
-    }
-    const lane = toTheRight(middle, (i) => lanes[i]);
+    const middle: Point[] = [start.at];
+    for (const p of [...path.slice(1, -1), end.at]) if (between(p, middle.at(-1)!) > 0.5) middle.push(p);
+    const last = middle.length - 1,
+      known = middle.map((p, i) => (i === 0 ? start.edge.lane : i === last ? end.edge.lane : NETWORK.laneAt(p)));
+    // Where roads meet, the narrower one counts.
+    const lane = toTheRight(middle, (i) => known[i] ?? Math.min(known[i - 1] ?? LANE, known[i + 1] ?? LANE));
     // Copies, because the car and a thief drive on, and the guide lies still.
     const add = (where: 'unshift' | 'push', { x, z }: Point) => {
       for (const line of [lane, middle]) line[where]({ x, z });

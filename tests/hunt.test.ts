@@ -106,6 +106,15 @@ describe('a chase against the clock', () => {
     police.stop();
     expect(police.holding).toBe(0);
   });
+  it('forgives who gets free for a moment', () => {
+    const police = new Police();
+    police.startHunt(300);
+    play(police, 4.5, () => parked);
+    police.caught = 0.5;
+    for (const c of police.cars) c.place(200, 200, 0);
+    play(police, 0.6, () => parked);
+    expect(police.caught).toBe(0);
+  });
   it('goes on after somebody fast has shaken them off: they come back from somewhere else', () => {
     const police = new Police();
     police.startHunt(300);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../src/core/math';
-import { LANE, land, onWay, type Point, roadAt, toTheRight, WAYS, Wayfinder } from '../src/world/plan';
+import { LANE, land, NETWORK, onWay, type Point, roadAt, toTheRight, WAYS, Wayfinder } from '../src/world/plan';
 
 type Car = Point & { yaw: number };
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -37,6 +37,24 @@ describe('the arrows on the road', () => {
       }
     }
     expect(seen).toBeGreaterThan(1000);
+  });
+  it('keep to the lane of a narrow road from its start to its end', () => {
+    for (const { name } of WAYS) {
+      const from = onWay(name, 0.35),
+        to = onWay(name, 0.45),
+        { edge } = NETWORK.nearest(from);
+      if (NETWORK.nearest(to).edge !== edge) continue;
+      const all = lay({ ...from, yaw: from.yaw }, to);
+      if (!all.length || gap(all.at(-1)!, to) > 12) continue;
+      for (const a of all) expect(NETWORK.nearest(a).d, name).toBeLessThan(edge.lane + 0.3);
+    }
+  });
+  it('that turn around lie still, also when the target drives away', () => {
+    const way = new Wayfinder(),
+      thief = (k: number) => ({ x: roadAt(2) + LANE, z: roadAt(2) - 20 - k * 3 }),
+      car = (k: number) => ({ x: roadAt(2) - LANE, z: roadAt(2) + 30 + k * 0.6, yaw: 0 });
+    const first = lay(car(0), thief(0), 0, way);
+    for (let k = 1; k < 12; k++) expect(gap(lay(car(k), thief(k), 0, way)[2], first[2])).toBeLessThan(0.01);
   });
   it('are not pulled along by a target that drives away', () => {
     const way = new Wayfinder(),

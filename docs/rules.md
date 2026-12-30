@@ -100,8 +100,8 @@ message, a reward or a fine.
   is caught in about two of three chases, with the Red Rocket in 3 of 12. Before, it was hardly ever caught: each touch stopped the police car.
 - Police cars follow `route()` until they are 26 m away. Then `PoliceCar.chase` takes over: an officer sees everything a
   third to two thirds of a second late, and every few seconds has another idea, such as watching from behind, pushing, driving beside or cutting in.
-  Whoever is slower than 6 m/s is surrounded: one police car goes in front, the others to the sides (`AROUND`). One that is alone stays at
-  the corner, because alone it cannot close the way. A car that has overtaken then turns around quickly, because one that is slow and far away
+  Whoever is slower than 6 m/s is surrounded: one police car goes in front, the others to the side on which they
+  are (`Police.sharePlaces`), around the player and never through. One that is alone stays at the corner, because alone it cannot close the way. A car that has overtaken then turns around quickly, because one that is slow and far away
   counts as stuck and starts again somewhere else.
 ### The chase from the menu
 
@@ -131,8 +131,9 @@ stateDiagram-v2
   yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
 - No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up
   again when the car has left them, so nobody who is caught in one starts a job.
-- The numbers come from a robot that drives like a person who is no expert. With the first
-  car it wins about 6 of 10 hunts of five minutes, with a fast one nearly all.
+- The numbers come from a robot that follows the roads and never dodges. Since version 2.9.0 it loses nearly every hunt of three minutes
+  with Big Stomper and about half of them with the Red Rocket; before, it won most of them, and players said it was too easy. Out of a
+  ring of three police cars it gets away in about half of the tries, with full gas. Somebody who turns off the road does better.
 
 ### The thief
 

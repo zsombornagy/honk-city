@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp } from '../../core/math';
 import { circlesOf } from '../../world/motion';
 import { atHonkCity, BLOCKS, inTownTraffic, NETWORK, type Point, pathLength, roadAt, route } from '../../world/plan';
-import { PoliceCar } from './policeCar';
+import { type Place, PoliceCar } from './policeCar';
 import type { Around, PlayerBody } from './roadCar';
 
 /** Faster than this in town and the police want a word: 90 km/h. */
@@ -58,7 +58,9 @@ const LONGEST = 60;
  */
 const GRIP = 5,
   GRIP_SECONDS = 6,
-  LOOSE_SECONDS = 2;
+  LOOSE_SECONDS = 2,
+  /** In a hunt one is free again sooner, because there it happens often. */
+  HUNT_LOOSE_SECONDS = 1;
 /** Metres to the player from which on they no longer keep to the roads. */
 const CLOSE = 26;
 /** The same in a hunt, which lasts for minutes: one alone does not hold anybody, but two or three do. */
@@ -239,11 +241,10 @@ export class Police {
       c.away -= dt;
       if (!c.visible && this.joins(i)) this.enter(c, p);
     }
-    const together = this.cars.filter((c) => c.visible && c.distance < CLOSE).length > 1;
+    const places = this.sharePlaces(p);
     let near = Infinity,
       touching = false,
-      holding = 0,
-      place = 0;
+      holding = 0;
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
       const d = Math.hypot(p.x - c.x, p.z - c.z),
@@ -253,7 +254,7 @@ export class Police {
       near = Math.min(near, d);
       // Close by they come straight at you. Otherwise they keep to the roads.
       if (d < CLOSE) {
-        const { aim, want } = c.chase(p, time, dt, together ? place++ : undefined);
+        const { aim, want } = c.chase(p, time, dt, places.get(c));
         c.drive(aim, want, dt, around, time);
       } else {
         c.forget();
@@ -292,7 +293,12 @@ export class Police {
     const [slow, patience] = hunt ? [3, 3.5] : [2.5, 1.8];
     this.holding = holding;
     const seconds = hunt ? HUNT_GRIP_SECONDS[holding] : holding ? GRIP_SECONDS / holding ** 0.5 : Infinity;
-    const change = touching && speed < slow ? 1 / patience : seconds < Infinity ? 1 / seconds : -1 / LOOSE_SECONDS;
+    const change =
+      touching && speed < slow
+        ? 1 / patience
+        : seconds < Infinity
+          ? 1 / seconds
+          : -1 / (hunt ? HUNT_LOOSE_SECONDS : LOOSE_SECONDS);
     this.caught = clamp(this.caught + change * dt, 0, 1);
     this.escaped = clamp(this.escaped + (near > 70 && this.time > 8 ? dt / 5 : -dt / 3), 0, 1);
     if (hunt && this.caught < 1) {
@@ -311,6 +317,16 @@ export class Police {
     } else if (event) this.leave();
     return event;
   }
+  /** Who goes where around a slow car. Two or more: one to the front, the others to the side on which they are already. */
+  private sharePlaces(p: PlayerBody): Map<PoliceCar, Place> {
+    const [first, ...others] = this.cars.filter((c) => c.visible && c.distance < CLOSE),
+      left = (c: PoliceCar) => (c.x - p.x) * Math.cos(p.yaw) - (c.z - p.z) * Math.sin(p.yaw);
+    if (!others.length) return new Map();
+    const places = new Map<PoliceCar, Place>([[first, 'front']]);
+    if (others.length === 1) return places.set(others[0], left(others[0]) > 0 ? 'left' : 'right');
+    const [a, b] = others.sort((c, d) => left(d) - left(c));
+    return places.set(a, 'left').set(b, 'right');
+  }
   /** They stop beside the player, and drive on when they have said what they had to say. */
   private standAround(
     arrest: { since: number; stood: number },
@@ -321,10 +337,11 @@ export class Police {
   ) {
     arrest.since += dt;
     if (Math.hypot(p.vx, p.vz) < 1) arrest.stood += dt;
+    const places = this.sharePlaces(p);
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
       c.distance = Math.hypot(p.x - c.x, p.z - c.z);
-      const { aim, want } = c.chase(p, time, dt, i);
+      const { aim, want } = c.chase(p, time, dt, places.get(c));
       c.drive(aim, c.distance < 8 ? 0 : want, dt, around, time);
       c.flash(time + i);
       this.keepApart(c);
