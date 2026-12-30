@@ -200,8 +200,9 @@ export function honkCityLayout(): Layout {
 
   // A small wood on every headland. Its own chance, so that nothing else moves when the coast changes.
   const seeds = makeRng(71);
-  for (const h of HEADLANDS)
-    for (let i = 0; i < h.out * 0.5; i++) {
+  for (const h of HEADLANDS) {
+    const wood = trees.length + 3 + h.out * 0.2;
+    for (let i = 0; i < 300 && trees.length < wood; i++) {
       const a = seeds() * Math.PI * 2,
         r = Math.sqrt(seeds()) * h.reach * 0.75,
         x = h.x + Math.sin(a) * r,
@@ -211,6 +212,7 @@ export function honkCityLayout(): Layout {
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5)) continue;
       trees.push({ x, z, size: 0.8 + seeds() * 0.8, pine: seeds() < 0.35 });
     }
+  }
 
   const found = complete(landmarks),
     { stop } = found.pizzeria;

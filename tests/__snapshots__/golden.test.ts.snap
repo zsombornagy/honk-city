@@ -3930,15 +3930,15 @@ exports[`the city stays where it is > has the same buildings, things, trees and 
     ],
   ],
   "trees": [
-    245,
-    "90fd9ca5",
+    287,
+    "9d87a744",
   ],
 }
 `;
 
 exports[`the city stays where it is > has the same ground, walls and ways 1`] = `
 [
-  "c506317",
+  "25c79300",
   [
     [
       0.12,

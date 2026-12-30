@@ -90,9 +90,19 @@ hidden beyond 200 m.
 | File | How it works |
 |---|---|
 | `roads.ts`, `decals.ts` | Roads, and flat stains on them: cracks, patches, manholes, arrows, leaves, dirt along walls. All stains are one mesh with one picture |
-| `water.ts` | Sea and pond: waves in the shader, foam at the shore |
-| `grassField.ts` | 15,000 tufts that always stand around the eye. The shader moves each to the nearest place in a repeating pattern, so none is ever made or removed. A mask keeps them off roads, sand and houses |
+| `water.ts` | Sea and pond: waves in the shader, foam at the shore. Two small pictures tell the shader how far the coast is: a coarse one of the whole world and a fine one of Honk City |
+| `grassField.ts` | 15,000 tufts that always stand around the eye. The shader moves each to the nearest place in a repeating pattern, so none is ever made or removed. A mask keeps them off roads, sand and houses. Some tufts carry flowers: single daisies on lawns, whole patches of one colour in wild meadows |
 | `greenery.ts` | Trees and bushes of cards with leaves that move in the wind |
+
+**The coast** is one function, `shore(x, z)` in `src/world/plan/grid.ts`: metres to the water, negative on land. It begins with a
+square with round corners, because everything in town was planned for that. `HEADLANDS` push it out into the sea, and small waves make
+bays. It only ever grows: what stood on the beach still does. Where the bridges land (`LANDINGS`) it stays as it was. Wheels,
+sand, meadow, foam, rocks and both maps ask this one function, so they cannot disagree. `shoreLine()` and `meadowLine()` are the same as
+lines to draw. The mainland on the other side of the bay is part of `COAST` in `src/world/plan/island/drawing.ts`. The pond in town has
+an edge of its own, `pondEdge`.
+
+**The colour of grass** is `TURF` in `src/graphics/textures.ts`: damp and dark, dry and yellow, clover, and a few bare spots, from noise of
+three sizes. City and country use the same lines, so nobody sees where one ends.
 
 Bushes are not in the way of a car: they hug the walls, and their shader bends the leaves aside when the player brushes past.
 
@@ -102,12 +112,33 @@ Bushes are not in the way of a car: they hug the walls, and their shader bends t
 |---|---|
 | `src/core/clock.ts` | The time of day: how fast it goes, and the choices in the menu |
 | `src/graphics/daylight.ts` | `Daylight`: every colour and strength of light for an hour. Plain numbers, tested without a screen |
-| `src/graphics/air.ts` | Haze that is warmer when one looks towards the sun, and mist on the ground in the morning |
+| `src/graphics/air.ts` | Haze that is warmer when one looks towards the sun; mist in banks on low ground, thick in the morning, thin in the evening; shadows of clouds that wander over the land |
 | `src/graphics/sky.ts` | Clouds, sun, moon, stars and islands behind everything, and what they throw onto shiny things |
 | `src/graphics/lamplight.ts` | The lamps of the town, see below |
 | `src/game/nightLights.ts` | Collects the lamps: streets, shops, cars, police, fire, rings, and fireflies in the parks |
 | `src/graphics/picture.ts` | What happens to the finished picture, see below |
 | `src/game/stage.ts` | The sun or the moon as a lamp, its shadows, and what is switched off on slow computers |
+
+### Life in the air
+
+`src/effects/nature/` fills the air around the player. Nobody can touch any of it, and nothing in the rules knows about it.
+
+| What | Where and when |
+|---|---|
+| Leaves | Everywhere with trees, most of all in the forest. A few in town |
+| Seeds of flowers | Over some meadows, when the sun is high |
+| Sand, snowflakes | In the desert, and close to the snow of the mountain |
+| Butterflies | 18 of them over grass, by day. A car that comes near frightens them |
+| Birds on the ground | One group ahead of a driving player. They fly up before the car is there |
+| Flocks | Three, always somewhere in the sky by day |
+
+Gulls live at the sea, pigeons in towns, crows in the forest and the desert, sparrows elsewhere. `Nature` looks twice a second where the
+player is, and chooses.
+
+It is cheap because each kind is one draw call, and there is only as much of it as fits around the player. Leaves are moved by
+the graphics card alone, like the grass: a box of 56 m around the eye, and what leaves it on one side comes in on the other. Birds
+and butterflies are moved here, their wings by the shader. All of them have random numbers of their own. If they took them from
+`Math.random`, a bird would change what the police do next.
 
 ### Day and night
 

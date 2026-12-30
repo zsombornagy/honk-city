@@ -25,7 +25,7 @@ export class Effects {
   }
 }
 
-export { MARKER_RADIUS, Marker } from './marker';
+export { BEAM, MARKER_RADIUS, Marker } from './marker';
 export { Nature } from './nature';
 export { SMOKE, STEAM } from './puffs';
 export { RoadArrows } from './roadArrows';

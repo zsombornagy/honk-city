@@ -17,7 +17,7 @@ const picture = (emoji: string) =>
  * The beam hangs in the sky and does not touch the road: it is there to be seen from far away, over houses and trees. Whoever is
  * near sees only the ring.
  */
-const BEAM = { from: 17, to: 78 };
+export const BEAM = { from: 17, to: 78 };
 /** The picture floats at the lower end of the beam, high over every car. */
 const PICTURE = 13.5;
 /** Directions in which the ring asks how high the ground is. */

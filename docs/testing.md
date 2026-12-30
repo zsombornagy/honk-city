@@ -38,6 +38,8 @@ cannot reach, add it there first and see it fail.
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
+| `coast.test.ts` | The coast of Honk City: wet where it is drawn, no square, nothing in the sea that stood on land, unchanged at the bridges; the pond in town |
+| `nature.test.ts` | Birds land on dry ground and fly away before a car is there; butterflies and birds sleep at night; none of them takes numbers from the luck of the game; the beam over a ring hangs high |
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
 | `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |

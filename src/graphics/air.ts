@@ -74,11 +74,13 @@ export function thickenAir() {
     vec3 airLook = (vec4(vAir / airLength, 0.0) * viewMatrix).xyz;
     // Thin air near by, and a wall of haze where the world ends
     float air = max(0.42 * (1.0 - exp(-airLength * 0.0028)), smoothstep(fogNear, fogFar, airLength));
-    float airHeight = max(cameraPosition.y + airLook.y * airLength - airFloor, 0.0);
-    // Mist lies in banks that the wind pushes along. Seen where the look has gone into it, not on the thing behind it.
-    vec2 bank = (cameraPosition.xz + airLook.xz * min(airLength, 110.0) * 0.7 - airWind * 0.5) * 0.021;
-    float banks = 0.72 + 0.5 * sin(bank.x + 1.6 * sin(bank.y * 0.8)) * sin(bank.y * 1.1 + 1.2 * sin(bank.x * 0.6 + 2.0));
-    air = max(air, airMist * banks * exp(-airHeight * 0.11) * (1.0 - exp(-airLength * 0.013)));
+    if (airMist > 0.002) {
+      float airHeight = max(cameraPosition.y + airLook.y * airLength - airFloor, 0.0);
+      // Mist lies in banks that the wind pushes along. Seen where the look has gone into it, not on the thing behind it.
+      vec2 bank = (cameraPosition.xz + airLook.xz * min(airLength, 110.0) * 0.7 - airWind * 0.5) * 0.021;
+      float banks = 0.72 + 0.5 * sin(bank.x + 1.6 * sin(bank.y * 0.8)) * sin(bank.y * 1.1 + 1.2 * sin(bank.x * 0.6 + 2.0));
+      air = max(air, airMist * banks * exp(-airHeight * 0.11) * (1.0 - exp(-airLength * 0.013)));
+    }
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeGlow(fogColor, airLook), air);
   #endif`;
   // Shadows of clouds wander over the land.

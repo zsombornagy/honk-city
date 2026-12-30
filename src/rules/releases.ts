@@ -12,6 +12,24 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.11.0',
+    date: '2026-12-30',
+    title: 'Life in the air',
+    news: [
+      { icon: '🦋', text: 'Butterflies over the meadows, leaves in the wind, and birds that fly up when a car comes.' },
+      { icon: '🏝️', text: 'Honk City is a real island now, with headlands, small bays and wide and narrow beaches.' },
+      { icon: '🌼', text: 'Meadows have flowers, and grass is no longer the same green everywhere.' },
+      {
+        icon: '🌫️',
+        text: 'Mist lies between the trees early in the morning, and shadows of clouds wander over the land.',
+      },
+      {
+        icon: '🔦',
+        text: 'The beams of light that show where to go hang high in the sky. Close by you only see the ring on the road.',
+      },
+    ],
+  },
+  {
     version: '2.10.0',
     date: '2026-12-30',
     title: 'Up in the air',

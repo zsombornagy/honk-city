@@ -284,8 +284,9 @@ gives a moment to breathe.
 
 ## 38. The way lies on the road
 
-Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrows.ts` draws them), and rings on the ground with a
-thin beam of light above them.
+Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrows.ts` draws them), and rings on the ground. The beam of
+light over a ring hangs in the sky: it begins 17 m over the road and ends at 78 m. It is there to find the ring from far away. Whoever is near sees
+the ring itself, and a beam down to the road would only stand in the picture.
 **Why.** A big arrow in front of the sky and walls of coloured light around each ring hid the best part of the picture. On the
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
 **How.** They are nailed to the road. `Guide` is the right lane as a line, and where an arrow lies depends only on its distance from the
@@ -328,3 +329,14 @@ new one could forget it.
 street with it, and all rules for cars would need an exception.
 **Costs.** `player.physics` is a car that does not drive while somebody flies, so whatever is about *cars* (jumps, gears, damage, police) must
 look at `player.ride`. A train will be the next `Ride`.
+
+## 42. Honk City is still a square inside
+
+The coast looks grown, with headlands and bays, but it is the old square with round corners plus a sum of soft bumps.
+**Why.** Ramps, pins, trees, stars and three bridges were placed for the old coast, and saved games know the stars. A coast that only grows
+outwards leaves every one of them where it is. A formula can also be asked anywhere, 120 times a second for each car, and it gives the
+distance to the water, which the foam, the beach and the rocks need as well.
+**Instead of** a hand-drawn line like the one of the big island. That is more freedom, but it needs a chart that is worked out before the game
+starts, and every place on the beach would have to be checked and moved.
+**Costs.** The distance is only exact near the water. The streets inside are still a grid, on purpose: children learn their way
+around quickly.

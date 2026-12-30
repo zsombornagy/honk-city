@@ -279,10 +279,23 @@ What flies, burns and glows.
 | `hose.ts` | Water from the fire engine |
 | `houseFire.ts` | A house on fire |
 | `index.ts` | All effects in one object |
-| `marker.ts` | The glowing ring where one has to stop, with its beam of light |
+| `marker.ts` | The glowing ring where one has to stop, with its picture and its beam of light high in the sky |
 | `puffs.ts` | Smoke, steam and dust |
 | `roadArrows.ts` | The arrows on the road that show the way |
 | `shapes.ts` | The star |
+
+## `src/effects/nature`
+
+What lives and drifts around the player. See [world.md](world.md#life-in-the-air).
+
+| File | What for |
+|---|---|
+| `index.ts` | What lives and drifts around the player, and which of it belongs to which place |
+| `birds.ts` | Birds that sit on the ground until a car comes, and flocks in the sky |
+| `butterflies.ts` | Butterflies over meadows |
+| `drift.ts` | Leaves, seeds, sand and snowflakes in the wind |
+| `places.ts` | What animals know about the land and the player |
+| `wings.ts` | Many small things with two wings in one draw call |
 
 ## `src/rules`
 
