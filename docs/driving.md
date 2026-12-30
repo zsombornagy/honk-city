@@ -23,6 +23,9 @@ An arcade car in about 160 lines instead of a physics library:
   up to a limit. What is left is a slide. The handbrake lowers the limit.
 - The steering angle gets smaller with speed, so the car can be controlled at 130 km/h with arrow keys.
 - On hills the car is pulled down the slope, and it leans sideways with the ground.
+- **How steep is too steep** depends on the car: 48°, or 63° for cars for rough ground (`offroad`). Most cars run out of power before that.
+  On a slope that is too steep a car loses its speed and rolls back. Only what is steeper than 73° is a wall that throws it back and leaves
+  dents. The old rule was "more than 2 m higher at the bumper", which made a wall out of every hill for a long car.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than
   gravity pulls. Kerbs are too steep to count as ramps.
 
@@ -118,8 +121,9 @@ hidden when the player sits inside, where `Cockpit` has a finer version, and the
 
 Behind, far behind, on the bonnet, inside, and the flight behind the title screen. The outer cameras come closer instead of
 looking through a wall. Inside, the eyes are fixed to the car and the wheel on the screen turns exactly as far as the
-real one. The mirror is a second, small picture of the city. It is drawn every other frame, or every fourth on slow
-computers.
+real one. The mirror is a second, small picture of the city. It costs about a sixth of the big one, so
+it is drawn in every frame: at half the rhythm it jerks, and the frames are not even. Only a computer that has no other quality left to give up
+(`Stage.simplest`) draws it every other frame.
 
 **Looking around.** `Input.look` says what the player wants, and the rig turns it into an angle to the left (`look`) and up or
 down (`tilt`). Both are added to the direction of whatever view is on, so there is no extra view for it.
@@ -130,7 +134,7 @@ down (`tilt`). Both are added to the direction of whatever view is on, so there 
 | Let go | It waits a second, then comes back while the car drives; beside a parked car it stays | It comes back at once |
 | Hold back | From the front, at once | Over the shoulder |
 
-The arrow to the next stop uses `heading`, which includes the look, so it still points the right way.
+The arrows to the next stop lie on the road, so they need to know nothing about where somebody looks.
 
 **Between two steps.** The physics runs in fixed steps, and a picture nearly always falls between two of them.
 `PlayerCar.atThisMoment` moves the car on by the missing part of a step while the world is shown, and puts it back

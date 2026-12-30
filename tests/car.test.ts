@@ -29,6 +29,57 @@ describe('driving', () => {
     expect(car.x).toBeLessThan(-0.5); // facing +z, right is -x
   });
 
+  describe('on the side of a mountain', () => {
+    /** A slope that begins after 10 m of flat grass, `steep` metres up for each metre. */
+    const slope = (steep: number): Ground => ({
+      height: (_, z) => Math.max(0, z - 10) * steep,
+      surface: () => 'grass',
+      hilly: () => true,
+    });
+    /** Full throttle for some seconds. How high it got, how often it was thrown back, and its speed at the end. */
+    const climb = (id: string, steep: number, from = 0, seconds = 6) => {
+      const car = new CarPhysics(CAR_SPECS.find((c) => c.id === id)!, slope(steep));
+      car.place(0, from, 0);
+      let bumps = 0,
+        top = 0,
+        back = 0;
+      for (let t = 0; t < seconds; t += 1 / 120) {
+        car.step({ ...idle, gas: 1 }, 1 / 120);
+        if (car.bumped) bumps++;
+        car.bumped = 0;
+        top = Math.max(top, car.y);
+        back = Math.min(back, car.speed);
+      }
+      return { bumps, top, back };
+    };
+    it.each(['monster', 'goat'])('a %s climbs what others cannot, and nothing throws it back', (id) => {
+      for (const steep of [0.4, 0.7, 1, 1.4]) {
+        const { bumps, top, back } = climb(id, steep);
+        expect(bumps, `at ${steep}`).toBe(0);
+        expect(top, `at ${steep}`).toBeGreaterThan(8);
+        expect(back, `at ${steep}`).toBeGreaterThan(-1);
+      }
+      expect(climb('bean', 1.4).top).toBeLessThan(6);
+    });
+    it('every car stops at a slope that is too steep, without a dent', () => {
+      for (const { id } of CAR_SPECS) {
+        const { bumps, back } = climb(id, 2.6, -5, 4);
+        expect(bumps, id).toBe(0);
+        // It rolls back, it does not fly back.
+        expect(back, id).toBeGreaterThan(-3);
+      }
+    });
+    it('a wall is still a wall', () => {
+      const car = new CarPhysics(CAR_SPECS.find((c) => c.id === 'monster')!, {
+        ...slope(0),
+        height: (_, z) => (z > 10 ? 9 : 0),
+      });
+      run(car, { gas: 1 }, 3);
+      expect(car.bumped).toBeGreaterThan(5);
+      expect(car.z).toBeLessThan(10);
+    });
+  });
+
   it('slides with the handbrake', () => {
     const car = new CarPhysics(CAR_SPECS[0], flat);
     run(car, { gas: 1 }, 5);

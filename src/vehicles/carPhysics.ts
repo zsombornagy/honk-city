@@ -24,7 +24,18 @@ const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
 /** Part of its weight that pulls a car downhill, in m/s². Less than in reality: hills are for fun. */
 const DOWNHILL = 8;
 /** How much faster than the ground a car has to rise until it leaves it, in m/s. */
-const LEAVE = 1.75;
+const LEAVE = 1.75,
+  /** Soft springs and big wheels stay on rough ground for longer. */
+  LEAVE_ROUGH = 3.2;
+/**
+ * Metres up for each metre ahead. Over the first number the wheels find no hold, and the car stays where it is: 48 degrees, or 63
+ * for a car for rough ground. The last one is no slope but a wall, such as the side of a tunnel.
+ */
+const TOO_STEEP = 1.1,
+  TOO_STEEP_ROUGH = 2,
+  WALL = 3.2;
+/** Faster than this, in m/s, it also hurts to drive against a slope that is too steep. */
+const HARD = 15;
 
 const GRAVITY = 14;
 
@@ -176,11 +187,19 @@ export class CarPhysics {
     if (v > 0.1) {
       const reach = this.spec.length * 0.45,
         ahead = this.ground.height(nx + (this.vx / v) * reach, nz + (this.vz / v) * reach, this.y);
-      // A wall of rock
-      if (ahead - this.y > 2) {
+      const steep = (ahead - this.y) / reach;
+      if (steep > WALL) {
         this.bumped = v;
         this.vx *= -0.35;
         this.vz *= -0.35;
+        return;
+      }
+      if (steep > (this.spec.offroad ? TOO_STEEP_ROUGH : TOO_STEEP) && !this.airborne) {
+        // It runs out of speed, and the slope pulls it down again. Nobody is thrown back by a hill.
+        if (v > HARD) this.bumped = v * 0.5;
+        const left = Math.exp(-9 * dt);
+        this.vx *= left;
+        this.vz *= left;
         return;
       }
     }
@@ -194,13 +213,13 @@ export class CarPhysics {
       this.y += this.vy * dt;
       if (this.y > ground) return;
       // Coming down along a slope is soft.
-      this.landed = Math.max(0.01, climb - this.vy);
+      this.landed = Math.max(0.01, (climb - this.vy) / Math.hypot(1, climb / Math.max(v, 1)));
       this.y = ground;
       this.vy = climb;
       this.airborne = false;
       return;
     }
-    if (this.vy - climb > LEAVE || ground < this.y - 0.7) {
+    if (this.vy - climb > (this.spec.offroad ? LEAVE_ROUGH : LEAVE) || ground < this.y - 0.7) {
       this.airborne = true;
       this.airTime = 0;
       this.y += this.vy * dt;
