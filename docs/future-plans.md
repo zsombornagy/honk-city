@@ -18,8 +18,7 @@ help, and which moment do they want again? That says more than any list.
 
 | Idea | Why |
 |---|---|
-| **Next:** a shorter menu, and a screen of its own for the buttons of wheel and controller and for the keys | The menu has grown to more than a dozen buttons and is confusing. Keys cannot be changed at all |
-| **Then:** more cars, that remind of well-known real ones: a sporty estate, a limousine with much chrome, a boxy off-roader, a flat sports car | Players ask for them. Shapes and names are our own: no real names, no logos, and no radiator grille that belongs to a brand |
+| **Next:** more cars, that remind of well-known real ones: a sporty estate, a limousine with much chrome, a boxy off-roader, a flat sports car | Players ask for them. Shapes and names are our own: no real names, no logos, and no radiator grille that belongs to a brand |
 | **Then:** a train to drive around the island, with stations | Players ask for it. Begun on the branch `train` |
 | Repeat the hint for the first pizza when nothing happens for a while | It disappears after some seconds, maybe while somebody is still learning to steer |
 | Better pictures again after a slow moment | Quality goes down when frames are slow, and stays down until the page is loaded again |

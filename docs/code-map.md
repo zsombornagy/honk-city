@@ -21,7 +21,7 @@ Small things that everybody may use. No graphics, no browser.
 
 | File | What for |
 |---|---|
-| `clock.ts` | The time of day: sunrise, sunset, how it passes, and the choices in the menu |
+| `clock.ts` | The time of day: sunrise, sunset, how it passes, and the choices in the settings |
 | `controls.ts` | `CarInput`: what a driver does, no matter with which device |
 | `frames.ts` | Measures how long frames take, and makes a short name from the long one of a graphics card |
 | `math.ts` | `clamp`, `lerp`, `damp`, angles, and chance that can be repeated (`makeRng`) |
@@ -65,8 +65,10 @@ What the player wants. See [controls.md](controls.md).
 | File | What for |
 |---|---|
 | `bindings.ts` | What each axis and button of a wheel means, how it is read, and the detectors that learn it |
-| `controller.ts` | Game controllers: names of their buttons, and how a thumb steers |
+| `choices.ts` | Which key or button does what, when the player has changed something |
+| `controller.ts` | Game controllers: their usual buttons and the names on them, and how a thumb steers |
 | `input.ts` | Mixes keyboard, mouse, touch, controllers and the wheel into one set of controls |
+| `keys.ts` | The usual keys, which ones can be chosen, and what is printed on them |
 
 ## `src/vehicles`
 
@@ -342,12 +344,14 @@ What the player reads and presses.
 
 | File | What for |
 |---|---|
+| `buttonSetup.ts` | Shows and changes the keys, or the buttons of a controller |
 | `dom.ts` | Makes elements of the page in one line |
 | `frameRate.ts` | The box with the frame rate and the graphics card |
 | `hud.ts` | Everything on the screen while driving |
 | `loading.ts` | The loading screen, and what it says when something fails |
 | `mapScreen.ts` | The big map with names |
 | `screens.ts` | All menus, and moving through them without a mouse |
+| `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
 | `touchControls.ts` | Buttons for phones and tablets |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |

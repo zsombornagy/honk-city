@@ -23,15 +23,16 @@ fast? Then the police come. It runs in the browser, with nothing to install.
 | Map | M, or click on the round map | A button you choose |
 | Back to the road, menu | R, Esc | Buttons you choose |
 
-Game controllers work without a setup, and the menu says what their buttons do. Touch screens work too. Use Chrome or Edge for a wheel.
+Game controllers work without a setup. *Controls* in the menu shows what each key and button does, and changes it. Touch screens work too.
+Use Chrome or Edge for a wheel.
 
-**Setting up a wheel:** choose *Set up steering wheel* on the first screen and do what it asks. A gear
+**Setting up a wheel:** choose *Controls*, *Set up the wheel* on the first screen and do what it asks. A gear
 stick or pedals with their own USB cable are fine. The same screen shows everything the browser
 receives, and *Copy details* copies it, which helps when something does not respond. *Change one thing* adds a button later.
 The little cross moves through menus without any setup. There is no force
 feedback: browsers do not offer it for wheels.
 
-**Gears** can be automatic, a stick without clutch, or a stick with clutch (menu → Gears).
+**Gears** can be automatic, a stick without clutch, or a stick with clutch (menu → Settings → Gears).
 
 ![A long jump at the beach](docs/images/jump.jpg)
 
@@ -56,7 +57,7 @@ end of a jump, stars in hidden places, and 51 goals. *Menu → Things to do* lis
   minute. If they stay at your bumper, they stop you, and that costs 10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
-- **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the menu you can stay
+- **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay
   at the time of day you like best.
 - **In the menu the game stops completely** and saves, so it can stay open for days.
 

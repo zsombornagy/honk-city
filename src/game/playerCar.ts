@@ -544,7 +544,7 @@ export class PlayerCar {
       button = input.controllerButton('fix'),
       wheel = input.wheelConnected && !button,
       touch = input.byTouch && !wheel && !button,
-      key = button ?? (wheel ? (input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : 'F');
+      key = button ?? (wheel ? (input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : input.keyName('fix'));
     const text = this.repairing
       ? '🔧 …'
       : this.broken

@@ -3,6 +3,7 @@ import { Sound } from '../audio/sound';
 import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
 import { clamp, pick } from '../core/math';
+import { shortName } from '../core/text';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
@@ -10,6 +11,7 @@ import { Input } from '../input/input';
 import { claim } from '../rules/goals';
 import { mapTrouble } from '../rules/maps';
 import { load, onSavedElsewhere, progressOn, store, VIEWS, type View } from '../rules/save';
+import { controllerSetup, keyboardSetup, type Learner } from '../ui/buttonSetup';
 import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
@@ -71,7 +73,6 @@ import { ThiefSystem } from './thiefSystem';
 const ASLEEP = 3;
 /** The flight over the city behind the first screen stops after so many seconds without anybody there. */
 const TITLE_SECONDS = 45;
-const shortName = (id: string) => id.replace(/\(.*\)/, '').trim();
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 /**
@@ -118,7 +119,8 @@ export class Game implements GameContext {
 
   /** False in every menu. */
   playing = false;
-  private wheelSetup?: WheelSetup;
+  /** Open while keys or buttons are being learnt. */
+  private setup?: Learner;
   /** The car stands at the garage: the door opens when this frame is done. */
   private atGarage = false;
   /** The game was played in another tab since, so this one must not save any more. */
@@ -176,7 +178,7 @@ export class Game implements GameContext {
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
       // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
-      simplify: () => !!this.wheelSetup || this.stage.simplify(),
+      simplify: () => !!this.setup || this.stage.simplify(),
       frame: (seconds) => this.frame(seconds),
       drawStill: () => {
         this.player.atThisMoment(() => this.showWorld(0));
@@ -192,11 +194,10 @@ export class Game implements GameContext {
     const { x, y, z, yaw } = this.layout.start;
     this.player.physics.place(x, z, yaw, y);
     this.camera.snap();
-    this.input.bindings = this.save.bindings;
     this.applySettings();
     this.connectParts();
     this.listenToBrowser();
-    this.screens.welcome(!!this.save.bindings);
+    this.screens.welcome();
     const trouble = mapTrouble();
     if (trouble) this.hud.toast('🗺️ The map could not be opened', trouble, false, 8);
     this.stage.resize();
@@ -242,6 +243,9 @@ export class Game implements GameContext {
   }
   applySettings() {
     this.chooseGears();
+    this.input.bindings = this.save.bindings;
+    this.input.keyChoices = this.save.keys;
+    this.input.buttonChoices = this.save.buttons;
     this.input.steerRange = this.save.steerRange;
     this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
@@ -347,11 +351,16 @@ export class Game implements GameContext {
       loop.listen();
       const { id, mapping } = e.gamepad,
         ready = mapping === 'standard' && this.save.bindings?.steer?.id !== id;
-      hud.toast('🎮 Connected', ready ? 'Ready to drive. The menu says what its buttons do.' : shortName(id));
+      this.screens.devicesChanged?.();
+      hud.toast(
+        '🎮 Connected',
+        ready ? 'Ready to drive. Controls in the menu shows what its buttons do.' : shortName(id),
+      );
     });
     addEventListener('gamepaddisconnected', (e) => {
       const { id } = e.gamepad,
         wheel = this.save.bindings?.steer?.id === id;
+      this.screens.devicesChanged?.();
       // The one in the hands of the player: its battery is empty, or somebody fell over the cable.
       if (!wheel && input.controller !== id) return;
       this.pause();
@@ -364,7 +373,7 @@ export class Game implements GameContext {
 
   /** In a menu nothing moves, so nothing is calculated or drawn. Only the title and the wheel set-up go on. */
   private get mayRest() {
-    return !this.playing && !this.wheelSetup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
+    return !this.playing && !this.setup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
   }
 
   /** Whether a new driver has heard where to begin. Once is enough, also after a pause. */
@@ -372,6 +381,7 @@ export class Game implements GameContext {
 
   play() {
     this.screens.close();
+    this.setup = undefined;
     this.playing = true;
     this.mapOpen = false;
     this.loop.wake();
@@ -417,36 +427,83 @@ export class Game implements GameContext {
     this.player.repairAtOnce();
     this.screens.garage();
   }
-  openWheelSetup() {
+  /** The screen for the wheel, the controller or the keys. `back` opens the one before it. */
+  openSetup(what: 'wheel' | 'controller' | 'keyboard', back: () => void) {
+    const { save, input } = this,
+      { connectedController } = input,
+      finish = () => {
+        this.setup = undefined;
+        back();
+      },
+      keep = () => {
+        this.applySettings();
+        this.store();
+      };
+    let setup: Learner;
+    if (what === 'wheel') setup = this.wheelSetup(finish, keep);
+    else if (what === 'keyboard')
+      setup = keyboardSetup(
+        save.keys,
+        input,
+        (keys) => {
+          save.keys = keys;
+          keep();
+        },
+        finish,
+      );
+    else if (connectedController !== undefined)
+      setup = controllerSetup(
+        connectedController,
+        save.buttons,
+        (buttons) => {
+          save.buttons = buttons;
+          keep();
+        },
+        finish,
+      );
+    else {
+      // It was unplugged a moment ago.
+      back();
+      return;
+    }
+    this.setup = setup;
     this.loop.wake();
-    const hasStick = (b?: Bindings) => Object.keys(b?.gears ?? {}).length > 0;
-    const useStick = () => {
-      if (this.save.gearMode === 'auto') this.save.gearMode = 'stick';
-    };
-    const keep = (bindings: Bindings) => {
-      // Who has a new gear stick wants to use it. Later it is a choice in the menu.
-      if (hasStick(bindings) && !hasStick(this.save.bindings)) useStick();
-      this.save.bindings = this.input.bindings = bindings;
-      this.applySettings();
-      this.store();
-    };
-    const finish = (bindings?: Bindings) => {
-      this.wheelSetup = undefined;
-      if (bindings) {
-        if (hasStick(bindings)) useStick();
-        keep(bindings);
-      }
-      if (this.hud.visible) this.screens.pause();
-      else this.screens.title(!!this.save.bindings);
-    };
-    this.wheelSetup = new WheelSetup(this.save.bindings, () => this.save.steerRange, finish, keep);
-    this.screens.show(this.wheelSetup.root, () => finish(), 1);
+    this.screens.show(setup.root, () => setup.back(), 1);
   }
-  /** Only the keyboard moves through this screen: a button of the wheel is an answer here. */
-  private updateWheelSetup(setup: WheelSetup, dt: number) {
-    setup.update(this.input.pads, dt);
+  private wheelSetup(finish: () => void, store: () => void) {
+    const { save } = this,
+      hasStick = (b?: Bindings) => Object.keys(b?.gears ?? {}).length > 0;
+    const keep = (bindings: Bindings) => {
+      // Who has a new gear stick wants to use it. Later it is a choice in the settings.
+      if (hasStick(bindings) && !hasStick(save.bindings) && save.gearMode === 'auto') save.gearMode = 'stick';
+      save.bindings = bindings;
+      store();
+    };
+    return new WheelSetup(
+      save.bindings,
+      () => save.steerRange,
+      (bindings) => {
+        if (bindings) {
+          if (hasStick(bindings) && save.gearMode === 'auto') save.gearMode = 'stick';
+          keep(bindings);
+        }
+        finish();
+      },
+      keep,
+    );
+  }
+  private updateSetup(setup: Learner, dt: number) {
+    const { input } = this,
+      // Before the answer: the key that was chosen must not move through the list that comes after it.
+      { movedBy } = setup;
+    setup.update(input, dt);
     this.screens.refresh();
-    this.useMenuKeys(this.input.typedMenuKeys);
+    if (movedBy === 'all') this.useMenuKeys();
+    else {
+      // What is still held after an answer has to be let go first.
+      input.forgetMenuKeys();
+      this.useMenuKeys(input.typedMenuKeys.filter((k) => movedBy === 'keys' || k === 'back'));
+    }
   }
   /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
   get garageClosed(): string | undefined {
@@ -569,10 +626,10 @@ export class Game implements GameContext {
       this.pause();
       return;
     }
-    if (this.wheelSetup) {
+    if (this.setup) {
       this.input.poll(seconds);
       // After a pause one frame can be long, and a pedal has to be seen standing still.
-      this.updateWheelSetup(this.wheelSetup, Math.min(seconds, 0.05));
+      this.updateSetup(this.setup, Math.min(seconds, 0.05));
       return;
     }
     this.advance(Math.min(seconds, 0.05));
@@ -584,7 +641,7 @@ export class Game implements GameContext {
     this.time += dt;
     const controls = this.input.poll(dt);
     this.chooseGears();
-    if (this.wheelSetup) this.updateWheelSetup(this.wheelSetup, dt);
+    if (this.setup) this.updateSetup(this.setup, dt);
     else if (this.screens.open) this.useMenuKeys(undefined, dt);
     else {
       if (this.playing) this.useButtons();
@@ -698,7 +755,7 @@ export class Game implements GameContext {
       '🕹️ The car is in neutral',
       this.input.hasStick
         ? 'Put the stick in 1st gear.'
-        : `Gear up: ${this.input.controllerButton('shiftUp') ?? 'right paddle or the E key'}.`,
+        : `Gear up: ${this.input.controllerButton('shiftUp') ?? `right paddle or the ${this.input.keyName('shiftUp')} key`}.`,
       false,
       3,
     );

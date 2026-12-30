@@ -1,18 +1,17 @@
 import type { HornId } from '../audio/sound';
-import { DAY_MODES, type DayMode } from '../core/clock';
 import { clamp } from '../core/math';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
 import { HUNT_MINUTES, huntReward } from '../rules/hunt';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
-import { type Save, VIEWS, type View } from '../rules/save';
+import type { Save } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS, type CarSpec } from '../vehicles/catalog';
-import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
 import { topSpeed } from '../vehicles/topSpeed';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
-import { button, coins, h } from './dom';
+import { button, coins, h, tile } from './dom';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
+import { controlsScreen, settingsScreen } from './settingsScreens';
 
 export interface Task {
   icon: string;
@@ -76,7 +75,10 @@ export interface ScreenHost {
   honk(id: HornId): void;
   coin(): void;
   play(): void;
-  wheelSetup(): void;
+  /** Opens the screen where a wheel, a controller or the keyboard is learnt. `back` is where it leads afterwards. */
+  setUp(what: 'wheel' | 'controller' | 'keyboard', back: () => void): void;
+  /** Whether there is a wheel that was set up, and the name of a game controller that is plugged in. */
+  devices(): { wheel: boolean; controller?: string };
   /** A police chase that takes so many minutes. */
   startHunt(minutes: number): void;
   /** Undefined when there is no such chase. */
@@ -92,8 +94,6 @@ export interface ScreenHost {
   /** In something else than the car. */
   riding(): boolean;
   setVolume(v: number): void;
-  /** What the buttons of the connected game controller do. */
-  controllerHelp(): string | undefined;
   /** What was found out there. Undefined as long as that is nothing: then the menu does not speak of it. */
   surprises(): { found: { icon: string; name: string; text: string }[]; all: boolean } | undefined;
   /** Lets it shake once, to try it. */
@@ -123,12 +123,13 @@ export class Screens {
     return !!this.el;
   }
 
-  show(el: HTMLElement, onBack?: () => void, focus = 0) {
+  /** `focus` is what is selected at first: the number of a button, or the first one that is found inside of something. */
+  show(el: HTMLElement, onBack?: () => void, focus: number | string = 0) {
     this.close();
     this.el = el;
     this.onBack = onBack;
     this.ui.append(el);
-    this.focus = focus;
+    this.focus = typeof focus === 'number' ? focus : this.items().findIndex((item) => item.matches(`${focus} *`));
     this.mark(false);
     // A click chooses as well.
     el.addEventListener('focusin', (e) => {
@@ -139,7 +140,10 @@ export class Screens {
       this.mark(false);
     });
   }
+  /** A controller was plugged in or is gone, and the screen speaks of it. */
+  devicesChanged?: () => void;
   close() {
+    this.devicesChanged = undefined;
     this.el?.remove();
     this.el = undefined;
     this.aiming = undefined;
@@ -203,9 +207,9 @@ export class Screens {
   }
 
   /** The first screen. After an update the news comes before it, once. */
-  welcome(wheel: boolean) {
-    if (releasesSince(this.host.save.seenVersion).length) this.news(() => this.title(wheel));
-    else this.title(wheel);
+  welcome() {
+    if (releasesSince(this.host.save.seenVersion).length) this.news(() => this.title());
+    else this.title();
   }
   /** What changed in a version, and buttons to look at the older ones. */
   news(
@@ -253,7 +257,7 @@ export class Screens {
     );
   }
 
-  title(wheel: boolean) {
+  title() {
     const again = this.host.save.stats.pizzas + this.host.save.stats.taxi > 0;
     this.show(
       h(
@@ -277,10 +281,10 @@ export class Screens {
             h(
               'div',
               { class: 'row' },
-              button(wheel ? '✅ Steering wheel ready' : '🎮 Set up steering wheel', () => this.host.wheelSetup()),
-              button('🌍 Maps', () => this.maps(() => this.title(wheel))),
-              button('🏆 Goals', () => this.goals(() => this.title(wheel))),
-              button('🎁 What’s new', () => this.news(() => this.title(wheel))),
+              button('🎮 Controls', () => this.controls(() => this.title())),
+              button('🌍 Maps', () => this.maps(() => this.title())),
+              button('🏆 Goals', () => this.goals(() => this.title())),
+              button('🎁 What’s new', () => this.news(() => this.title())),
             ),
           ),
           h(
@@ -300,100 +304,17 @@ export class Screens {
     );
   }
 
+  /** Only what somebody wants in the middle of a game. Everything that is set once is on the screens behind the last two buttons. */
   pause() {
-    const s = this.host.save,
-      back = () => this.host.play(),
+    const back = () => this.host.play(),
+      again = () => this.pause(),
+      then = (f: () => void) => () => {
+        f();
+        back();
+      },
       cancelJob = this.host.cancelJob(),
       giveUp = this.host.giveUp(),
-      closed = this.host.garageClosed(),
-      surprises = this.host.surprises();
-    const modes = h('div', { class: 'row' });
-    const draw = () =>
-      modes.replaceChildren(
-        ...(Object.keys(GEAR_MODES) as GearMode[]).map((m) =>
-          button(
-            GEAR_MODES[m],
-            () => {
-              s.gearMode = m;
-              this.host.changed();
-              draw();
-              this.mark();
-            },
-            s.gearMode === m ? 'on' : '',
-          ),
-        ),
-      );
-    draw();
-    const views = h('div', { class: 'row' });
-    const drawViews = () =>
-      views.replaceChildren(
-        ...(Object.keys(VIEWS) as View[]).map((v) =>
-          button(
-            VIEWS[v],
-            () => {
-              s.view = v;
-              this.host.changed();
-              drawViews();
-              this.mark();
-            },
-            s.view === v ? 'on' : '',
-          ),
-        ),
-      );
-    drawViews();
-    const days = h('div', { class: 'row' });
-    const drawDays = () =>
-      days.replaceChildren(
-        ...(Object.keys(DAY_MODES) as DayMode[]).map((m) =>
-          button(
-            DAY_MODES[m].name,
-            () => {
-              s.dayMode = m;
-              this.host.changed();
-              this.host.redraw();
-              drawDays();
-              this.mark();
-            },
-            s.dayMode === m ? 'on' : '',
-          ),
-        ),
-      );
-    drawDays();
-    const twoWays = (off: string, on: string, key: 'showFrames' | 'rumble', then?: () => void) => {
-      const row = h('div', { class: 'row' });
-      const drawRow = () =>
-        row.replaceChildren(
-          ...[false, true].map((yes) =>
-            button(
-              yes ? on : off,
-              () => {
-                s[key] = yes;
-                this.host.changed();
-                then?.();
-                drawRow();
-                this.mark();
-              },
-              s[key] === yes ? 'on' : '',
-            ),
-          ),
-        );
-      drawRow();
-      return row;
-    };
-    const controller = this.host.controllerHelp();
-    const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
-      h('input', {
-        type: 'range',
-        'aria-label': label,
-        min: String(min),
-        max: String(max),
-        step: '0.01',
-        value: String(value),
-        oninput: (e: Event) => {
-          set(Number((e.target as HTMLInputElement).value));
-          this.host.changed();
-        },
-      });
+      closed = this.host.garageClosed();
     this.show(
       h(
         'div',
@@ -405,82 +326,46 @@ export class Screens {
           h(
             'div',
             { class: 'row' },
-            button('Keep driving', back, 'main'),
-            button('🗺️ Map', () => this.map(() => this.pause())),
-            button('🌍 Other maps', () => this.maps(() => this.pause())),
-            button('📋 Things to do', () => this.tasks(() => this.pause())),
-            button('🏆 Goals', () => this.goals(() => this.pause())),
-            !!surprises && button('🔎 Surprises', () => this.surprises(() => this.pause())),
-            closed
-              ? h('button', { class: 'btn', disabled: true }, `🚗 Cars · ${closed}`)
-              : button('🚗 Cars', () => this.host.garage()),
-            giveUp
-              ? button('🏳️ Give up the chase', () => {
-                  giveUp();
-                  back();
-                })
-              : closed
-                ? h('button', { class: 'btn', disabled: true }, `🚨 Police chase · ${closed}`)
-                : button('🚨 Police chase', () => this.hunt(() => this.pause())),
-            button('🎮 Steering wheel', () => this.host.wheelSetup()),
-            button('🎁 What’s new', () => this.news(() => this.pause())),
-            button(this.host.riding() ? '🚗 Back into the car' : '🛟 Back to the road', () => {
-              this.host.backToRoad();
-              back();
-            }),
-            cancelJob &&
-              button('Stop this job', () => {
-                cancelJob();
-                back();
-              }),
-          ),
-          h('div', { class: 'setting' }, 'View', views),
-          h('div', { class: 'setting' }, 'Gears', modes),
-          this.host.onlyFingers() &&
-            s.gearMode !== 'auto' &&
-            h('p', {}, 'With only the buttons on the screen the gears change by themselves.'),
-          h('div', { class: 'setting' }, 'Time of day', days),
-          h('div', { class: 'setting' }, 'Frame rate', twoWays('Hide', 'Show', 'showFrames')),
-          !!controller &&
-            h(
-              'div',
-              { class: 'setting' },
-              'Controller shakes',
-              twoWays('No', 'Yes', 'rumble', () => this.host.rumble()),
+            button('Keep driving', back, 'main large'),
+            button(
+              this.host.riding() ? '🚗 Back into the car' : '🛟 Back to the road',
+              then(() => this.host.backToRoad()),
             ),
-          h(
-            'div',
-            { class: 'setting' },
-            'Wheel: less turning',
-            range('Wheel: less turning', 0.8 - s.steerRange, 0, 0.65, (v) => {
-              s.steerRange = 0.8 - v;
-            }),
+            cancelJob && button('✋ Stop this job', then(cancelJob)),
+            giveUp && button('🏳️ Give up the chase', then(giveUp)),
           ),
           h(
             'div',
-            { class: 'setting' },
-            'Sound',
-            range('Sound', s.volume, 0, 1, (v) => {
-              s.volume = v;
-              this.host.setVolume(v);
-            }),
-          ),
-          h(
-            'p',
-            {},
-            'Wheel in menus: the little cross or the paddles move, the horn chooses, and the menu button goes back. Steering wheel → Change one thing has more buttons, also one for the map.',
-          ),
-          !!controller && h('p', {}, controller),
-          h(
-            'p',
-            {},
-            'Keyboard: arrows or WASD to drive, Space handbrake, H horn, C camera, M map, F fix the car, R back to the road, Q and E gears, Shift clutch, J and L look around, K look back. You can also drag the world with the mouse.',
+            { class: 'tiles' },
+            tile('🗺️', 'Map', () => this.map(again)),
+            tile('📋', 'Things to do', () => this.tasks(again)),
+            tile('🚗', 'Cars', () => this.host.garage(), closed),
+            tile('🚨', 'Police chase', () => this.hunt(again), closed),
+            tile('🏆', 'Goals', () => this.goals(again)),
+            !!this.host.surprises() && tile('🔎', 'Surprises', () => this.surprises(again)),
+            tile('⚙️', 'Settings', () => this.settings(again)),
+            tile('🎮', 'Controls', () => this.controls(again)),
           ),
           h('small', {}, `Honk City ${VERSION}${MAP_CREDITS ? ` · Map: ${MAP_CREDITS}` : ''}`),
         ),
       ),
       back,
     );
+  }
+  settings(back: () => void) {
+    this.show(
+      settingsScreen(this.host, back, () => this.news(() => this.settings(back))),
+      back,
+    );
+  }
+  controls(back: () => void) {
+    this.show(
+      controlsScreen(this.host, back, () => this.controls(back)),
+      back,
+      // Past "Back": who comes here wants to change something.
+      1,
+    );
+    this.devicesChanged = () => this.controls(back);
   }
 
   /** Which world to drive in. The maps are looked up first, so it opens a moment later. */
@@ -658,6 +543,7 @@ export class Screens {
                   'div',
                   { class: 'row' },
                   button('📍 Put a pin on the map', () => again(picked, true)),
+                  button('🌍 Other maps', () => this.maps(() => again(picked))),
                   !!target &&
                     button(`Forget ${target.icon} ${target.name}`, () => {
                       target.forget();
@@ -672,7 +558,7 @@ export class Screens {
       ),
       aiming ? () => again(picked) : back,
       // Whoever has pointed at something wants to go there.
-      picked && !aiming && (picked.show || picked.jump) ? 2 + Number(!!target) : 0,
+      picked && !aiming && (picked.show || picked.jump) ? '.chosen' : 0,
     );
     if (!aiming) return;
     const move = (u: number, v: number) => {

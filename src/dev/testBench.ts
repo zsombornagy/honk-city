@@ -188,13 +188,13 @@ export class TestBench {
     this.game.pause();
   }
   showTitle() {
-    this.game.screens.title(false);
+    this.game.screens.title();
   }
   openGarage() {
     this.game.openGarage();
   }
   openWheelSetup() {
-    this.game.openWheelSetup();
+    this.game.openSetup('wheel', () => this.game.screens.controls(() => this.game.screens.pause()));
   }
   /** A race needs the name of its course: `race:block`. */
   startJob(id: string) {

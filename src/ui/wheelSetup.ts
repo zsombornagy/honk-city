@@ -14,6 +14,7 @@ import {
   SteerDetector,
   same,
 } from '../input/bindings';
+import type { Heard, Learner } from './buttonSetup';
 import { button, h } from './dom';
 
 type StepResult = 'waiting' | 'done';
@@ -52,8 +53,13 @@ function active(pads: PadFrame[], b: AnyBinding | undefined): boolean {
  * Asks for one movement at a time and watches which number changes. Below the questions it shows
  * everything the browser receives, which is also the first test of an unknown wheel.
  */
-export class WheelSetup {
+export class WheelSetup implements Learner {
   readonly root: HTMLElement;
+  /** A button of the wheel is an answer here. */
+  readonly movedBy = 'keys';
+  back() {
+    this.finish(undefined);
+  }
   private ask = h('div');
   private live = h('div');
   private bindings: Bindings = emptyBindings();
@@ -370,7 +376,7 @@ export class WheelSetup {
     }
   }
 
-  update(pads: PadFrame[], dt: number) {
+  update({ pads }: Heard, dt: number) {
     this.pads = pads;
     if (this.at >= 0 && this.steps[this.at].feed(pads, dt) === 'done') this.next();
     if (this.at === -3)

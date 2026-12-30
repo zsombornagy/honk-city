@@ -224,9 +224,10 @@ await check('the garage opens at "Drive out"', async () => {
 
 await check('sliders move with the arrow keys', async () => {
   await reopen();
+  await find('Settings');
+  await press('Enter');
   const range = () => page.evaluate(() => document.querySelector('.screen .focus')?.type === 'range');
   for (let i = 0; i < 30 && !(await range()); i++) await press('ArrowDown');
-  await press('ArrowDown');
   const volume = () => page.evaluate(() => window.bench.save.volume);
   const before = await volume();
   await press('ArrowLeft');
@@ -251,7 +252,10 @@ await check('sliders move with two paddles and the horn', async () => {
 
 await check('the wheel screen works with keys', async () => {
   await reopen();
-  await find('Steering wheel');
+  await find('Controls');
+  await press('Enter');
+  assert.equal(await heading(), 'Controls');
+  await find('the wheel');
   await press('Enter');
   assert.equal(await heading(), 'Steering wheel');
   await find('Start setup');
@@ -259,7 +263,42 @@ await check('the wheel screen works with keys', async () => {
   await page.evaluate(() => window.bench.tick());
   assert.match(await page.locator('.ask').textContent(), /left/);
   await press('Escape');
+  assert.equal(await heading(), 'Controls');
+  await press('Escape');
   assert.equal(await heading(), 'Break time');
+});
+
+await check('keys can be changed without a mouse, and the hints know it', async () => {
+  const said = () => page.locator('p[role=status]').textContent();
+  await find('Controls');
+  await press('Enter');
+  await find('Change keys');
+  await press('Enter');
+  await find('Fix the car');
+  await press('Enter');
+  await press('Enter');
+  assert.match(await said(), /always does the same/);
+  // The key of the horn, which gets the old one for it.
+  await press('h');
+  assert.match(await said(), /Fix the car: H.*Horn is now F/);
+  assert.match(await focused(), /Fix the car/);
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.tick();
+  });
+  assert.deepEqual(await page.evaluate(() => window.bench.save.keys), { fix: 'KeyH', horn: 'KeyF' });
+  const honks = () => page.evaluate(() => window.bench.save.stats.honks);
+  const before = await honks();
+  await press('f');
+  assert.equal(await honks(), before + 1);
+  await reopen();
+  for (const name of ['Controls', 'Change keys', 'Everything as it was']) {
+    await find(name);
+    await press('Enter');
+  }
+  assert.deepEqual(await page.evaluate(() => window.bench.save.keys), {});
+  await press('Escape');
+  await press('Escape');
 });
 
 await check('the car moves evenly when the screen does not fit the steps of the physics', async () => {
@@ -288,6 +327,8 @@ await check('the frame rate can be shown', async () => {
     window.bench.play();
     window.bench.pause();
   });
+  await find('Settings');
+  await press('Enter');
   await find('Show');
   await press('Enter');
   await page.evaluate(() => {
@@ -390,7 +431,7 @@ await check('the car can be changed from the menu, but not during a job', async 
     bench.startJob('pizza');
     bench.pause();
   });
-  assert.equal(await page.getByText('Cars · after this job').isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: /Cars.*after this job/ }).isDisabled(), true);
   await page.evaluate(() => {
     window.bench.play();
     window.bench.endJob?.();
@@ -482,7 +523,6 @@ await check('a game controller drives, is called by its buttons, and pauses the 
     log.fix = document.querySelector('.fix').textContent;
     set(9, 1);
     set(9, 0);
-    log.menu = document.querySelector('.panel').textContent;
     const at = () => document.querySelector('.focus').textContent;
     log.first = at();
     pad.axes[1] = 0.9;
@@ -493,6 +533,31 @@ await check('a game controller drives, is called by its buttons, and pauses the 
     set(1, 1);
     set(1, 0);
     log.playing = bench.playing;
+    // Another button for the camera, with nothing but the controller in the hands.
+    const text = () => document.querySelector('.panel').textContent,
+      to = (name) => {
+        for (let i = 0; i < 40 && !at().includes(name); i++) {
+          set(13, 1);
+          set(13, 0);
+        }
+        set(0, 1);
+        set(0, 0);
+      };
+    set(9, 1);
+    set(9, 0);
+    to('Controls');
+    log.controls = text();
+    to('Change buttons');
+    log.buttons = text();
+    to('Camera');
+    set(4, 1);
+    set(4, 0);
+    log.changed = text();
+    for (let i = 0; i < 3; i++) {
+      set(1, 1);
+      set(1, 0);
+    }
+    log.playing &&= bench.playing;
     window.pads = [];
     event('gamepaddisconnected');
     log.gone = bench.playing;
@@ -500,10 +565,11 @@ await check('a game controller drives, is called by its buttons, and pauses the 
   });
   assert(seen.speed > 3 && seen.shakes > 0, JSON.stringify(seen));
   assert.equal(seen.fix, '🔧 Press ○ to fix the car');
-  assert.match(seen.menu, /R2 gas.*△ camera/);
-  assert.match(seen.menu, /Controller shakes/);
+  assert.match(seen.controls, /DualSense Wireless Controller is ready.*Controller shakes/);
+  assert.match(seen.buttons, /R2 is gas.*Camera △/);
+  assert.match(seen.changed, /Camera: L1\. Gear down is now △/);
   assert.equal(seen.first, 'Keep driving');
-  assert.match(seen.second, /Map/);
+  assert.match(seen.second, /Back to the road/);
   assert.deepEqual([seen.playing, seen.gone], [true, false]);
   assert.deepEqual(errors, []);
   await close();

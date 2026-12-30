@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Action, emptyBindings, standardBindings } from '../src/input/bindings';
-import { controllerButton, controllerHelp } from '../src/input/controller';
+import { type Action, emptyBindings } from '../src/input/bindings';
+import { controllerButton, controllerHelp, standardBindings } from '../src/input/controller';
 import { Input } from '../src/input/input';
 
 /** A pretended page: only what `Input` asks a browser for. */
@@ -325,5 +325,63 @@ describe('gears without a gear stick', () => {
     pads = [pad(XBOX, [1, 0, 0, 0])];
     input.poll(0.016);
     expect(input.fingers).toBe(false);
+  });
+});
+
+describe('keys and buttons that the player has changed', () => {
+  const type = (code: string) => send('keydown', { code, key: code, preventDefault() {} });
+  it('does what was chosen, and nothing else', () => {
+    const input = new Input();
+    input.keyChoices = { horn: 'KeyC', camera: 'KeyH', gas: 'KeyI' };
+    type('KeyC');
+    type('KeyI');
+    const { gas } = input.poll(0.016);
+    expect([...input.pressed]).toEqual(['horn']);
+    expect(gas).toBe(1);
+    expect([input.keyName('horn'), input.keyName('camera')]).toEqual(['C', 'H']);
+    type('KeyW');
+    send('keyup', { code: 'KeyI', key: 'i' });
+    expect(input.poll(0.016).gas).toBe(0);
+  });
+  it('always drives with the arrow keys and opens the menu with Escape', () => {
+    const input = new Input();
+    input.keyChoices = { gas: 'KeyI', brake: 'KeyO' };
+    type('ArrowUp');
+    type('Escape');
+    expect(input.poll(0.016).gas).toBe(1);
+    expect(input.pressed.has('menu')).toBe(true);
+  });
+  it('knows both Shift keys as one', () => {
+    const input = new Input();
+    type('ShiftRight');
+    expect(input.poll(0.016).clutch).toBe(1);
+  });
+  it('has the names of the new buttons in its hints', () => {
+    const p = pad(SONY, [0, 0, 0, 0]),
+      input = new Input();
+    input.buttonChoices = { fix: 3, camera: 1 };
+    pads = [p];
+    press(p, 3);
+    input.poll(0.016);
+    expect([...input.pressed]).toEqual(['fix']);
+    expect(input.controllerButton('fix')).toBe('△');
+  });
+  it('moves through menus with the same buttons, whatever they do on the road', () => {
+    const p = pad(XBOX, [0, 0, 0, 0]),
+      input = new Input();
+    // Horn and handbrake have swapped places with "back" and a paddle.
+    input.buttonChoices = { horn: 1, fix: 2, handbrake: 4, shiftDown: 0, menu: 3, camera: 9 };
+    pads = [p];
+    const means = (index: number) => {
+      press(p, index);
+      input.poll(0.016);
+      const keys = [...input.menuKeys];
+      press(p, index, 0);
+      input.poll(0.016);
+      return keys;
+    };
+    expect([0, 1, 4, 5].map(means)).toEqual([['ok'], ['back'], ['prev'], ['next']]);
+    // The button that opens the menu closes it as well.
+    expect(means(3)).toEqual(['back']);
   });
 });

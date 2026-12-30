@@ -108,7 +108,7 @@ export class Rides {
       pose.touched = 0;
     }
     this.sky.update(pose, time);
-    const out = input.controllerButton('reset') ?? 'the R key';
+    const out = input.controllerButton('reset') ?? `the ${input.keyName('reset')} key`;
     hud.showJob(
       pose.flying ? `✈️ ${Math.round(pose.y)} m high` : '✈️ On the ground',
       pose.flying

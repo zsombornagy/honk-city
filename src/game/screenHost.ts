@@ -1,5 +1,4 @@
 import { clockText } from '../core/text';
-import { controllerHelp } from '../input/controller';
 import { MEDAL_ICONS } from '../rules/jobs';
 import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
 import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
@@ -125,7 +124,8 @@ export function makeScreenHost(game: Game): ScreenHost {
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
     play: () => game.play(),
-    wheelSetup: () => game.openWheelSetup(),
+    setUp: (what, back) => game.openSetup(what, back),
+    devices: () => ({ wheel: !!save.bindings?.steer, controller: game.input.connectedController }),
     garageClosed: () => game.garageClosed,
     garage: () => game.openGarage(),
     startHunt: (minutes) => game.startHunt(minutes),
@@ -135,10 +135,6 @@ export function makeScreenHost(game: Game): ScreenHost {
     backToRoad: () => game.backToRoad(),
     riding: () => !!player.ride,
     setVolume: (v) => sound.setVolume(v),
-    controllerHelp() {
-      const { connectedController: id } = game.input;
-      return id === undefined ? undefined : controllerHelp(id);
-    },
     maps: async () => {
       const go = (id?: string) => () => {
           game.store();

@@ -433,7 +433,8 @@ if (plans[part]) {
   await press('Escape');
   await click('Stop this job');
   await press('Escape');
-  await click('Steering wheel');
+  await click('Controls');
+  await click('the wheel');
   await page.evaluate(() => window.note(document.querySelector('.panel').textContent));
   await page.evaluate(() => window.note('saved', window.saved()));
 } else if (part === 'shapes') {

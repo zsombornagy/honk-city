@@ -117,9 +117,12 @@ An entry in `GROUPS` in `tools/photoList.mjs`, or in `tools/photoListIsland.mjs`
 
 ## A new button
 
-1. Add it to `ACTIONS` in `src/input/bindings.ts` and give it a key in `src/input/input.ts`.
+1. Add it to `ACTIONS` in `src/input/bindings.ts`, give it a key in `KEYS` (`src/input/keys.ts`), and a button in `BUTTONS`
+   (`src/input/controller.ts`) if one is free. TypeScript then asks for its name in `src/ui/buttonSetup.ts`. A player who has given that key to
+   something else keeps it, and the new thing has none until they choose one.
 2. Ask for it in `src/ui/wheelSetup.ts`.
-3. React to it in `Game.useButtons`, or in `Input.poll` when it is held down, as for looking around.
+3. Hints ask `Input.keyName` and `Input.controllerButton` for the name. Never write a key into a text.
+4. React to it in `Game.useButtons`, or in `Input.poll` when it is held down, as for looking around.
 
 Wheels that are set up already do not have it until somebody chooses *Change one thing*, so it needs another way as well. The repair button, for example, also
 works with the horn.

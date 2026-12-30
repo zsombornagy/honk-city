@@ -554,6 +554,55 @@ button {
   opacity: 0.45;
   cursor: default;
 }
+/* The break menu: big enough to be found from an armchair. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin: 22px 0 18px;
+}
+.btn.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  padding: 10px;
+}
+.tile .icon {
+  font-size: 38px;
+  line-height: 1.2;
+}
+.tile small {
+  font-size: 15px;
+  font-weight: 500;
+}
+/* What each key does, in columns. */
+.uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 11px 14px;
+  margin: 6px 0 20px;
+}
+.uses .btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  padding: 6px 14px 6px 18px;
+  text-align: left;
+}
+.uses .lit {
+  background: #cdeedb;
+}
+kbd {
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--sun);
+  padding: 1px 10px;
+  font: inherit;
+}
 .focus {
   outline: 5px solid var(--red);
   outline-offset: 3px;
@@ -811,8 +860,16 @@ h3 {
     font-size: 16px;
     padding: 6px 14px;
   }
-  .setting {
+  .setting,
+  .uses {
     grid-template-columns: 1fr;
+  }
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn.tile {
+    min-height: 88px;
   }
 }
 @media (orientation: portrait) and (max-width: 760px) {

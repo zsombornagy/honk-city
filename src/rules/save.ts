@@ -2,6 +2,8 @@ import type { HornId } from '../audio/sound';
 import type { DayMode } from '../core/clock';
 import { DAY_MODES } from '../core/clock';
 import type { Bindings } from '../input/bindings';
+import { type ButtonChoices, isFreeButton } from '../input/controller';
+import { isFree, type KeyChoices } from '../input/keys';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
 import { VERSION } from './releases';
@@ -78,6 +80,9 @@ export interface Save extends Progress {
   /** A game controller shakes in a crash. */
   rumble: boolean;
   bindings?: Bindings;
+  /** Only what the player has changed about the keys, and about the buttons of controllers. */
+  keys: KeyChoices;
+  buttons: ButtonChoices;
   view: View;
   /** Time of day in the game, 0 to 24, and whether it passes. */
   hour: number;
@@ -145,6 +150,8 @@ export const newSave = (): Save => ({
   volume: 0.7,
   showFrames: false,
   rumble: true,
+  keys: {},
+  buttons: {},
   view: 'behind',
   // Enough of the day left to learn how to drive
   hour: 9,
@@ -279,6 +286,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   showFrames: yesOrNo,
   rumble: yesOrNo,
   bindings,
+  keys: table((v) => (typeof v === 'string' && isFree(v) ? v : undefined)),
+  buttons: table((v) => (Number.isInteger(v) && Number(v) >= 0 && isFreeButton(Number(v)) ? Number(v) : undefined)),
   view: oneOf(names(VIEWS)),
   hour: number(0, 24),
   dayMode: oneOf(names(DAY_MODES)),

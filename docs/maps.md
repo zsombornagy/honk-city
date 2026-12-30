@@ -7,7 +7,7 @@ church, shops and fire station are where they belong, and the jobs start there.
 ```mermaid
 flowchart LR
   OSM["OpenStreetMap<br>and heights"] -->|npm run map| FILE["maps/name.json"]
-  FILE -->|"menu: Maps, Open a map file"| DB["database of the browser"]
+  FILE -->|"Maps on the first screen or on the map, Open a map file"| DB["database of the browser"]
   DB -->|"main.ts, choosePlace"| PLAN["src/world/plan/place<br>the same plan as for the island"]
   PLAN --> GAME["land, roads, traffic, jobs, police"]
 ```

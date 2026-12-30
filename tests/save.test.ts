@@ -134,6 +134,17 @@ describe('saves', () => {
     store(save);
     expect(load()).toMatchObject({ cars: ['spaceship', 'pickup'], horns: ['beep', 'whale'] });
   });
+  it('keeps the keys that were chosen, but none that would take away the way out', () => {
+    browserWith(
+      JSON.stringify({
+        ...newSave(),
+        keys: { horn: 'KeyX', map: 'Escape', fix: 7 },
+        buttons: { horn: 1, map: 7, fix: 1.5, camera: -1 },
+      }),
+    );
+    expect(load()).toMatchObject({ keys: { horn: 'KeyX' }, buttons: { horn: 1 } });
+    expect(Object.keys({ ...load().keys, ...load().buttons })).toEqual(['horn']);
+  });
   it('plays on when the browser does not let it save', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => null,

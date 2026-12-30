@@ -23,3 +23,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export const coins = (n: number) => h('span', {}, h('span', { class: 'coin' }), String(n));
 export const button = (text: string, onclick: () => void, cls = '') =>
   h('button', { class: `btn ${cls}`, onclick }, text);
+/** A big button with a picture. `closed` says why it cannot be used now. */
+export const tile = (icon: string, text: string, onclick: () => void, closed?: string) =>
+  h(
+    'button',
+    { class: 'btn tile', onclick, disabled: !!closed },
+    h('span', { class: 'icon' }, icon),
+    ' ',
+    text,
+    !!closed && h('small', {}, ` ${closed}`),
+  );

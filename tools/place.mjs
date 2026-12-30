@@ -174,6 +174,7 @@ const menus = async (page) => {
     bench.pause();
     bench.unfreeze();
   });
+  await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.getByRole('button', { name: '🌍 Other maps' }).click();
   await page.getByText('You are here').waitFor();
   for (const [content, says] of [
@@ -220,6 +221,7 @@ const menus = async (page) => {
     await page.locator('input[type=file]').setInputFiles(file(JSON.stringify(map)));
     await page.getByText(`${name} is here`).waitFor();
   };
+  await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.getByRole('button', { name: '🌍 Other maps' }).click();
   await replace({ ...twin, buildings: twin.buildings.slice(0, 1) });
   // Twice, because the second one must not take the place of the good one.
@@ -262,6 +264,7 @@ const menus = async (page) => {
     bench.play();
     bench.pause();
   });
+  await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.getByRole('button', { name: '🌍 Other maps' }).click();
   await replace({ ...twin, buildings: twin.buildings.slice(0, -1) });
   await travel(page, page.getByRole('button', { name: 'Load it again' }));
@@ -284,6 +287,7 @@ const menus = async (page) => {
     bench.play();
     bench.pause();
   });
+  await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.getByRole('button', { name: '🌍 Other maps' }).click();
   await travel(page, page.locator('.task', { hasText: 'Honk City' }).getByRole('button', { name: 'Drive there' }));
 

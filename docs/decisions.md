@@ -355,3 +355,13 @@ the computer of a player is five years old. Skyscrapers are the exception. There
 behind the real one against the sky.
 **Costs.** Looking closely one can see the dots. Within the stretch two versions of a tree are drawn. The ground has to know its own coarse
 shape, four more numbers for each corner.
+
+## 44. The menu has two floors
+
+*Break time* has only what somebody wants in the middle of a game, as big tiles. What is set once and then forgotten is behind *Settings*
+(how it looks and sounds) and *Controls* (what somebody holds in the hands).
+**Why.** The menu had grown to fifteen buttons, seven rows of settings and three paragraphs about keys. Players no longer found the map in it.
+**The rule for something new:** is it wanted while playing? A tile, and at most eight of them. Is it about how the game looks or sounds?
+*Settings*. Is it about a device? *Controls*. Does it lead to a place? The map.
+**Instead of** tabs: with a wheel or a controller somebody can only go forwards and back, and a tab is one more direction.
+**Costs.** Changing the view from the menu takes two more steps. There is a button for it.

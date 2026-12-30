@@ -51,12 +51,12 @@ flowchart TD
 After 30 calm seconds a slower rhythm is given up again, then after 60, 120 and so on: perhaps something else was busy. Quality
 that was given up stays away until the page is loaded again, because changing the size of the picture is a hitch of its own.
 
-Not counted: the first four seconds, one single very long frame (a jump to another town), and time in a menu. While the wheel is
-set up nothing is simplified, because nothing would draw the picture again.
+Not counted: the first four seconds, one single very long frame (a jump to another town), and time in a menu. While a wheel is
+set up or buttons are chosen nothing is simplified, because nothing would draw the picture again.
 
 ## Looking at it
 
-*Frame rate* in the menu shows a box (`src/ui/frameRate.ts`) with numbers from the last ten seconds (`FrameMeter` in
+*Frame rate* in the settings shows a box (`src/ui/frameRate.ts`) with numbers from the last ten seconds (`FrameMeter` in
 `src/core/frames.ts`):
 
 | Shown | Means |

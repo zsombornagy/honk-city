@@ -92,15 +92,32 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 
 ## Keyboard, controllers, phones
 
-- **Keys** are in `KEY_ACTIONS`, by their place on the keyboard. Steering with keys is smoothed, or the car would twitch.
+- **Keys** are in `src/input/keys.ts`, by their place on the keyboard. The screen writes what is printed there if the browser tells
+  (`getLayoutMap`), because the Y of one country is the Z of another. Steering with keys is smoothed, or the car would twitch.
 - **Game controllers** need no setup, see below.
 - **Phones** get buttons from `src/ui/touchControls.ts`. A lost finger lets go of everything. They have nothing to shift with,
-  so while `Input.fingers` is true the gears are automatic, whatever was chosen in the menu. The choice is kept for the
+  so while `Input.fingers` is true the gears are automatic, whatever was chosen in the settings. The choice is kept for the
   first key, wheel or controller. Without this, somebody at a wall could not drive backwards.
 - **Dragging** the world with a mouse or finger turns the camera. Only drags that begin on the world count, not on a button,
   and only the finger that began it: another one may hold the gas.
 - When the window loses the focus, all keys are let go, because nobody reports their release any more. The same happens when Cmd
   is pressed: a Mac is silent about keys that are released while it is down.
+
+## Choosing keys and buttons
+
+*Controls* in the menu has a row for each device. The wheel has the setup above. The keyboard and the controller share `ButtonSetup`
+(`src/ui/buttonSetup.ts`): a list of everything with its key, and what is pressed lights up. A click asks for the new one.
+
+- **Two uses swap.** Taking the key of the horn for the camera gives the horn the old key of the camera. So nothing is ever left without
+  a key, and no key does two things (`src/input/choices.ts`). A wheel is different: there the control that lost its button is empty, because an
+  axis cannot swap with a button.
+- **Only changes are saved** (`keys` and `buttons` in the save). Everything else follows the game, also when a later version finds a better key.
+- **Nobody can lock themselves out.** The arrow keys always drive and move through menus, Escape is always the menu, Enter always chooses, and
+  a controller has the same buttons in menus whatever they do on the road (`CONTROLLER_MENU`). Keys that belong to the browser or the
+  computer are refused (`isFree`).
+- **The triggers stay gas and brake**, because they are the only buttons that know "a little".
+- `Learner` is what the three screens have in common. `movedBy` says who may move through the screen at the moment: while a key is being
+  chosen, every key is an answer, apart from Escape. What is still held after the answer has to be let go first.
 
 ## A wheel in the menus
 
@@ -126,7 +143,7 @@ by itself.
 ## Game controllers (`src/input/controller.ts`)
 
 The browser puts the buttons of nearly all controllers in the same order and calls that `standard`. So `standardBindings` is the
-whole setup, and every controller that is connected can drive.
+whole setup, and every controller that is connected can drive. This is what the buttons do until somebody changes them:
 
 | Xbox | PlayStation | Nintendo | Does |
 |---|---|---|---|
@@ -146,9 +163,9 @@ whole setup, and every controller that is connected can drive.
 - **Triggers are pedals.** A browser says "pressed" long before a trigger is all the way down, and for other buttons that counts as
   more than half. `readPads` leaves triggers as they are.
 - **Hints use the names on the buttons** while `Input.controller` is set: from the first touch of a controller until somebody
-  types, touches the screen or moves the wheel. Only movement of the wheel counts: one that nobody holds may stand turned. `controllerHelp` writes the sentence in the menu.
+  types, touches the screen or moves the wheel. Only movement of the wheel counts: one that nobody holds may stand turned. `controllerHelp` says what cannot be changed.
 - **It shakes** in crashes and when gears crunch, if the browser and the controller can, and if the player likes it
-  (`save.rumble`, *Controller shakes* in the menu).
+  (`save.rumble`, *Controller shakes* in *Controls*).
 - **Not everything that says `standard` is a controller.** Some wheels and pedals do as well. What was set up as a wheel is
   left out, apart from its little cross and the back button in menus.
 

@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.12.0',
+    date: '2026-12-30',
+    title: 'Your own buttons',
+    news: [
+      { icon: '⌨️', text: 'Every key can be changed: menu, Controls, Change keys.' },
+      { icon: '🎮', text: 'The buttons of a game controller can be changed as well.' },
+      {
+        icon: '☰',
+        text: 'The menu is much shorter, with big buttons. View, gears, sound and time of day are in Settings.',
+      },
+      { icon: '🏎️', text: 'Everything about the steering wheel is in Controls. Other maps are on the map.' },
+    ],
+  },
+  {
     version: '2.11.1',
     date: '2026-12-30',
     title: 'A calm picture',

@@ -13,25 +13,13 @@ import {
   readSteer,
   readStick,
   same,
-  standardBindings,
 } from './bindings';
-import { controllerButton, inUse, stickSteer } from './controller';
+import { chosen } from './choices';
+import { BUTTONS, type ButtonChoices, controllerButton, inUse, standardBindings, stickSteer } from './controller';
+import { KEYS, type KeyChoices, type KeyUse, keyName, keyOf, type Layout } from './keys';
 
 /** `left` and `right` move sliders; on everything else they are the same as `prev` and `next`. */
 export type MenuKey = 'prev' | 'next' | 'left' | 'right' | 'ok' | 'back';
-const KEY_ACTIONS: Record<string, Action> = {
-  KeyE: 'shiftUp',
-  KeyQ: 'shiftDown',
-  KeyH: 'horn',
-  KeyC: 'camera',
-  KeyR: 'reset',
-  KeyF: 'fix',
-  KeyJ: 'lookLeft',
-  KeyL: 'lookRight',
-  KeyK: 'lookBack',
-  Escape: 'menu',
-  KeyM: 'map',
-};
 const CROSS_KEYS: Record<Direction, MenuKey> = { up: 'prev', right: 'right', down: 'next', left: 'left' };
 /** What the buttons of a wheel or controller do in a menu, so nobody has to let go of the wheel. */
 const MENU_ACTIONS: Partial<Record<Action, MenuKey>> = {
@@ -45,7 +33,26 @@ const MENU_ACTIONS: Partial<Record<Action, MenuKey>> = {
   horn: 'ok',
   menu: 'back',
 };
+/**
+ * A controller has the same buttons for menus always, whatever they were changed to do while driving: somebody who has mixed them all up
+ * still has to find the way to put them right.
+ */
+const CONTROLLER_MENU: Record<number, MenuKey> = {
+  0: 'ok',
+  1: 'back',
+  2: 'ok',
+  4: 'prev',
+  5: 'next',
+  9: 'back',
+  12: 'prev',
+  13: 'next',
+  14: 'left',
+  15: 'right',
+};
+/** These also work on a wheel that calls itself a controller. */
+const CROSS_AND_BACK = [1, 12, 13, 14, 15];
 const MENU_BUTTONS: Action[] = ['menuUp', 'menuDown', 'menuOk'];
+const isAction = (use: string): use is Action => (ACTIONS as readonly string[]).includes(use);
 const CROSS_MOVES = Object.values(CROSS_KEYS);
 /** A button that is held moves on by itself: after so many seconds, and then every so many. */
 const REPEAT_AFTER = 0.45,
@@ -93,8 +100,6 @@ export class Input {
   readonly look = { turn: 0, lift: 0, back: false, held: false, x: 0, y: 0 };
   /** The game controller, as long as nobody takes something else into the hands. For the names of the buttons. */
   controller?: string;
-  /** A game controller that is there, in use or not. */
-  connectedController?: string;
   /** Shakes the controller, if the player likes that. */
   shakes = true;
   private drag = { held: false, x: 0, y: 0 };
@@ -102,9 +107,18 @@ export class Input {
   private dragger = { id: -1, x: 0, y: 0 };
   readonly pressed = new Set<Action>();
   menuKeys: MenuKey[] = [];
+  /** The keys that went down in this frame, for the screen where they are chosen. */
+  typedKeys: string[] = [];
   /** Only those from the keyboard, for the screen where the buttons of the wheel are being learnt. */
   typedMenuKeys: MenuKey[] = [];
   onFirstKey: () => void = () => {};
+  /** What the player has changed about the keys, and about the buttons of every controller. */
+  private keyMap = chosen(KEYS, {});
+  set keyChoices(changed: KeyChoices) {
+    this.keyMap = chosen(KEYS, changed);
+  }
+  buttonChoices: ButtonChoices = {};
+  private layout?: Layout;
   private keys = new Set<string>();
   private typed: string[] = [];
   private tapped: Action[] = [];
@@ -122,12 +136,21 @@ export class Input {
   private ownWas?: number[];
 
   constructor() {
+    // Only some browsers know what is printed on the keys. Without it the names are those of an American keyboard.
+    const { keyboard } = navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<Layout> } };
+    void keyboard?.getLayoutMap?.().then(
+      (layout) => {
+        this.layout = layout;
+      },
+      () => {},
+    );
     addEventListener('keydown', (e) => {
       // A Mac does not tell when a key is let go while Cmd is down.
       if (e.key === 'Meta') this.keys.clear();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Enter as well: the browser would click the button that was used last.
-      if (/^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code)) e.preventDefault();
+      // And some browsers search in the page after a key like "/".
+      if (/^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code) || this.usesOf(e.code).length) e.preventDefault();
       this.onFirstKey();
       if (!e.repeat) this.typed.push(e.code === 'Tab' && e.shiftKey ? 'ShiftTab' : e.code);
       this.keys.add(e.code);
@@ -163,7 +186,25 @@ export class Input {
 
   /** What is printed on the button of the controller, if one is in use. */
   controllerButton(action: Action) {
-    return this.controller === undefined ? undefined : controllerButton(this.controller, action);
+    return this.controller === undefined ? undefined : controllerButton(this.controller, action, this.buttonChoices);
+  }
+  /** What is printed on the key for something. */
+  keyName(use: KeyUse) {
+    return keyName(this.keyMap[use], this.layout);
+  }
+  nameOf(code: string) {
+    return keyName(code, this.layout);
+  }
+  isHeld(code: string) {
+    return [...this.keys].some((k) => keyOf(k) === code);
+  }
+  /** A key for this is held. */
+  isDown(use: KeyUse) {
+    const code = this.keyMap[use];
+    return !!code && this.isHeld(code);
+  }
+  private usesOf(code: string) {
+    return (Object.keys(this.keyMap) as KeyUse[]).filter((use) => this.keyMap[use] === keyOf(code));
   }
   /** `strong` is a deep shake and `weak` a fine one, 0 to 1. Not every browser and controller can do it. */
   rumble(strong: number, weak: number, seconds: number) {
@@ -232,23 +273,27 @@ export class Input {
     }
   }
 
+  /** Some wheels and pedals call themselves a controller. What was set up is not one. */
+  private controllersIn(pads: PadFrame[]) {
+    const { steer, gas, brake, clutch, gears = {} } = this.bindings ?? {},
+      used = new Set([steer, gas, brake, clutch, ...Object.values(gears)].map((b) => b?.id));
+    return pads.filter((p) => p.standard && !used.has(p.id));
+  }
+  /** A game controller that is there, in use or not. Asks the browser, because a menu may be open and nobody polls. */
+  get connectedController(): string | undefined {
+    return this.controller ?? this.controllersIn(readPads())[0]?.id;
+  }
+
   poll(dt: number): CarInput {
     const pads = readPads();
     this.pads = pads;
     const sets: Bindings[] = [];
     if (this.bindings) sets.push(this.bindings);
-    const used = new Set(
-      this.bindings ? [this.bindings.steer, ...Object.values(this.bindings.gears)].map((b) => b?.id) : [],
-    );
-    const { gas, brake, clutch } = this.bindings ?? {};
-    for (const b of [gas, brake, clutch]) if (b) used.add(b.id);
-    // Some wheels and pedals call themselves a controller. What was set up is not one.
-    const controllers = pads.filter((p) => p.standard && !used.has(p.id));
+    const controllers = this.controllersIn(pads);
     for (const p of controllers) {
-      sets.push(standardBindings(p));
+      sets.push(standardBindings(p, this.buttonChoices));
       if (inUse(p)) this.controller = p.id;
     }
-    this.connectedController = this.controller ?? controllers[0]?.id;
     const touched = Object.values(this.touch).some(Boolean),
       own = this.ownMoved(pads);
     if (touched) this.fingers = true;
@@ -256,16 +301,18 @@ export class Input {
     const other = own || this.typed.length || this.tapped.length || touched;
     if (other || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
 
-    const k = (...codes: string[]) => codes.some((c) => this.keys.has(c));
-    const t = this.touch;
-    const dir = Number(k('KeyD', 'ArrowRight') || t.right) - Number(k('KeyA', 'ArrowLeft') || t.left);
+    const k = (code: string) => this.keys.has(code),
+      t = this.touch;
+    const dir =
+      Number(this.isDown('right') || k('ArrowRight') || t.right) -
+      Number(this.isDown('left') || k('ArrowLeft') || t.left);
     this.keySteer = damp(this.keySteer, dir, dir === 0 ? 12 : 5, dt);
     const out: CarInput = {
       steer: Math.abs(this.keySteer) < 0.01 ? 0 : this.keySteer,
-      gas: Number(k('KeyW', 'ArrowUp') || t.gas),
-      brake: Number(k('KeyS', 'ArrowDown') || t.brake),
-      clutch: Number(k('ShiftLeft', 'ShiftRight')),
-      handbrake: k('Space'),
+      gas: Number(this.isDown('gas') || k('ArrowUp') || t.gas),
+      brake: Number(this.isDown('brake') || k('ArrowDown') || t.brake),
+      clutch: Number(this.isDown('clutch')),
+      handbrake: this.isDown('handbrake'),
       shiftUp: false,
       shiftDown: false,
     };
@@ -273,24 +320,27 @@ export class Input {
     const { look } = this;
     Object.assign(look, this.drag);
     this.drag.x = this.drag.y = 0;
-    look.turn = Number(k('KeyL')) - Number(k('KeyJ'));
+    look.turn = Number(this.isDown('lookRight')) - Number(this.isDown('lookLeft'));
     look.lift = 0;
-    look.back = k('KeyK');
+    look.back = this.isDown('lookBack');
 
     this.pressed.clear();
     this.menuKeys = [];
     for (const a of this.tapped) this.pressed.add(a);
     this.tapped = [];
     for (const code of this.typed) {
-      const a = KEY_ACTIONS[code];
-      if (a) this.pressed.add(a);
+      for (const use of this.usesOf(code)) if (isAction(use)) this.pressed.add(use);
       if (/^(ArrowUp|KeyW|ShiftTab)$/.test(code)) this.menuKeys.push('prev');
       if (/^(ArrowDown|Tab|KeyS)$/.test(code)) this.menuKeys.push('next');
       if (/^(ArrowLeft|KeyA)$/.test(code)) this.menuKeys.push('left');
       if (/^(ArrowRight|KeyD)$/.test(code)) this.menuKeys.push('right');
       if (/^(Enter|NumpadEnter|Space)$/.test(code)) this.menuKeys.push('ok');
-      if (code === 'Escape') this.menuKeys.push('back');
+      if (code === 'Escape') {
+        this.pressed.add('menu');
+        this.menuKeys.push('back');
+      }
     }
+    this.typedKeys = this.typed;
     this.typed = [];
     this.typedMenuKeys = [...this.menuKeys];
 
@@ -325,8 +375,8 @@ export class Input {
       for (const a of ACTIONS) {
         const down = readButton(pads, b.actions[a]);
         if (edge(`${i}${a}`, down)) this.pressed.add(a);
-        const does = a === 'handbrake' && !own ? 'ok' : MENU_ACTIONS[a];
-        if (down && does && !taken(a)) menu.add(does);
+        const does = MENU_ACTIONS[a];
+        if (own && down && does && !taken(a)) menu.add(does);
       }
     });
     // The cross is a cross on a wheel as well, but its axes are not sticks.
@@ -334,14 +384,17 @@ export class Input {
       const [x = 0, y = 0, across = 0, up = 0] = controllers.includes(p) ? p.axes : [];
       if (Math.abs(across) > 0.2) look.turn += across;
       if (Math.abs(up) > 0.2) look.lift = up;
-      const map: [down: boolean, MenuKey][] = [
-        [p.buttons[12] > 0.5 || y < -0.6, 'prev'],
-        [p.buttons[14] > 0.5 || x < -0.6, 'left'],
-        [p.buttons[13] > 0.5 || y > 0.6, 'next'],
-        [p.buttons[15] > 0.5 || x > 0.6, 'right'],
-        [p.buttons[1] > 0.5, 'back'],
-      ];
-      for (const [down, key] of map) if (down) menu.add(key);
+      if (y < -0.6) menu.add('prev');
+      if (y > 0.6) menu.add('next');
+      if (x < -0.6) menu.add('left');
+      if (x > 0.6) menu.add('right');
+      const { menu: open } = chosen(BUTTONS, this.buttonChoices);
+      p.buttons.forEach((v, i) => {
+        if (v <= 0.5 || !(controllers.includes(p) || CROSS_AND_BACK.includes(i))) return;
+        // What opens the menu closes it as well.
+        const does = CONTROLLER_MENU[i] ?? (i === open && 'back');
+        if (does) menu.add(does);
+      });
     }
     this.holdMenuKeys(menu, dt);
     look.turn = clamp(look.turn, -1, 1);

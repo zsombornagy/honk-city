@@ -159,30 +159,6 @@ export function readStick(pads: PadFrame[], gears: Bindings['gears']): number | 
   return present ? 0 : undefined;
 }
 
-/** Ordinary game controllers work without any setup. */
-export function standardBindings(pad: PadFrame): Bindings {
-  const ref = { id: pad.id, n: pad.n };
-  const button = (index: number): ButtonBinding => ({ ...ref, kind: 'button', index });
-  return {
-    steer: { ...ref, index: 0, left: -1, right: 1 },
-    gas: button(7),
-    brake: button(6),
-    gears: {},
-    actions: {
-      handbrake: button(0),
-      shiftUp: button(5),
-      shiftDown: button(4),
-      horn: button(2),
-      camera: button(3),
-      fix: button(1),
-      reset: button(8),
-      menu: button(9),
-      lookBack: button(11),
-      map: button(12),
-    },
-  };
-}
-
 const key = (p: PadRef, index: number) => `${p.id}#${p.n}#${index}`;
 
 /**

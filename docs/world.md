@@ -110,7 +110,7 @@ Bushes are not in the way of a car: they hug the walls, and their shader bends t
 
 | File | How it works |
 |---|---|
-| `src/core/clock.ts` | The time of day: how fast it goes, and the choices in the menu |
+| `src/core/clock.ts` | The time of day: how fast it goes, and the choices in the settings |
 | `src/graphics/daylight.ts` | `Daylight`: every colour and strength of light for an hour. Plain numbers, tested without a screen |
 | `src/graphics/air.ts` | Haze that is warmer when one looks towards the sun; mist in banks on low ground, thick in the morning, thin in the evening; shadows of clouds that wander over the land |
 | `src/graphics/sky.ts` | Clouds, sun, moon, stars and islands behind everything, and what they throw onto shiny things |
@@ -180,7 +180,7 @@ Shadows cover a square of 190 m in front of the camera. It moves in whole pixels
 edges would crawl while driving.
 
 `Pace` (`src/game/pace.ts`) counts late frames. When there are too many, `Stage.simplify` first gives up the dark corners,
-then sharpness, one step at a time. *Frame rate* in the menu shows the numbers and the name of the graphics card.
+then sharpness, one step at a time. *Frame rate* in the settings shows the numbers and the name of the graphics card.
 
 Three.js has no official way to change a part of its shaders. `patch` and `swap` in `src/graphics/shaders.ts` are the only
 door, and `swap` stops with an error when the text it looks for is gone, so an update of Three.js cannot break the picture
