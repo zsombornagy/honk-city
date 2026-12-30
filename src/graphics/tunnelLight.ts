@@ -86,8 +86,8 @@ export function darkenTunnels(lampEvery: number) {
   // The haze of a wide view does not fill a tunnel.
   chunk.fog_pars_fragment += '\nuniform float tunnelEye;\n';
   chunk.fog_fragment = swap(
-    chunk.fog_fragment,
+    swap(chunk.fog_fragment, 'if (airMist > 0.002) {', 'air *= 1.0 - 0.75 * tunnelEye;\n    if (airMist > 0.002) {'),
     'air = max(air, airMist',
-    'air *= 1.0 - 0.75 * tunnelEye;\n    air = max(air, (1.0 - tunnelEye) * airMist',
+    'air = max(air, (1.0 - tunnelEye) * airMist',
   );
 }
