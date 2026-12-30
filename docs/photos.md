@@ -37,6 +37,8 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Old Crumbleton](#old-crumbleton)
 - [Villages](#villages)
 - [Driving on the island](#driving-on-the-island)
+- [The coast, meadows and mist](#the-coast-meadows-and-mist)
+- [Bumpy Landing, the airport](#bumpy-landing-the-airport)
 
 ## The whole city
 
@@ -1722,3 +1724,91 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![People of Tootopolis](photos/trip_people_dawn.webp)](photos/trip_people_dawn.webp) | [![People of Tootopolis](photos/trip_people_day.webp)](photos/trip_people_day.webp) | [![People of Tootopolis](photos/trip_people_evening.webp)](photos/trip_people_evening.webp) | [![People of Tootopolis](photos/trip_people_night.webp)](photos/trip_people_night.webp) |
 | `trip_people_dawn` | `trip_people_day` | `trip_people_evening` | `trip_people_night` |
+
+## The coast, meadows and mist
+
+### The big headland
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The big headland](photos/coast_headland_dawn.webp)](photos/coast_headland_dawn.webp) | [![The big headland](photos/coast_headland_day.webp)](photos/coast_headland_day.webp) | [![The big headland](photos/coast_headland_evening.webp)](photos/coast_headland_evening.webp) | [![The big headland](photos/coast_headland_night.webp)](photos/coast_headland_night.webp) |
+| `coast_headland_dawn` | `coast_headland_day` | `coast_headland_evening` | `coast_headland_night` |
+
+### The south coast
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The south coast](photos/coast_south_dawn.webp)](photos/coast_south_dawn.webp) | [![The south coast](photos/coast_south_day.webp)](photos/coast_south_day.webp) | [![The south coast](photos/coast_south_evening.webp)](photos/coast_south_evening.webp) | [![The south coast](photos/coast_south_night.webp)](photos/coast_south_night.webp) |
+| `coast_south_dawn` | `coast_south_day` | `coast_south_evening` | `coast_south_night` |
+
+### The bay in the east
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The bay in the east](photos/coast_bay_dawn.webp)](photos/coast_bay_dawn.webp) | [![The bay in the east](photos/coast_bay_day.webp)](photos/coast_bay_day.webp) | [![The bay in the east](photos/coast_bay_evening.webp)](photos/coast_bay_evening.webp) | [![The bay in the east](photos/coast_bay_night.webp)](photos/coast_bay_night.webp) |
+| `coast_bay_dawn` | `coast_bay_day` | `coast_bay_evening` | `coast_bay_night` |
+
+### A corner of town
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A corner of town](photos/coast_corner_dawn.webp)](photos/coast_corner_dawn.webp) | [![A corner of town](photos/coast_corner_day.webp)](photos/coast_corner_day.webp) | [![A corner of town](photos/coast_corner_evening.webp)](photos/coast_corner_evening.webp) | [![A corner of town](photos/coast_corner_night.webp)](photos/coast_corner_night.webp) |
+| `coast_corner_dawn` | `coast_corner_day` | `coast_corner_evening` | `coast_corner_night` |
+
+### Flowers behind the beach
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Flowers behind the beach](photos/coast_meadow_dawn.webp)](photos/coast_meadow_dawn.webp) | [![Flowers behind the beach](photos/coast_meadow_day.webp)](photos/coast_meadow_day.webp) | [![Flowers behind the beach](photos/coast_meadow_evening.webp)](photos/coast_meadow_evening.webp) | [![Flowers behind the beach](photos/coast_meadow_night.webp)](photos/coast_meadow_night.webp) |
+| `coast_meadow_dawn` | `coast_meadow_day` | `coast_meadow_evening` | `coast_meadow_night` |
+
+### A ring on the road, and its beam in the sky
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A ring on the road, and its beam in the sky](photos/coast_beam_dawn.webp)](photos/coast_beam_dawn.webp) | [![A ring on the road, and its beam in the sky](photos/coast_beam_day.webp)](photos/coast_beam_day.webp) | [![A ring on the road, and its beam in the sky](photos/coast_beam_evening.webp)](photos/coast_beam_evening.webp) | [![A ring on the road, and its beam in the sky](photos/coast_beam_night.webp)](photos/coast_beam_night.webp) |
+| `coast_beam_dawn` | `coast_beam_day` | `coast_beam_evening` | `coast_beam_night` |
+
+### Between hills in the forest
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Between hills in the forest](photos/coast_forest_mist_dawn.webp)](photos/coast_forest_mist_dawn.webp) | [![Between hills in the forest](photos/coast_forest_mist_day.webp)](photos/coast_forest_mist_day.webp) | [![Between hills in the forest](photos/coast_forest_mist_evening.webp)](photos/coast_forest_mist_evening.webp) | [![Between hills in the forest](photos/coast_forest_mist_night.webp)](photos/coast_forest_mist_night.webp) |
+| `coast_forest_mist_dawn` | `coast_forest_mist_day` | `coast_forest_mist_evening` | `coast_forest_mist_night` |
+
+## Bumpy Landing, the airport
+
+### The airport from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The airport from above](photos/fly_airport_dawn.webp)](photos/fly_airport_dawn.webp) | [![The airport from above](photos/fly_airport_day.webp)](photos/fly_airport_day.webp) | [![The airport from above](photos/fly_airport_evening.webp)](photos/fly_airport_evening.webp) | [![The airport from above](photos/fly_airport_night.webp)](photos/fly_airport_night.webp) |
+| `fly_airport_dawn` | `fly_airport_day` | `fly_airport_evening` | `fly_airport_night` |
+
+### Along the runway
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Along the runway](photos/fly_runway_dawn.webp)](photos/fly_runway_dawn.webp) | [![Along the runway](photos/fly_runway_day.webp)](photos/fly_runway_day.webp) | [![Along the runway](photos/fly_runway_evening.webp)](photos/fly_runway_evening.webp) | [![Along the runway](photos/fly_runway_night.webp)](photos/fly_runway_night.webp) |
+| `fly_runway_dawn` | `fly_runway_day` | `fly_runway_evening` | `fly_runway_night` |
+
+### In the air
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![In the air](photos/fly_behind_dawn.webp)](photos/fly_behind_dawn.webp) | [![In the air](photos/fly_behind_day.webp)](photos/fly_behind_day.webp) | [![In the air](photos/fly_behind_evening.webp)](photos/fly_behind_evening.webp) | [![In the air](photos/fly_behind_night.webp)](photos/fly_behind_night.webp) |
+| `fly_behind_dawn` | `fly_behind_day` | `fly_behind_evening` | `fly_behind_night` |
+
+### The plane
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The plane](photos/fly_beside_dawn.webp)](photos/fly_beside_dawn.webp) | [![The plane](photos/fly_beside_day.webp)](photos/fly_beside_day.webp) | [![The plane](photos/fly_beside_evening.webp)](photos/fly_beside_evening.webp) | [![The plane](photos/fly_beside_night.webp)](photos/fly_beside_night.webp) |
+| `fly_beside_dawn` | `fly_beside_day` | `fly_beside_evening` | `fly_beside_night` |
+
+### From the seat of the pilot
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From the seat of the pilot](photos/fly_inside_dawn.webp)](photos/fly_inside_dawn.webp) | [![From the seat of the pilot](photos/fly_inside_day.webp)](photos/fly_inside_day.webp) | [![From the seat of the pilot](photos/fly_inside_evening.webp)](photos/fly_inside_evening.webp) | [![From the seat of the pilot](photos/fly_inside_night.webp)](photos/fly_inside_night.webp) |
+| `fly_inside_dawn` | `fly_inside_day` | `fly_inside_evening` | `fly_inside_night` |
