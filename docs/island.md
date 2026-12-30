@@ -2,7 +2,7 @@
 
 Around Honk City lies an island of about 2.5 km from side to side: mountains with a serpentine road, a tunnel, a forest,
 a lake and a river, a desert with a canyon, Tootopolis with its towers, old Crumbleton behind a wall, and five villages.
-23 km of roads, 14 places to find.
+23 km of roads, 3.5 km of railway, 16 places to find.
 
 ![The island from above](photos/isle_from_above_day.webp)
 
@@ -49,7 +49,9 @@ No graphics here, so everything below runs in a unit test.
 | `plants.ts` | What grows where, in squares of ground that are planned when somebody comes near |
 | `hideouts.ts` | What nobody announces. Spoilers in [surprises.md](surprises.md) |
 | `airport.ts` | Runway, houses, the parked plane, and where a flight begins |
-| `places.ts` | `onWay(name, part)`, the 15 `PLACES`, the 20 `ISLAND_STARS` |
+| `track.ts` | `LINE` and `STOPS`: the railway, its height, its bridge, and the level roads where it crosses them |
+| `railway.ts` | `RAILWAY`: the line with its crossings and stations, for everybody who asks |
+| `places.ts` | `onWay(name, part)`, the 16 `PLACES`, the 20 `ISLAND_STARS` |
 
 `NETWORK` in `src/world/plan/network.ts` joins the grid of the city and the free roads to one graph. `route()` searches in it, so
 an arrow, a police car or a robot finds its way from a pizzeria to a mountain hut.
@@ -84,13 +86,14 @@ Everything on the island at once would be far too much, so each part has its own
 | Fields (`fields.ts`) | Every leaf, up to 32 to 44 m | Simple plants up to 100 to 132 m, then the colour of the ground |
 | Grass (`meadow.ts`) | Tufts around the camera | The colour of the ground |
 | Street things (`props.ts`) | Groups of 200 m, which dissolve from 240 to 300 m | Nothing |
-| Roads, bridges, tunnel, rails | Always there | Always there |
+| Roads, bridges, tunnel, crash barriers | Always there | Always there |
 | The airport (`airport.ts`) | Always there | Always there |
+| Railway, platforms, barriers (`tracks.ts`, `stations.ts`, `levelCrossings.ts`) | Always there | Always there |
 
 Nothing in this table may *pop*: one kind always turns into the other over a stretch of the way. How that works is in
 [world.md](world.md#near-and-far), and `npm run calm` measures it.
 
-Trees, stones, cacti and rails can be knocked away one by one. How that works is in [world.md](world.md), why in
+Trees, stones, cacti and crash barriers can be knocked away one by one. How that works is in [world.md](world.md), why in
 [decisions.md](decisions.md), number 40.
 
 `landMaterial.ts` decides the look of the ground from height, slope and region: grass, forest floor, sand, rock on steep
@@ -108,6 +111,29 @@ a terminal, a tower, and a hangar one can drive into. It is no town: no people, 
 `plan/island/airport.ts`, because a runway needs exact places. `Airport Road` is the last of all `WAYS`, so that the numbers of the other
 roads stay the same. Its asphalt and paint lie flat on the ground with a polygon offset, or they would flicker when seen from the air.
 What happens there is in [driving.md](driving.md#the-plane).
+
+### The railway
+
+One line of 3.5 km leads around the lake and the villages in the middle of the island, with six stations. `LINE` in `track.ts` is a list of dots,
+like the roads. `layTrack` makes a smooth line through them that ends where it begins, and `STOPS` says beside which road a station is.
+
+- **Its height** follows the land, but softer than a road does: never steeper than 4 %. Three things are fixed and the rest runs between
+  them: the platforms are level, the bridge is one straight beam a little higher than both banks of the river, and at a crossing the rails are as
+  high as the road.
+- **The road becomes level at a crossing** (`levelRoad`): 5 m to each side it is flat, and it gets back to its own height over
+  34 m. Otherwise cars would jump over the rails, or the rails would stick out of the asphalt. So the railway is laid *after* the roads
+  and *before* the land is cut, in `roadNet.ts`.
+- **A station** has a platform, a house, a paved yard for cars and a way from there to the road. The yard and the way are cut into the land like roads,
+  but they are not in `NETWORK`: no arrow leads through them and no traffic turns into them. `besideTrack(track, s, out)` turns "so far along
+  the line, so far to the right" into a place, and everything at a station is placed with it. The houses are planned last of all buildings, so
+  that cats and parcels keep the houses they had.
+- **Under a road** the bed of stones lies a little lower than beside it, so it ends exactly where the asphalt begins, at any angle.
+- **Level crossings** (`levelCrossings.ts`). `isClosed` decides from the place, speed and length of the train. A train that waits
+  at a platform keeps nobody waiting. A closed lane is a `Barrier`, and `CountryTraffic` brakes for it like for a car that stands
+  there. The arms stop no player: they swing up when a car pushes them.
+  Somebody who is in a hurry should not be stuck, and the train brakes for them.
+
+How the train drives is in [driving.md](driving.md#the-train).
 
 ## Life
 
@@ -153,7 +179,7 @@ houses, and stops that cannot be reached. `npm run island` lets robots play ther
 
 ## Limits
 
-- On this map, roads can only cross on the ground at a node, and there is only one floor above and below.
+- On this map, roads can only cross each other on the ground at a node, and there is only one floor above and below.
 - The shader of the land knows one tunnel at a time.
 - Trees far away do not move in the wind and are lit a little more simply.
 - Land, roads and the simple houses are made while loading. Twice the island would take twice as long.

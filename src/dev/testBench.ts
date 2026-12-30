@@ -8,7 +8,7 @@ import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
 import { moveGrass } from '../world/grassField';
 import { moveLeaves } from '../world/greenery';
-import { land, onWay, PLACES, planCountry, type Stand } from '../world/plan';
+import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, type Stand } from '../world/plan';
 import { moveWater } from '../world/water';
 
 /** One picture as numbers, from the lower left corner. */
@@ -33,6 +33,10 @@ export class TestBench {
   /** Roads, places and houses of the big island. */
   get island() {
     return { onWay, places: PLACES, country: planCountry(), land };
+  }
+  /** The line of the train, and any place beside it. */
+  get railway() {
+    return { ...RAILWAY!, beside: (s: number, out: number) => besideTrack(RAILWAY!.track, s, out) };
   }
   /** While the screen is dark after a fall into the water or a jump on the map. */
   get rescuing() {

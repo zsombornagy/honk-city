@@ -62,6 +62,18 @@ const facing = (p, yaw, far, up, at, turn, fov) => ({
   at: [p.x, p.y + at, p.z],
   fov,
 });
+/** At a station: metres along the rails to the road, metres to the side of the platform, and metres up. */
+const station = (title, number, from, at, fov = 55) => ({
+  title,
+  look: ({ railway }) => {
+    const { s, side, toRoad } = railway.stations[number],
+      place = ([along, out, up]) => {
+        const { x, y, z } = railway.beside(s + toRoad * along, side * out);
+        return [x, y + up, z];
+      };
+    return { from: place(from), at: place(at), fov };
+  },
+});
 
 export const ISLAND_GROUPS = [
   {
@@ -419,6 +431,39 @@ export const ISLAND_GROUPS = [
           bench.run(16, () => ({ gas: 1 }), false);
         },
         photos: { fly_inside: { title: 'From the seat of the pilot' } },
+      },
+    ],
+  },
+  {
+    name: 'The Kettle Express',
+    scenes: [
+      {
+        set: (bench) => {
+          bench.boardTrain(1);
+          bench.run(0.5, undefined, false);
+        },
+        photos: { rail_station: station('A station', 1, [34, 20, 7], [-4, 3, 1.5]) },
+      },
+      {
+        set: (bench) => {
+          bench.boardTrain(0);
+          bench.run(20, () => ({ gas: 1 }), false);
+        },
+        photos: {
+          rail_behind: { title: 'On the way to the bridge' },
+          rail_beside: {
+            title: 'The engine',
+            look: ({ train }) => facing(train.pose, train.pose.yaw, 13, 3, 1.8, 0.75, 50),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.save.view = 'inside';
+          bench.boardTrain(0);
+          bench.run(20, () => ({ gas: 1 }), false);
+        },
+        photos: { rail_inside: { title: 'Out of the window of the driver' } },
       },
     ],
   },

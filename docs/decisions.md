@@ -331,7 +331,7 @@ new one could forget it.
 **Instead of** lift, drag and stalls. Also instead of a plane as one more car in the garage: then somebody could buy it and stand in a
 street with it, and all rules for cars would need an exception.
 **Costs.** `player.physics` is a car that does not drive while somebody flies, so whatever is about *cars* (jumps, gears, damage, police) must
-look at `player.ride`. A train will be the next `Ride`.
+look at `player.ride`. The train is the second `Ride`, and needed no change there.
 
 ## 42. Honk City is still a square inside
 
@@ -365,3 +365,17 @@ shape, four more numbers for each corner.
 *Settings*. Is it about a device? *Controls*. Does it lead to a place? The map.
 **Instead of** tabs: with a wheel or a controller somebody can only go forwards and back, and a tab is one more direction.
 **Costs.** Changing the view from the menu takes two more steps. There is a button for it.
+
+## 45. The train is always somewhere, and it comes when it is called
+
+The Kettle Express drives around the island all the time, with a driver of its own. Somebody who stops in the ring of a station finds it
+standing there at once.
+**Why.** A railway without a train is a strange road that nobody can use. With one there are barriers that close, a whistle behind the hill, and
+something to race against. But a round takes minutes, and nobody who wants to drive a train wants to wait for one.
+**The rails are a line with a length**, not a road for a very long car. One number says where the train is. So it cannot derail, a coach cannot get
+lost, and a test can drive the whole line in a moment.
+**Instead of** a train that exists only while somebody drives it: simpler, but then the rails and the barriers would be dead. Also instead of points,
+a second line and a timetable. That is a different game, and one can build it on top of this one.
+**Costs.** The train jumps to the station when somebody gets in. The screen is dark at that moment, but whoever has just seen it drive away may
+wonder. It is solid and it moves, so every car has to ask for it (`Colliders.moving`). It never runs into the player: the driver
+brakes in time, or it would push a car in front of it for kilometres.

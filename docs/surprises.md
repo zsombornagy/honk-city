@@ -23,6 +23,8 @@ version says at most that they exist. They are for people who leave the road bec
 The first time, each pays 15 coins with a fanfare. Later letters pay 5. When something is found, the menu gets a page
 "Surprises" with what was found so far. It does not say how much is missing, until nothing is.
 
+At the third station of the Kettle Express, the platform has the number 3½. It pays nothing and nobody explains it.
+
 On the map of a real place there are only the cats and the mail.
 
 ## Rules for new ones
@@ -57,7 +59,7 @@ nothing below them, so they name the block that holds them (`heldBy`).
 A block that lands turns onto the side that is lowest already. There is no pushing between blocks: nobody misses it while
 driving, and 236 of them cost next to nothing. When the player is 80 m away, everything is built up again.
 
-**The train** (`train.ts`) runs on an oval whose points know their distance from the start, so each wagon is only the
+**The toy train** (`train.ts`) runs on an oval whose points know their distance from the start, so each wagon is only the
 engine some metres earlier. For the player it is solid but cannot be pushed (`PlayerCar.hitThing`).
 
 **Cats** (`cats.ts`) leap to the side and not away from the car, because in front of it they would have to be faster than

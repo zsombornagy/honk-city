@@ -92,6 +92,10 @@ How a car moves and looks. See [driving.md](driving.md).
 | `planeMesh.ts` | Draws the plane |
 | `planePhysics.ts` | How a plane flies for somebody with two pedals and a wheel |
 | `ride.ts` | What the game has to know about anything that is driven instead of a car |
+| `train.ts` | The train: engine, tender and coaches on their rails, and what is solid of them |
+| `trainDriver.ts` | Drives the train while the player does not |
+| `trainMesh.ts` | Draws the engine and the coaches |
+| `trainPhysics.ts` | How a train moves for somebody with two pedals |
 | `topSpeed.ts` | How fast a car really gets, for its card in the garage |
 | `wreck.ts` | What a crash does to a car, and the way back when it is mended |
 | `wreckParts.ts` | The same car, sawn into the pieces that can come off |
@@ -180,6 +184,7 @@ One file for each kind of building.
 | `shed.ts` | Garages and sheds in gardens |
 | `sign.ts` | Painted signs whose text always fits |
 | `skyscraper.ts` | Glass towers and the statue |
+| `station.ts` | The house of a railway station |
 | `timber.ts` | Crooked houses of the old town |
 | `tower.ts` | Tall houses in the city |
 
@@ -195,12 +200,15 @@ Draws the big island. See [island.md](island.md).
 | `forest.ts` | Trees and stones outside of the city |
 | `index.ts` | Puts the island together |
 | `landMaterial.ts` | One material for all ground, from sand to snow |
+| `levelCrossings.ts` | Barriers, red lamps and the bell where the railway meets a road |
 | `meadow.ts` | Grass on hills |
-| `rails.ts` | Crash barriers where it goes down, piece by piece |
+| `rails.ts` | Crash barriers beside roads, where it goes down, piece by piece |
 | `roadMeshes.ts` | The roads |
 | `settlements.ts` | Builds towns when they come near and takes them down again |
+| `stations.ts` | Platforms with their roofs, benches, lamps and name boards |
 | `sweep.ts` | Pulls a shape along a road |
 | `terrain.ts` | The ground in pieces, fine nearby and coarse far away |
+| `tracks.ts` | The railway: stones, sleepers, rails, planks on the crossings, and the yards of the stations |
 | `tunnel.ts` | The tunnel: tube, mouths and lamps |
 | `waters.ts` | Lakes, rivers and ponds |
 
@@ -257,8 +265,10 @@ The big island as data.
 | `places.ts` | Places to find, and stars |
 | `planner.ts` | Finds room for houses, lamps and other things beside roads |
 | `plants.ts` | What grows where |
+| `railway.ts` | The stations: where the train stops, and where the house, the lamps and the car are |
 | `roadNet.ts` | Roads, and how they cut into the land |
 | `shape.ts` | Coast, regions, water and distance to the sea |
+| `track.ts` | The line of the railway, its height, and the level roads where it crosses them |
 | `towns.ts` | Lanes, houses, squares and fields |
 
 ## `src/world/plan/place`
@@ -383,7 +393,8 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | Messages, fines and rewards of the police, also in a chase against the clock |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
-| `rides.ts` | Getting into the plane and out of it, and what one is told in the air |
+| `planeTrips.ts` | Getting into the plane and out of it, and what one is told in the air |
+| `rides.ts` | Everything that is driven instead of a car, in one object |
 | `screenHost.ts` | What menus may see and do |
 | `skyRound.ts` | The rings in the sky, one after the other |
 | `stage.ts` | Scene, camera, light, and the graphics card |
@@ -391,6 +402,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `stunts.ts` | Jumps, drifts and swimming |
 | `surprises.ts` | Tells the player when a surprise is found, and when the mail comes |
 | `thiefSystem.ts` | The thief as part of a job |
+| `trainTrips.ts` | A trip by train: stations, passengers, coins, steam and sounds |
 
 ## `src/game/pursuit`
 

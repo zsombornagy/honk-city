@@ -18,7 +18,7 @@ help, and which moment do they want again? That says more than any list.
 
 | Idea | Why |
 |---|---|
-| **Next:** a train to drive around the island, with stations | Players ask for it. Begun on the branch `train` |
+| A goods train, with something to load at one station and to unload at another | When somebody has gone around with the passengers often enough |
 | Repeat the hint for the first pizza when nothing happens for a while | It disappears after some seconds, maybe while somebody is still learning to steer |
 | Better pictures again after a slow moment | Quality goes down when frames are slow, and stays down until the page is loaded again |
 | Maps drawn by hand besides Honk City, and ramps, pins or parcels on real places | When somebody has played on a real place for a while: see what is missing there |

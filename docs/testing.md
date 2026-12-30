@@ -14,6 +14,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, through all rings in the sky, over a tower, against it and onto a roof, under a bridge, a roll, a landing, and back into the car, also in the middle of the air | 14 s | no |
+| `npm run train` | A whole trip by train: into the ring, once around the island with every stop, past a station, back into the car. Then the train that drives itself: a car on the rails, a car against a coach, barriers, and traffic that waits | 30 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -64,6 +65,7 @@ cannot reach, add it there first and see it fail.
 | `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
+| `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; solid things that move |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
@@ -133,6 +135,7 @@ npm run events
 npm run controls
 npm run island
 npm run plane
+npm run train
 npm run place
 npm run calm
 ```

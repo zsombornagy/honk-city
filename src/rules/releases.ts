@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.14.0',
+    date: '2026-12-30',
+    title: 'All aboard!',
+    news: [
+      {
+        icon: '🚂',
+        text: 'A steam train drives around the island. Stop in the ring beside a station, and you are the driver!',
+      },
+      { icon: '🚉', text: 'Six stations with passengers. Stop exactly on the mark for extra coins.' },
+      { icon: '🛤️', text: 'Two new goals, and a big reward for stopping at every station in one round.' },
+      { icon: '🚧', text: 'Where the rails cross a road, the barriers close when the train comes.' },
+    ],
+  },
+  {
     version: '2.13.0',
     date: '2026-12-30',
     title: 'Five new cars',

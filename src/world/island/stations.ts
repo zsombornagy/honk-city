@@ -112,8 +112,9 @@ export function makeStations(): THREE.Object3D[] {
     // The name, so that everybody knows where to get out
     const board = signMesh(name, 4.2, 0.8, '#3f6f57', '#fff3d0');
     for (const k of [-1, 18]) {
-      const copy = k < 0 ? board : board.clone();
-      hang(copy, k, 5.25, 2.15);
+      hang(board.clone(), k, 5.25, 2.15);
+      // The same for whoever comes by car, in front of the posts
+      hang(board.clone(), k, 5.45, 2.15, true);
       stand(k, 5.33);
       solid.box(IRON, 4.36, 0.96, 0.08, 0, 1.67, 0);
       for (const e of [-1.9, 1.9]) steel.box(IRON, 0.1, 2.7, 0.1, e, 0, 0.05);

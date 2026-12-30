@@ -150,6 +150,8 @@ check(
 const alone = await page.evaluate(() => {
   const { stations } = plan.RAILWAY,
     stops = bench.save.stats.trainStops;
+  // The driver who takes over needs a moment first.
+  bench.run(12, undefined, false);
   bench.train.pose.place(stations[3].stop + 60);
   let longest = 0,
     still = 0;

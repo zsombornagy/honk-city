@@ -39,6 +39,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Driving on the island](#driving-on-the-island)
 - [The coast, meadows and mist](#the-coast-meadows-and-mist)
 - [Bumpy Landing, the airport](#bumpy-landing-the-airport)
+- [The Kettle Express](#the-kettle-express)
 
 ## The whole city
 
@@ -1882,3 +1883,33 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![From the seat of the pilot](photos/fly_inside_dawn.webp)](photos/fly_inside_dawn.webp) | [![From the seat of the pilot](photos/fly_inside_day.webp)](photos/fly_inside_day.webp) | [![From the seat of the pilot](photos/fly_inside_evening.webp)](photos/fly_inside_evening.webp) | [![From the seat of the pilot](photos/fly_inside_night.webp)](photos/fly_inside_night.webp) |
 | `fly_inside_dawn` | `fly_inside_day` | `fly_inside_evening` | `fly_inside_night` |
+
+## The Kettle Express
+
+### A station
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A station](photos/rail_station_dawn.webp)](photos/rail_station_dawn.webp) | [![A station](photos/rail_station_day.webp)](photos/rail_station_day.webp) | [![A station](photos/rail_station_evening.webp)](photos/rail_station_evening.webp) | [![A station](photos/rail_station_night.webp)](photos/rail_station_night.webp) |
+| `rail_station_dawn` | `rail_station_day` | `rail_station_evening` | `rail_station_night` |
+
+### On the way to the bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![On the way to the bridge](photos/rail_behind_dawn.webp)](photos/rail_behind_dawn.webp) | [![On the way to the bridge](photos/rail_behind_day.webp)](photos/rail_behind_day.webp) | [![On the way to the bridge](photos/rail_behind_evening.webp)](photos/rail_behind_evening.webp) | [![On the way to the bridge](photos/rail_behind_night.webp)](photos/rail_behind_night.webp) |
+| `rail_behind_dawn` | `rail_behind_day` | `rail_behind_evening` | `rail_behind_night` |
+
+### The engine
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The engine](photos/rail_beside_dawn.webp)](photos/rail_beside_dawn.webp) | [![The engine](photos/rail_beside_day.webp)](photos/rail_beside_day.webp) | [![The engine](photos/rail_beside_evening.webp)](photos/rail_beside_evening.webp) | [![The engine](photos/rail_beside_night.webp)](photos/rail_beside_night.webp) |
+| `rail_beside_dawn` | `rail_beside_day` | `rail_beside_evening` | `rail_beside_night` |
+
+### Out of the window of the driver
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Out of the window of the driver](photos/rail_inside_dawn.webp)](photos/rail_inside_dawn.webp) | [![Out of the window of the driver](photos/rail_inside_day.webp)](photos/rail_inside_day.webp) | [![Out of the window of the driver](photos/rail_inside_evening.webp)](photos/rail_inside_evening.webp) | [![Out of the window of the driver](photos/rail_inside_night.webp)](photos/rail_inside_night.webp) |
+| `rail_inside_dawn` | `rail_inside_day` | `rail_inside_evening` | `rail_inside_night` |

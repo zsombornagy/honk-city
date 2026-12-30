@@ -145,7 +145,7 @@ is above it, so one can fly under it. Over water it stays in the air.
 Everything solid has a top (`Collider.high`); a test looks for things without one, because they would be walls up to the sky.
 The plane bounces off the side of a house (`bounce`) and hops off its roof (`hop`). 450 m outside of the island the wind turns it around.
 
-**Getting in and out** (`src/game/rides.ts`). The ring at the airport is a start point with `board` instead of a job. The button *back to the
+**Getting in and out** (`src/game/planeTrips.ts`). The ring at the airport is a start point with `board` instead of a job. The button *back to the
 road* leads back into the car: on the ground the car stands where the plane was, also when that still rolls. In the air it stands at the airport (`CAR_PARK`). The
 plane is parked there again.
 
@@ -154,6 +154,33 @@ travel. `PlayerCar.aloft` is true higher than 25 m over the ground: then nothing
 
 **Rings in the sky** (`src/rules/skyRings.ts`, `src/game/skyRound.ts`) lead once around the island, past everything worth seeing. The next one
 is golden and on the round map, the one after it pale.
+
+## The train
+
+The Kettle Express is the second `Ride`: an engine, a tender and three coaches. Where the rails are is in [island.md](island.md#the-railway).
+[Decision 45](decisions.md) says why it is always there, also when nobody drives it.
+
+**How it moves** (`trainPhysics.ts`). It has one number for its place: `s`, the metres along the line. The rails do the steering, so gas and
+brake are all there is. Somebody who has stopped with the brake stands, and only rolls backwards after letting go and pressing it once more.
+It does not roll away on a slope, and it climbs every slope of the line. A real train needs half a kilometre to stop. This one needs about
+90 m from top speed, so that one can brake when the station is in sight.
+
+**Every part is on the rails by itself** (`train.ts`). Each coach asks the line for the places of its two ends and lies between them, so
+it follows a bend and a slope. `hit()` says whether something touches the train. `Colliders.moving` asks it together with
+the walls, so cars, police and the thief bump into a coach as into a house, only that this house has a speed (`Hit.vx`, `Hit.vz`).
+
+**Whoever does not drive it** (`trainDriver.ts`) goes from station to station all day and waits a moment at each. `TrainTrips.freeRails` measures how
+much of the rails is free. The driver brakes for a car on them and whistles, so nobody is ever run over.
+
+**A trip** (`src/game/trainTrips.ts`). The six rings beside the stations are start points with `board`, like the one at the airport. The train is
+there at once: waiting three minutes for it would be true to life and boring. The next stop has a golden ring on the rails. The doors open within
+7 m of it. Each passenger who gets out pays, standing exactly right pays more, and six stations in a row without missing one pay most. Who drives
+past a station loses nothing but that row. The text at the top says when to brake. The button *back to the road* leads
+to the car, which waits in the yard of the nearest station, because there is no road beside the rails.
+
+**What one hears** is made in code, like the engines: two strong and two weak breaths for each turn of the wheels, the gaps in the rails,
+the whistle (it is the horn), and the bells of the crossings. Steam is smaller for whoever drives, because it is between the eyes and the rails.
+In the view from inside the driver leans out of the window on the left, because the boiler is in the way.
 
 ## Cameras (`src/game/cameraRig.ts`)
 

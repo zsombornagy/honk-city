@@ -230,7 +230,10 @@ describe('finding something', () => {
   it('is not spoiled by the news', () => {
     const news = JSON.stringify(RELEASES.map((r) => [r.title, r.news.map((n) => n.text)]));
     for (const { name } of Object.values(SURPRISES)) expect(news).not.toContain(name);
-    expect(news).not.toMatch(/\b(cats?|owls?|brooms?|cubes?|toys?|trains?|junction|yard|letters?)\b/i);
+    // The Kettle Express is no secret. The other one is.
+    expect(news).not.toMatch(
+      /\b(cats?|owls?|brooms?|cubes?|toys?|(small|little|tiny) trains?|junction|yard|letters?)\b/i,
+    );
   });
 });
 
