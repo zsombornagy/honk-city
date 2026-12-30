@@ -32,6 +32,8 @@ export const AIRPORT_HOUSES = {
 };
 /** Here a driver becomes a pilot. */
 export const BOARDING = stand(ax + 80, az - 32, 0);
+/** The car stands here when its driver got out in the air: beside the ring, and not in it. */
+export const CAR_PARK = stand(ax + 62, az - 32, 0);
 /** The plane waits for its pilot here. */
 export const PARKED_PLANE = stand(ax + 36, az - 18, Math.PI / 2);
 /** Ready to go: at the west end, looking along the runway. */

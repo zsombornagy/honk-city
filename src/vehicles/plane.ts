@@ -1,7 +1,6 @@
 import type { CarInput } from '../core/controls';
-import type { Ground } from './carPhysics';
 import { PlaneMesh } from './planeMesh';
-import { type Edges, PlanePhysics } from './planePhysics';
+import { type Air, type Edges, PlanePhysics } from './planePhysics';
 import type { Ride } from './ride';
 
 /** The plane of the airport: how it flies and how it looks. */
@@ -30,11 +29,14 @@ export class Plane implements Ride {
   /** Somebody sits in it, and the engine runs. */
   running = false;
 
-  constructor(ground: Ground, edges: Edges) {
+  constructor(ground: Air, edges: Edges) {
     this.pose = new PlanePhysics(ground, edges);
   }
   get root() {
     return this.mesh.root;
+  }
+  get propellerStands() {
+    return this.mesh.still;
   }
   get power() {
     return this.pose.throttle;
@@ -44,6 +46,9 @@ export class Plane implements Ride {
   }
   animate(dt: number) {
     this.mesh.animate(this.running ? 0.3 + this.power * 0.7 : 0, dt);
+  }
+  hop(top: number) {
+    return this.pose.hop(top);
   }
   bounce(nx: number, nz: number, depth: number) {
     return this.pose.bounce(nx, nz, depth);

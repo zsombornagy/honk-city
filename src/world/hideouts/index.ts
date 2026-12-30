@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type Collider, type Colliders, turnedBox } from '../colliders';
 import type { Contact, MovingBody } from '../motion';
-import { type CatPlace, type Discovery, HIDEOUTS, HONK_CITY } from '../plan';
+import { type CatPlace, type Discovery, HIDEOUTS, HONK_CITY, land } from '../plan';
 import { makeBricks } from './bricks';
 import { Cats } from './cats';
 import { Cubes } from './cubes';
@@ -130,10 +130,12 @@ export class Hideouts {
 /** What of it is solid. */
 export function addHideoutColliders(all: Colliders) {
   const { x, z } = HIDEOUTS.bigCat,
+    /** Nothing here is higher than the big one. */
+    high = (c: Collider): Collider => ({ ...c, high: land.drawn(c.x, c.z) + 9 }),
     solid: Collider[] = [
       ...yardWalls(),
       turnedBox(platform.x, platform.z, platform.w, platform.l, 0),
       { x, z, hw: 4.6, hd: 4.6, r: 4.6 },
     ];
-  for (const c of solid) all.add(c);
+  for (const c of solid) all.add(high(c));
 }

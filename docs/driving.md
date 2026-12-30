@@ -138,11 +138,15 @@ says why.
 
 It cannot stall and does not break. `LOOK_AHEAD` seconds in front of it the ground is felt, and it pulls up before a mountain by itself. It
 only touches the ground when the brake is pressed over flat, dry land, and the lower it is, the slower it sinks, so every landing is a good one.
-Over water it stays in the air. Houses are solid up to their roof (`Collider.high`), and it bounces off them. 450 m outside
-of the island the wind turns it around.
+It also waits until a roll is done. What is below it says `ground.below(x, z, y)` in `src/world/plan/ground.ts`, and not `height`, which is
+for wheels: water counts with its surface and not its bed, a hill also where a tunnel goes through, and a bridge only for who
+is above it, so one can fly under it. Over water it stays in the air.
+
+Everything solid has a top (`Collider.high`); a test looks for things without one, because they would be walls up to the sky.
+The plane bounces off the side of a house (`bounce`) and hops off its roof (`hop`). 450 m outside of the island the wind turns it around.
 
 **Getting in and out** (`src/game/rides.ts`). The ring at the airport is a start point with `board` instead of a job. The button *back to the
-road* leads back into the car: on the ground the car stands where the plane was, in the air it stands at the airport. The
+road* leads back into the car: on the ground the car stands where the plane was, also when that still rolls. In the air it stands at the airport (`CAR_PARK`). The
 plane is parked there again.
 
 **What waits.** `Game.updateGame` leaves out what belongs to cars: jobs and rings, police, jumps, hints about gears, the garage, quick

@@ -2,8 +2,9 @@ import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
 import { directionOf, KERB, LAKE_RADIUS, shore } from './grid';
 import { type GroundKind, land } from './island/land';
+import { SEA } from './island/shape';
 import { blockAt } from './map';
-import { atHonkCity, HONK_CITY } from './nature';
+import { atHonkCity, freshWater, HONK_CITY } from './nature';
 import type { Layout, Ramp } from './types';
 
 export function rampHeight(r: Ramp, x: number, z: number): number {
@@ -36,6 +37,24 @@ export function makeCityGround(layout: Layout) {
  * above. Without it the answer is the highest place to stand on.
  */
 export function makeGround(layout: Layout) {
+  const ground = groundOf(layout);
+  return {
+    ...ground,
+    /**
+     * What a plane has below it: hills also where a tunnel goes through, a bridge only for who is above it, and water with its
+     * surface instead of its bed.
+     */
+    below(x: number, z: number, y: number) {
+      const over = land.roads.overAt(x, z, 0.6);
+      if (over?.over === 'bridge' && y > over.y - 0.7) return { y: over.y, water: false };
+      // Far below every bridge, so that none of them counts
+      const water = ground.surface(x, z, -1e3) === 'water',
+        h = HONK_CITY && atHonkCity(x, z) ? ground.height(x, z, y) : land.open(x, z);
+      return { y: water ? Math.max(h, freshWater(x, z) ?? SEA) : h, water };
+    },
+  };
+}
+function groundOf(layout: Layout) {
   if (!HONK_CITY)
     return {
       height: (x: number, z: number, y?: number): number => land.height(x, z, y),

@@ -37,6 +37,8 @@ export interface Ride {
   step(input: CarInput, dt: number): void;
   /** Whatever turns on it. */
   animate(dt: number): void;
+  /** Lands on a roof with its top at this height. True if it helps itself, and there is no wall to run into. */
+  hop(top: number): boolean;
   /** Against a wall; returns how hard, in m/s. */
   bounce(nx: number, nz: number, depth: number): number;
 }

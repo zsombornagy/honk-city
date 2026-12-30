@@ -222,37 +222,42 @@ function townWall(): THREE.Object3D[] {
   return [stone.mesh(surface('stucco'))!, ...roofs.meshes()];
 }
 
+/** The towers of the gates with their roofs, in metres. */
+const GATE_TOWER = 15;
 export function settlementColliders(): Collider[] {
   const all: Collider[] = [],
     { buildings, gates } = planCountry();
   for (const b of buildings) {
-    const round = b.kind === 'windmill' || b.kind === 'statue';
-    if (round) all.push({ x: b.x, z: b.z, hw: b.w / 2, hd: b.w / 2, r: b.w / 2 });
+    const high = (b.y ?? 0) + b.h + ROOF,
+      round = b.kind === 'windmill' || b.kind === 'statue';
+    if (round) all.push({ x: b.x, z: b.z, hw: b.w / 2, hd: b.w / 2, r: b.w / 2, high });
     else if (b.kind === 'fuel') {
       // One drives through between the pumps.
       const at = (x: number, z: number, w: number, d: number) => {
         const yaw = b.yaw ?? 0,
           c = Math.cos(yaw),
           s = Math.sin(yaw);
-        all.push(turnedBox(b.x + x * c + z * s, b.z - x * s + z * c, w, d, yaw));
+        all.push({ ...turnedBox(b.x + x * c + z * s, b.z - x * s + z * c, w, d, yaw), high });
       };
       at(0, -b.d / 2 + 2, b.w * 0.7, 4);
       for (const s of [-1, 1]) at(s * b.w * 0.18, b.d * 0.2, 1.5, 3);
       for (const s of [-1, 1]) at(s * b.w * 0.32, b.d * 0.2, 0.4, 0.4);
-    } else all.push({ ...turnedBox(b.x, b.z, b.w, b.d, b.yaw ?? 0), high: (b.y ?? 0) + b.h + ROOF });
+    } else all.push({ ...turnedBox(b.x, b.z, b.w, b.d, b.yaw ?? 0), high });
   }
   for (const [from, to] of wallPieces()) {
     const n = Math.round((to - from) / STEP);
     for (let i = 0; i < n; i++) {
       const a = onWall(from + ((to - from) * i) / n),
         b = onWall(from + ((to - from) * (i + 1)) / n);
-      all.push(wallBetween(a.x, a.z, b.x, b.z, TOWN_WALL.thick));
+      all.push(
+        wallBetween(a.x, a.z, b.x, b.z, TOWN_WALL.thick, undefined, land.drawn(a.x, a.z) + TOWN_WALL.height + 1),
+      );
     }
   }
   for (const g of gates)
     for (const s of [-1, 1]) {
       const p = onWall(g.angle + s * (g.half / TOWN_WALL.radius + 0.012));
-      all.push({ x: p.x, z: p.z, hw: 2.5, hd: 2.5, r: 2.5 });
+      all.push({ x: p.x, z: p.z, hw: 2.5, hd: 2.5, r: 2.5, high: land.drawn(TOWN_WALL.x, TOWN_WALL.z) + GATE_TOWER });
     }
   return all;
 }

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
 import { RING_RADIUS, skyRings } from '../src/rules/skyRings';
-import { PlanePhysics } from '../src/vehicles/planePhysics';
-import { Colliders, makeColliders } from '../src/world/colliders';
+import { type Air, PlanePhysics } from '../src/vehicles/planePhysics';
+import { type Collider, Colliders, makeColliders } from '../src/world/colliders';
+import { addHideoutColliders } from '../src/world/hideouts';
+import { addIslandColliders } from '../src/world/island';
 import { airportWalls } from '../src/world/island/airport';
 import { settlementColliders } from '../src/world/island/settlements';
 import {
   AIRPORT,
   AIRPORT_HOUSES,
+  atHonkCity,
   BOARDING,
   inAirport,
   land,
@@ -25,7 +28,7 @@ const idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, shiftUp: false, 
   DT = 1 / 120,
   layout = makeLayout(),
   ground = makeGround(layout),
-  flat = { height: () => 0, surface: () => 'road' as const };
+  flat: Air = { height: () => 0, surface: () => 'road', below: () => ({ y: 0, water: false }) };
 
 const fly = (p: PlanePhysics, seconds: number, input: Partial<CarInput>, look: () => void = () => {}) => {
   for (let t = 0; t < seconds; t += DT) {
@@ -34,7 +37,7 @@ const fly = (p: PlanePhysics, seconds: number, input: Partial<CarInput>, look: (
   }
 };
 /** In the air over nothing but a flat field. */
-const cruising = (y = 80, world = flat as ConstructorParameters<typeof PlanePhysics>[0]) => {
+const cruising = (y = 80, world = flat) => {
   const p = new PlanePhysics(world, WORLD);
   p.place(0, -800, 0);
   Object.assign(p, { y, flying: true, speed: 44 });
@@ -89,6 +92,15 @@ describe('the rings in the sky', () => {
 });
 
 describe('houses and a plane', () => {
+  it('nothing at all is solid high in the sky', () => {
+    const all: Collider[] = [],
+      walls = Object.assign(new Colliders(), { add: (c: Collider) => all.push(c) });
+    addIslandColliders(walls);
+    addHideoutColliders(walls);
+    expect(all.length).toBeGreaterThan(1000);
+    const endless = all.filter((c) => c.high === undefined || c.high > ground.height(c.x, c.z) + 250);
+    expect(endless.map((c) => `${Math.round(c.x)} ${Math.round(c.z)}`)).toEqual([]);
+  });
   it('are solid up to the roof, and free above', () => {
     const walls = new Colliders();
     for (const c of settlementColliders()) walls.add(c);
@@ -173,11 +185,56 @@ describe('a plane', () => {
     }
   });
   it('does not land in the water', () => {
-    const sea = { height: () => -3, surface: () => 'water' as const },
+    // Deep sea: its bed is far below its surface.
+    const sea: Air = { height: () => -13, surface: () => 'water', below: () => ({ y: -0.9, water: true }) },
       p = cruising(20, sea);
     // Not for a moment
     fly(p, 12, { brake: 1 }, () => expect(p.flying).toBe(true));
-    expect(p.y).toBeGreaterThan(-2);
+    expect(p.y).toBeGreaterThan(1);
+  });
+  it('is held up by water, by the hill over a tunnel, and by a bridge only from above', () => {
+    // Out in the bay, in the lake and in the river, everywhere where a wheel would be in the water
+    let deep = 0;
+    for (let x = WORLD.west - 400; x < WORLD.east + 400; x += 60)
+      for (let z = WORLD.north - 400; z < WORLD.south + 400; z += 60) {
+        const { y, water } = ground.below(x, z, 100);
+        expect(y, `${x} ${z}`).toBeGreaterThan(-1.5);
+        if (water && ground.height(x, z) < -10) deep++;
+      }
+    expect(deep).toBeGreaterThan(50);
+    let bridges = 0,
+      tunnels = 0;
+    for (const { points, over } of land.roads.roads.flatMap((r) =>
+      r.points.map((p) => ({ points: p, over: land.roads.overAt(p.x, p.z) })),
+    )) {
+      if (!over) continue;
+      const { x, z } = points,
+        open = land.open(x, z);
+      if (atHonkCity(x, z)) continue;
+      if (over.over === 'tunnel') {
+        tunnels++;
+        expect(ground.below(x, z, over.y + 1).y).toBeCloseTo(open);
+      } else if (over.y - open > 4) {
+        bridges++;
+        expect(ground.below(x, z, over.y + 5).y).toBeCloseTo(over.y);
+        // Under it nobody is lifted onto it.
+        expect(ground.below(x, z, over.y - 3).y).toBeLessThan(over.y - 0.7);
+      }
+    }
+    expect(Math.min(bridges, tunnels)).toBeGreaterThan(3);
+  });
+  it('hops off a roof, and runs only into walls', () => {
+    const p = cruising(30);
+    expect(p.hop(30.2)).toBe(true);
+    expect([p.y, p.vy > 0]).toEqual([30.2, true]);
+    expect(p.hop(45)).toBe(false);
+    p.flying = false;
+    expect(p.hop(30.2)).toBe(false);
+  });
+  it('does not land upside down', () => {
+    const p = cruising(0.3);
+    p.step({ ...idle, brake: 1, handbrake: true }, DT);
+    fly(p, 0.9, { brake: 1 }, () => expect(p.flying).toBe(true));
   });
   it('is turned around at the end of the world', () => {
     const p = cruising();

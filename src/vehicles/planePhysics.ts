@@ -23,6 +23,11 @@ const BANK = 0.95,
 /** Seconds for a roll. */
 const ROLL_SECONDS = 1.1;
 
+/** The world as a plane needs it. */
+export interface Air extends Ground {
+  /** The top of whatever is below somebody at the height `y`: a hill, a bridge, or water, which is no place to land. */
+  below(x: number, z: number, y: number): { y: number; water: boolean };
+}
 /** The world ends here; behind it the wind turns everybody around. */
 export interface Edges {
   west: number;
@@ -64,7 +69,7 @@ export class PlanePhysics {
   private wasHeld = false;
 
   constructor(
-    private readonly ground: Ground,
+    private readonly ground: Air,
     private readonly edges: Edges,
   ) {}
 
@@ -138,25 +143,22 @@ export class PlanePhysics {
       this.rolling = left > 0 ? Math.sign(this.rolling) * left : 0;
     }
 
-    const under = ground.height(this.x, this.z),
+    const { y: under, water } = ground.below(this.x, this.z, this.y),
       high = this.y - under,
       far = this.speed * LOOK_AHEAD,
-      ahead = Math.max(
-        ground.height(this.x + Math.sin(this.yaw) * far, this.z + Math.cos(this.yaw) * far),
-        ground.height(this.x + (Math.sin(this.yaw) * far) / 2, this.z + (Math.cos(this.yaw) * far) / 2),
-      ),
-      flat = Math.abs(ahead - under) / far < TOO_STEEP,
-      wet = ground.surface(this.x, this.z) === 'water';
+      reach = (m: number) => ground.below(this.x + Math.sin(this.yaw) * m, this.z + Math.cos(this.yaw) * m, this.y).y,
+      ahead = Math.max(reach(far), reach(far / 2)),
+      flat = Math.abs(ahead - under) / far < TOO_STEEP;
     let want = input.gas * CLIMB - input.brake * SINK;
     if (this.y > CEILING) want = Math.min(want, 0);
     // Softer the lower it is: everybody lands well.
-    const lands = input.brake > 0.1 && flat && !wet;
+    const lands = input.brake > 0.1 && flat && !water && !this.rolling;
     if (want < 0) want = Math.max(want, -(1.4 + Math.max(0, high) * 0.4));
     if (!lands) want = Math.max(want, (Math.max(ahead, under) + CLEAR - this.y) / LOOK_AHEAD);
     this.vy = damp(this.vy, want, want > this.vy ? 3 : 1.6, dt);
     this.forward(dt);
     this.y += this.vy * dt;
-    const floor = ground.height(this.x, this.z);
+    const { y: floor } = ground.below(this.x, this.z, this.y);
     if (this.y <= floor) {
       this.y = floor;
       if (lands) {
@@ -180,6 +182,13 @@ export class PlanePhysics {
     return clamp(-off * 2, -1, 1);
   }
 
+  /** Came down on something with its top at this height: up again. False for whoever runs into its side. */
+  hop(top: number): boolean {
+    if (!this.flying || this.y < top - 1) return false;
+    this.y = top;
+    this.vy = Math.max(this.vy, 2.5);
+    return true;
+  }
   /** Against a house. It bounces off like a ball; returns how hard. */
   bounce(nx: number, nz: number, depth: number): number {
     this.x += nx * depth;

@@ -1,6 +1,6 @@
 import { Plane } from '../vehicles/plane';
 import { circlesOf, nearestTo } from '../world/motion';
-import { AIRPORT, PARKED_PLANE, TAKE_OFF, WORLD } from '../world/plan';
+import { AIRPORT, CAR_PARK, PARKED_PLANE, TAKE_OFF, WORLD } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 import { SkyRound } from './skyRound';
@@ -42,6 +42,8 @@ export class Rides {
     pose.place(x, z, yaw, y);
     root.position.set(x, y + 0.1, z);
     root.rotation.set(0, yaw, 0);
+    // The propeller stops.
+    this.plane.animate(0);
   }
 
   /** The car stands in the ring of the airport. */
@@ -59,7 +61,9 @@ export class Rides {
   leave() {
     if (!this.player.ride) return;
     const { pose } = this.plane,
-      { x, y, z, yaw } = pose.parked ? pose : PARKED_PLANE;
+      // Also when it still rolls. But the plane goes back to its place, and nobody may stand in there.
+      stays = !pose.flying && Math.hypot(pose.x - PARKED_PLANE.x, pose.z - PARKED_PLANE.z) > 12,
+      { x, y, z, yaw } = stays ? pose : CAR_PARK;
     this.player.leaveRide(x, z, yaw, y);
     this.sky.stop();
     this.park();

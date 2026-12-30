@@ -108,7 +108,8 @@ export class Game implements GameContext {
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
   readonly surprises: Surprises;
-  readonly rides: Rides;
+  /** Only where there is an airport. */
+  readonly rides?: Rides;
   readonly screens: Screens;
   private readonly frameRate: FrameRate;
 
@@ -165,7 +166,7 @@ export class Game implements GameContext {
     this.stars = new StarHunt(this, this.player);
     this.explorer = new Explorer(this, this.player, this.jobs);
     this.surprises = new Surprises(this, this.player);
-    this.rides = new Rides(this, this.player);
+    if (HONK_CITY) this.rides = new Rides(this, this.player);
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
@@ -250,10 +251,10 @@ export class Game implements GameContext {
     jobs.onPlane = () =>
       this.changeSeat(() => {
         this.police.hide('Cars cannot fly.');
-        this.rides.boardPlane();
+        this.rides?.boardPlane();
       });
     this.navigator.extraPins = () =>
-      this.rides.flying
+      this.rides?.flying
         ? [
             { ...this.rides.sky.next, icon: '💫', far: true },
             { ...PARKED_PLANE, icon: '✈️', far: true },
@@ -455,7 +456,7 @@ export class Game implements GameContext {
   /** Puts the car back on the nearest road. */
   /** Because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
-    if (this.player.ride) this.changeSeat(() => this.rides.leave());
+    if (this.player.ride) this.changeSeat(() => this.rides?.leave());
     else if (this.police.police.caught > 0) this.hud.toast('👮 Not while they have you!');
     else this.rescue();
   }
@@ -616,7 +617,7 @@ export class Game implements GameContext {
     this.stars.update();
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
-    this.rides.update(dt);
+    this.rides?.update(dt);
     jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();

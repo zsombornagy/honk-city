@@ -8,6 +8,7 @@ export { makeCityGround, makeGround, rampHeight, type WorldGround } from './grou
 export {
   AIRPORT_HOUSES,
   BOARDING,
+  CAR_PARK,
   inAirport,
   onTarmac,
   PARKED_PLANE,

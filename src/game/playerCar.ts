@@ -153,6 +153,8 @@ export class PlayerCar {
   board(ride: Ride) {
     this.repairAtOnce();
     this.ride = ride;
+    // Or its mirror would go on being painted
+    this.mesh.sitInside(false);
     this.mesh.root.visible = false;
     this.game.sound.setEngine(ride.voice);
     this.followRide(ride);
@@ -184,6 +186,10 @@ export class PlayerCar {
     const { x, y, z } = this.physics,
       hit = this.game.obstacles.hit(x, z, ride.radius, y + 0.5, (thing) => this.knockAway(thing));
     if (!hit) return;
+    if (hit.top !== undefined && ride.hop(hit.top)) {
+      this.followRide(ride);
+      return;
+    }
     const into = ride.bounce(hit.nx, hit.nz, hit.depth);
     this.followRide(ride);
     if (into < 2 || this.bumpPause > 0) return;
@@ -237,7 +243,8 @@ export class PlayerCar {
         z: c.z - z,
         yaw: wrapAngle(c.yaw - yaw),
         pitch: c.pitch - pitch,
-        roll: c.roll - roll,
+        // A plane that begins to roll is a whole turn further at once.
+        roll: wrapAngle(c.roll - roll),
       };
     }
     this.bumpPause -= dt;

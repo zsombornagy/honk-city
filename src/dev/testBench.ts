@@ -81,16 +81,27 @@ export class TestBench {
   }
   /** Out of the car and into the plane, without the way to the airport. */
   boardPlane() {
-    this.game.rides.boardPlane();
+    this.game.rides?.boardPlane();
   }
   get riding() {
     return !!this.game.player.ride;
   }
   get plane() {
-    return this.game.rides.plane.pose;
+    return this.game.rides!.plane.pose;
+  }
+  /** How far the plane leans in the picture. */
+  get planeLean() {
+    return this.game.rides!.plane.root.rotation.z;
+  }
+  get propellerStands() {
+    return this.game.rides!.plane.propellerStands;
+  }
+  /** The mirror of the car is painted in every frame. */
+  get mirrorOn() {
+    return this.game.player.mesh.cockpit.group.visible;
   }
   get skyRing() {
-    return this.game.rides.sky.next;
+    return this.game.rides!.sky.next;
   }
   startHunt(minutes: number) {
     this.game.startHunt(minutes);

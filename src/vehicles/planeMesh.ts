@@ -160,6 +160,10 @@ export class PlaneMesh {
     this.root.rotation.order = 'YXZ';
   }
 
+  /** One sees the blades, and not only a blur. */
+  get still() {
+    return this.propeller.visible;
+  }
   /** `power` is 0 when the engine is off. */
   animate(power: number, dt: number) {
     // Not faster than a screen can show, or it seems to stand still.

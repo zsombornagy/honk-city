@@ -11,11 +11,21 @@ export interface Collider {
   to?: readonly [x: number, z: number];
   /** A box that stands at an angle: half its real width and depth, and how it is turned. */
   turned?: { hw: number; hd: number; sin: number; cos: number };
-  /** Only solid between these heights: the railing of a bridge does not stop who drives below. */
+  /**
+   * Only solid between these heights: the railing of a bridge does not stop who drives below. Everything needs a `high`, or a plane
+   * runs into it in the middle of the sky.
+   */
   low?: number;
   high?: number;
   /** The tree, stone or rail that stands here. It does not stop a car but flies away, see `LooseThings`. */
   loose?: object;
+}
+/** The way out of something solid, and where its top is if it has one. */
+export interface Hit {
+  nx: number;
+  nz: number;
+  depth: number;
+  top?: number;
 }
 const CELL = 24;
 /** Over its walls a house has a roof of about so many metres. Above that a plane has room. */
@@ -41,14 +51,8 @@ export class Colliders {
    * Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. Who passes `knock` is not
    * stopped by loose things, and hears of each one it touches.
    */
-  hit(
-    x: number,
-    z: number,
-    r: number,
-    y?: number,
-    knock?: (thing: object) => void,
-  ): { nx: number; nz: number; depth: number } | undefined {
-    let best: { nx: number; nz: number; depth: number } | undefined;
+  hit(x: number, z: number, r: number, y?: number, knock?: (thing: object) => void): Hit | undefined {
+    let best: Hit | undefined;
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
         for (const c of this.cells.get(this.key(cx, cz)) ?? []) {
@@ -103,7 +107,7 @@ export class Colliders {
             knock(c.loose);
             continue;
           }
-          if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };
+          if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth, top: c.high };
         }
     return best;
   }
