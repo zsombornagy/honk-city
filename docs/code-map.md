@@ -102,12 +102,16 @@ One file for each car: numbers for driving, for the shop, and for the shape.
 
 | File | What for |
 |---|---|
+| `baron.ts` | The big saloon with chrome everywhere |
 | `bean.ts` | The first car, small and free |
+| `boxy.ts` | The off-roader drawn with a ruler |
 | `bus.ts` | The school bus |
 | `camper.ts` | The camper with its surfboards |
 | `colors.ts` | Colours of parts that every car has |
 | `comet.ts` | The racing car, the fastest and dearest |
+| `coupe.ts` | The sporty car with a long bonnet |
 | `duck.ts` | A rubber duck on wheels |
+| `estate.ts` | The fast family car |
 | `fireengine.ts` | The fire engine |
 | `goat.ts` | The square off-roader |
 | `hotdog.ts` | The sausage |
@@ -124,6 +128,7 @@ One file for each car: numbers for driving, for the shop, and for the shape.
 | `truckTrim.ts` | Grille, lamps and bumpers that the trucks share |
 | `types.ts` | What a car has to say about itself |
 | `wagon.ts` | The estate car with wood and luggage |
+| `wedge.ts` | The flat sports car with its engine under glass |
 
 ## `src/world`
 

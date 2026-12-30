@@ -246,6 +246,11 @@ const CARS: Record<CarId, true> = {
   limo: true,
   duck: true,
   comet: true,
+  estate: true,
+  boxy: true,
+  baron: true,
+  coupe: true,
+  wedge: true,
 };
 export const CAR_COUNT = Object.keys(CARS).length;
 const GEARS: Record<GearMode, true> = { auto: true, stick: true, clutch: true };

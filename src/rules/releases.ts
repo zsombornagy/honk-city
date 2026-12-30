@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.13.0',
+    date: '2026-12-30',
+    title: 'Five new cars',
+    news: [
+      {
+        icon: '🚙',
+        text: 'Quick Quentin is a family car that is much too fast, and Boxy Boris climbs over everything.',
+      },
+      { icon: '🚘', text: 'Baron Bling has more chrome than paint, and a little crown on its bonnet.' },
+      { icon: '🏎️', text: 'Zippy Zoe loves corners. Lady Lightning is so flat that she looks under other cars.' },
+      { icon: '🚦', text: 'Some of them drive around in the city and on the island as well.' },
+    ],
+  },
+  {
     version: '2.12.0',
     date: '2026-12-30',
     title: 'Your own buttons',

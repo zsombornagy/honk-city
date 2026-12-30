@@ -61,7 +61,9 @@ One line in `GOALS` in `src/rules/goals.ts`. The `id` is stored in saved games: 
 Look through the camera on the bonnet (`bonnetView`) as well: lamps or a sausage on the roof are easily in front of it. A test
 complains if it does not see the road, and if the last gear is never reached.
 
-No names, badges or shapes of real makes: a round badge on a van or a blue oval is enough to look like one.
+No names or badges of real makes, and nothing in front that only one make has: a round badge on a van, a blue oval, four rings or two kidneys are
+enough. A *kind* of car belongs to nobody. A fast estate, a chrome saloon or a boxy off-roader may remind of real ones, with a face of
+its own.
 
 The garage with its picture, the inside view, crashes and tests follow. To see it in traffic, add it to `ON_THE_ROAD` in
 `src/world/driver.ts`. Look at it with `node tools/gallery.mjs <folder> cars [ids]`,

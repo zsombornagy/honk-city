@@ -19,7 +19,12 @@ export type CarId =
   | 'hotrod'
   | 'limo'
   | 'duck'
-  | 'comet';
+  | 'comet'
+  | 'estate'
+  | 'boxy'
+  | 'baron'
+  | 'coupe'
+  | 'wedge';
 
 /** How a car drives and behaves in the game: plain numbers, no geometry. */
 export interface CarSpec {

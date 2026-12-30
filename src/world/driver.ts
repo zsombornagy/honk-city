@@ -5,7 +5,18 @@ import { type Contact, circlesOf, type MovingBody } from './motion';
 import type { Point } from './plan';
 
 /** What people drive here. */
-export const ON_THE_ROAD: CarId[] = ['bean', 'pickup', 'wagon', 'icecream', 'bean', 'taxi', 'goat', 'camper'];
+export const ON_THE_ROAD: CarId[] = [
+  'bean',
+  'pickup',
+  'wagon',
+  'icecream',
+  'estate',
+  'taxi',
+  'goat',
+  'camper',
+  'baron',
+  'boxy',
+];
 const COLORS = [0xf2f2f2, 0x4a7fb5, 0x59a96a, 0xe0a030, 0x9a6fb0, 0x707884, 0x3fb8b0];
 /** Dented cars are whole again when they are this far away. */
 const MENDED = 110;

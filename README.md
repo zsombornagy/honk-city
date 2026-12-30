@@ -101,7 +101,7 @@ Seven ideas worth a look:
   light (`src/graphics/lamplight.ts`), waves, 15,000 tufts of grass that travel with the camera, and rooms
   behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
-  the 17 cars sound different, react to the gas pedal, and cough when they are damaged.
+  the 22 cars sound different, react to the gas pedal, and cough when they are damaged.
 - **A robot test driver.** `npm run playtest` finishes the jobs of the city in the real game (`npm run island` does those
   of the island), then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.

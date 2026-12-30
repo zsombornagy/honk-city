@@ -32,8 +32,23 @@ const MORE_CARS = {
   limo: 'Long Larry',
   duck: 'Captain Quack',
   comet: 'Night Comet',
+  estate: 'Quick Quentin',
+  boxy: 'Boxy Boris',
+  baron: 'Baron Bling',
+  coupe: 'Zippy Zoe',
+  wedge: 'Lady Lightning',
 };
-const HIGH = { icecream: 1.9, monster: 1.5, camper: 1.1, hotdog: 1.1, bus: 1.3, fireengine: 1.3, duck: 1.3, goat: 1.1 },
+const HIGH = {
+    icecream: 1.9,
+    monster: 1.5,
+    camper: 1.1,
+    hotdog: 1.1,
+    bus: 1.3,
+    fireengine: 1.3,
+    duck: 1.3,
+    goat: 1.1,
+    boxy: 1.05,
+  },
   FAR = {
     icecream: 1.5,
     monster: 1.4,
@@ -46,6 +61,8 @@ const HIGH = { icecream: 1.9, monster: 1.5, camper: 1.1, hotdog: 1.1, bus: 1.3, 
     fireengine: 1.6,
     limo: 1.45,
     duck: 1.3,
+    boxy: 1.15,
+    baron: 1.15,
   };
 /** Where cars stand for their portraits: the road along the southern beach. */
 const X = 24,

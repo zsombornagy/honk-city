@@ -136,7 +136,7 @@ GitHub Actions publishes only `dist/` to GitHub Pages.
 **Why.** The first version stretched one recording over four times its pitch and hid a buzzer under it. A measurement showed that the
 free recordings are almost only a hum below 80 Hz, which small speakers cannot play. A model has every
 engine speed, answers to the gas pedal, gives each car a voice from nine numbers, and can cough when it is damaged.
-**Instead of** many recordings at fixed speeds that fade into each other: good ones cost money, 17 cars would be a big
+**Instead of** many recordings at fixed speeds that fade into each other: good ones cost money, 22 cars would be a big
 download, and damage would need more of them.
 **Costs.** Tuning by ear and by looking at spectra. Without audio worklets the engine is silent.
 
@@ -265,7 +265,7 @@ Place, size and direction are real, walls and colours are not.
 ## 36. The garage paints its own pictures of the cars
 
 `src/game/portraits.ts` draws each car once with the graphics card of the game and turns the result into a small picture.
-**Why.** With seventeen cars a name and a joke are not enough to choose. The pictures are always right: a new car has one without
+**Why.** With twenty-two cars a name and a joke are not enough to choose. The pictures are always right: a new car has one without
 any work, and it changes with the paint.
 **Instead of** picture files, which somebody has to make again after every change, or cars that turn in the menu, which would
 keep the graphics card busy while the game rests.
