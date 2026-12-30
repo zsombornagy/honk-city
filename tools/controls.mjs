@@ -698,7 +698,8 @@ await check('a click on the map puts a pin there, and the arrow, the way and the
     bench.save.stats.pizzas = 1;
     const { x, z } = plan.NETWORK.along(
       plan.NETWORK.edges.find((e) => e.name === 'Cabbage Road'),
-      260,
+      // Not close to an icon: that would be chosen instead of the road
+      120,
     );
     return { x, z };
   });
