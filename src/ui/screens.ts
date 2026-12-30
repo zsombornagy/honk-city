@@ -704,22 +704,24 @@ export class Screens {
             h('h2', {}, 'Things to do'),
             button('Back', back, 'main'),
           ),
+          !!this.host.giveUp() && h('p', {}, 'All of this waits until the police chase is over.'),
           ...this.host.tasks().map((t) =>
             h(
               'div',
               { class: 'task' },
               h('span', { class: 'icon' }, t.icon),
               h('div', {}, h('b', {}, t.name), h('small', {}, t.about)),
-              button(`Show me · ${metresText(t.metres)}`, () => {
-                const cancelJob = this.host.cancelJob(),
-                  go = () => {
-                    cancelJob?.();
-                    t.go();
-                    this.host.play();
-                  };
-                if (cancelJob) this.askToStop(`Stop it, show me ${t.name}`, go, () => this.tasks(back));
-                else go();
-              }),
+              !this.host.giveUp() &&
+                button(`Show me · ${metresText(t.metres)}`, () => {
+                  const cancelJob = this.host.cancelJob(),
+                    go = () => {
+                      cancelJob?.();
+                      t.go();
+                      this.host.play();
+                    };
+                  if (cancelJob) this.askToStop(`Stop it, show me ${t.name}`, go, () => this.tasks(back));
+                  else go();
+                }),
             ),
           ),
         ),
@@ -808,7 +810,7 @@ export class Screens {
             h('h2', {}, '🚨 Police chase'),
             button('Back', back, 'main'),
           ),
-          h('p', {}, 'How long can you get away? Keep moving: whoever stops next to a police car is caught.'),
+          h('p', {}, 'How long can you get away? Keep moving: they catch whoever stops, and they find whoever hides.'),
           h(
             'p',
             {},

@@ -21,8 +21,8 @@ function startPoints(p: Point): (Point & { y: number })[] {
   return [NETWORK.along(edge, s)];
 }
 
-/** The last three only happen in a hunt. */
-export type ChaseEvent = 'start' | 'escaped' | 'bored' | 'caught' | 'lost' | 'back' | 'won' | undefined;
+/** The last four only happen in a hunt. */
+export type ChaseEvent = 'start' | 'escaped' | 'bored' | 'caught' | 'lost' | 'back' | 'found' | 'won' | undefined;
 
 /** A chase against the clock, in seconds. */
 export interface Hunt {
@@ -36,12 +36,19 @@ const HEAD_START = 4,
 const JOINS = [0, 18, 60];
 /**
  * In a hunt each car can be shaken off: so many metres behind for some seconds, or stuck somewhere. Then it stays away for a
- * while. Tried out with a robot that drives like a person who is no expert: it wins about half of the hunts of five
+ * while. Tried out with a robot that drives like a person who is no expert: with the first car it wins more than half of the hunts of five
  * minutes, and only a fast car gets rid of all of them.
  */
 const BEHIND = 45,
   BEHIND_SECONDS = 3,
   AWAY = 12;
+/** A car gets so many seconds to come close before it can be too far behind. */
+const FIRST_LOOK = 8;
+/**
+ * In a hunt nobody wins by hiding: whoever stays within so many metres for so many seconds is found, wherever that is. There will
+ * always be a roof, a hill or a yard that no police car can reach.
+ */
+const HIDING = { metres: 25, seconds: 20 };
 /** Seconds between two cars that come at the same time, so that they do not come out of the same street as one. */
 const APART = 3;
 
@@ -69,6 +76,8 @@ export class Police {
   private calm = 0;
   /** In a hunt: seconds until they are back. */
   private rest = 0;
+  /** In a hunt: where the player has been for some time, and for how long. */
+  private spot = { x: 0, z: 0, seconds: 0 };
 
   constructor() {
     for (const c of this.cars) {
@@ -100,6 +109,16 @@ export class Police {
     this.hunt = { left: seconds, total: seconds };
     this.time = 0;
     this.rest = HEAD_START;
+    this.spot = { x: 0, z: 0, seconds: 0 };
+  }
+  /** In a hunt: how nearly somebody who stays in one place is found, 0..1. */
+  get found() {
+    return this.hunt ? Math.min(1, this.spot.seconds / HIDING.seconds) : 0;
+  }
+  private lookAround(p: PlayerBody, dt: number) {
+    const { spot } = this;
+    if (Math.hypot(p.x - spot.x, p.z - spot.z) > HIDING.metres) this.spot = { x: p.x, z: p.z, seconds: 0 };
+    else spot.seconds += dt;
   }
   /** Whether it is time for a car that is not there yet. */
   private joins(i: number) {
@@ -131,8 +150,7 @@ export class Police {
       to = path[1] ?? p;
     c.place(x, z, Math.atan2(to.x - x, to.z - z), y);
     c.speed = Math.max(16, Math.hypot(p.vx, p.vz) * 0.8);
-    c.stuck = c.behind = c.away = 0;
-    c.forget();
+    c.arrive();
     c.distance = Math.hypot(x - p.x, z - p.z);
     c.visible = true;
   }
@@ -163,6 +181,11 @@ export class Police {
         this.enter(this.cars[0], p);
         return 'back';
       }
+      this.lookAround(p, dt);
+      if (this.found >= 1) {
+        this.stop();
+        return 'found';
+      }
     }
     this.time += dt;
     for (const [i, c] of this.cars.entries()) {
@@ -173,8 +196,10 @@ export class Police {
       touching = false;
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
-      const d = Math.hypot(p.x - c.x, p.z - c.z);
+      const d = Math.hypot(p.x - c.x, p.z - c.z),
+        closer = c.distance - d;
       c.distance = d;
+      c.here += dt;
       near = Math.min(near, d);
       // Close by they come straight at you. Otherwise they keep to the roads.
       if (d < 26) {
@@ -183,7 +208,10 @@ export class Police {
       } else {
         c.forget();
         const path = route(c, p, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }),
-          aim = path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11) ?? p;
+          leaves = path.at(-2) ?? p,
+          // The player is somewhere beside the road, and this is the nearest it gets on wheels: now straight on.
+          beside = hunt && d < Math.hypot(p.x - leaves.x, p.z - leaves.z) + 12,
+          aim = (!beside && path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11)) || p;
         // Those of a hunt can be left behind by somebody who drives well.
         const want = hunt
           ? clamp(speed * 0.85 + 1 + pathLength(path) * 0.03, 12, 34)
@@ -201,18 +229,24 @@ export class Police {
             c.z += (oz / gap) * (3 - gap) * 0.5;
           }
         }
-      c.stuck = c.speed < 2 && d > 14 && c.dizzy <= 0 ? c.stuck + dt : 0;
       if (hunt) {
-        c.behind = d > BEHIND ? c.behind + dt : 0;
-        if (c.stuck > 3 || (c.behind > BEHIND_SECONDS && this.time > 8)) {
+        // In the tunnel below the player it is close only on the map.
+        const wrongFloor = Math.abs(c.y - p.y) > 8;
+        if (d < BEHIND && !wrongFloor) c.behind = 0;
+        // One that still comes closer has not lost anybody, however long the way is.
+        else if (c.here > FIRST_LOOK && (wrongFloor || closer < dt)) c.behind += dt;
+        if ((c.goesNowhere() && d > 8 && c.dizzy <= 0) || c.behind > BEHIND_SECONDS) {
           c.visible = false;
           c.away = AWAY;
         }
-      } else if (c.stuck > 3) this.enter(c, p);
+      } else {
+        c.stuck = c.speed < 2 && d > 14 && c.dizzy <= 0 ? c.stuck + dt : 0;
+        if (c.stuck > 3) this.enter(c, p);
+      }
       if (d < 7.5 && Math.abs(c.y - p.y) < 4) touching = true;
     }
-    // In a hunt it is not enough to creep in circles, but there is a little more time to get off a wall.
-    const [slow, patience] = hunt ? [4, 3] : [2.5, 1.8];
+    // In a hunt there is more time, because a small car has to back out of a corner with three of them around it.
+    const [slow, patience] = hunt ? [3, 3.5] : [2.5, 1.8];
     this.caught = clamp(this.caught + (touching && speed < slow ? dt / patience : -dt), 0, 1);
     this.escaped = clamp(this.escaped + (near > 70 && this.time > 8 ? dt / 5 : -dt / 3), 0, 1);
     if (hunt && this.caught < 1) {

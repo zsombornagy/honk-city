@@ -36,7 +36,8 @@ export function makeScreenHost(game: Game): ScreenHost {
       nearest = <T extends Point>(all: T[]) =>
         all.filter((p) => far(p) < reach).sort((a, b) => far(a) - far(b))[0] as T | undefined;
     const sight = nearest(explorer.places),
-      ring = nearest(jobs.startPoints.filter((p) => !p.job || p.alwaysOnMap));
+      // In a chase against the clock there are no rings.
+      ring = game.police.police.hunt ? undefined : nearest(jobs.startPoints.filter((p) => !p.job || p.alwaysOnMap));
     if (ring && (!sight || far(ring) < far(sight))) {
       const { icon, name, about, metres, go } = task(ring);
       return { icon, name, about, metres, x: ring.x, z: ring.z, show: go };

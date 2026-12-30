@@ -137,7 +137,9 @@ export class JobDirector {
 
   /** Where the player should drive now. */
   get next(): Point | undefined {
-    return this.current?.stop.spot ?? this.destination;
+    if (this.current) return this.current.stop.spot;
+    // A ring that was chosen before the chase waits until it is over.
+    return this.closed && this.destination?.marker ? undefined : this.destination;
   }
 
   private near(p: Point & { y?: number }, radius = MARKER_RADIUS - 0.4, floor = 6) {
@@ -226,6 +228,8 @@ export class JobDirector {
         p.armed = true;
         continue;
       }
+      // Whoever is caught in a ring did not come for the job.
+      if (this.closed) p.armed = false;
       if (!p.armed || !p.marker.group.visible) continue;
       result = 'waiting';
       if (standing) this.standing += dt;

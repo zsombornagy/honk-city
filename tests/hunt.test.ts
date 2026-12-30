@@ -72,30 +72,59 @@ describe('a chase against the clock', () => {
         vz: -Math.sin(a) * 3.5,
       };
     };
-    expect(play(police, 300, creep, 'caught').at(-1)?.[0]).toBe('caught');
+    const [end, when] = play(police, 300, creep).at(-1)!;
+    expect(['caught', 'found']).toContain(end);
+    expect(when).toBeLessThan(60);
   });
-  it('goes on after the police have lost the player: they come back from somewhere else', () => {
+  it('goes on after somebody fast has shaken them off: they come back from somewhere else', () => {
     const police = new Police();
     police.startHunt(300);
-    play(police, 5, () => parked);
-    // Suddenly on the other side of the city, and again when all of them are back
-    let side = 1,
-      moves = Infinity;
+    // Around the city at 180 km/h, which no police car can do
+    const racer = (t: number): PlayerBody => {
+      const a = t * 0.24;
+      return { ...parked, x: Math.sin(a) * 210, z: Math.cos(a) * 210, vx: Math.cos(a) * 50, vz: -Math.sin(a) * 50 };
+    };
     const events: ChaseEvent[] = [];
-    for (let t = 0; t < 100; t += DT) {
-      const event = police.update(DT, t, { ...parked, x: 219 * side, z: 219 * side, vx: 5 }, around, true);
+    for (let t = 0; t < 200; t += DT) {
+      const event = police.update(DT, t, racer(t), around, true);
       if (event) events.push(event);
-      if (t > moves) {
-        side = -side;
-        moves = Infinity;
-      }
-      if (event === 'back') {
-        expect(police.nearest).toBeGreaterThan(60);
-        moves = t + 7;
-      }
+      if (event === 'back') expect(police.nearest).toBeGreaterThan(60);
       if (event === 'lost') expect(police.cars.some((c) => c.visible)).toBe(false);
     }
-    expect(events.slice(0, 4)).toEqual(['lost', 'back', 'lost', 'back']);
+    expect(events.slice(0, 4)).toEqual(['back', 'lost', 'back', 'lost']);
+  });
+  it('is not won by hiding, wherever that is', () => {
+    const places = {
+      'far from every road': { x: 0, z: 0, y: 500 },
+      'beside a country road': { x: -1120, z: -490 },
+      'on the hill above the tunnel': { x: -100, z: -1150 },
+      'behind a building': { x: -200, z: -100 },
+    };
+    for (const [name, at] of Object.entries(places)) {
+      const police = new Police(),
+        me = { ...parked, y: around.ground.height(at.x, at.z), ...at };
+      police.startHunt(300);
+      const [end, when] = play(police, 300, () => me).at(-1)!;
+      expect(['found', 'caught'], name).toContain(end);
+      expect(when, name).toBeLessThan(120);
+    }
+  });
+  it('gives each car time to come close, and never drops one that is still coming', () => {
+    const police = new Police();
+    police.startHunt(300);
+    const walk = (t: number): PlayerBody => ({ ...parked, z: -200 + t * 5, vz: 5 });
+    const shown = [0, 0, 0];
+    for (let t = 0; t < 75; t += DT) {
+      if (police.update(DT, t, walk(t), around, true) === 'caught') break;
+      for (const [i, c] of police.cars.entries()) {
+        if (c.visible) shown[i] += DT;
+        else if (shown[i]) {
+          expect(shown[i], `car ${i} at ${t}`).toBeGreaterThan(8);
+          shown[i] = 0;
+        }
+      }
+    }
+    expect(shown[0]).toBeGreaterThan(0);
   });
   it('lets a car that is stuck stay away for a while, and does not put it next to the player again', () => {
     const police = new Police();
@@ -105,14 +134,16 @@ describe('a chase against the clock', () => {
       return { ...parked, x: Math.sin(a) * 30, z: Math.cos(a) * 30, vx: 12 };
     };
     // Until there are two of them, so that the hunt goes on without the first one
-    play(police, 30, circle);
     const [first, second] = police.cars;
+    let now = 0;
+    for (; now < 60 && !(now > 12 && first.visible && second.visible); now += DT)
+      police.update(DT, now, circle(now), around, true);
     expect(first.visible && second.visible).toBe(true);
     // As if it stood behind a wall
     first.place(130, 130, 0);
     first.stuck = 2.99;
     let gone = 0;
-    for (let t = 30; t < 50 && (!gone || !first.visible); t += DT) {
+    for (let t = now; t < now + 20 && (!gone || !first.visible); t += DT) {
       if (first.visible) first.speed = 0;
       police.update(DT, t, circle(t), around, true);
       if (!first.visible) gone += DT;

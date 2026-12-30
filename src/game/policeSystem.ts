@@ -44,6 +44,9 @@ export class PoliceSystem {
         if (hunt) this.lose(hunt);
         else this.fine();
         break;
+      case 'found':
+        this.lose(hunt!, '👮 Found you! No hiding in one place.');
+        break;
       case 'lost':
         hud.toast('🕶️ They have lost you!', 'Catch your breath. They will be back.', true, 3);
         sound.coin(2);
@@ -92,15 +95,17 @@ export class PoliceSystem {
   }
   /** In the place where a job tells how it goes: the time, and how nearly they have the player. */
   private showHunt({ left, total }: Hunt) {
-    const { caught, nearest } = this.police;
+    const { caught, found, nearest } = this.police;
     this.game.hud.showJob(
       `🚨 Get away! ${clockText(Math.ceil(left))}`,
       caught > 0.15
         ? 'They have you! Drive!'
-        : nearest > 500
-          ? 'Nobody to be seen …'
-          : `+${huntReward(total / 60)} coins if they do not stop you`,
-      { time: left / total, care: 1 - caught, icon: '👮' },
+        : found > 0.4
+          ? 'Drive on! They know where you are.'
+          : nearest > 500
+            ? 'Nobody to be seen …'
+            : `+${huntReward(total / 60)} coins if they do not stop you`,
+      { time: left / total, care: 1 - Math.max(caught, found), icon: '👮' },
     );
   }
   private win({ total }: Hunt) {
@@ -112,13 +117,13 @@ export class PoliceSystem {
     hud.toast(`🏆 You won! +${coins} coins`, `${clockText(total)} and they never got you.`, true, 6);
     this.game.store();
   }
-  private lose({ left, total }: Hunt) {
+  private lose({ left, total }: Hunt, title = '👮 Got you!') {
     const { save, sound, hud } = this.game,
       coins = comfort(total - left);
     save.money += coins;
     this.player.stop();
     hud.toast(
-      '👮 Got you!',
+      title,
       `You kept going for ${clockText(total - left)}.${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
       true,
       6,

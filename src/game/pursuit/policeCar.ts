@@ -27,6 +27,10 @@ export class PoliceCar extends RoadCar {
   /** In a hunt: seconds of being too far behind, and seconds until it comes back after it has lost the player. */
   behind = 0;
   away = 0;
+  /** Seconds since it came. */
+  here = 0;
+  /** Where it was a moment ago, to see whether it gets anywhere: against a wall the wheels turn all the same. */
+  private mark = { x: 0, z: 0, here: 0 };
   /** Metres to the player. */
   distance = 999;
   /** What the officer wants at the moment: metres behind the player and to the left, and until when. */
@@ -96,6 +100,19 @@ export class PoliceCar extends RoadCar {
       aim: { x: x + fx * 7, z: z + fz * 7 },
       want: clamp(old.speed + behind * 0.55, least, 38),
     };
+  }
+  /** It has just come out of a side street. */
+  arrive() {
+    this.stuck = this.behind = this.away = this.here = 0;
+    this.mark = { x: this.x, z: this.z, here: 0 };
+    this.forget();
+  }
+  /** Asked in every frame: whether it has hardly moved for three seconds. */
+  goesNowhere(): boolean {
+    const { mark, here, x, z } = this;
+    if (here - mark.here < 3) return false;
+    this.mark = { x, z, here };
+    return Math.hypot(x - mark.x, z - mark.z) < 4;
   }
   forget() {
     this.seen = [];

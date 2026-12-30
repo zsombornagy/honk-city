@@ -136,9 +136,23 @@ const hunt = await page.evaluate(() => {
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
   log.lost = save.stats.hunts === hunts && save.stats.caught === fined;
-  // Gives up
+  // The car stands in the ring of the garage, but did not come for it.
+  bench.run(2, () => ({ handbrake: true }), false);
+  log.stays = bench.playing;
+  // A ring that was chosen before leads nowhere during a chase.
+  bench.pause();
+  choose('Things to do').click();
+  [...document.querySelectorAll('.task button')].at(-1).click();
+  bench.run(0.5, undefined, false);
+  const before = bench.path.length;
   start('5 minutes');
   bench.run(1, undefined, false);
+  log.ways = [before > 1, bench.path.length];
+  bench.pause();
+  choose('Things to do').click();
+  log.shows = document.querySelectorAll('.task button').length;
+  bench.play();
+  // Gives up
   bench.pause();
   choose('Give up').click();
   log.givenUp = !bench.police.active && bench.playing;
@@ -158,6 +172,8 @@ say('hunt', hunt);
 assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
 assert.match(hunt.hint, /^No jumping in a chase/);
 assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);
+assert(hunt.stays, 'nobody is pulled into the garage after a chase');
+assert(hunt.ways[0] && hunt.ways[1] === 0 && hunt.shows === 0, 'no way to a ring that is not there');
 assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('Get away'));
 
 // The police do not hang on the player as if on a rod: they fall back, come close and change sides.

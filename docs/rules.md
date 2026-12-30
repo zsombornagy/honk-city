@@ -100,7 +100,7 @@ stateDiagram-v2
   [*] --> Rest: menu, 4 s head start
   Rest --> Chased: back
   Chased --> Rest: lost, all cars shaken off
-  Chased --> [*]: caught, 3 coins for each whole minute
+  Chased --> [*]: caught or found, 3 coins for each whole minute
   Chased --> [*]: won
   Rest --> [*]: won
   Rest --> [*]: given up in the menu
@@ -109,12 +109,15 @@ stateDiagram-v2
 
 - The second car joins after 18 s, the third one after 60 s.
 - They come from where the player will be in 4 seconds, at least 70 m away. From behind they would never see a fast car again.
-- A car that is 45 m behind for 3 s, or stuck, has lost the player and stays away for 12 s. When none is left there are 8 s of rest.
-- Caught is who is slower than 4 m/s next to them for 3 s. Creeping in circles does not help, and there is time to back out of a
-  corner.
-- No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide.
-- The numbers come from a robot that drives like a person who is no expert. It wins about half of the hunts of five minutes, more
-  with a fast car.
+- A car that is 45 m behind for 3 s and does not come closer, stuck, or on another level (in the tunnel below the player) has lost
+  the player and stays away for 12 s. Nobody is behind in the first 8 s after it came. When none is left there are 8 s of rest.
+- Caught is who is slower than 3 m/s next to them for 3.5 s: enough time to back out of a corner.
+- **Hiding does not win.** Whoever stays within 25 m for 20 s is found, wherever that is. The police cannot drive everywhere: there are
+  yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
+- No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up
+  again when the car has left them, so nobody who is caught in one starts a job.
+- The numbers come from a robot that drives like a person who is no expert. With the first
+  car it wins about 6 of 10 hunts of five minutes, with a fast one nearly all.
 
 ### The thief
 
