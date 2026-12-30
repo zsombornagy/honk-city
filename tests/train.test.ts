@@ -5,7 +5,17 @@ import { BACKWARDS, TOP_SPEED, TrainPhysics } from '../src/vehicles/trainPhysics
 import { Colliders, type Hit } from '../src/world/colliders';
 import { isClosed } from '../src/world/island/levelCrossings';
 import { stationWalls } from '../src/world/island/stations';
-import { besideTrack, coast, freshWater, land, NETWORK, onTrack, PLATFORM, RAILWAY } from '../src/world/plan';
+import {
+  besideTrack,
+  coast,
+  freshWater,
+  land,
+  NETWORK,
+  onTrack,
+  PLATFORM,
+  RAILWAY,
+  railsBefore,
+} from '../src/world/plan';
 
 vi.mock('../src/world/buildings/sign', () => ({ signMesh: () => ({}) }));
 
@@ -142,6 +152,37 @@ describe('the train', () => {
       if (still > 5 && still < 5 + 1.5 / 60) stood.push(stations.findIndex((s) => Math.abs(s.stop - train.s) < 2));
     }
     expect(stood).toEqual([1, 2, 3, 4, 5, 0, 1]);
+  });
+  it('has a driver who whistles once at a car on the rails, when it is near', () => {
+    const driver = new TrainDriver(new TrainPhysics(line, 5), [3000]),
+      heard = (free: number[]) => free.map((f) => driver.warns(f));
+    // It was seen from far away first.
+    expect(heard([140, 100, 71, 69, 40, 2, 0])).toEqual([false, false, false, true, false, false, false]);
+    expect(heard([Infinity, 60, 50])).toEqual([false, true, false]);
+  });
+  it('sees a car on the rails also when only its nose or its tail is there', () => {
+    const s = 1500,
+      rails = onTrack(track, s + 100),
+      across = Math.atan2(rails.dx, rails.dz) + Math.PI / 2,
+      car = (out: number, turn: number, length = 4.7) => ({
+        x: rails.x - Math.sin(across) * out,
+        z: rails.z - Math.cos(across) * out,
+        y: rails.y,
+        yaw: across + turn,
+        length,
+        width: 2,
+      });
+    expect(railsBefore(s, car(0, 0))).toBeCloseTo(99, 0);
+    // At a right angle, with its nose in the way, and with its tail
+    for (const turn of [0, Math.PI]) {
+      expect(railsBefore(s, car(3.5, turn))).toBeCloseTo(99, 0);
+      expect(railsBefore(s, car(4.6, turn, 6.6))).toBeCloseTo(99, 0);
+      expect(railsBefore(s, car(4.8, turn))).toBe(Infinity);
+    }
+    // Along the rails, it only has to be beside them.
+    expect(railsBefore(s, car(3.5, Math.PI / 2))).toBe(Infinity);
+    expect(railsBefore(s, { ...car(0, 0), y: rails.y + 8 })).toBe(Infinity);
+    expect(railsBefore(s + 120, car(0, 0))).toBe(Infinity);
   });
   it('brakes for whoever stands on the rails', () => {
     const train = new TrainPhysics(line, 5),

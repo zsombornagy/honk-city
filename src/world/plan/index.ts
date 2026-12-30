@@ -44,10 +44,12 @@ export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';
 export {
   aheadOnTrack,
   besideTrack,
+  type CarOnRails,
   onTrack,
   PLATFORM,
   PLATFORM_HALF,
   RAILWAY,
+  railsBefore,
   type TrainStation,
 } from './island/railway';
 export type { Road, RoadPoint } from './island/roadNet';

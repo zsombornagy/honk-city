@@ -45,7 +45,7 @@ cannot reach, add it there first and see it fail.
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
 | `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |
-| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; others wait for the nose of a long car |
+| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; they stay in line at a barrier; others wait for the nose of a long car |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
 | `album.test.ts` | The photo album is complete and its names are unique |
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
@@ -65,7 +65,7 @@ cannot reach, add it there first and see it fail.
 | `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
-| `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; solid things that move |
+| `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |

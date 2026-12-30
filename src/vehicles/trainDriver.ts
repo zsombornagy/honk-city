@@ -7,6 +7,8 @@ const CRUISE = 17,
   SOFT = 1.5;
 /** Seconds at a platform. */
 const WAIT = 11;
+/** The driver whistles at a car on the rails from so many metres on. */
+const WARNS = 70;
 /** This near to its mark the engine has arrived, metres. */
 const THERE = 1.5;
 
@@ -15,6 +17,7 @@ export class TrainDriver {
   /** Seconds that the train still waits. */
   private waits = 0;
   private wasStopped = false;
+  private warned = false;
 
   constructor(
     private readonly train: TrainPhysics,
@@ -33,6 +36,12 @@ export class TrainDriver {
     return (
       Math.min(...this.stops.map((stop) => (((stop - s + THERE) % line.length) + line.length) % line.length)) - THERE
     );
+  }
+  /** Whether to whistle now: once for each car on the rails, and not before it is near. `free` is how far away it is, or Infinity for nobody. */
+  warns(free: number): boolean {
+    const now = !this.warned && free < WARNS;
+    this.warned = now || (this.warned && free < Infinity);
+    return now;
   }
   /** `free` is how many metres of the rails in front of the engine are empty. */
   drive(free: number, dt: number): CarInput {

@@ -175,7 +175,11 @@ export class Game implements GameContext {
     if (city.island.crossings)
       this.rides = new Rides(this, this.player, {
         crossings: city.island.crossings,
-        cars: () => this.countryTraffic.cars,
+        cars: () =>
+          [
+            ...this.countryTraffic.cars,
+            ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible),
+          ].map(({ x, y, z, yaw, mesh: { spec } }) => ({ x, y, z, yaw, length: spec.length, width: spec.width })),
       });
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({

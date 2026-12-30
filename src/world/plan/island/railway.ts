@@ -1,7 +1,8 @@
+import type { Point } from '../grid';
 import { land } from './land';
 import type { Stand } from './places';
 import type { Road } from './roadNet';
-import { onTrack, PLATFORM_HALF, STOPS, YARD_OUT } from './track';
+import { alongTrack, onTrack, PLATFORM_HALF, STOPS, YARD_OUT } from './track';
 
 /** From the middle of a station to where the middle of the engine stops, so that the coaches stand at the platform. */
 const ENGINE_AHEAD = 24;
@@ -80,4 +81,30 @@ function plan() {
   };
 }
 export const RAILWAY = plan();
+
+/** A car that may stand on the rails, with its real size. */
+export interface CarOnRails extends Point {
+  y: number;
+  yaw: number;
+  length: number;
+  width: number;
+}
+/** Half of the width of the train, and the air that a driver wants beside it. */
+const TRAIN_HALF = 1.42,
+  AIR = 0.25;
+/** Metres of empty rails in front of a car, from `s` on in the direction of the line. Infinity when it is not in the way, also not with its nose. */
+export function railsBefore(s: number, car: CarOnRails): number {
+  const { track, at } = RAILWAY!,
+    r = car.width / 2,
+    reach = Math.max(0, car.length / 2 - r);
+  let free = Infinity;
+  for (const end of [-1, 0, 1]) {
+    const place = alongTrack(track, car.x + Math.sin(car.yaw) * reach * end, car.z + Math.cos(car.yaw) * reach * end),
+      ahead = aheadOnTrack(track, s, place.s);
+    // Beside the rails, behind the engine, or on another floor
+    if (place.d > TRAIN_HALF + r + AIR || ahead > track.length / 2 || Math.abs(car.y - at(place.s).y) > 3) continue;
+    free = Math.min(free, ahead - r);
+  }
+  return free;
+}
 export { onTrack, PLATFORM_HALF };

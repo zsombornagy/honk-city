@@ -23,6 +23,11 @@ export interface Barrier extends Point {
   yaw: number;
 }
 
+/** After so many seconds a driver goes on although another one is in the way, or a jam at a junction would never end. */
+const PATIENT = 5;
+/** Nobody counts further than this. So two who wait for each other notice that there is no barrier. */
+const LONGEST_QUEUE = 8;
+
 class CountryDriver extends Driver {
   edge!: Edge;
   /** 1 from `edge.a` to `edge.b`, -1 back. */
@@ -30,6 +35,8 @@ class CountryDriver extends Driver {
   /** Metres from `edge.a`. */
   s = 0;
   parked = true;
+  /** Which one it is in the line in front of a barrier. 0 is in no line. */
+  queue = 0;
 }
 
 /** Drivers on the free roads outside of the city. There are only a few: they are always where the player is. */
@@ -176,9 +183,23 @@ export class CountryTraffic {
     want = Math.min(want, d.behindAll(car, 6.5));
     for (const o of reckless) want = Math.min(want, d.behind(o, 9));
     // Only for who comes from this side: the other way around it is behind the rails, and there one may not stop.
-    for (const b of closed) if (Math.cos(d.yaw - b.yaw) > 0) want = Math.min(want, d.behind(b, 3.4));
-    if (d.waiting < 5) for (const o of this.list) if (o !== d && !o.parked) want = Math.min(want, d.behind(o, 6.5));
-    d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
+    d.queue = 0;
+    for (const b of closed)
+      if (Math.cos(d.yaw - b.yaw) > 0) {
+        const stop = d.behind(b, 3.4);
+        want = Math.min(want, stop);
+        if (stop < 0.5) d.queue = 1;
+      }
+    if (d.waiting < PATIENT)
+      for (const o of this.list) {
+        if (o === d || o.parked) continue;
+        const stop = d.behind(o, 6.5);
+        want = Math.min(want, stop);
+        if (stop < 0.5 && o.queue && o.queue < LONGEST_QUEUE) d.queue ||= o.queue + 1;
+      }
+    // At a barrier one waits as long as it takes.
+    if (d.queue) d.waiting = 0;
+    else d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
     if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
     d.speed = damp(d.speed, want, want < d.speed ? 4 : 0.9, dt);
     d.x += Math.sin(d.yaw) * d.speed * dt;

@@ -130,7 +130,7 @@ like the roads. `layTrack` makes a smooth line through them that ends where it b
 - **Under a road** the bed of stones lies a little lower than beside it, so it ends exactly where the asphalt begins, at any angle.
 - **Level crossings** (`levelCrossings.ts`). `isClosed` decides from the place, speed and length of the train. A train that waits
   at a platform keeps nobody waiting. A closed lane is a `Barrier`, and `CountryTraffic` brakes for it like for a car that stands
-  there. The arms stop no player: they swing up when a car pushes them.
+  there. Drivers lose their patience after 5 s, or a jam at a junction would never end. Whoever waits in a line at a barrier (`queue`) does not. The arms stop no player: they swing up when a car pushes them.
   Somebody who is in a hurry should not be stuck, and the train brakes for them.
 
 How the train drives is in [driving.md](driving.md#the-train).

@@ -169,8 +169,9 @@ It does not roll away on a slope, and it climbs every slope of the line. A real 
 it follows a bend and a slope. `hit()` says whether something touches the train. `Colliders.moving` asks it together with
 the walls, so cars, police and the thief bump into a coach as into a house, only that this house has a speed (`Hit.vx`, `Hit.vz`).
 
-**Whoever does not drive it** (`trainDriver.ts`) goes from station to station all day and waits a moment at each. `TrainTrips.freeRails` measures how
-much of the rails is free. The driver brakes for a car on them and whistles, so nobody is ever run over.
+**Whoever does not drive it** (`trainDriver.ts`) goes from station to station all day and waits a moment at each. `railsBefore` (`railway.ts`) measures how
+much of the rails is free, and counts the nose and the tail of a car as well. The driver brakes for the player, for traffic, police and the thief, and whistles once
+at the player when 70 m are left.
 
 **A trip** (`src/game/trainTrips.ts`). The six rings beside the stations are start points with `board`, like the one at the airport. The train is
 there at once: waiting three minutes for it would be true to life and boring. The next stop has a golden ring on the rails. The doors open within

@@ -7,7 +7,7 @@ import { TrainDriver } from '../vehicles/trainDriver';
 import type { LevelCrossings } from '../world/island/levelCrossings';
 import { RAIL_TOP } from '../world/island/tracks';
 import { circlesOf } from '../world/motion';
-import { aheadOnTrack, alongTrack, besideTrack, PLATFORM, type Point, RAILWAY } from '../world/plan';
+import { aheadOnTrack, besideTrack, type CarOnRails, PLATFORM, RAILWAY, railsBefore } from '../world/plan';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers } from './passengers';
 import type { PlayerCar } from './playerCar';
@@ -32,14 +32,15 @@ const HEARD = 170,
   STEAM_SEEN = 320;
 /** Seconds between two strokes of a bell. */
 const BELL = 0.42;
-/** A car on the rails counts when it is this close to their middle. The driver brakes for it. */
-const ON_RAILS = 3;
+/** The driver looks so many metres ahead for cars on the rails, and leaves so much room in front of them. */
+const LOOKS = 150,
+  ROOM = 2.5;
 
 /** What the train has to do with, apart from the player. */
 export interface TrainWorld {
   crossings: LevelCrossings;
   /** Other cars that may stand on the rails. */
-  cars: () => readonly (Point & { y: number })[];
+  cars: () => readonly CarOnRails[];
 }
 
 /** The Kettle Express goes around the island all day. A driver stops at stations, and whoever sits in it takes over. */
@@ -57,7 +58,6 @@ export class TrainTrips implements Trips {
   private standing = 0;
   private bellIn = 0;
   private wispIn = 0;
-  private warned = false;
 
   constructor(
     private readonly game: GameContext,
@@ -244,22 +244,16 @@ export class TrainTrips implements Trips {
   }
   /** Empty rails in front of the engine, in metres. */
   private freeRails(): number {
-    const { track } = RAILWAY!,
-      { pose, nose } = this.train;
-    let free = Infinity;
-    const look = (car: Point & { y: number }, half: number) => {
-      if (Math.hypot(car.x - pose.x, car.z - pose.z) > 150) return false;
-      const { s, d } = alongTrack(track, car.x, car.z),
-        ahead = aheadOnTrack(track, pose.s, s);
-      if (d > ON_RAILS || ahead > track.length / 2 || Math.abs(car.y - RAILWAY!.at(s).y) > 3) return false;
-      free = Math.min(free, ahead - nose - half - 2.5);
-      return true;
-    };
-    for (const car of this.world.cars()) look(car, 2.5);
-    const inTheWay = !this.player.ride && look(this.player.physics, this.player.spec.length / 2);
-    if (inTheWay && free < 70 && !this.warned) this.whistle(this.loudness(pose.x, pose.z));
-    this.warned = inTheWay;
-    return Math.max(0, free);
+    const { player } = this,
+      { pose, nose } = this.train,
+      before = (car: CarOnRails) =>
+        Math.hypot(car.x - pose.x, car.z - pose.z) < LOOKS ? railsBefore(pose.s, car) - nose - ROOM : Infinity,
+      { x, y, z, yaw } = player.physics,
+      { length, width } = player.spec,
+      // The plane is no car, and flies away by itself.
+      mine = player.ride ? Infinity : before({ x, y, z, yaw, length, width });
+    if (this.driver.warns(mine)) this.whistle(this.loudness(pose.x, pose.z));
+    return Math.max(0, Math.min(mine, ...this.world.cars().map(before)));
   }
   /** What the driver reads. */
   private tell(far: number) {
