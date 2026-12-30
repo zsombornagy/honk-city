@@ -502,6 +502,8 @@ say('traffic', other);
 assert(other.dented && other.mine && other.whole);
 
 // A bus is longer than its middle: its nose touches the car in front, its tail the one behind, and people jump in time.
+// The step before may have ended in the water, and the way back to the road takes a moment of real time.
+await page.waitForFunction(() => !window.bench.rescuing);
 const long = await page.evaluate(() => {
   const bench = window.bench,
     log = {};
