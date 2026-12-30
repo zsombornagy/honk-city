@@ -143,7 +143,14 @@ export class Sky {
     // Always as far away as possible and never behind anything: it is drawn last, where nothing else is.
     this.mesh = this.dome(
       'c = skyAt(d);',
-      'gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww; gl_Position.z *= 0.999999;',
+      `gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww;
+      // Behind everything else. Depth that is counted backwards ends at zero.
+      #ifdef USE_REVERSED_DEPTH_BUFFER
+        gl_Position.z = 0.0;
+      #else
+        gl_Position.z *= 0.999999;
+      #endif
+      `,
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 100;

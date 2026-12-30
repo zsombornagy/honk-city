@@ -7,6 +7,11 @@ import { type Station, stations } from './sweep';
 
 /** Top of a road over what the wheels feel. In the city it is the same. */
 const TOP = 0.08;
+/**
+ * Every kind of road lies so much higher than the one before it in `LOOKS`. Where two kinds meet, both would otherwise be in the same
+ * place, and the picture flickers between them.
+ */
+const LAYER = 0.003;
 /** Sand blows over the edge of the roads in the desert. */
 const DESERT = new THREE.Color(0xe2ac6c);
 
@@ -100,6 +105,8 @@ function roadMaterial(kind: RoadKind) {
   });
 }
 
+const KINDS = Object.keys(LOOKS) as RoadKind[];
+
 /** The strips of all roads of one kind in one mesh: the road itself, and gravel that disappears in the ground. */
 class Strips {
   private readonly pos: number[] = [];
@@ -110,7 +117,10 @@ class Strips {
   private readonly index: number[] = [];
   private readonly top = new THREE.Color();
   private readonly side = new THREE.Color();
-  constructor(look: Look) {
+  /** Height of the middle of the road above its plan. */
+  private readonly lift: number;
+  constructor(look: Look, layer: number) {
+    this.lift = TOP + layer * LAYER;
     this.top.set(look.color);
     this.side.set(look.shoulder);
   }
@@ -143,7 +153,7 @@ class Strips {
         [half + 0.4, 0.03, side],
         [half + wide, drop, side],
       ] as const)
-        this.corner(p.x + p.rx * r, p.y + TOP - down, p.z + p.rz * r, c, up, [
+        this.corner(p.x + p.rx * r, p.y + this.lift - down, p.z + p.rz * r, c, up, [
           r,
           p.s + ends[0],
           road.length - p.s + ends[1],
@@ -207,7 +217,7 @@ export function makeIslandRoads(): THREE.Object3D[] {
   const strips = new Map<RoadKind, Strips>(),
     meeting = new Map<string, Road[]>();
   const of = (kind: RoadKind) => {
-    const known = strips.get(kind) ?? new Strips(LOOKS[kind]);
+    const known = strips.get(kind) ?? new Strips(LOOKS[kind], KINDS.indexOf(kind));
     strips.set(kind, known);
     return known;
   };
@@ -224,7 +234,7 @@ export function makeIslandRoads(): THREE.Object3D[] {
     const widest = roads.reduce((a, b) => (b.half > a.half ? b : a));
     if (widest.kind === 'street') continue;
     const [x, z] = NODES[node].at;
-    of(widest.kind).disc(x, land.roads.heights.get(node)! + TOP + 0.012, z, widest.half + 2.5);
+    of(widest.kind).disc(x, land.roads.heights.get(node)! + TOP + KINDS.length * LAYER, z, widest.half + 2.5);
   }
   return [...strips].map(([kind, s]) => s.mesh(kind));
 }

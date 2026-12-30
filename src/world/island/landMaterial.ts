@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { detailEye } from '../../graphics/dissolve';
 import { addWorldPosition, noiseTexture, patch, swap } from '../../graphics/shaders';
 import { surface, TILE, TURF } from '../../graphics/textures';
 import { SNOW_LINE } from '../plan';
@@ -13,6 +14,8 @@ export interface Hole {
   half: number;
   long: number;
 }
+/** Between these distances the fine ground takes the shape of the rough one, so that nobody sees them change places. */
+const MELTS = [235, 325] as const;
 const MOST_HOLES = 2;
 
 /**
@@ -32,6 +35,7 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
   return patch(material, 'land', (shader) => {
     addWorldPosition(shader);
     Object.assign(shader.uniforms, {
+      detailEye,
       noise: { value: noiseTexture() },
       grassBumps: { value: grass.normalMap },
       sandMap: { value: sand.map },
@@ -40,9 +44,20 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       holeWay: { value: mouths.map((h) => new THREE.Vector3(h?.dx ?? 0, h?.dz ?? 1, h?.long ?? 0)) },
     });
     shader.vertexShader = swap(
-      swap(shader.vertexShader, '#include <common>', '#include <common>\nattribute vec4 kinds;\nvarying vec4 vKinds;'),
+      swap(
+        swap(
+          shader.vertexShader,
+          '#include <common>',
+          '#include <common>\nattribute vec4 kinds;\nattribute vec4 melted;\nuniform vec3 detailEye;\nvarying vec4 vKinds;',
+        ),
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>
+        // The rough ground does not have \`melted\`, and then its last number is 1.
+        float melts = melted.w > 0.5 ? 0.0 : smoothstep(${MELTS[0].toFixed(1)}, ${MELTS[1].toFixed(1)}, distance(position.xz, detailEye.xz));
+        objectNormal = normalize(mix(objectNormal, vec3(melted.x, sqrt(max(0.0, 1.0 - dot(melted.xz, melted.xz))), melted.z), melts));`,
+      ),
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvKinds = kinds;',
+      '#include <begin_vertex>\nvKinds = kinds;\ntransformed.y = mix(transformed.y, melted.y, melts);',
     );
     let f = swap(
       shader.fragmentShader,

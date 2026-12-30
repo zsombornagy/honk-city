@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../../core/math';
 import { Batch } from '../../graphics/batch';
+import { dissolve } from '../../graphics/dissolve';
 import { addWorldPosition, noiseTexture, patch, swap } from '../../graphics/shaders';
 import { type Crop, type Field, GRID, land, planCountry } from '../plan';
 import { DRAWN } from './terrain';
@@ -13,11 +14,12 @@ const CROPS: Record<Crop, { soil: number; leaf: number; tip: number; high: numbe
   sunflower: { soil: 0x6b5232, leaf: 0x4b7a34, tip: 0xf4c52a, high: 1.45, row: 1.4 },
   soil: { soil: 0x6f4e33, leaf: 0x6f4e33, tip: 0x6f4e33, high: 0, row: 0.9 },
 };
-/** Every leaf and a shadow up to here, simple plants up to there, and further away only a colour on the ground. */
-const CLOSE = 42,
-  PLANTS = 130;
-/** Plants are drawn in patches of so many by so many. */
-const PATCH = 10;
+/** Between these distances plants with every leaf turn into simple ones, and those into nothing but a colour on the ground. */
+const CLOSE = [32, 44] as const,
+  PLANTS = [100, 132] as const;
+/** Plants are drawn in patches of so many by so many, and no plant is further than this from the middle of its patch, in metres. */
+const PATCH = 10,
+  PATCH_REACH = 11;
 
 /** The ground of a field: a cloth over the land, with furrows. */
 function cloth(f: Field): THREE.BufferGeometry {
@@ -149,6 +151,7 @@ export class Fields {
     const { fields } = planCountry(),
       ground = furrows(),
       material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }),
+      materials = [dissolve(material, { within: CLOSE }), dissolve(material, { beyond: CLOSE, within: PLANTS })],
       sheaves = new Map<Crop, (THREE.BufferGeometry | undefined)[]>();
     const q = new THREE.Quaternion(),
       up = new THREE.Vector3(0, 1, 0),
@@ -182,7 +185,9 @@ export class Fields {
             patches.get(key)!.push(new THREE.Matrix4().compose(at, q, size.setScalar(0.85 + rng() * 0.3)));
           }
         for (const places of patches.values()) {
-          const [near, far] = [fine, simple].map((shape) => new THREE.InstancedMesh(shape, material, places.length));
+          const [near, far] = [fine, simple].map(
+            (shape, i) => new THREE.InstancedMesh(shape, materials[i], places.length),
+          );
           places.forEach((place, i) => {
             near.setMatrixAt(i, place);
           });
@@ -204,8 +209,8 @@ export class Fields {
   update(camera: THREE.Vector3) {
     for (const p of this.patches) {
       const d = Math.hypot(p.x - camera.x, p.z - camera.z);
-      p.fine.visible = d < CLOSE;
-      p.simple.visible = d >= CLOSE && d < PLANTS;
+      p.fine.visible = d < CLOSE[1] + PATCH_REACH;
+      p.simple.visible = d > CLOSE[0] - PATCH_REACH && d < PLANTS[1] + PATCH_REACH;
     }
   }
 }

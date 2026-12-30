@@ -607,10 +607,11 @@ export class Game implements GameContext {
 
     const body = player.outline,
       reckless = this.recklessCars;
-    for (const cars of [this.traffic, this.countryTraffic]) {
-      const contact = cars.update(dt, this.time, body, reckless);
+    for (const contact of [
+      this.traffic.update(dt, this.time, body, reckless),
+      this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw),
+    ])
       if (contact) player.hitTraffic(contact);
-    }
     police.update(dt, speed, job, !!ride);
     jobs.closed = !!(police.police.hunt || police.police.arrest || ride);
     this.thief.update(dt);

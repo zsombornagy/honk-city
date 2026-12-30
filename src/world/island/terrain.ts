@@ -14,16 +14,20 @@ export const DRAWN = 0.06;
 const SKIRT = 5;
 
 type Corner = (i: number, j: number) => number;
+/** Height of the rough ground at a place, and how it is lit: the x and z of its normal. */
+type Coarse = (x: number, z: number) => [y: number, nx: number, nz: number];
 
 /** A square of ground from (x, z) to the south-east with `cells` by `cells` squares. */
-function makeSquare(x: number, z: number, cells: number, step: number, corner: Corner, skirt: number) {
+function makeSquare(x: number, z: number, cells: number, step: number, corner: Corner, skirt: number, coarse?: Coarse) {
   const n = cells + 1,
     i0 = Math.round(x / step),
     j0 = Math.round(z / step),
     rim = skirt ? cells * 4 : 0,
     position = new Float32Array((n * n + rim) * 3),
     normal = new Float32Array((n * n + rim) * 3),
-    kinds = new Uint8Array((n * n + rim) * 4);
+    kinds = new Uint8Array((n * n + rim) * 4),
+    // How it looks from far away. The last number is 0, and 1 where a shape does not have this at all.
+    melted = coarse && new Float32Array((n * n + rim) * 4);
   let low = Infinity,
     high = -Infinity;
   for (let j = 0; j < n; j++)
@@ -43,6 +47,10 @@ function makeSquare(x: number, z: number, cells: number, step: number, corner: C
         [inRegion('desert', px, pz) * 255, inRegion('forest', px, pz) * 255, townAt(px, pz) ? 255 : 0, 0],
         at * 4,
       );
+      if (melted && coarse) {
+        const [far, fx, fz] = coarse(px, pz);
+        melted.set([fx, far + DRAWN, fz, 0], at * 4);
+      }
     }
   const index: number[] = [];
   for (let j = 0; j < cells; j++)
@@ -65,6 +73,7 @@ function makeSquare(x: number, z: number, cells: number, step: number, corner: C
         normal[at * 3 + a] = normal[top * 3 + a];
       }
       for (let a = 0; a < 4; a++) kinds[at * 4 + a] = kinds[top * 4 + a];
+      if (melted) for (let a = 0; a < 4; a++) melted[at * 4 + a] = melted[top * 4 + a] - (a === 1 ? skirt : 0);
       index.push(top, edge[next], n * n + next, top, n * n + next, at);
     });
   }
@@ -72,6 +81,7 @@ function makeSquare(x: number, z: number, cells: number, step: number, corner: C
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
   g.setAttribute('kinds', new THREE.BufferAttribute(kinds, 4, true));
+  if (melted) g.setAttribute('melted', new THREE.BufferAttribute(melted, 4));
   g.setIndex(index);
   const half = (cells * step) / 2,
     mid = new THREE.Vector3(x + half, (low + high) / 2, z + half);
@@ -115,24 +125,45 @@ export class Terrain {
   constructor(holes: readonly Hole[]) {
     this.material = makeLandMaterial(holes);
   }
+  private readonly known = new Map<number, number>();
+  /** Lower under roads than the fine ground: from afar the corners are too far apart to follow a road. */
+  private readonly rough: Corner = (i, j) => {
+    const k = (i + 1000) * 4000 + j + 1000,
+      old = this.known.get(k);
+    if (old !== undefined) return old;
+    const { y, edge } = land.rough(i * ROUGH, j * ROUGH),
+      h = lowered(i * ROUGH, j * ROUGH, y - 1.3 * Math.min(1, Math.max(0, (11 - edge) / 6)));
+    this.known.set(k, h);
+    return h;
+  };
+  /** The rough ground between its corners. The corners of the fine ground lie on them, or in the middle between two. */
+  private readonly coarse: Coarse = (x, z) => {
+    const i = Math.floor(x / ROUGH),
+      j = Math.floor(z / ROUGH),
+      // Both triangles of a square share the line from the north-west to the south-east.
+      ends = [
+        [i, j],
+        [x > i * ROUGH ? i + 1 : i, z > j * ROUGH ? j + 1 : j],
+      ],
+      sum: [number, number, number] = [0, 0, 0];
+    for (const [a, b] of ends) {
+      const nx = this.rough(a - 1, b) - this.rough(a + 1, b),
+        nz = this.rough(a, b - 1) - this.rough(a, b + 1),
+        l = 1 / Math.hypot(nx, 2 * ROUGH, nz);
+      sum[0] += this.rough(a, b) / 2;
+      sum[1] += (nx * l) / 2;
+      sum[2] += (nz * l) / 2;
+    }
+    return sum;
+  };
+
   /** The rough ground of the whole island, bit by bit. */
   *build(): Generator<number> {
-    // Lower under roads than the fine ground: from afar the corners are too far apart to follow a road.
-    const known = new Map<number, number>();
-    const corner: Corner = (i, j) => {
-      const k = (i + 1000) * 4000 + j + 1000,
-        old = known.get(k);
-      if (old !== undefined) return old;
-      const { y, edge } = land.rough(i * ROUGH, j * ROUGH),
-        h = lowered(i * ROUGH, j * ROUGH, y - 1.3 * Math.min(1, Math.max(0, (11 - edge) / 6)));
-      known.set(k, h);
-      return h;
-    };
     const all: [number, number][] = [];
     for (let x = Math.floor(WORLD.west / CHUNK) * CHUNK; x < WORLD.east; x += CHUNK)
       for (let z = Math.floor(WORLD.north / CHUNK) * CHUNK; z < WORLD.south; z += CHUNK) all.push([x, z]);
     for (const [i, [x, z]] of all.entries()) {
-      const { geometry, high } = makeSquare(x, z, CHUNK / ROUGH, ROUGH, corner, 0);
+      const { geometry, high } = makeSquare(x, z, CHUNK / ROUGH, ROUGH, this.rough, 0);
       if (high > SEA - 6) {
         // Room for all squares; how many of them are drawn changes with the holes.
         geometry.setIndex(new THREE.BufferAttribute(new Uint32Array((CHUNK / ROUGH) ** 2 * 6), 1));
@@ -180,7 +211,7 @@ export class Terrain {
       this.sunk.add(key);
       return;
     }
-    const { geometry } = makeSquare(x, z, TILE / GRID, GRID, (i, j) => land.corner(i, j), SKIRT),
+    const { geometry } = makeSquare(x, z, TILE / GRID, GRID, (i, j) => land.corner(i, j), SKIRT, this.coarse),
       mesh = new THREE.Mesh(geometry, this.material);
     mesh.receiveShadow = mesh.castShadow = true;
     this.tiles.set(key, { mesh, x, z });

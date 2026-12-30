@@ -3,6 +3,7 @@ import { clamp, damp, lerp, wrapAngle } from '../core/math';
 import type { CarMesh } from '../vehicles/carMesh';
 import type { Ride } from '../vehicles/ride';
 import type { GameContext } from './context';
+import { Leash } from './leash';
 import type { PlayerCar } from './playerCar';
 
 /** How far the steering wheel of the car turns with the keyboard; a T248 turns 450 degrees to each side. */
@@ -11,6 +12,8 @@ const KEYBOARD_TURN = 130,
 /** Radians to each side for the head of the driver, and for a look over the shoulder. */
 const HEAD = 1.9,
   BACK_INSIDE = -2.6;
+/** Seconds that the camera behind the car looks ahead for houses. */
+const SOON = 0.25;
 const TURN = new THREE.Quaternion(),
   HEAD_TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
@@ -19,6 +22,7 @@ const TURN = new THREE.Quaternion(),
 export class CameraRig {
   /** Direction of the camera behind the car; it follows the car a little late. */
   private yaw = 0;
+  private readonly leash = new Leash();
   /** Small turn of the head into a corner. */
   private glance = 0;
   /** Where the player looks on purpose: to the left, and up or down. */
@@ -39,6 +43,7 @@ export class CameraRig {
   snap() {
     this.yaw = this.player.physics.yaw;
     this.look = this.tilt = 0;
+    this.leash.drop();
   }
   update(dt: number) {
     const { player } = this,
@@ -46,6 +51,8 @@ export class CameraRig {
     player.shake = damp(player.shake, 0, 6, dt);
     this.lookAround(dt);
     const { ride } = player;
+    // From inside it goes straight to its place behind the car.
+    if (!hud.visible || save.view === 'inside' || save.view === 'bonnet') this.leash.drop();
     if (!hud.visible) this.flyOverCity();
     else if (ride && (save.view === 'inside' || save.view === 'bonnet')) this.sitInRide(ride, save.view);
     else if (save.view === 'inside') this.sitInside(dt);
@@ -143,13 +150,17 @@ export class CameraRig {
     const way = this.yaw + this.around,
       cx = Math.sin(way),
       cz = Math.cos(way);
-    // Come closer instead of looking through a wall.
-    let distance = back;
-    for (let k = 3; k <= back; k += 0.5)
-      if (this.game.obstacles.hit(c.x - cx * k, c.z - cz * k, 0.6, c.y + 1)) {
-        distance = Math.max(3, k - 0.7);
-        break;
-      }
+    // Come closer instead of looking through a house. It looks over a low wall, and past a tree: those fly away from the car as well.
+    // It also looks at where the car is about to be, so it is on its way before the corner of the house comes.
+    const wall = (k: number, soon: number) =>
+      !!this.game.obstacles.hit(
+        c.x + c.vx * soon - cx * k,
+        c.z + c.vz * soon - cz * k,
+        0.6,
+        c.y + lerp(1, up, k / back),
+        () => {},
+      );
+    const distance = this.leash.update(back, (k) => wall(k, 0) || wall(k, SOON), dt);
     camera.position.set(
       c.x - cx * distance + jx,
       c.y + up * (0.6 + (0.4 * distance) / back) + this.tilt * distance + jy,

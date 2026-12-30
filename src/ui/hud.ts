@@ -211,8 +211,11 @@ export class Hud {
   updateBubbles(camera: THREE.Camera, dt: number) {
     for (const b of this.bubbles) {
       b.time -= dt;
-      const v = (b.follow ? b.follow() : b.at).clone().project(camera);
-      const show = v.z < 1 && Math.abs(v.x) < 1.1;
+      const v = (b.follow ? b.follow() : b.at).clone().applyMatrix4(camera.matrixWorldInverse);
+      // A camera looks towards -z. Whoever is behind it would be mirrored into the picture.
+      const ahead = v.z < 0;
+      v.applyMatrix4(camera.projectionMatrix);
+      const show = ahead && Math.abs(v.x) < 1.1;
       b.el.style.visibility = show ? 'visible' : 'hidden';
       const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - 90),
         y = clamp(((1 - v.y) / 2) * innerHeight, 150, innerHeight - 60);

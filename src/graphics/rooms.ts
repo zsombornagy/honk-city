@@ -222,6 +222,10 @@ function roomPictures() {
   return atlas;
 }
 
+/** Metres from the floor to the ceiling, if the window is not higher. */
+const HIGH = { home: 2.7, shop: 3.1 };
+/** So many different rooms are possible. */
+const SEEDS = 1024;
 /** Gives a shader `roomBehind(...)`. It needs `vWorld` and `vFacing`. */
 export function addRooms(shader: Shader) {
   shader.uniforms.rooms = { value: roomPictures() };
@@ -236,6 +240,9 @@ export function addRooms(shader: Shader) {
     }
     // at: metres from the lower left corner of the room. shop: 0 for a home, 1 for a shop.
     vec3 roomBehind(vec2 at, vec2 size, float seed, float shop){
+      // On its way here the number is rounded a little differently for every pixel, and \`chance\` makes a big thing of it: the room would
+      // flicker between two looks. One of ${SEEDS} numbers is always the same.
+      seed = floor(seed * ${SEEDS}.0 + 0.5) / ${SEEDS}.0;
       vec3 n = normalize(vFacing), look = vWorld - cameraPosition;
       float away = length(look), depth = mix(4.0, 5.0, shop);
       vec3 ray = vec3(dot(look, cross(vec3(0.0, 1.0, 0.0), n)), look.y, max(0.02 * away, -dot(look, n))) / away;
@@ -299,7 +306,8 @@ export function roomMaterial(): THREE.MeshStandardMaterial {
     f = swap(
       f,
       '#include <emissivemap_fragment>',
-      'totalEmissiveRadiance += roomBehind(vUv, vec2(vColor.b, mix(2.7, 3.1, vColor.g)), vColor.r, vColor.g);',
+      `float shop = clamp(vColor.g, 0.0, 1.0);
+      totalEmissiveRadiance += roomBehind(vUv, vec2(vColor.b, mix(${HIGH.home}, ${HIGH.shop}, shop) + abs(vColor.g - shop)), vColor.r, shop);`,
     );
     shader.fragmentShader = swap(
       f,
@@ -315,10 +323,12 @@ export function roomPane(w: number, h: number, x: number, y: number, sill: numbe
     at = g.attributes.position,
     uv = g.attributes.uv,
     room = shop ? w : Math.max(3.2, w + 0.8),
+    // Through a window that is higher than the room one would look in above the ceiling, and see nonsense.
+    higher = Math.max(0, sill + h + 0.05 - (shop ? HIGH.shop : HIGH.home)),
     data = new Float32Array(at.count * 3);
   for (let i = 0; i < at.count; i++) {
     uv.setXY(i, at.getX(i) - x + room / 2, at.getY(i) - y + sill);
-    data.set([seed, shop ? 1 : 0, room], i * 3);
+    data.set([Math.floor(seed * SEEDS) / SEEDS, shop ? 1 + higher : -higher, room], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(data, 3));
   return g;

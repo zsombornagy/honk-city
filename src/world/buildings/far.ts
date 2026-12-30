@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 import type { Building, BuildingKind } from '../plan';
 import type { Architect } from './architect';
 import { mix } from './colors';
@@ -58,7 +56,10 @@ const block = (a: Architect, b: Building, kind: 'office' | 'plaster', from = 0) 
   a.plain.box(0x77736d, w - 0.3, 0.3, d - 0.3, 0, b.h);
 };
 
-/** What one sees of a building from another town: a shape with the right colours. */
+/**
+ * What one sees of a building from another town: a shape with the right colours. What is not here is always drawn as it is: windmills, the
+ * duck, and skyscrapers, whose shape against the sky everybody would see change.
+ */
 export const FAR: Partial<Record<BuildingKind, (a: Architect, b: Building) => void>> = {
   house: hipped,
   timber: (a, b) => hut(a, b, b.d * 0.5),
@@ -82,16 +83,6 @@ export const FAR: Partial<Record<BuildingKind, (a: Architect, b: Building) => vo
     hut(a, b, 3.6);
     a.get('stucco').wall(b.color, 2.9, b.h + 7.6, 2.9);
     a.spire(b.accent, 2.9, 4, b.h + 8, 0);
-  },
-  skyscraper(a, b) {
-    if (b.h < 140) {
-      block(a, { ...b, w: b.w * 0.72, d: b.d * 0.6, h: b.h * 0.72 }, 'office', 5);
-      return;
-    }
-    const g = new THREE.CylinderGeometry(b.w * 0.2, b.w * 0.44, b.h * 0.9, 8, 1, true).toNonIndexed(),
-      uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 16, uv.getY(i) * 24);
-    a.get('office').add(g, b.color, 0, b.h * 0.45, 0);
   },
 };
 export function drawFar(a: Architect, b: Building) {

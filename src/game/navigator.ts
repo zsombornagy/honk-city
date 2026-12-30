@@ -52,7 +52,7 @@ export class Navigator {
     const to = this.jobs.next ?? (save.stats.pizzas === 0 && !this.jobs.closed ? this.jobs.startPoints[0] : undefined);
     this.age += dt;
     if (to && this.age > REFRESH) {
-      this.way.look(c, to);
+      this.way.look(c, to, this.game.time);
       this.age = 0;
     } else if (!to) this.clear();
     if (this.player.ride) this.hideArrows();
@@ -64,7 +64,7 @@ export class Navigator {
     const { physics: c, spec } = this.player,
       ahead = spec.length / 2 + AHEAD,
       bumper = { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead };
-    this.arrows.show(this.way.arrows(c, bumper, MARKER_RADIUS + 1.5), c.y, this.game.time);
+    this.arrows.show(this.way.arrows(c, bumper, MARKER_RADIUS + 1.5, this.game.time), c.y, this.game.time);
   }
   private drawMap(to: Point | undefined) {
     const c = this.player.physics,

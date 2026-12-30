@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
+import { dissolve, dissolveShadow } from '../graphics/dissolve';
 import type { MovingBody } from './motion';
 import { CITY_HALF, KERB, type Prop, type PropKind } from './plan';
 import { PROPS } from './propKinds';
@@ -9,6 +10,10 @@ const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness:
 
 /** Things on the island are drawn in groups: one for every square of this size, in metres. */
 const PART = 200;
+/** Between these distances they disappear. */
+const FAR = { within: [240, 300] as const },
+  standing = dissolve(material, FAR),
+  shadow = dissolveShadow(FAR);
 const RETURNS = { after: 25, away: 70 };
 
 interface Item {
@@ -68,7 +73,8 @@ export class Props {
     this.group.add(this.spray);
   }
   private addPart(kind: PropKind, shape: THREE.BufferGeometry, list: Prop[], city: boolean) {
-    const mesh = new THREE.InstancedMesh(shape, material, list.length);
+    const mesh = new THREE.InstancedMesh(shape, standing, list.length);
+    mesh.customDepthMaterial = shadow;
     mesh.castShadow = true;
     mesh.frustumCulled = false;
     this.group.add(mesh);
@@ -76,7 +82,7 @@ export class Props {
       mesh,
       x: city ? 0 : (Math.floor(list[0].x / PART) + 0.5) * PART,
       z: city ? 0 : (Math.floor(list[0].z / PART) + 0.5) * PART,
-      sight: city ? CITY_HALF + 300 : PART / 2 + 230,
+      sight: (city ? CITY_HALF : PART / 2) + FAR.within[1],
     });
     list.forEach((p, index) => {
       const item: Item = {

@@ -547,7 +547,7 @@ export function surface(kind: SurfaceKind): THREE.MeshStandardMaterial {
         `float pane = smoothstep(0.35, 0.5, metalnessFactor) * step(roughnessFactor, 0.2);
         if (pane > 0.0) {
           vec2 bay = vMapUv * 2.0, number = floor(bay);
-          vec3 room = roomBehind(fract(bay) * 3.2, vec2(3.2), chance(number + vColor.rg * 7.0 + floor(vFacing.xz * 2.0 + 0.5) * 3.0), 0.0);
+          vec3 room = roomBehind(fract(bay) * 3.2, vec2(3.2), chance(number + floor(vColor.rg * 255.0 + 0.5) * 0.03 + floor(vFacing.xz * 2.0 + 0.5) * 3.0), 0.0);
           float seen = pane * ${kind === 'office' ? '0.3' : '1.0'};
           totalEmissiveRadiance += room * seen;
           diffuseColor.rgb *= 1.0 - seen * 0.75;

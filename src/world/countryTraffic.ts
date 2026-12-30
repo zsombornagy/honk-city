@@ -4,8 +4,9 @@ import { Driver, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
 import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind } from './plan';
 
-/** Cars appear and disappear this far from the player, where nobody looks. */
-const APPEAR = [170, 330],
+/** Cars appear and disappear this far from the player: near by only behind the back of the driver, and ahead where they are a dot. */
+const APPEAR = [170, 345],
+  AHEAD = 310,
   GONE = 400,
   SIGHT = 360;
 /** Tracks and race courses have no traffic. */
@@ -48,8 +49,8 @@ export class CountryTraffic {
     return this.list.filter((d) => !d.parked);
   }
 
-  /** Looks for places on roads where a car may appear. */
-  private survey(p: Point) {
+  /** Looks for places on roads where a car may appear. `yaw` is where the driver looks. */
+  private survey(p: Point, yaw: number) {
     this.near = [];
     this.wanted = 0;
     for (const edge of NETWORK.edges) {
@@ -59,8 +60,10 @@ export class CountryTraffic {
         metres = edge.length / (edge.points.length - 1);
       for (const q of edge.points) {
         const d = Math.hypot(q.x - p.x, q.z - p.z);
+        // Whoever sits in the car sees half a circle, when they turn their head a little.
+        const seen = (q.x - p.x) * Math.sin(yaw) + (q.z - p.z) * Math.cos(yaw) > 0;
         if (d > APPEAR[0] && d < APPEAR[1] && q.s > 25 && q.s < edge.length - 25 && !atHonkCity(q.x, q.z)) {
-          this.near.push({ edge, s: q.s });
+          if (!seen || d > AHEAD) this.near.push({ edge, s: q.s });
           this.wanted += metres * busy;
         }
       }
@@ -111,11 +114,12 @@ export class CountryTraffic {
     time: number,
     car: MovingBody,
     reckless: readonly (Point & { y?: number })[] = [],
+    yaw = Math.atan2(car.vx, car.vz),
   ): TrafficContact | undefined {
     this.pause -= dt;
     if (this.pause < 0) {
       this.pause = 1;
-      this.survey(car);
+      this.survey(car, yaw);
       const idle = this.list.find((d) => d.parked);
       if (idle && this.near.length && this.cars.length < Math.max(1, Math.round(this.wanted))) this.appear(idle);
     }

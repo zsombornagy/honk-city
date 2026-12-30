@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeRng, pick } from '../../core/math';
 import { Batch } from '../../graphics/batch';
+import { DOTS, detailEye, dissolve, dissolveShadow } from '../../graphics/dissolve';
 import { patch, swap } from '../../graphics/shaders';
 import { surface } from '../../graphics/textures';
 import type { Collider } from '../colliders';
@@ -10,12 +11,12 @@ import { plain } from '../materials';
 import { PLOT, type Plant, type PlantKind, Plants } from '../plan';
 import { rockShape } from '../scenery';
 
-/** Up to this distance trees are made of twigs, further away they are pictures. */
-const NEAR = 110,
-  /** Bushes are not drawn further away than this. */
-  BUSHES = 150,
-  /** Nor are groups of cacti and stones. */
-  SCATTER = 420;
+/** Between these distances trees made of twigs turn into pictures of trees. */
+const NEAR = [82, 104] as const,
+  /** Bushes disappear here, */
+  BUSHES = [122, 150] as const,
+  /** and cacti and stones there. */
+  SCATTER = [330, 420] as const;
 /** The near trees are chosen again when the camera has moved so far. */
 const STEP = 7;
 const MOST = 900;
@@ -52,10 +53,12 @@ class Copies {
   constructor(
     parts: [THREE.BufferGeometry, THREE.Material, boolean][],
     private readonly tints: number[],
+    shadow: THREE.MeshDepthMaterial[],
     most = MOST,
   ) {
-    this.meshes = parts.map(([g, m]) => {
+    this.meshes = parts.map(([g, m], i) => {
       const mesh = new THREE.InstancedMesh(g, m, most);
+      mesh.customDepthMaterial = shadow[i];
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -140,25 +143,38 @@ export class Forest implements Owner {
   >();
   /** What a car has knocked away. */
   private readonly gone = new Set<Plant>();
-  /** Where the near trees were chosen, and how far they reach: pictures closer than that are not drawn. */
-  private readonly eye = { value: new THREE.Vector3(1e6, NEAR, 1e6) };
+  /** Where the near trees were chosen. */
+  private readonly eye = new THREE.Vector3(1e6, 0, 1e6);
   private readonly picture = { value: null as THREE.Texture | null };
 
   constructor(private readonly plants: Plants) {
     const { broad, pines, leafy, needly, bark, bush } = species();
     this.kinds = [...broad, ...pines];
     this.broadCount = broad.length;
+    const near = { within: NEAR },
+      leaves = dissolve(leafy, near),
+      needles = dissolve(needly, near),
+      wood = dissolve(bark, near),
+      woodShadow = dissolveShadow(near),
+      // Every picture of leaves needs a shadow material of its own, because it cuts out their shape.
+      leafShadow = dissolveShadow(near),
+      needleShadow = dissolveShadow(near);
     for (const kind of this.kinds)
       this.near.push(
         new Copies(
           [
-            [kind.leaves, kind.needles ? needly : leafy, true],
-            [kind.wood, bark, false],
+            [kind.leaves, kind.needles ? needles : leaves, true],
+            [kind.wood, wood, false],
           ],
           kind.tints,
+          [kind.needles ? needleShadow : leafShadow, woodShadow],
         ),
       );
-    this.bushes = new Copies([[bush, leafy, true]], [0xffffff, 0xe8ffd8, 0xd8f0d8, 0xfff2c8]);
+    this.bushes = new Copies(
+      [[bush, dissolve(leafy, { within: BUSHES }), true]],
+      [0xffffff, 0xe8ffd8, 0xd8f0d8, 0xfff2c8],
+      [dissolveShadow({ within: BUSHES })],
+    );
     for (const c of [...this.near, this.bushes]) this.group.add(...c.meshes);
   }
   look(thing: object): Look | undefined {
@@ -230,9 +246,11 @@ export class Forest implements Owner {
     const material = this.pictureMaterial(),
       quad = crossedQuads();
     for (const trees of groves.values()) this.group.add(this.pictures(trees, quad, material));
-    this.scatter(rest.cactus, cactusShape(), plain, CACTI);
-    this.scatter(rest.shrub, shrubShape(), plain, [0xffffff, 0xf0e0b8]);
-    this.scatter(rest.rock, rockShape(makeRng(17), 1), surface('stucco'), STONES);
+    const far = { within: SCATTER },
+      grown = dissolve(plain, far);
+    this.scatter(rest.cactus, cactusShape(), grown, CACTI);
+    this.scatter(rest.shrub, shrubShape(), grown, [0xffffff, 0xf0e0b8]);
+    this.scatter(rest.rock, rockShape(makeRng(17), 1), dissolve(surface('stucco'), far), STONES);
   }
   /** Things of which one shape is enough; the ones far away are left out. */
   private scatter(plants: Plant[], g: THREE.BufferGeometry, material: THREE.Material, tints: number[]) {
@@ -286,12 +304,12 @@ export class Forest implements Owner {
     const count = this.kinds.length;
     const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.35 });
     return patch(material, 'far-trees', (shader) => {
-      Object.assign(shader.uniforms, { eye: this.eye, picture: this.picture });
+      Object.assign(shader.uniforms, { detailEye, picture: this.picture });
       shader.vertexShader = swap(
         swap(
           shader.vertexShader,
           '#include <common>',
-          '#include <common>\nattribute vec4 place;\nattribute vec4 look;\nuniform vec3 eye;\nvarying vec2 vPicture;\nvarying vec3 vTint;',
+          '#include <common>\nattribute vec4 place;\nattribute vec4 look;\nuniform vec3 detailEye;\nvarying float vNear;\nvarying vec2 vPicture;\nvarying vec3 vTint;',
         ),
         '#include <begin_vertex>',
         `float turn = look.y * 31.0 + place.x;
@@ -301,13 +319,15 @@ export class Forest implements Owner {
         vPicture = vec2((uv.x + look.x) / ${count.toFixed(1)}, uv.y);
         vTint = look.yzw;
         // Trees near by are made of twigs instead.
-        if (distance(place.xz, eye.xz) < eye.y) transformed = vec3(0.0, -99.0, 0.0);`,
+        vNear = 1.0 - smoothstep(${NEAR[0].toFixed(1)}, ${NEAR[1].toFixed(1)}, distance(place.xz, detailEye.xz));
+        if (vNear >= 1.0) transformed = vec3(0.0, -99.0, 0.0);`,
       );
       let f = swap(
         shader.fragmentShader,
         '#include <common>',
-        '#include <common>\nuniform sampler2D picture;\nvarying vec2 vPicture;\nvarying vec3 vTint;',
+        '#include <common>\nuniform sampler2D picture;\nvarying float vNear;\nvarying vec2 vPicture;\nvarying vec3 vTint;',
       );
+      f = swap(f, '#include <clipping_planes_fragment>', `if (${DOTS} < vNear) discard;`);
       f = swap(
         f,
         '#include <map_fragment>',
@@ -375,13 +395,16 @@ export class Forest implements Owner {
 
   /** Chooses the trees near the camera. */
   update(camera: THREE.Vector3) {
-    const eye = this.eye.value;
+    const { eye } = this;
     if (!this.stale && Math.hypot(camera.x - eye.x, camera.z - eye.z) < STEP) return;
     this.stale = false;
-    eye.set(camera.x, NEAR, camera.z);
-    for (const m of this.scattered) m.visible = m.boundingSphere!.distanceToPoint(camera) < SCATTER;
+    eye.copy(camera);
+    // Until the next choice some of them come nearer.
+    const trees = NEAR[1] + STEP,
+      reach = BUSHES[1] + STEP;
+    for (const m of this.scattered) m.visible = m.boundingSphere!.distanceToPoint(camera) < SCATTER[1] + STEP;
     for (const c of [...this.near, this.bushes]) c.start();
-    const [i0, i1, j0, j1] = [camera.x - BUSHES, camera.x + BUSHES, camera.z - BUSHES, camera.z + BUSHES].map((v) =>
+    const [i0, i1, j0, j1] = [camera.x - reach, camera.x + reach, camera.z - reach, camera.z + reach].map((v) =>
       Math.floor(v / PLOT),
     );
     for (let i = i0; i <= i1; i++)
@@ -390,8 +413,8 @@ export class Forest implements Owner {
           if (this.gone.has(p)) continue;
           const d = Math.hypot(p.x - camera.x, p.z - camera.z);
           if (isTree(p)) {
-            if (d < NEAR) this.near[this.speciesOf(p)].add(p);
-          } else if (p.kind === 'bush' && d < BUSHES) this.bushes.add(p);
+            if (d < trees) this.near[this.speciesOf(p)].add(p);
+          } else if (p.kind === 'bush' && d < reach) this.bushes.add(p);
         }
     for (const c of [...this.near, this.bushes]) c.finish();
   }

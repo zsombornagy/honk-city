@@ -14,7 +14,7 @@ import { Yard, yardWalls } from './yard';
 export type HideoutSound = 'meow' | 'mew' | 'whistle' | 'hoot' | 'whoosh' | 'sweep' | 'clack' | 'clonk';
 
 /** Metres from which each of them can be seen. */
-const SIGHT = 330;
+const SIGHT = 700;
 /** So close one has really found it. */
 const FOUND = { train: 42, bricks: 24, cubes: 22 } as const;
 

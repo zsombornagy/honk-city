@@ -119,7 +119,7 @@ class LampMap {
   private readonly ways = new THREE.InstancedBufferAttribute(new Float32Array(MOST_LAMPS * 3), 3);
   private readonly quads = new THREE.InstancedBufferGeometry();
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.Camera();
+  private readonly camera = new THREE.OrthographicCamera();
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,

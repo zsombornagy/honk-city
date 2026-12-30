@@ -46,7 +46,11 @@ export class Picture {
     uniform vec2 pixel;
     uniform float zoom;
     vec3 spot(vec2 q){
-      vec4 p = back * vec4(vec3(q, texture2D(depth, q).r) * 2.0 - 1.0, 1.0);
+      float far = texture2D(depth, q).r;
+      #ifndef USE_REVERSED_DEPTH_BUFFER
+        far = far * 2.0 - 1.0;
+      #endif
+      vec4 p = back * vec4(q * 2.0 - 1.0, far, 1.0);
       return p.xyz / p.w;
     }
     void main(){
@@ -152,7 +156,12 @@ export class Picture {
     this.scene = new THREE.WebGLRenderTarget(1, 1, {
       type,
       samples: 4,
-      depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType),
+      depthTexture: new THREE.DepthTexture(
+        1,
+        1,
+        // Depth that is counted backwards needs numbers that are finest near zero.
+        renderer.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType,
+      ),
     });
     const small = { type, depthBuffer: false };
     this.corners = new THREE.WebGLRenderTarget(1, 1, small);

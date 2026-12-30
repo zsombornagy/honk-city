@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { damp, makeRng, pick, type Rng, wrapAngle } from '../core/math';
 import { Batch } from '../graphics/batch';
+import { dissolve } from '../graphics/dissolve';
 import type { Contact, MovingBody } from './motion';
 import type { Layout } from './plan';
 import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from './walks';
@@ -8,6 +9,8 @@ import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from './walks
 const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];
 const SKIN = [0xffd9b8, 0xe8b088, 0xb97a50, 0x8a5636, 0xffcf5a, 0x9fd8a0];
 
+/** Between these distances people disappear. */
+const SIGHT = [140, 170] as const;
 /** A bouncy person: one painted mesh, all the life comes from tilting and squashing it. */
 export function makePerson(rng: Rng): THREE.Mesh {
   const b = new Batch(),
@@ -113,7 +116,9 @@ export class People {
     private readonly wall: (x: number, z: number, r: number, y: number) => Contact | undefined,
   ) {
     const rng = makeRng(7);
-    const shapes = Array.from({ length: 14 }, () => makePerson(rng));
+    const shapes = Array.from({ length: 14 }, () => makePerson(rng)),
+      far = dissolve(shapes[0].material as THREE.Material, { within: SIGHT });
+    for (const shape of shapes) shape.material = far;
     const add = (walk: Walk, s: number, rng: Rng) => {
       const mesh = shapes[this.list.length % shapes.length].clone(),
         { x, y, z } = walk.at(s);
@@ -169,7 +174,7 @@ export class People {
       const dx = p.x - car.x,
         dz = p.z - car.z,
         d = Math.hypot(dx, dz);
-      p.mesh.visible = d < 170;
+      p.mesh.visible = d < SIGHT[1];
       p.time += dt;
       // Whoever is out of sight in another town may stand still.
       if (d > ASLEEP && p.state === 'walk') continue;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batch, paint } from '../graphics/batch';
+import { dissolve } from '../graphics/dissolve';
 import { type SurfaceKind, surface, TILE } from '../graphics/textures';
 import { BLOCK_GROUNDS, PAVING } from './blockGrounds';
 import { BUILDINGS } from './buildings';
@@ -9,7 +10,7 @@ import { CITY_LAWNS, GrassField, grassMap } from './grassField';
 import { makeGreenery, moveLeaves } from './greenery';
 import { Island } from './island';
 import type { Owner } from './looseThings';
-import { plain } from './materials';
+import { metal, plain } from './materials';
 import {
   BLOCK_HALF,
   type Block,
@@ -28,6 +29,11 @@ import { dropMaterial, makeWater, moveWater } from './water';
 const GRASS = 0x83ab5c,
   SAND = 0xeed9a4,
   PATH = 0xcabfae;
+
+/** Railings and gutters are thinner than a pixel from far away. They are gone at the second distance, and then so is their whole block. */
+const FINE = [120, 165] as const,
+  thin = dissolve(metal, { within: FINE, corners: true }),
+  OFF = FINE[1] + BLOCK_HALF * Math.SQRT2;
 
 /** A shape lies on its back later, and then its y points to the north. */
 const shapeOf = (points: Point[]) => new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, -p.z)));
@@ -154,8 +160,9 @@ export class City {
     }
     for (const mesh of architect.meshes()) {
       this.group.add(mesh);
-      // Railings and gutters are thinner than a pixel from far away.
-      if (mesh.userData.fine) this.fine.push({ mesh, x: b.x, z: b.z });
+      if (!mesh.userData.fine) continue;
+      (mesh as THREE.Mesh).material = thin;
+      this.fine.push({ mesh, x: b.x, z: b.z });
     }
   }
 
@@ -173,7 +180,7 @@ export class City {
     moveLeaves(time, car);
     this.grass?.update(time, camera);
     this.island.update(camera, time);
-    for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < 200;
+    for (const f of this.fine) f.mesh.visible = Math.hypot(f.x - camera.x, f.z - camera.z) < OFF;
     if (!this.spray) return;
     const p = this.spray.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {

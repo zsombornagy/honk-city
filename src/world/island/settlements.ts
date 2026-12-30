@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
+import { dissolve } from '../../graphics/dissolve';
 import { surface } from '../../graphics/textures';
 import { PAVING } from '../blockGrounds';
 import { BUILDINGS } from '../buildings';
 import { Architect } from '../buildings/architect';
-import { drawFar } from '../buildings/far';
+import { drawFar, FAR } from '../buildings/far';
 import { HUB } from '../buildings/farm';
 import { type Collider, ROOF, turnedBox } from '../colliders';
 import { plain } from '../materials';
@@ -17,6 +18,8 @@ const GROUP = 36;
 /** Groups are built when they come nearer than this, and taken down again a little further away. */
 export const BUILD = 250;
 const LEAVE = 330;
+/** Seconds in which the details of a house appear on it, or disappear again. */
+const FADE = 0.5;
 
 interface Group {
   x: number;
@@ -27,11 +30,88 @@ interface Group {
   built?: THREE.Object3D;
 }
 
+/**
+ * Real houses take the place of their simple shapes, or the other way round, a few groups at a time: what comes along in the meantime waits
+ * for the next turn. There are only two sorts of dissolving materials, those that come and those that go.
+ */
+class Fade {
+  private readonly share = { value: 0 };
+  private readonly copies = new Map<THREE.Material, THREE.Material>();
+  private waiting: THREE.Object3D[] = [];
+  private moving: { mesh: THREE.Mesh; material: THREE.Material }[] = [];
+  private groups: THREE.Object3D[] = [];
+  private time = 0;
+
+  /** `coming` is 1 for houses that appear and 0 for those that go; `done` hears of each group. */
+  constructor(
+    private readonly coming: 0 | 1,
+    private readonly done: (group: THREE.Object3D) => void = () => {},
+  ) {}
+  add(group: THREE.Object3D) {
+    if (this.coming) group.visible = false;
+    this.waiting.push(group);
+  }
+  /** Somebody else takes care of it from now on. Says whether anybody has seen it yet. */
+  forget(group: THREE.Object3D): boolean {
+    if (this.groups.includes(group)) this.finish();
+    const seen = !this.waiting.includes(group);
+    this.waiting = this.waiting.filter((g) => g !== group);
+    return seen;
+  }
+  update(dt: number) {
+    if (!this.groups.length) {
+      if (!this.waiting.length) return;
+      this.begin();
+    }
+    this.time += dt;
+    const t = Math.min(1, this.time / FADE);
+    this.share.value = this.coming ? t : 1 - t;
+    if (t === 1) this.finish();
+  }
+  private begin() {
+    this.time = 0;
+    this.groups = this.waiting;
+    this.waiting = [];
+    for (const g of this.groups) {
+      g.visible = true;
+      g.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const material = mesh.material as THREE.Material;
+        this.moving.push({ mesh, material });
+        mesh.material = this.copy(material, !!mesh.userData.own);
+      });
+    }
+  }
+  /** A sign has a picture of its own, so its copy is only for this once. */
+  private copy(material: THREE.Material, own: boolean) {
+    const known = this.copies.get(material);
+    if (known) return known;
+    const copy = dissolve(material, { share: this.share });
+    if (!own) this.copies.set(material, copy);
+    return copy;
+  }
+  /** Everything as it should be, at once. */
+  finish() {
+    for (const { mesh, material } of this.moving) {
+      if (mesh.userData.own) (mesh.material as THREE.Material).dispose();
+      mesh.material = material;
+    }
+    this.moving = [];
+    const all = this.groups;
+    this.groups = [];
+    for (const g of all) this.done(g);
+  }
+}
+
 /** The towns and villages of the big island: simple shapes from far away, real houses near by. */
 export class Settlements {
   readonly group = new THREE.Group();
   private readonly groups: Group[] = [];
   private readonly blades: THREE.Object3D[] = [];
+  private readonly coming = new Fade(1);
+  private readonly going = new Fade(0, (group) => this.remove(group));
+  private last = 0;
 
   *build(): Generator<number> {
     const { buildings, squares } = planCountry(),
@@ -48,7 +128,6 @@ export class Settlements {
       const part = `${Math.floor(b.x / 300)},${Math.floor(b.z / 300)}`,
         architect = far.get(part) ?? new Architect();
       far.set(part, architect);
-      // A windmill and the duck are always there as they are.
       if (!drawFar(architect, b)) architect.build(b, BUILDINGS[b.kind]);
     }
     this.groups.push(...groups.values());
@@ -107,13 +186,17 @@ export class Settlements {
   /** Builds one house per call, and everything that is closer than `atOnce` when somebody was put there. */
   update(camera: THREE.Vector3, time: number, atOnce: number) {
     for (const [i, m] of this.blades.entries()) m.rotation.z = time * 0.7 + i * 1.3;
+    const dt = Math.max(0, time - this.last);
+    this.last = time;
+    this.coming.update(dt);
+    this.going.update(dt);
     let next: Group | undefined,
       least = BUILD;
     for (const g of this.groups) {
       const d = Math.hypot(g.x - camera.x, g.z - camera.z);
-      if (d > LEAVE && (g.built || g.work)) this.takeDown(g);
+      if (d > LEAVE && (g.built || g.work)) this.takeDown(g, atOnce > 0);
       if (g.built) continue;
-      if (d < atOnce) while (!g.built) this.work(g);
+      if (d < atOnce) while (!g.built) this.work(g, true);
       else if (d < least) {
         least = d;
         next = g;
@@ -121,12 +204,12 @@ export class Settlements {
     }
     if (next) this.work(next);
   }
-  private work(g: Group) {
+  private work(g: Group, atOnce = false) {
     g.work ??= { architect: new Architect(), done: 0 };
     const { work } = g,
       b = g.houses[work.done];
     if (b) {
-      if (b.kind !== 'windmill' && b.kind !== 'statue') work.architect.build(b, BUILDINGS[b.kind]);
+      if (FAR[b.kind]) work.architect.build(b, BUILDINGS[b.kind]);
       work.done++;
       return;
     }
@@ -135,17 +218,25 @@ export class Settlements {
     for (const m of work.architect.meshes()) g.built.add(m);
     g.work = undefined;
     this.group.add(g.built);
+    if (!atOnce) this.coming.add(g.built);
   }
-  private takeDown(g: Group) {
-    g.built?.traverse((o) => {
+  /** `atOnce` when somebody was put somewhere else: nobody is here any more to see it go. */
+  private takeDown(g: Group, atOnce: boolean) {
+    if (g.built) {
+      if (this.coming.forget(g.built) && !atOnce) this.going.add(g.built);
+      else this.remove(g.built);
+    }
+    g.built = g.work = undefined;
+  }
+  private remove(group: THREE.Object3D) {
+    this.group.remove(group);
+    group.traverse((o) => {
       const { geometry, material, userData } = o as THREE.Mesh;
       geometry?.dispose();
       if (!userData.own) return;
       userData.own.dispose();
       (material as THREE.Material).dispose();
     });
-    if (g.built) this.group.remove(g.built);
-    g.built = g.work = undefined;
   }
 }
 

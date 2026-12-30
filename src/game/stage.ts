@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { graphicsCardName } from '../core/frames';
 import { setAir, thickenAir } from '../graphics/air';
 import { Daylight } from '../graphics/daylight';
+import { detailEye } from '../graphics/dissolve';
 import { addLamplight, Lamplight } from '../graphics/lamplight';
 import { Picture } from '../graphics/picture';
 import { Sky } from '../graphics/sky';
@@ -41,7 +42,13 @@ export class Stage {
     darkenTunnels(LAMP_EVERY);
     setAir(this.light);
     // The edges are smoothed in the picture that is drawn first, not on the screen.
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'high-performance',
+      // Exact also far away. Without it the lawns of the city flicker as soon as one sees them from a plane.
+      reversedDepthBuffer: true,
+    });
     this.renderer = renderer;
     this.picture = new Picture(renderer);
     renderer.shadowMap.enabled = true;
@@ -104,6 +111,7 @@ export class Stage {
     return this.picture.prepare(this.scene, this.camera);
   }
   draw() {
+    detailEye.value.copy(this.camera.position);
     this.picture.draw(this.scene, this.camera);
   }
   setFieldOfView(degrees: number) {

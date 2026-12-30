@@ -100,12 +100,15 @@ function fill(camera: THREE.PerspectiveCamera, car: THREE.Object3D) {
   const size = seen.getSize(new THREE.Vector2()),
     middle = seen.getCenter(new THREE.Vector2()),
     k = (2 * FILLS) / Math.max(size.x, size.y);
-  camera.projectionMatrix.premultiply(
-    new THREE.Matrix4()
-      .makeTranslation(-middle.x * k, -middle.y * k, 0)
-      .multiply(new THREE.Matrix4().makeScale(k, k, 1)),
+  // Not by hand in the matrix of the camera: Three.js works that out again when it draws.
+  camera.setViewOffset(
+    WIDE,
+    HIGH,
+    ((middle.x - 1 / k + 1) / 2) * WIDE,
+    ((1 - middle.y - 1 / k) / 2) * HIGH,
+    WIDE / k,
+    HIGH / k,
   );
-  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
 /** Light as the graphics card counts it, upside down, becomes a picture for the page. */
