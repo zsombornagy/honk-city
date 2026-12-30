@@ -18,8 +18,8 @@ const picture = (emoji: string) =>
  * near sees only the ring.
  */
 export const BEAM = { from: 17, to: 78 };
-/** The picture floats at the lower end of the beam, high over every car. */
-const PICTURE = 13.5;
+/** The picture floats at the lower end of the beam. Without a beam it marks something that moves, and is right above its roof. */
+export const PICTURE = { high: 13.5, low: 4.3 };
 /** Directions in which the ring asks how high the ground is. */
 const SPOKES = 24;
 /** From the middle to the edge: how far, and how strong the light is. A glow, then the ring itself. */
@@ -151,6 +151,7 @@ export class Marker {
   /** Another picture, for another kind of stop. */
   show(emoji: string, size = 1, beam = true) {
     this.beam.visible = beam;
+    this.icon.scale.setScalar(beam ? 3.4 : 1.9);
     this.group.scale.set(size, 1, size);
     if (emoji === this.shown) return;
     this.shown = emoji;
@@ -176,9 +177,13 @@ export class Marker {
     points.needsUpdate = true;
     return this;
   }
+  /** Of the picture, over the ring. */
+  get height() {
+    return this.icon.position.y;
+  }
   /** `fill` is how long the car has been standing inside, 0..1. */
   update(time: number, fill: number) {
-    this.icon.position.y = PICTURE + Math.sin(time * 2.5) * 0.25;
+    this.icon.position.y = (this.beam.visible ? PICTURE.high : PICTURE.low) + Math.sin(time * 2.5) * 0.25;
     this.ring.scale.setScalar(1 + Math.sin(time * 4) * 0.03 - fill * 0.25);
   }
 }

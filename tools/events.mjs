@@ -614,6 +614,7 @@ const details = await page.evaluate(() => {
   bench.run(0.3, undefined, false);
   const t = bench.thief,
     known = bench.looseThings.length;
+  log.signs = [bench.signHeight];
   bench.place(t.x + Math.sin(t.yaw) * 6, t.z + Math.cos(t.yaw) * 6, t.yaw + Math.PI, 30);
   for (let i = 0; i < 40 && bench.looseThings.length === known; i++) bench.tick();
   const pieces = bench.looseThings.slice(known);
@@ -623,6 +624,10 @@ const details = await page.evaluate(() => {
   ).length;
   bench.endJob();
   bench.changeCar('bean');
+  bench.startJob('pizza');
+  bench.run(0.1, undefined, false);
+  log.signs.push(bench.signHeight);
+  bench.endJob();
   bench.tick();
   log.left = bench.looseThings.length - before;
   return log;
@@ -634,6 +639,8 @@ assert(['left', 'right', 'front'].every((s) => details.brokenGlass.includes(s)))
 assert(details.creeps < 0.5);
 assert(details.pickup[0] > 0 && details.pickup[1] > 0.02 && details.monster[0] > 0 && details.monster[1] < 0.01);
 assert(details.backwards[0] < -2 && details.backwards[1] > 0.3);
+// The sign of the thief is right over the roof of a car, all others are up in the sky.
+assert(details.signs[0] < 5 && details.signs[1] > 12, 'height of the signs');
 assert(details.pieces > 0 && details.farAway === 0 && details.left === 0);
 
 // In the menu nothing is calculated or drawn, until somebody drives on.

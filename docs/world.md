@@ -135,6 +135,9 @@ Bushes are not in the way of a car: they hug the walls, and their shader bends t
 Gulls live at the sea, pigeons in towns, crows in the forest and the desert, sparrows elsewhere. `Nature` looks twice a second where the
 player is, and chooses.
 
+Nobody sees them come or go: birds and butterflies grow and shrink within a second, and a flock gets its colour only when it comes in from
+far away. A search for a place asks for the height of the ground many times, so after a bad place birds wait for half a second.
+
 It is cheap because each kind is one draw call, and there is only as much of it as fits around the player. Leaves are moved by
 the graphics card alone, like the grass: a box of 56 m around the eye, and what leaves it on one side comes in on the other. Birds
 and butterflies are moved here, their wings by the shader. All of them have random numbers of their own. If they took them from

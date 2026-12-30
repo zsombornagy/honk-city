@@ -16,6 +16,8 @@ const AHEAD = [42, 80] as const,
 const BRAVE = 11;
 /** Flocks fly so far around the player. */
 const CIRCLE = 190;
+/** Seconds until they look for another place, when one was not good. Each try asks for the ground many times. */
+const TRY_AGAIN = 0.5;
 
 export const PLUMAGE = { gull: 0xf4f6f8, pigeon: 0x8f98a8, sparrow: 0x7d5b3c, crow: 0x25262b } as const;
 export type Plumage = keyof typeof PLUMAGE;
@@ -70,6 +72,7 @@ interface Flock {
   /** Radians a second, and how long this goes on. */
   turn: number;
   pause: number;
+  kind?: Plumage;
 }
 
 export class Birds {
@@ -92,6 +95,9 @@ export class Birds {
   private clock = 0;
   private readonly flocks: Flock[] = [];
   private painted?: Plumage;
+  private rest = 0;
+  /** 0 to 1: birds come and go softly, in the evening and at a tunnel. */
+  private there = 0;
 
   constructor(private readonly land: Meadows) {}
 
@@ -99,23 +105,28 @@ export class Birds {
   get place() {
     return this.middle;
   }
-  private paint(kind: Plumage) {
-    if (kind === this.painted) return;
-    this.painted = kind;
+  private paint(kind: Plumage, from: number, count: number) {
     const c = new THREE.Color();
-    for (let i = 0; i < COUNT; i++) this.winged.color(i, c.set(PLUMAGE[kind]).multiplyScalar(0.85 + this.rng() * 0.3));
+    for (let i = from; i < from + count; i++)
+      this.winged.color(i, c.set(PLUMAGE[kind]).multiplyScalar(0.85 + this.rng() * 0.3));
   }
 
   // ---- On the ground ----------------------------------------------------------------------------
 
-  private sitDown(car: Mover) {
+  private sitDown(dt: number, car: Mover) {
+    this.rest -= dt;
+    if (this.rest > 0) return;
+    this.rest = TRY_AGAIN;
     const speed = Math.hypot(car.vx, car.vz);
     // Whoever stands has time to watch, and birds do not sit down right before a car.
     if (speed < 3) return;
     const ahead = lerp(...AHEAD, this.rng()),
       a = Math.atan2(car.vx, car.vz) + (this.rng() - 0.5) * 0.35,
       x = car.x + Math.sin(a) * ahead,
-      z = car.z + Math.cos(a) * ahead;
+      z = car.z + Math.cos(a) * ahead,
+      middle = this.land.dry(x, z);
+    // Not far below a plane or a bridge, where nobody sees them
+    if (middle === undefined || Math.abs(middle - car.y) > 14) return;
     const spots = this.sitting.map(() => {
       const px = x + (this.rng() + this.rng() - 1) * 6,
         pz = z + (this.rng() + this.rng() - 1) * 6;
@@ -123,7 +134,7 @@ export class Birds {
     });
     // Not on a wall, in the water, or half on a hill
     const heights = spots.map((s) => s.y);
-    if (heights.some((y) => y === undefined || Math.abs(y - heights[0]!) > 2.5 || Math.abs(y - car.y) > 14)) return;
+    if (heights.some((y) => y === undefined || Math.abs(y - middle) > 2.5)) return;
     this.middle = { x, z };
     this.state = 'sits';
     this.sitting.forEach((b, i) => {
@@ -145,10 +156,10 @@ export class Birds {
   private updateSitting(dt: number, time: number, car: Mover, awake: boolean) {
     const far = Math.hypot(this.middle.x - car.x, this.middle.z - car.z);
     if (this.state === 'none') {
-      if (awake) this.sitDown(car);
+      if (awake) this.sitDown(dt, car);
     } else if (this.state === 'sits') {
       const speed = Math.hypot(car.vx, car.vz);
-      if (far > FORGET || !awake) this.state = 'none';
+      if (far > FORGET || !this.there) this.state = 'none';
       else if (far < BRAVE + speed * 0.45 && speed > 0.5) this.takeOff(car);
     } else {
       this.clock += dt;
@@ -164,7 +175,7 @@ export class Birds {
         const mood = Math.sin(time * 0.9 + b.own * 7),
           peck = mood > 0.2 ? Math.max(0, Math.sin(time * 9 + b.own * 3)) * 0.7 : 0;
         if (Math.sin(time * 0.37 + b.own * 11) > 0.985) b.yaw += dt * 5;
-        this.winged.show(i, { ...b, y: b.y + 0.13 }, FOLDED, 1.15, peck);
+        this.winged.show(i, { ...b, y: b.y + 0.13 }, FOLDED, 1.15 * this.there, peck);
         continue;
       }
       b.wait -= dt;
@@ -178,14 +189,14 @@ export class Birds {
         b.yaw = wrapAngle(b.yaw + wrapAngle(Math.atan2(b.vx, b.vz) - b.yaw) * Math.min(1, dt * 9));
       }
       // Too small to see at the end, and then nobody misses them.
-      const size = 1.15 * clamp((9 - this.clock) / 1.5, 0, 1);
+      const size = 1.15 * this.there * clamp((9 - this.clock) / 1.5, 0, 1);
       this.winged.show(i, { ...b, y: b.y + 0.14 }, Math.sin(time * 34 + b.own * 5) * 0.95, size, -0.25);
     }
   }
 
   // ---- In the sky -------------------------------------------------------------------------------
 
-  private updateFlocks(dt: number, time: number, car: Mover, awake: boolean) {
+  private updateFlocks(dt: number, time: number, car: Mover, kind: Plumage) {
     while (this.flocks.length < FLOCKS) {
       const a = this.rng() * 6.28;
       this.flocks.push({
@@ -209,6 +220,12 @@ export class Birds {
           z: car.z + Math.cos(a) * CIRCLE * 1.7,
           yaw: a + 2.2,
         });
+        f.kind = undefined;
+      }
+      // Birds do not change their feathers while somebody looks: only when they come in from far away, or wake up.
+      if (f.kind !== kind && (!f.kind || !this.there)) {
+        f.kind = kind;
+        this.paint(kind, SITTING + k * IN_FLOCK, IN_FLOCK);
       }
       f.pause -= dt;
       if (f.pause < 0) {
@@ -222,7 +239,7 @@ export class Birds {
       f.y = damp(f.y, this.land.height(f.x, f.z) + 26 + k * 13 + Math.sin(time * 0.2 + k * 2) * 6, 0.4, dt);
       for (let n = 0; n < IN_FLOCK; n++) {
         const i = SITTING + k * IN_FLOCK + n;
-        if (!awake) {
+        if (!this.there) {
           this.winged.hide(i);
           continue;
         }
@@ -240,16 +257,19 @@ export class Birds {
           },
           // Some beats, then a while with still wings
           rest = Math.sin(time * 0.8 + n * 1.3 + k) > 0.35;
-        this.winged.show(i, at, rest ? 0.16 : Math.sin(time * 11 + n * 2.1) * 0.62, 1.9, 0, -f.turn * 1.2);
+        this.winged.show(i, at, rest ? 0.16 : Math.sin(time * 11 + n * 2.1) * 0.62, 1.9 * this.there, 0, -f.turn * 1.2);
       }
     });
   }
 
   /** `awake` is by day, `kind` is who lives here. */
   update(dt: number, time: number, car: Mover, awake: boolean, kind: Plumage) {
-    // Birds do not change their feathers while somebody looks.
-    if (this.state === 'none' || !this.painted) this.paint(kind);
+    this.there = clamp(this.there + (awake ? dt : -dt) * 0.8, 0, 1);
+    if (this.state === 'none' && kind !== this.painted) {
+      this.painted = kind;
+      this.paint(kind, 0, SITTING);
+    }
     this.updateSitting(dt, time, car, awake);
-    this.updateFlocks(dt, time, car, awake);
+    this.updateFlocks(dt, time, car, kind);
   }
 }

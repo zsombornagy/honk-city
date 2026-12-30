@@ -55,12 +55,16 @@ interface Butterfly {
   yaw: number;
   /** Height over the ground that it likes at the moment. */
   high: number;
+  /** The ground right below, and seconds until it is looked up again. */
   floor: number;
+  ask: number;
   goal: { x: number; z: number };
   /** Seconds until the next idea, and of fright that are left. */
   pause: number;
   fright: number;
   alive: boolean;
+  /** 0 to 1: they come and go softly. */
+  size: number;
   own: number;
 }
 /** Butterflies over meadows, by day. */
@@ -74,10 +78,12 @@ export class Butterflies {
     yaw: 0,
     high: 1,
     floor: 0,
+    ask: 0,
     goal: { x: 0, z: 0 },
     pause: 0,
     fright: 0,
     alive: false,
+    size: 0,
     own: i * 1.7,
   }));
 
@@ -97,7 +103,18 @@ export class Butterflies {
       z = car.z + Math.cos(a) * r,
       floor = this.meadows.grass(x, z);
     if (floor === undefined) return;
-    Object.assign(b, { x, z, floor, y: floor + 0.4 + this.rng(), alive: true, pause: 0, fright: 0, goal: { x, z } });
+    Object.assign(b, {
+      x,
+      z,
+      floor,
+      y: floor + 0.4 + this.rng(),
+      alive: true,
+      size: 0,
+      ask: 0,
+      pause: 0,
+      fright: 0,
+      goal: { x, z },
+    });
   }
   update(dt: number, time: number, car: Mover, wake: number) {
     // One try in a frame is enough: they come one after the other.
@@ -107,7 +124,9 @@ export class Butterflies {
       const dx = b.x - car.x,
         dz = b.z - car.z,
         gap = Math.hypot(dx, dz);
-      if (b.alive && (gap > GONE || wake <= 0.5)) b.alive = false;
+      const stay = gap < GONE && wake > 0.5;
+      b.size = clamp(b.size + (stay ? dt : -dt) * 1.5, 0, 1);
+      if (!stay && !b.size) b.alive = false;
       if (!b.alive) {
         this.winged.hide(i);
         continue;
@@ -119,9 +138,8 @@ export class Butterflies {
         b.pause = 0.7 + this.rng() * 2.4;
         b.high = 0.35 + this.rng() * 1.5;
         const x = b.x + (this.rng() - 0.5) * 9,
-          z = b.z + (this.rng() - 0.5) * 9,
-          floor = this.meadows.grass(x, z);
-        if (floor !== undefined) Object.assign(b, { goal: { x, z }, floor });
+          z = b.z + (this.rng() - 0.5) * 9;
+        if (this.meadows.grass(x, z) !== undefined) b.goal = { x, z };
       }
       const scared = b.fright > 0,
         to = scared ? Math.atan2(dx, dz) : Math.atan2(b.goal.x - b.x, b.goal.z - b.z),
@@ -129,11 +147,23 @@ export class Butterflies {
         sway = Math.sin(time * 3.1 + b.own * 5) * 1.1 + Math.sin(time * 5.3 + b.own) * 0.5,
         speed = scared ? 7 : 1.3;
       b.yaw = wrapAngle(b.yaw + clamp(wrapAngle(to + sway * (scared ? 0.4 : 1) - b.yaw), -6 * dt, 6 * dt));
+      b.ask -= dt;
+      if (b.ask < 0) {
+        // A bit ahead, so that it rises in front of a hill. Over water or at a wall it turns around.
+        b.ask = scared ? 0.08 : 0.25;
+        const look = speed * 0.35,
+          floor = this.meadows.grass(b.x + Math.sin(b.yaw) * look, b.z + Math.cos(b.yaw) * look);
+        if (floor === undefined) {
+          b.yaw = wrapAngle(b.yaw + Math.PI);
+          b.fright = 0;
+          b.goal = { x: b.x + Math.sin(b.yaw) * 4, z: b.z + Math.cos(b.yaw) * 4 };
+        } else b.floor = Math.max(floor, this.meadows.height(b.x, b.z));
+      }
       b.x += Math.sin(b.yaw) * speed * dt;
       b.z += Math.cos(b.yaw) * speed * dt;
       const wave = Math.sin(time * 6 + b.own * 3) * 0.12;
-      b.y = damp(b.y, b.floor + (scared ? 4 : b.high) + wave, scared ? 3 : 1.6, dt);
-      this.winged.show(i, b, 0.35 + Math.sin(time * (scared ? 38 : 21) + b.own * 9) * 0.95, 1.25);
+      b.y = Math.max(b.floor + 0.15, damp(b.y, b.floor + (scared ? 4 : b.high) + wave, scared ? 3 : 1.6, dt));
+      this.winged.show(i, b, 0.35 + Math.sin(time * (scared ? 38 : 21) + b.own * 9) * 0.95, 1.25 * b.size);
     }
   }
 }

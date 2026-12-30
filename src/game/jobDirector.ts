@@ -83,7 +83,7 @@ export class JobDirector {
   /** A job begins, moves on to its next stop, or ends. */
   onChange: (job: Job | undefined) => void = () => {};
   private readonly passengers: Passengers;
-  private readonly target = new Marker('📦', 0xf2553d);
+  readonly target = new Marker('📦', 0xf2553d);
   private readonly duck = duckMesh();
   /** Height of the road where it sits. */
   private duckFloor = 0;

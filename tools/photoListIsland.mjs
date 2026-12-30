@@ -355,4 +355,71 @@ export const ISLAND_GROUPS = [
       },
     ],
   },
+  {
+    name: 'The coast, meadows and mist',
+    scenes: [
+      {
+        photos: {
+          coast_headland: {
+            title: 'The big headland',
+            look: () => ({ from: [250, 60, 470], at: [95, 0, 262], fov: 50 }),
+          },
+          coast_south: { title: 'The south coast', look: () => ({ from: [120, 120, 520], at: [60, 0, 200], fov: 55 }) },
+          coast_bay: {
+            title: 'The bay in the east',
+            look: () => ({ from: [240, 60, 340], at: [330, 0, 150], fov: 55 }),
+          },
+          coast_corner: {
+            title: 'A corner of town',
+            look: () => ({ from: [-300, 32, 300], at: [-205, 0, 205], fov: 55 }),
+          },
+          coast_meadow: {
+            title: 'Flowers behind the beach',
+            look: () => ({ from: [240, 1.3, 14], at: [244, 0.5, 26], fov: 55 }),
+          },
+          coast_beam: {
+            title: 'A ring on the road, and its beam in the sky',
+            look: ({ layout: { garage } }) => ({
+              from: [garage.stop.x - 32, 3, garage.stop.z + 2],
+              at: [garage.stop.x, 9, garage.stop.z],
+              fov: 62,
+            }),
+          },
+          coast_forest_mist: view('Between hills in the forest', [-690, 32, -250], [-650, 24, -330], 60),
+        },
+      },
+    ],
+  },
+  {
+    name: 'Bumpy Landing, the airport',
+    scenes: [
+      {
+        photos: {
+          fly_airport: view('The airport from above', [900, 90, 420], [850, 0, 240], 60),
+          fly_runway: view('Along the runway', [632, 3, 363], [900, 5, 363], 60),
+        },
+      },
+      {
+        set: (bench) => {
+          bench.boardPlane();
+          bench.run(16, () => ({ gas: 1 }), false);
+        },
+        photos: {
+          fly_behind: { title: 'In the air' },
+          fly_beside: {
+            title: 'The plane',
+            look: ({ plane }) => facing(plane, plane.yaw, 11, 2.5, 1, 0.8, 50),
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.save.view = 'inside';
+          bench.boardPlane();
+          bench.run(16, () => ({ gas: 1 }), false);
+        },
+        photos: { fly_inside: { title: 'From the seat of the pilot' } },
+      },
+    ],
+  },
 ];

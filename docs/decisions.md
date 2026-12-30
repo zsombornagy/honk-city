@@ -287,6 +287,7 @@ gives a moment to breathe.
 Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrows.ts` draws them), and rings on the ground. The beam of
 light over a ring hangs in the sky: it begins 17 m over the road and ends at 78 m. It is there to find the ring from far away. Whoever is near sees
 the ring itself, and a beam down to the road would only stand in the picture.
+Something that moves, like the thief, has no beam, and its sign is right over its roof.
 **Why.** A big arrow in front of the sky and walls of coloured light around each ring hid the best part of the picture. On the
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
 **How.** They are nailed to the road. `Guide` is the right lane as a line, and where an arrow lies depends only on its distance from the

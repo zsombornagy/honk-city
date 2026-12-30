@@ -63,6 +63,10 @@ export class TestBench {
   get countryTraffic() {
     return this.game.countryTraffic.cars;
   }
+  /** How high the picture of the next stop floats over its ring. */
+  get signHeight() {
+    return this.game.jobs.target.height;
+  }
   /** Birds and butterflies. */
   get nature() {
     return this.game.nature;

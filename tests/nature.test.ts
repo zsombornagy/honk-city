@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BEAM, Nature } from '../src/effects';
+import { Birds, type Plumage } from '../src/effects/nature/birds';
+import { Butterflies } from '../src/effects/nature/butterflies';
+import type { Meadows } from '../src/effects/nature/places';
 import type { Winged } from '../src/effects/nature/wings';
 import { type Colliders, makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
@@ -74,6 +77,74 @@ describe('birds', () => {
     });
     expect(seen(day.birds.winged, 13).length).toBe(27);
     expect(seen(drive(0.05, 5, () => {}).birds.winged)).toHaveLength(0);
+  });
+});
+
+describe('birds and butterflies on a hill', () => {
+  /** Half a metre up for each metre to the east, and a lake that begins at x = 40. */
+  const height = (x: number) => x * 0.5,
+    asked = { times: 0 },
+    look = (x: number) => {
+      asked.times++;
+      return x > 40 ? undefined : height(x);
+    },
+    hill: Meadows = { grass: look, dry: look, height };
+  const car = (z: number, y = height(20)) => ({ x: 20, y, z, vx: 0, vz: 12 });
+
+  it('keeps butterflies over the grass, also frightened ones, and away from the water', () => {
+    const b = new Butterflies(hill);
+    let seenOnes = 0,
+      frightened = 0;
+    for (let t = 0; t < 60; t += DT) {
+      b.update(DT, t, car(Math.sin(t * 0.4) * 30), 1);
+      for (const { p } of seen(b.winged)) {
+        seenOnes++;
+        if (p.y - height(p.x) > 2.8) frightened++;
+        expect(p.y - height(p.x)).toBeGreaterThan(0.05);
+        expect(p.x).toBeLessThan(41);
+      }
+    }
+    expect(seenOnes).toBeGreaterThan(1000);
+    expect(frightened).toBeGreaterThan(10);
+  });
+  it('lets flocks keep their colour while somebody sees them', () => {
+    const b = new Birds(hill),
+      colors = () => Array.from(b.winged.mesh.instanceColor!.array.slice(13 * 3));
+    const live = (from: number, to: number, kind: Plumage, awake = true) => {
+      for (let t = from; t < to; t += DT) b.update(DT, t, { ...car(0), vz: 0 }, awake, kind);
+    };
+    live(0, 3, 'gull');
+    const before = colors();
+    live(3, 8, 'pigeon');
+    expect(colors()).toEqual(before);
+    // They sleep somewhere else.
+    live(8, 11, 'pigeon', false);
+    live(11, 13, 'pigeon');
+    expect(colors()).not.toEqual(before);
+  });
+  it('lets nobody pop up or vanish from one picture to the next', () => {
+    const birds = new Birds(hill),
+      butterflies = new Butterflies(hill);
+    let before = 0,
+      most = 0;
+    for (let t = 0; t < 30; t += DT) {
+      const day = t > 8 && t < 14 ? 0 : 1;
+      birds.update(DT, t, { ...car(0), vz: 0 }, day > 0.4, 'crow');
+      butterflies.update(DT, t, { ...car(0), vz: 0 }, day);
+      const size = [...seen(birds.winged), ...seen(butterflies.winged)].reduce((a, b) => a + b.size, 0);
+      expect(Math.abs(size - before)).toBeLessThan(3);
+      before = size;
+      most = Math.max(most, size);
+      if (t > 11 && t < 13) expect(size).toBe(0);
+    }
+    expect(most).toBeGreaterThan(50);
+  });
+  it('does not look for places all the time when there are none', () => {
+    const b = new Birds(hill);
+    asked.times = 0;
+    for (let t = 0; t < 10; t += DT) b.update(DT, t, car(t * 12, 200), true, 'crow');
+    expect(b.state).toBe('none');
+    expect(asked.times).toBeLessThan(40);
   });
 });
 
