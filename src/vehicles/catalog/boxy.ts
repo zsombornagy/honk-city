@@ -126,7 +126,7 @@ export const boxy: CarDefinition = {
     roofRack(kit, 2.02, 0.68, [-1.95, 0.3], BLACK);
     bonnetSeam(kit, [1.1, 2.2]);
     fuelFlap(kit, 1.08, -1.95, 0.075);
-    numberPlate(0.55, front + 0.15, 0);
+    numberPlate(0.55, front + 0.175, 0);
     numberPlate(0.55, back - 0.12, Math.PI);
   },
 };

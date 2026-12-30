@@ -83,7 +83,7 @@ export const baron: CarDefinition = {
     // The front of a small palace: columns between two beams
     metal.add(pebble(0.78, 0.42, 0.08, 4), CHROME, 0, 0.66, front + 0.0);
     plain.add(pebble(0.68, 0.33, 0.09, 5), 0x0b0c0e, 0, 0.655, front + 0.008);
-    for (let i = -5; i <= 5; i++) metal.box(CHROME, 0.022, 0.31, 0.03, i * 0.058, 0.655, front + 0.05);
+    for (let i = -5; i <= 5; i++) metal.box(CHROME, 0.022, 0.31, 0.03, i * 0.058, 0.5, front + 0.05);
     // On the bonnet a little crown shows the way
     const crown = kit.onTop(0, front - 0.26);
     metal

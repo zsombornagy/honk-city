@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { drawCar } from '../src/vehicles/carParts';
+import { CAR_SPECS, type CarId, carSpec } from '../src/vehicles/catalog';
+
+/** All that one sees of a car, each part with its name. */
+function model(id: CarId) {
+  const car = drawCar(carSpec(id)),
+    group = new THREE.Group(),
+    add = (name: string, shape?: THREE.BufferGeometry) => {
+      if (!shape) return;
+      const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      mesh.name = name;
+      group.add(mesh);
+    };
+  add('shell', car.shell);
+  add('cabin', car.cabin);
+  for (const k of ['painted', 'detail', 'shiny', 'plates', 'lamps', 'brakes'] as const) add(k, car[k].geometry());
+  group.updateMatrixWorld(true);
+  /** What somebody sees first who looks at this point from in front (1) or from behind (-1). */
+  const seen = (x: number, y: number, from: 1 | -1 = 1) =>
+    new THREE.Raycaster(new THREE.Vector3(x, y, 9 * from), new THREE.Vector3(0, 0, -from)).intersectObject(group)[0];
+  const beside = (y: number, z: number) =>
+    new THREE.Raycaster(new THREE.Vector3(9, y, z), new THREE.Vector3(-1, 0, 0)).intersectObject(group)[0];
+  const part = (name: string) => (group.getObjectByName(name) as THREE.Mesh).geometry.attributes.position;
+  return { car, seen, beside, part };
+}
+
+describe.each(CAR_SPECS.map((s) => [s.id] as const))('%s', (id) => {
+  const { seen, part } = model(id);
+  it('has number plates that one can read', () => {
+    const at = part('plates');
+    for (const from of [1, -1] as const) {
+      const ys: number[] = [];
+      for (let i = 0; i < at.count; i++) if (at.getZ(i) * from > 0) ys.push(at.getY(i));
+      if (!ys.length) continue;
+      const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const hidden = [];
+      for (let x = -0.22; x <= 0.221; x += 0.055)
+        for (const up of [-0.045, 0, 0.03])
+          if (seen(x, y + up, from)?.object.name !== 'plates') hidden.push([x.toFixed(2), up]);
+      // An exhaust pipe may cover a corner.
+      expect(hidden.length, `${from > 0 ? 'in front' : 'at the back'}: ${hidden.join(' | ')}`).toBeLessThan(3);
+    }
+  });
+});
+
+describe('details of the new cars', () => {
+  /** The highest and the lowest point of what stands out in front, near the middle. */
+  const reach = (id: CarId, name: string, beyond: number, half: number, above = 0) => {
+    const { car, part } = model(id),
+      at = part(name),
+      ys: number[] = [];
+    for (let i = 0; i < at.count; i++)
+      if (at.getZ(i) > car.front + beyond && Math.abs(at.getX(i)) < half && at.getY(i) > above) ys.push(at.getY(i));
+    return [Math.min(...ys), Math.max(...ys)];
+  };
+  it('puts the columns of Baron Bling between the two beams', () => {
+    const [low, high] = reach('baron', 'shiny', 0.045, 0.31, 0.44);
+    expect(low).toBeGreaterThan(0.45);
+    expect(high).toBeLessThan(0.87);
+  });
+  it('shows both chrome strips of Baron Bling, and a round fuel flap', () => {
+    const { beside, part } = model('baron');
+    for (const y of [0.34, 0.92])
+      for (const z of [-0.6, 0.6]) expect(beside(y, z)?.object.name, `${y} ${z}`).toBe('shiny');
+    // The ring lies on the paint: next to each of its points the car is as wide as there.
+    const at = part('detail');
+    for (let i = 0; i < at.count; i++) {
+      const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)],
+        r = Math.hypot(y - 0.84, z + 1.95);
+      if (x < 0 && r > 0.058 && r < 0.072) expect(Math.abs(beside(y, z)!.point.x + x), `${y} ${z}`).toBeLessThan(0.02);
+    }
+  });
+  it('keeps the net of Quick Quentin in its mouth', () => {
+    const [low, high] = reach('estate', 'detail', 0.036, 0.36, 0.31);
+    expect(low).toBeGreaterThan(0.28);
+    expect(high).toBeLessThan(0.62);
+  });
+  it.each([
+    ['wedge', 0.48, 0.72, [0.27, 0.31, 0.35]],
+    ['estate', 0.54, 0.74, [0.3, 0.33, 0.36]],
+  ] as const)('shows no paint in the outer air intakes of %s', (id, from, to, heights) => {
+    const { seen } = model(id);
+    for (const s of [-1, 1])
+      for (let x = from; x <= to + 0.001; x += 0.02)
+        for (const y of heights) expect(seen(s * x, y)?.object.name, `${s * x} ${y}`).toBe('detail');
+  });
+  it('lets nothing stick out of the wing of Lady Lightning', () => {
+    const { car, part } = model('wedge'),
+      highest = (name: string) => {
+        const at = part(name);
+        let y = 0;
+        for (let i = 0; i < at.count; i++)
+          if (at.getZ(i) < car.back + 0.3 && Math.abs(at.getX(i)) > 0.5 && Math.abs(at.getX(i)) < 0.65)
+            y = Math.max(y, at.getY(i));
+        return y;
+      };
+    expect(highest('detail')).toBeLessThan(highest('painted'));
+  });
+});

@@ -61,6 +61,7 @@ cannot reach, add it there first and see it fail.
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
 | `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
+| `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |

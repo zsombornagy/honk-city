@@ -109,7 +109,7 @@ The pieces for a crash (`wreckParts`) are only sawn for the car of the player an
 `src/world/driver.ts`). The others follow when somebody takes them in the garage, so more cars do not make loading longer.
 
 `parts.ts` in the same folder has what cars share, and `carFace` puts together what an ordinary car has at both ends: lamps with a reflector or a pattern in the glass, the gaps around bonnet
-and boot, air intakes, exhausts. `kit.onTop(x, z)` and `kit.onSide(y, z)` say where the paint is, so a line or a strip follows the
+and boot, air intakes, exhausts. `kit.onTop(x, z)` and `kit.onSide(y, z)` say where the paint is, also on the round shoulder, so a line or a strip follows the
 body when its curves change.
 
 The windows are tinted but clear. `interior.ts` therefore puts seats, a dashboard and a driver into every car. They are

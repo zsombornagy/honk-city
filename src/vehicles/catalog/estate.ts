@@ -94,21 +94,21 @@ export const estate: CarDefinition = {
     // One big mouth with a net of steel
     metal.add(pebble(0.88, 0.34, 0.05, 5), 0x9aa1aa, 0, 0.45, front - 0.002);
     airIntake(kit, 0.82, 0.29, 0.45, front + 0.004);
-    for (let i = -4; i <= 4; i++) plain.box(0x3a3d44, 0.008, 0.24, 0.014, i * 0.085, 0.45, front + 0.042);
+    for (let i = -4; i <= 4; i++) plain.box(0x3a3d44, 0.008, 0.24, 0.014, i * 0.085, 0.33, front + 0.042);
     bothSides((s) => {
       // Eyes that look a little angry, with a line of light below them
       plain.add(pebble(0.36, 0.13, 0.12, 5), BLACK, s * 0.63, 0.63, front - 0.05, 0, s * 0.32);
       headlamp(kit, pebble(0.32, 0.075, 0.12, 5), 'slit', [s * 0.63, 0.645, front - 0.035], s * 0.32);
       headlamp(kit, pebble(0.32, 0.018, 0.11, 6), 'plain', [s * 0.63, 0.583, front - 0.03], s * 0.32);
       indicator(kit, pebble(0.02, 0.03, 0.1), [s * (kit.onSide(0.6, 1.0) + 0.002), 0.6, 1.9]);
-      airIntake(kit, 0.3, 0.14, 0.33, front - 0.03, s * 0.64, s * 0.25);
+      airIntake(kit, 0.3, 0.14, 0.33, front - 0.012, s * 0.64, s * 0.2);
       for (const x of [0.5, 0.64]) exhaust(kit, s * x, 0.27, 0.05);
       tailLamp(kit, pebble(0.36, 0.12, 0.08, 5), 'slit', [s * 0.6, 0.77, back - 0.002], -s * 0.12);
     });
     // A red line from one side to the other
     tailLamp(kit, pebble(0.9, 0.026, 0.05, 6), 'plain', [0, 0.77, back - 0.006]);
     plain.add(pebble(1.5, 0.16, 0.12, 6), PLASTIC, 0, 0.27, back + 0.01);
-    for (let i = -2; i <= 2; i++) plain.box(BLACK, 0.02, 0.12, 0.12, i * 0.13, 0.25, back - 0.03);
+    for (let i = -2; i <= 2; i++) plain.box(BLACK, 0.02, 0.12, 0.12, i * 0.13, 0.2, back - 0.03);
     plain.add(pebble(1.56, 0.03, 0.2, 5), BLACK, 0, 0.17, front - 0.04);
     painted.add(pebble(1.12, 0.035, 0.26, 5), 0, 0, 1.44, -1.9, 0.1);
     sideStrips(

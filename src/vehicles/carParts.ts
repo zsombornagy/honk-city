@@ -223,7 +223,8 @@ export function drawCar(spec: CarSpec): CarDrawing {
     radius: body.radius,
     // The first points run outwards over the top, the others down the side.
     onTop: (x, z) => follow(section(z).slice(0, 13), 0, Math.abs(x)),
-    onSide: (y, z) => follow(section(z).slice(12, -1), 1, y),
+    // They begin at the round shoulder: a strip high on the side lies on it, and not inside of the car.
+    onSide: (y, z) => follow(section(z).slice(7, -1), 1, y),
     bothSides,
     numberPlate,
   });

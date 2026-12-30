@@ -79,7 +79,7 @@ export const wedge: CarDefinition = {
     const SILVER = 0xb4bac2;
     airIntake(kit, 0.72, 0.15, 0.3, front + 0.002);
     bothSides((s) => {
-      airIntake(kit, 0.36, 0.18, 0.31, front - 0.05, s * 0.6, s * 0.28);
+      airIntake(kit, 0.34, 0.18, 0.31, front - 0.012, s * 0.6, s * 0.16);
       // Narrow eyes, with a row of pearls below
       plain.add(pebble(0.36, 0.09, 0.2, 4), 0x15171b, s * 0.62, 0.535, front - 0.12, 0.35, s * 0.32);
       headlamp(kit, pebble(0.3, 0.05, 0.16, 5), 'slit', [s * 0.62, 0.555, front - 0.1], s * 0.32, 0.35);
@@ -99,7 +99,7 @@ export const wedge: CarDefinition = {
       tailLamp(kit, pebble(0.38, 0.075, 0.07, 6), 'slit', [s * 0.56, 0.69, back - 0.01], -s * 0.1);
       airIntake(kit, 0.4, 0.13, 0.5, back + 0.0, s * 0.56);
       exhaust(kit, s * 0.52, 0.27, 0.062);
-      plain.box(BLACK, 0.03, 0.1, 0.12, s * 0.6, 0.97, back + 0.2);
+      plain.box(BLACK, 0.03, 0.06, 0.12, s * 0.6, 0.965, back + 0.2);
     });
     // Slats over the engine
     for (let i = 0; i < 5; i++)
@@ -111,7 +111,7 @@ export const wedge: CarDefinition = {
     for (let i = -3; i <= 3; i++) plain.box(BLACK, 0.02, 0.14, 0.2, i * 0.12, 0.2, back + 0.02);
     sideStrips(kit, 0.19, 0.05, [[-0.34, 0.68]], SILVER);
     bonnetSeam(kit, [1.14, 1.96]);
-    numberPlate(0.4, front + 0.012, 0);
+    numberPlate(0.4, front + 0.05, 0);
     numberPlate(0.46, back - 0.03, Math.PI);
   },
 };
