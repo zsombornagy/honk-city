@@ -136,9 +136,17 @@ const hunt = await page.evaluate(() => {
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
   log.lost = save.stats.hunts === hunts && save.stats.caught === fined;
-  // The car stands in the ring of the garage, but did not come for it.
+  // A chase that ends in the ring of the garage: the car stands there, but did not come for it.
+  bench.place(x + 60, z, 0);
+  bench.run(0.1, undefined, false);
+  start('5 minutes');
+  bench.place(x, z, 0);
+  bench.run(0.3, undefined, false);
+  bench.pause();
+  choose('Give up').click();
   bench.run(2, () => ({ handbrake: true }), false);
   log.stays = bench.playing;
+  bench.play();
   // A ring that was chosen before leads nowhere during a chase.
   bench.pause();
   choose('Things to do').click();
