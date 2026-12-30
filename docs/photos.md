@@ -796,6 +796,76 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Night Comet, from behind](photos/car_comet_back_dawn.webp)](photos/car_comet_back_dawn.webp) | [![Night Comet, from behind](photos/car_comet_back_day.webp)](photos/car_comet_back_day.webp) | [![Night Comet, from behind](photos/car_comet_back_evening.webp)](photos/car_comet_back_evening.webp) | [![Night Comet, from behind](photos/car_comet_back_night.webp)](photos/car_comet_back_night.webp) |
 | `car_comet_back_dawn` | `car_comet_back_day` | `car_comet_back_evening` | `car_comet_back_night` |
 
+### Quick Quentin, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Quick Quentin, from the front](photos/car_estate_front_dawn.webp)](photos/car_estate_front_dawn.webp) | [![Quick Quentin, from the front](photos/car_estate_front_day.webp)](photos/car_estate_front_day.webp) | [![Quick Quentin, from the front](photos/car_estate_front_evening.webp)](photos/car_estate_front_evening.webp) | [![Quick Quentin, from the front](photos/car_estate_front_night.webp)](photos/car_estate_front_night.webp) |
+| `car_estate_front_dawn` | `car_estate_front_day` | `car_estate_front_evening` | `car_estate_front_night` |
+
+### Quick Quentin, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Quick Quentin, from behind](photos/car_estate_back_dawn.webp)](photos/car_estate_back_dawn.webp) | [![Quick Quentin, from behind](photos/car_estate_back_day.webp)](photos/car_estate_back_day.webp) | [![Quick Quentin, from behind](photos/car_estate_back_evening.webp)](photos/car_estate_back_evening.webp) | [![Quick Quentin, from behind](photos/car_estate_back_night.webp)](photos/car_estate_back_night.webp) |
+| `car_estate_back_dawn` | `car_estate_back_day` | `car_estate_back_evening` | `car_estate_back_night` |
+
+### Boxy Boris, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Boxy Boris, from the front](photos/car_boxy_front_dawn.webp)](photos/car_boxy_front_dawn.webp) | [![Boxy Boris, from the front](photos/car_boxy_front_day.webp)](photos/car_boxy_front_day.webp) | [![Boxy Boris, from the front](photos/car_boxy_front_evening.webp)](photos/car_boxy_front_evening.webp) | [![Boxy Boris, from the front](photos/car_boxy_front_night.webp)](photos/car_boxy_front_night.webp) |
+| `car_boxy_front_dawn` | `car_boxy_front_day` | `car_boxy_front_evening` | `car_boxy_front_night` |
+
+### Boxy Boris, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Boxy Boris, from behind](photos/car_boxy_back_dawn.webp)](photos/car_boxy_back_dawn.webp) | [![Boxy Boris, from behind](photos/car_boxy_back_day.webp)](photos/car_boxy_back_day.webp) | [![Boxy Boris, from behind](photos/car_boxy_back_evening.webp)](photos/car_boxy_back_evening.webp) | [![Boxy Boris, from behind](photos/car_boxy_back_night.webp)](photos/car_boxy_back_night.webp) |
+| `car_boxy_back_dawn` | `car_boxy_back_day` | `car_boxy_back_evening` | `car_boxy_back_night` |
+
+### Baron Bling, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Baron Bling, from the front](photos/car_baron_front_dawn.webp)](photos/car_baron_front_dawn.webp) | [![Baron Bling, from the front](photos/car_baron_front_day.webp)](photos/car_baron_front_day.webp) | [![Baron Bling, from the front](photos/car_baron_front_evening.webp)](photos/car_baron_front_evening.webp) | [![Baron Bling, from the front](photos/car_baron_front_night.webp)](photos/car_baron_front_night.webp) |
+| `car_baron_front_dawn` | `car_baron_front_day` | `car_baron_front_evening` | `car_baron_front_night` |
+
+### Baron Bling, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Baron Bling, from behind](photos/car_baron_back_dawn.webp)](photos/car_baron_back_dawn.webp) | [![Baron Bling, from behind](photos/car_baron_back_day.webp)](photos/car_baron_back_day.webp) | [![Baron Bling, from behind](photos/car_baron_back_evening.webp)](photos/car_baron_back_evening.webp) | [![Baron Bling, from behind](photos/car_baron_back_night.webp)](photos/car_baron_back_night.webp) |
+| `car_baron_back_dawn` | `car_baron_back_day` | `car_baron_back_evening` | `car_baron_back_night` |
+
+### Zippy Zoe, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Zippy Zoe, from the front](photos/car_coupe_front_dawn.webp)](photos/car_coupe_front_dawn.webp) | [![Zippy Zoe, from the front](photos/car_coupe_front_day.webp)](photos/car_coupe_front_day.webp) | [![Zippy Zoe, from the front](photos/car_coupe_front_evening.webp)](photos/car_coupe_front_evening.webp) | [![Zippy Zoe, from the front](photos/car_coupe_front_night.webp)](photos/car_coupe_front_night.webp) |
+| `car_coupe_front_dawn` | `car_coupe_front_day` | `car_coupe_front_evening` | `car_coupe_front_night` |
+
+### Zippy Zoe, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Zippy Zoe, from behind](photos/car_coupe_back_dawn.webp)](photos/car_coupe_back_dawn.webp) | [![Zippy Zoe, from behind](photos/car_coupe_back_day.webp)](photos/car_coupe_back_day.webp) | [![Zippy Zoe, from behind](photos/car_coupe_back_evening.webp)](photos/car_coupe_back_evening.webp) | [![Zippy Zoe, from behind](photos/car_coupe_back_night.webp)](photos/car_coupe_back_night.webp) |
+| `car_coupe_back_dawn` | `car_coupe_back_day` | `car_coupe_back_evening` | `car_coupe_back_night` |
+
+### Lady Lightning, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Lady Lightning, from the front](photos/car_wedge_front_dawn.webp)](photos/car_wedge_front_dawn.webp) | [![Lady Lightning, from the front](photos/car_wedge_front_day.webp)](photos/car_wedge_front_day.webp) | [![Lady Lightning, from the front](photos/car_wedge_front_evening.webp)](photos/car_wedge_front_evening.webp) | [![Lady Lightning, from the front](photos/car_wedge_front_night.webp)](photos/car_wedge_front_night.webp) |
+| `car_wedge_front_dawn` | `car_wedge_front_day` | `car_wedge_front_evening` | `car_wedge_front_night` |
+
+### Lady Lightning, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Lady Lightning, from behind](photos/car_wedge_back_dawn.webp)](photos/car_wedge_back_dawn.webp) | [![Lady Lightning, from behind](photos/car_wedge_back_day.webp)](photos/car_wedge_back_day.webp) | [![Lady Lightning, from behind](photos/car_wedge_back_evening.webp)](photos/car_wedge_back_evening.webp) | [![Lady Lightning, from behind](photos/car_wedge_back_night.webp)](photos/car_wedge_back_night.webp) |
+| `car_wedge_back_dawn` | `car_wedge_back_day` | `car_wedge_back_evening` | `car_wedge_back_night` |
+
 ## What the player sees
 
 ### Inside: Bean

@@ -237,15 +237,17 @@ const arrest = await page.evaluate(() => {
     { stats } = bench.save,
     before = stats.caught;
   bench.save.money = 50;
-  const at = bench.island.onWay('Lake Road', 0.1);
-  bench.stand(at, 12);
-  bench.callPolice();
   const p = bench.police.cars[0];
   let i = 0;
-  while (!bench.police.arrest && window.pull(i, 12)) {
-    i++;
-    if (p.distance < 3) log.touches++;
-    if (p.dizzy > 0) log.thrown++;
+  // It takes them 15 to 50 seconds, and sometimes the road ends before. Then they get another one.
+  for (let road = 0; road < 3 && !bench.police.arrest; road++) {
+    bench.police.stop();
+    bench.stand(bench.island.onWay('Lake Road', 0.1), 12);
+    bench.callPolice();
+    for (i = 0; !bench.police.arrest && window.pull(i, 12); i++) {
+      if (p.distance < 3) log.touches++;
+      if (p.dizzy > 0) log.thrown++;
+    }
   }
   // Neither the button nor the menu is a way out of their hands.
   bench.pause();
@@ -507,7 +509,9 @@ const long = await page.evaluate(() => {
     ['nose', -1],
     ['tail', 1],
   ]) {
-    const d = bench.traffic.find((c) => c.dizzy <= 0);
+    // One that is alone, or the bus is pushed back by another one.
+    const alone = (c) => bench.traffic.every((o) => o === c || Math.hypot(o.x - c.x, o.z - c.z) > 20),
+      d = bench.traffic.find((c) => c.dizzy <= 0 && alone(c));
     bench.changeCar('bus');
     // Four metres between the middles, so only the end of the bus is in the other car.
     bench.place(d.x + Math.sin(d.yaw) * side * 4.4, d.z + Math.cos(d.yaw) * side * 4.4, d.yaw, 0);
