@@ -14,6 +14,13 @@ export interface Collider {
   /** Only solid between these heights: the railing of a bridge does not stop who drives below. */
   low?: number;
   high?: number;
+  /** So many metres stand out of the ground: big wheels roll over it. Without it nobody does. */
+  top?: number;
+}
+/** A car that rolls over low things: up to `climbs` metres. `over` is the highest one that is under it now. */
+export interface Wheels {
+  climbs: number;
+  over: number;
 }
 const CELL = 24;
 
@@ -32,7 +39,13 @@ export class Colliders {
   }
 
   /** Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. */
-  hit(x: number, z: number, r: number, y?: number): { nx: number; nz: number; depth: number } | undefined {
+  hit(
+    x: number,
+    z: number,
+    r: number,
+    y?: number,
+    wheels?: Wheels,
+  ): { nx: number; nz: number; depth: number } | undefined {
     let best: { nx: number; nz: number; depth: number } | undefined;
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
@@ -83,6 +96,10 @@ export class Colliders {
             }
           }
           if (turned) [dx, dz] = [dx * turned.cos + dz * turned.sin, dz * turned.cos - dx * turned.sin];
+          if (depth > 0 && wheels && c.top !== undefined && c.top <= wheels.climbs) {
+            wheels.over = Math.max(wheels.over, c.top);
+            continue;
+          }
           if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };
         }
     return best;

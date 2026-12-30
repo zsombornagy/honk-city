@@ -1,6 +1,6 @@
 import { MARKER_RADIUS, RoadArrows } from '../effects';
 import type { MapPin } from '../ui/hud';
-import { type Guide, guideTo, layArrows, metresLeft, type Point, pathLength, route } from '../world/plan';
+import { type Point, pathLength, Wayfinder } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -13,11 +13,8 @@ const AHEAD = 3;
 
 /** Finds the way and shows it: the line on the map, the pins, and the arrows on the road. */
 export class Navigator {
-  path: Point[] = [];
+  private readonly way = new Wayfinder();
   private age = 0;
-  private guide: Guide = [];
-  /** Metres that the arrows are moved, so that a new guide does not move them. */
-  private shift = 0;
   private readonly arrows: RoadArrows;
 
   constructor(
@@ -32,14 +29,15 @@ export class Navigator {
     jobs.distance = () => pathLength(this.path);
   }
 
+  get path(): Point[] {
+    return this.way.path;
+  }
   /** Looks for the way again in the next frame. */
   refresh() {
     this.age = 9;
   }
   clear() {
-    this.path = [];
-    this.guide = [];
-    this.shift = 0;
+    this.way.clear();
   }
   hideArrows() {
     this.arrows.mesh.visible = false;
@@ -52,27 +50,18 @@ export class Navigator {
     const to = this.jobs.next ?? (save.stats.pizzas === 0 && !this.jobs.closed ? this.jobs.startPoints[0] : undefined);
     this.age += dt;
     if (to && this.age > REFRESH) {
-      this.path = route(c, to, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) });
-      const guide = guideTo(this.path),
-        { bumper } = this;
-      // A thief drives on, and the arrows are counted from the target.
-      this.shift = this.guide.length ? this.shift + metresLeft(this.guide, bumper) - metresLeft(guide, bumper) : 0;
-      this.guide = guide;
+      this.way.look(c, to);
       this.age = 0;
     } else if (!to) this.clear();
     this.layArrows();
     this.drawMap(to);
   }
 
-  /** Where the arrows begin. */
-  private get bumper() {
-    const { physics: c, spec } = this.player,
-      ahead = spec.length / 2 + AHEAD;
-    return { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead, yaw: c.yaw };
-  }
   private layArrows() {
-    const arrows = layArrows(this.guide, this.bumper, MARKER_RADIUS + 1.5, this.shift);
-    this.arrows.show(arrows, this.player.physics.y, this.game.time);
+    const { physics: c, spec } = this.player,
+      ahead = spec.length / 2 + AHEAD,
+      bumper = { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead };
+    this.arrows.show(this.way.arrows(c, bumper, MARKER_RADIUS + 1.5), c.y, this.game.time);
   }
   private drawMap(to: Point | undefined) {
     const c = this.player.physics,

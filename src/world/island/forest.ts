@@ -364,6 +364,8 @@ function crossedQuads() {
   return g;
 }
 
+/** How much of a stone stands out of the ground, for each metre of its size. */
+const STONE_TOP = 0.9;
 /** How thick each kind is for a car. Bushes and dry twigs do not stop anybody. */
 const SOLID: Partial<Record<PlantKind, number>> = { pine: 0.32, broad: 0.36, cactus: 0.34, rock: 0.8 };
 export function plantColliders(plants: Plants): Collider[] {
@@ -371,7 +373,8 @@ export function plantColliders(plants: Plants): Collider[] {
   for (const [i, j] of Plants.squares())
     for (const p of plants.plot(i, j)) {
       const r = (SOLID[p.kind] ?? 0) * p.size;
-      if (r) all.push({ x: p.x, z: p.z, hw: r, hd: r, r, low: p.y - 4, high: p.y + 3 });
+      const top = p.kind === 'rock' ? p.size * STONE_TOP : undefined;
+      if (r) all.push({ x: p.x, z: p.z, hw: r, hd: r, r, low: p.y - 4, high: p.y + 3, top });
     }
   return all;
 }

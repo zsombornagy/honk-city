@@ -224,6 +224,7 @@ The city as data. No graphics, so it can be tested in a moment.
 | `network.ts` | All roads of the world as one net, and the shortest way |
 | `sights.ts` | Houses, places, stars and layout of the map that is played |
 | `trail.ts` | Where the arrows on the road lie |
+| `wayfinder.ts` | Keeps a way as long as it is good, so that the arrows lie still |
 | `types.ts` | Words of the plan: block, building, spot |
 | `ways.ts` | Roads and towns of the map that is played |
 

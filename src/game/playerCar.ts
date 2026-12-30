@@ -5,7 +5,7 @@ import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
 import { CarMesh } from '../vehicles/carMesh';
 import { CarPhysics } from '../vehicles/carPhysics';
-import { carSpec } from '../vehicles/catalog';
+import { type CarSpec, carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import { crashAt } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
@@ -22,6 +22,8 @@ const GEAR_WEAR = 0.15;
 const LONG = 5;
 /** Crashes below this speed only make a noise. */
 const HARMLESS = 4.5;
+/** How high a thing may be, in metres, so that a car rolls over it. A big wheel climbs higher than its axle, a small one hardly over a stone. */
+export const climbs = ({ wheelRadius, offroad }: CarSpec) => wheelRadius * (offroad ? 1.5 : 1.2);
 const REPAIR_SECONDS = 1.4,
   /** The pieces are back on the car when this much of it is left. */
   WHOLE_AGAIN = 0.45;
@@ -51,6 +53,8 @@ export class PlayerCar {
   shake = 0;
   /** Presses the car together for a moment, after a landing. */
   squash = 0;
+  /** Metres that the car stands higher because it rolls over something. */
+  private lift = 0;
   /** Every bump: how fast, and whether the car is broken now. */
   readonly bumped = new Signal<[speed: number, broken: boolean]>();
   private repairTime = 0;
@@ -249,7 +253,8 @@ export class PlayerCar {
   // ---- Collisions -------------------------------------------------------------------------------
 
   private hitObstacles() {
-    const c = this.physics;
+    const c = this.physics,
+      wheels = { climbs: climbs(c.spec), over: 0 };
     if (c.bumped) {
       this.bump({ speed: c.bumped, nx: -Math.sin(c.yaw), nz: -Math.cos(c.yaw) });
       c.bumped = 0;
@@ -262,7 +267,7 @@ export class PlayerCar {
       offset = Math.max(c.spec.length * 0.28, c.spec.length / 2 - radius);
     // Between the two ends of a long car there would be room for a lamp post.
     for (const end of c.spec.length > LONG ? [1, -1, 0] : [1, -1]) {
-      const hit = this.game.obstacles.hit(c.x + fx * offset * end, c.z + fz * offset * end, radius, c.y + 0.5);
+      const hit = this.game.obstacles.hit(c.x + fx * offset * end, c.z + fz * offset * end, radius, c.y + 0.5, wheels);
       if (!hit) continue;
       c.x += hit.nx * hit.depth;
       c.z += hit.nz * hit.depth;
@@ -276,6 +281,16 @@ export class PlayerCar {
       c.yawRate += clamp((fz * hit.nx - fx * hit.nz) * end * into * 0.12, -2, 2);
       this.bump({ speed: into, nx: hit.nx, nz: hit.nz, end });
     }
+    this.rollOver(c.airborne ? 0 : wheels.over);
+  }
+  /** Stones and rails that are low enough for these wheels: one feels them, and that is all. */
+  private rollOver(high: number) {
+    if (high && this.lift < 0.05 && this.velocity > 2) {
+      this.shake = Math.max(this.shake, 0.25);
+      this.game.sound.knock(false);
+      this.game.input.rumble(0.3, 0.3, 0.12);
+    }
+    this.lift = damp(this.lift, high * 0.5, 14, STEP);
   }
   /** Both cars are pushed away, the lighter one further. */
   hitTraffic({ nx, nz, depth, vx, vz, push, mesh, yaw }: TrafficContact) {
@@ -491,7 +506,7 @@ export class PlayerCar {
       { time } = this.game,
       { root, body } = this.mesh;
     this.squash = damp(this.squash, 0, 7, dt);
-    root.position.set(c.x, c.y + 0.08, c.z);
+    root.position.set(c.x, c.y + 0.08 + this.lift, c.z);
     root.rotation.set(c.pitch, c.yaw, c.lean, 'YXZ');
     const { tilt } = this.mesh;
     body.rotation.set(tilt.x, 0, c.roll + tilt.y);

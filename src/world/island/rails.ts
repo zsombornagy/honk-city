@@ -9,6 +9,8 @@ import { beam, type Station, stations, sweep } from './sweep';
 /** How far the rail stands from the edge of the road, and the drop behind it that makes one necessary. */
 const OUT = 1.1,
   DROP = 2.6;
+/** Its upper edge above the road. */
+const HIGH = 0.7;
 
 /** Pieces of road with an abyss beside them: the line of each rail. */
 function findRails(): Station[][] {
@@ -59,5 +61,8 @@ export function makeRails(): THREE.Object3D[] {
 }
 export const railWalls = (): Collider[] =>
   rails().flatMap((line) =>
-    line.slice(1).map((b, i) => wallBetween(line[i].x, line[i].z, b.x, b.z, 0.15, line[i].y - 3, line[i].y + 1.1)),
+    line.slice(1).map((b, i) => ({
+      ...wallBetween(line[i].x, line[i].z, b.x, b.z, 0.15, line[i].y - 3, line[i].y + 1.1),
+      top: HIGH,
+    })),
   );

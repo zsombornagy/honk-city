@@ -19,6 +19,15 @@ const IDEAS: (() => { back: number; side: number })[] = [
   () => ({ back: some(-10, -6), side: some(-2, 2) }),
 ];
 
+/** Around a car that is slow: metres behind it and to the left. The first one blocks the way, the others close the sides. */
+const AROUND = [
+  { back: -5.4, side: 0.4 },
+  { back: 0.6, side: 3.1 },
+  { back: 0.6, side: -3.1 },
+];
+/** Slower than this, in m/s, they surround the player. */
+const SLOW = 6;
+
 /** A white pickup with stripes and flashing lights. */
 export class PoliceCar extends RoadCar {
   private lights: THREE.MeshStandardMaterial[] = [];
@@ -72,9 +81,10 @@ export class PoliceCar extends RoadCar {
   }
   /**
    * Close to the player. Nobody can drive exactly beside another car: an officer reacts late, so in a bend this car
-   * goes too far out, and every few seconds there is another idea, such as falling back or pushing from behind.
+   * goes too far out, and every few seconds there is another idea, such as falling back or pushing from behind. `place` is
+   * its number among the cars that are there: around a slow car everybody has a place of their own.
    */
-  chase(p: PlayerBody, time: number, dt: number): { aim: Point; want: number } {
+  chase(p: PlayerBody, time: number, dt: number, place = 0): { aim: Point; want: number } {
     const speed = Math.hypot(p.vx, p.vz);
     this.seen.push({ time, x: p.x, z: p.z, yaw: p.yaw, speed });
     while (this.seen.length > 1 && this.seen[1].time <= time - this.late) this.seen.shift();
@@ -86,9 +96,14 @@ export class PoliceCar extends RoadCar {
     this.plan.left -= dt;
     if (this.plan.left <= 0) this.plan = { ...pick(IDEAS)(), left: 1.6 + Math.random() * 2.4 };
     // Whoever stands still is surrounded.
-    const slow = speed < 4;
-    this.back = damp(this.back, slow ? 4 : this.plan.back, 1.1, dt);
-    this.side = damp(this.side, slow ? Math.sign(this.side || 1) * 2.6 : this.plan.side, 1.3, dt);
+    const slow = speed < SLOW,
+      { back, side: beside } = slow ? AROUND[place] : this.plan;
+    this.back = damp(this.back, back, slow ? 2.5 : 1.1, dt);
+    this.side = damp(this.side, beside, slow ? 2.5 : 1.3, dt);
+    // To the front one drives around the player, not through.
+    const here = (this.x - old.x) * fx + (this.z - old.z) * fz,
+      left = (this.x - old.x) * fz - (this.z - old.z) * fx;
+    if (slow && back < 0 && here < 1) this.side = Math.sign(left || 1) * 3.6;
 
     const side = this.side + Math.sin(time * 1.7 + this.late * 20) * 0.5,
       x = old.x + fx * (passed - this.back) + fz * side,

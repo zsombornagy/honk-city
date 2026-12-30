@@ -11,8 +11,10 @@ const FINE = 10,
   ESCAPE_REWARD = 15;
 /** The siren next to the car. */
 const SIREN = 0.13;
-/** How strongly the police slow the car down, as a share of its speed in a second: at the bumper, and when it is caught. */
+/** How strongly the police slow the car down, as a share of its speed in a second: at the bumper, for
+ * each one more than one, and when it is caught. */
 const HELD = 0.22,
+  SURROUNDED = 0.5,
   STOPPED = 2.4;
 
 /** Brings the police into the game: signs, messages, the siren, fines and rewards. */
@@ -69,7 +71,7 @@ export class PoliceSystem {
     hud.showChase(police.active && !police.hunt && !police.arrest ? police : undefined);
     // One feels it when they have a hold of the car, and the end is no wall.
     if (police.arrest) player.holdBack(STOPPED, dt);
-    else if (!police.hunt) player.holdBack(HELD * police.caught, dt);
+    else player.holdBack(HELD * police.caught + SURROUNDED * Math.max(0, police.holding - 1), dt);
     const near = limitApplies && !police.active && inTownTraffic(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
     hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
     for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35, false);

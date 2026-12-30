@@ -50,6 +50,8 @@ const WRONG_WAY = 8;
 class Network {
   readonly nodes = new Map<string, Node>();
   readonly edges: Edge[] = [];
+  /** How far to the right one drives at a point of a road outside of the city. */
+  private readonly lanes = new WeakMap<Point, number>();
 
   constructor() {
     const names: Record<string, string> = { '5,0': 'cityN', '6,1': 'cityE', '0,5': 'cityW' };
@@ -94,10 +96,14 @@ class Network {
   private join(a: Node, b: Node, edge: Omit<Edge, 'id' | 'a' | 'b'>) {
     const e = { ...edge, id: this.edges.length, a, b };
     this.edges.push(e);
+    for (const p of e.points) this.lanes.set(p, e.lane);
     a.edges.push(e);
     b.edges.push(e);
   }
 
+  laneAt(p: Point): number | undefined {
+    return this.lanes.get(p);
+  }
   /** A place on an edge, and the direction from a to b there. */
   along(edge: Edge, s: number): Point & { y: number; dx: number; dz: number } {
     const { points } = edge;

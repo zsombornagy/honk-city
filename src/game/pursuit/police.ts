@@ -59,6 +59,8 @@ const LONGEST = 60;
 const GRIP = 5,
   GRIP_SECONDS = 6,
   LOOSE_SECONDS = 2;
+/** The same in a hunt, which lasts for minutes: one alone does not hold anybody, but two or three do. */
+const HUNT_GRIP_SECONDS = [Infinity, Infinity, 7, 4.5];
 /** Being stopped: the player's car brakes, stands for a moment between them, and after so many seconds it is over in any case. */
 const ARREST = { stands: 1.6, longest: 6 };
 /** Afterwards the police drive away. They are gone when nobody can see it so well any more. */
@@ -83,6 +85,8 @@ export class Police {
   escaped = 0;
   /** How close the police are to catching the player, 0..1. */
   caught = 0;
+  /** So many of them are at the bumper now. Two or three hold a car together. */
+  holding = 0;
   /** Caught: seconds since then, and seconds of standing. The player cannot drive as long as it goes on. */
   arrest?: { since: number; stood: number };
   /** Seconds until those who drive home are gone. */
@@ -130,7 +134,7 @@ export class Police {
     this.calm = this.hunt || this.afterHunt ? 20 : 8;
     this.afterHunt = false;
     this.hunt = this.arrest = undefined;
-    this.speeding = this.escaped = this.caught = this.going = 0;
+    this.speeding = this.escaped = this.caught = this.going = this.holding = 0;
   }
   call(p: PlayerBody) {
     this.stop();
@@ -235,7 +239,8 @@ export class Police {
     }
     let near = Infinity,
       touching = false,
-      holding = 0;
+      holding = 0,
+      place = 0;
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
       const d = Math.hypot(p.x - c.x, p.z - c.z),
@@ -245,7 +250,7 @@ export class Police {
       near = Math.min(near, d);
       // Close by they come straight at you. Otherwise they keep to the roads.
       if (d < 26) {
-        const { aim, want } = c.chase(p, time, dt);
+        const { aim, want } = c.chase(p, time, dt, place++);
         c.drive(aim, want, dt, around, time);
       } else {
         c.forget();
@@ -282,14 +287,9 @@ export class Police {
     }
     // In a hunt there is more time, because a small car has to back out of a corner with three of them around it.
     const [slow, patience] = hunt ? [3, 3.5] : [2.5, 1.8];
-    const change =
-      touching && speed < slow
-        ? 1 / patience
-        : hunt
-          ? -1
-          : holding
-            ? holding ** 0.5 / GRIP_SECONDS
-            : -1 / LOOSE_SECONDS;
+    this.holding = holding;
+    const seconds = hunt ? HUNT_GRIP_SECONDS[holding] : holding ? GRIP_SECONDS / holding ** 0.5 : Infinity;
+    const change = touching && speed < slow ? 1 / patience : seconds < Infinity ? 1 / seconds : -1 / LOOSE_SECONDS;
     this.caught = clamp(this.caught + change * dt, 0, 1);
     this.escaped = clamp(this.escaped + (near > 70 && this.time > 8 ? dt / 5 : -dt / 3), 0, 1);
     if (hunt && this.caught < 1) {
@@ -321,7 +321,7 @@ export class Police {
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
       c.distance = Math.hypot(p.x - c.x, p.z - c.z);
-      const { aim, want } = c.chase(p, time, dt);
+      const { aim, want } = c.chase(p, time, dt, i);
       c.drive(aim, c.distance < 8 ? 0 : want, dt, around, time);
       c.flash(time + i);
       this.keepApart(c);
