@@ -28,16 +28,18 @@ const LEAVE = 1.75,
   /** Soft springs and big wheels stay on rough ground for longer. */
   LEAVE_ROUGH = 3.2;
 /**
- * Metres up for each metre ahead. Over the first number the wheels find no hold, and the car stays where it is: 48 degrees, or 63
- * for a car for rough ground. The last one is no slope but a wall, such as the side of a tunnel.
+ * With the gas pressed, a hill holds nobody back by more than this part of the power of the engine. So every car gets up every
+ * hill, also the small ones: being stuck halfway is no fun.
  */
-const TOO_STEEP = 1.1,
-  TOO_STEEP_ROUGH = 2,
+const HELP_UPHILL = 0.25;
+/**
+ * Metres up for each metre ahead. Over the first number the wheels find no hold, and the car stays where it is: 68 degrees, for
+ * all cars. The last one is no slope but a wall, such as the side of a tunnel.
+ */
+const TOO_STEEP = 2.5,
   WALL = 3.2;
 /** Nobody gets so many metres higher in one step of the physics. */
 const SUDDEN = 1.2;
-/** Faster than this, in m/s, it also hurts to drive against a slope that is too steep. */
-const HARD = 15;
 
 const GRAVITY = 14;
 
@@ -106,7 +108,7 @@ export class CarPhysics {
       const under = UNDER_WHEEL[spec.offroad ? 'road' : this.ground.surface(this.x, this.z, this.y)];
       const grip = spec.grip * under.grip;
       if (hills) {
-        const pull = this.pullOfTheSlope(input, forward);
+        const pull = this.pullOfTheSlope(input, forward, drive.accel);
         forward += pull.forward * dt;
         side += pull.side * dt;
       }
@@ -167,14 +169,17 @@ export class CarPhysics {
       rise = ground.height(x + dx * reach, z + dz * reach, y) - ground.height(x - dx * reach, z - dz * reach, y);
     return clamp(rise / (reach * 2), -1.2, 1.2);
   }
-  private pullOfTheSlope(input: CarInput, speed: number) {
+  private pullOfTheSlope(input: CarInput, speed: number, push: number) {
     const fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw),
       half = this.spec.length * 0.4,
       pull = (slope: number) => (-DOWNHILL * slope) / Math.hypot(1, slope);
     // An automatic car does not roll away while nobody touches a pedal.
     const held = this.gearbox.mode === 'auto' && Math.abs(speed) < 0.5 && input.gas < 0.05 && input.brake < 0.05;
-    return { forward: held ? 0 : pull(this.slopeTo(fx, fz, half)), side: held ? 0 : pull(this.slopeTo(-fz, fx, 1)) };
+    const along = pull(this.slopeTo(fx, fz, half)),
+      most = this.spec.power * HELP_UPHILL,
+      forward = along * push < 0 ? clamp(along, -most, most) : along;
+    return { forward: held ? 0 : forward, side: held ? 0 : pull(this.slopeTo(-fz, fx, 1)) };
   }
 
   /**
@@ -196,9 +201,8 @@ export class CarPhysics {
         this.vz *= -0.35;
         return;
       }
-      if (steep > (this.spec.offroad ? TOO_STEEP_ROUGH : TOO_STEEP) && !this.airborne) {
+      if (steep > TOO_STEEP && !this.airborne) {
         // It runs out of speed, and the slope pulls it down again. Nobody is thrown back by a hill.
-        if (v > HARD) this.bumped = v * 0.5;
         const left = Math.exp(-9 * dt);
         this.vx *= left;
         this.vz *= left;

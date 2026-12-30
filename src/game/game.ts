@@ -22,6 +22,7 @@ import { type Colliders, makeColliders } from '../world/colliders';
 import { CountryTraffic } from '../world/countryTraffic';
 import { ON_THE_ROAD } from '../world/driver';
 import { addIslandColliders } from '../world/island';
+import { LooseThings } from '../world/looseThings';
 import { People } from '../world/people';
 import {
   atHonkCity,
@@ -80,6 +81,7 @@ export class Game implements GameContext {
   readonly layout: Layout;
   readonly ground: ReturnType<typeof makeGround>;
   readonly obstacles: Colliders;
+  readonly loose: LooseThings;
   readonly stage: Stage;
   readonly sound = new Sound(carSpec(this.save.car).engine);
   readonly input = new Input();
@@ -129,6 +131,7 @@ export class Game implements GameContext {
     this.effects = new Effects(this.ground);
     this.obstacles = makeColliders(this.layout);
     addIslandColliders(this.obstacles);
+    this.loose = new LooseThings(this.obstacles, city.loose, this.ground);
     this.stage = new Stage(canvas);
     this.hud = new Hud(ui, this.layout);
     this.frameRate = new FrameRate(this.stage.card);
@@ -144,6 +147,7 @@ export class Game implements GameContext {
       this.traffic.group,
       this.countryTraffic.group,
       this.effects.group,
+      this.loose.group,
     );
 
     this.player = new PlayerCar(this);
@@ -622,6 +626,7 @@ export class Game implements GameContext {
     c.vx *= keep;
     c.vz *= keep;
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
+    this.loose.update(dt, c);
     this.people.update(dt, this.time, body);
   }
   private claimGoals() {

@@ -132,6 +132,7 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `driver.ts` | A calm driver who follows a road, brakes and forgives |
 | `grassField.ts` | Grass that travels with the camera |
 | `greenery.ts` | Shapes of trees and bushes, and how they move in the wind |
+| `looseThings.ts` | Trees, stones, cacti and rails that fly away when a car hits them, and come back later |
 | `materials.ts` | Materials that take their colours from the corners |
 | `motion.ts` | What people, things and cars know about a moving car |
 | `people.ts` | People: walking, leaping aside, rolling over, cheering |
@@ -182,7 +183,7 @@ Draws the big island. See [island.md](island.md).
 | `index.ts` | Puts the island together |
 | `landMaterial.ts` | One material for all ground, from sand to snow |
 | `meadow.ts` | Grass on hills |
-| `rails.ts` | Crash barriers where it goes down |
+| `rails.ts` | Crash barriers where it goes down, piece by piece |
 | `roadMeshes.ts` | The roads |
 | `settlements.ts` | Builds towns when they come near and takes them down again |
 | `sweep.ts` | Pulls a shape along a road |
@@ -223,7 +224,7 @@ The city as data. No graphics, so it can be tested in a moment.
 | `nature.ts` | Coast, heights and water of the map that is played |
 | `network.ts` | All roads of the world as one net, and the shortest way |
 | `sights.ts` | Houses, places, stars and layout of the map that is played |
-| `trail.ts` | Where the arrows on the road lie |
+| `trail.ts` | The lane as a line that lies still, and the arrows on it |
 | `wayfinder.ts` | Keeps a way as long as it is good, so that the arrows lie still |
 | `types.ts` | Words of the plan: block, building, spot |
 | `ways.ts` | Roads and towns of the map that is played |

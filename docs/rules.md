@@ -100,7 +100,8 @@ message, a reward or a fine.
   is caught in about two of three chases, with the Red Rocket in 3 of 12. Before, it was hardly ever caught: each touch stopped the police car.
 - Police cars follow `route()` until they are 26 m away. Then `PoliceCar.chase` takes over: an officer sees everything a
   third to two thirds of a second late, and every few seconds has another idea, such as watching from behind, pushing, driving beside or cutting in.
-  Whoever stands still is surrounded. A car that has overtaken then turns around quickly, because one that is slow and far away
+  Whoever is slower than 6 m/s is surrounded: one police car goes in front, the others to the sides (`AROUND`). One that is alone stays at
+  the corner, because alone it cannot close the way. A car that has overtaken then turns around quickly, because one that is slow and far away
   counts as stuck and starts again somewhere else.
 ### The chase from the menu
 
@@ -123,8 +124,9 @@ stateDiagram-v2
 - They come from where the player will be in 4 seconds, at least 70 m away. From behind they would never see a fast car again.
 - A car that is 45 m behind for 3 s and does not come closer, stuck, or on another level (in the tunnel below the player) has lost
   the player and stays away for 12 s. Nobody is behind in the first 8 s after it came. When none is left there are 8 s of rest.
-- Caught is who is slower than 3 m/s next to them for 3.5 s: enough time to back out of a corner. A police car at the bumper does not count
-  here, because nobody could keep that up for five minutes. The arrest is the same.
+- Caught is who is slower than 3 m/s next to them for 3.5 s: enough time to back out of a corner. One police car at the bumper does not count
+  here, because nobody could keep that up for five minutes. Two need 7 s and three 4.5 s (`HUNT_GRIP_SECONDS`), and each one more than one also
+  slows the car down (`SURROUNDED`). The arrest is the same.
 - **Hiding does not win.** Whoever stays within 25 m for 20 s is found, wherever that is. The police cannot drive everywhere: there are
   yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
 - No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up

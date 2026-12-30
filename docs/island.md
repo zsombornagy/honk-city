@@ -85,6 +85,9 @@ Everything on the island at once would be far too much, so each part has its own
 | Street things (`props.ts`) | Groups of 200 m | Nothing |
 | Roads, bridges, tunnel, rails | Always there | Always there |
 
+Trees, stones, cacti and rails can be knocked away one by one. How that works is in [world.md](world.md), why in
+[decisions.md](decisions.md), number 40.
+
 `landMaterial.ts` decides the look of the ground from height, slope and region: grass, forest floor, sand, rock on steep
 places, snow above 165 m. It also leaves out the ground in front of the tunnel mouths.
 

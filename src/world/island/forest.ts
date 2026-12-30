@@ -5,6 +5,7 @@ import { patch, swap } from '../../graphics/shaders';
 import { surface } from '../../graphics/textures';
 import type { Collider } from '../colliders';
 import { type Species, species } from '../greenery';
+import type { Look, Owner } from '../looseThings';
 import { plain } from '../materials';
 import { PLOT, type Plant, type PlantKind, Plants } from '../plan';
 import { rockShape } from '../scenery';
@@ -30,6 +31,18 @@ const M = new THREE.Matrix4(),
   P = new THREE.Vector3(),
   S = new THREE.Vector3(),
   C = new THREE.Color();
+const CACTI = [0xffffff, 0xe8f0d0, 0xd8e8d8],
+  STONES = [0x8d877e, 0x9a9287, 0x7d7870];
+/** Stones in the desert are red. */
+const tintOf = (p: Plant, tints: number[]) =>
+  p.kind === 'rock' && p.x > 260 && p.z < -1050 ? 0xb06a40 : tints[Math.floor(p.luck * 997) % tints.length];
+/** Stones lie any way round, everything else stands upright. */
+const turnOf = ({ kind, luck }: Plant) => {
+  const rock = kind === 'rock';
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(rock ? luck * 90 : 0, luck * 40, rock ? luck * 50 : 0));
+};
+const scatteredAt = (p: Plant, size: number) =>
+  M.compose(P.set(p.x, p.y + (p.kind === 'rock' ? 0.15 * p.size : 0), p.z), turnOf(p), S.setScalar(size));
 const isTree = (p: Plant) => p.kind === 'pine' || p.kind === 'broad';
 
 /** Meshes with room for many copies, which are filled anew again and again. */
@@ -113,13 +126,20 @@ function shrubShape() {
 }
 
 /** All that grows outside of Honk City, and the stones between it. */
-export class Forest {
+export class Forest implements Owner {
   readonly group = new THREE.Group();
   private readonly near: Copies[] = [];
   private readonly bushes: Copies;
   private readonly kinds: Species[];
   private readonly broadCount: number;
   private readonly scattered: THREE.InstancedMesh[] = [];
+  /** Where each stone, cactus and far tree is drawn: in which list, and at which place in it. */
+  private readonly drawn = new Map<
+    Plant,
+    { list: THREE.InstancedMesh | THREE.InstancedBufferAttribute; index: number }
+  >();
+  /** What a car has knocked away. */
+  private readonly gone = new Set<Plant>();
   /** Where the near trees were chosen, and how far they reach: pictures closer than that are not drawn. */
   private readonly eye = { value: new THREE.Vector3(1e6, NEAR, 1e6) };
   private readonly picture = { value: null as THREE.Texture | null };
@@ -141,6 +161,51 @@ export class Forest {
     this.bushes = new Copies([[bush, leafy, true]], [0xffffff, 0xe8ffd8, 0xd8f0d8, 0xfff2c8]);
     for (const c of [...this.near, this.bushes]) this.group.add(...c.meshes);
   }
+  look(thing: object): Look | undefined {
+    const plant = thing as Plant,
+      found = this.drawn.get(plant);
+    if (!found) return undefined;
+    const { x, y, z, size, luck } = plant,
+      base = { x, y, z, size: new THREE.Vector3(size, size, size) };
+    if (found.list instanceof THREE.InstancedMesh) {
+      const { geometry: shape, material } = found.list,
+        rock = plant.kind === 'rock';
+      return {
+        ...base,
+        parts: [{ shape, material: material as THREE.Material, tint: tintOf(plant, rock ? STONES : CACTI) }],
+        turn: turnOf(plant),
+        middle: rock ? 0.15 * size : 1.8 * size,
+      };
+    }
+    const kind = this.kinds[this.speciesOf(plant)],
+      { needly, leafy, bark } = species();
+    return {
+      ...base,
+      parts: [
+        { shape: kind.leaves, material: kind.needles ? needly : leafy, tint: tintOf(plant, kind.tints) },
+        { shape: kind.wood, material: bark },
+      ],
+      turn: new THREE.Quaternion().setFromAxisAngle(UP, luck * 40),
+      middle: 2.8 * size,
+    };
+  }
+  show(thing: object, on: boolean) {
+    const plant = thing as Plant,
+      { list, index } = this.drawn.get(plant)!,
+      size = on ? plant.size : 0;
+    if (on) this.gone.delete(plant);
+    else this.gone.add(plant);
+    if (list instanceof THREE.InstancedMesh) {
+      list.setMatrixAt(index, scatteredAt(plant, size));
+      list.instanceMatrix.needsUpdate = true;
+      return;
+    }
+    list.setW(index, size);
+    list.needsUpdate = true;
+    this.stale = true;
+  }
+  /** The near trees have to be chosen again, though the camera stands still. */
+  private stale = false;
   private speciesOf(p: Plant) {
     const part = (p.luck * 7919) % 1;
     return p.kind === 'pine'
@@ -165,9 +230,9 @@ export class Forest {
     const material = this.pictureMaterial(),
       quad = crossedQuads();
     for (const trees of groves.values()) this.group.add(this.pictures(trees, quad, material));
-    this.scatter(rest.cactus, cactusShape(), plain, [0xffffff, 0xe8f0d0, 0xd8e8d8]);
+    this.scatter(rest.cactus, cactusShape(), plain, CACTI);
     this.scatter(rest.shrub, shrubShape(), plain, [0xffffff, 0xf0e0b8]);
-    this.scatter(rest.rock, rockShape(makeRng(17), 1), surface('stucco'), [0x8d877e, 0x9a9287, 0x7d7870]);
+    this.scatter(rest.rock, rockShape(makeRng(17), 1), surface('stucco'), STONES);
   }
   /** Things of which one shape is enough; the ones far away are left out. */
   private scatter(plants: Plant[], g: THREE.BufferGeometry, material: THREE.Material, tints: number[]) {
@@ -182,12 +247,9 @@ export class Forest {
   private scatterGrove(plants: Plant[], g: THREE.BufferGeometry, material: THREE.Material, tints: number[]) {
     const mesh = new THREE.InstancedMesh(g, material, plants.length);
     plants.forEach((p, i) => {
-      const rock = p.kind === 'rock';
-      Q.setFromEuler(new THREE.Euler(rock ? p.luck * 90 : 0, p.luck * 40, rock ? p.luck * 50 : 0));
-      mesh.setMatrixAt(i, M.compose(P.set(p.x, p.y + (rock ? 0.15 * p.size : 0), p.z), Q, S.setScalar(p.size)));
-      // Stones in the desert are red.
-      const red = rock && p.x > 260 && p.z < -1050;
-      mesh.setColorAt(i, C.set(red ? 0xb06a40 : tints[Math.floor(p.luck * 997) % tints.length]));
+      mesh.setMatrixAt(i, scatteredAt(p, p.size));
+      mesh.setColorAt(i, C.set(tintOf(p, tints)));
+      if (SOLID[p.kind]) this.drawn.set(p, { list: mesh, index: i });
     });
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
@@ -197,20 +259,21 @@ export class Forest {
 
   private pictures(trees: Plant[], quad: THREE.BufferGeometry, material: THREE.Material) {
     const g = new THREE.InstancedBufferGeometry(),
-      place = new Float32Array(trees.length * 4),
+      place = new THREE.InstancedBufferAttribute(new Float32Array(trees.length * 4), 4),
       look = new Float32Array(trees.length * 4),
       box = new THREE.Box3();
     trees.forEach((p, i) => {
       const kind = this.speciesOf(p),
         { tints } = this.kinds[kind];
-      place.set([p.x, p.y, p.z, p.size], i * 4);
+      place.setXYZW(i, p.x, p.y, p.z, p.size);
+      this.drawn.set(p, { list: place, index: i });
       C.set(tints[Math.floor(p.luck * 997) % tints.length]);
       look.set([kind, C.r, C.g, C.b], i * 4);
       box.expandByPoint(P.set(p.x, p.y + 4, p.z));
     });
     g.index = quad.index;
     for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, quad.attributes[name]);
-    g.setAttribute('place', new THREE.InstancedBufferAttribute(place, 4));
+    g.setAttribute('place', place);
     g.setAttribute('look', new THREE.InstancedBufferAttribute(look, 4));
     g.instanceCount = trees.length;
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
@@ -313,7 +376,8 @@ export class Forest {
   /** Chooses the trees near the camera. */
   update(camera: THREE.Vector3) {
     const eye = this.eye.value;
-    if (Math.hypot(camera.x - eye.x, camera.z - eye.z) < STEP) return;
+    if (!this.stale && Math.hypot(camera.x - eye.x, camera.z - eye.z) < STEP) return;
+    this.stale = false;
     eye.set(camera.x, NEAR, camera.z);
     for (const m of this.scattered) m.visible = m.boundingSphere!.distanceToPoint(camera) < SCATTER;
     for (const c of [...this.near, this.bushes]) c.start();
@@ -323,6 +387,7 @@ export class Forest {
     for (let i = i0; i <= i1; i++)
       for (let j = j0; j <= j1; j++)
         for (const p of this.plants.plot(i, j)) {
+          if (this.gone.has(p)) continue;
           const d = Math.hypot(p.x - camera.x, p.z - camera.z);
           if (isTree(p)) {
             if (d < NEAR) this.near[this.speciesOf(p)].add(p);
@@ -364,8 +429,6 @@ function crossedQuads() {
   return g;
 }
 
-/** How much of a stone stands out of the ground, for each metre of its size. */
-const STONE_TOP = 0.9;
 /** How thick each kind is for a car. Bushes and dry twigs do not stop anybody. */
 const SOLID: Partial<Record<PlantKind, number>> = { pine: 0.32, broad: 0.36, cactus: 0.34, rock: 0.8 };
 export function plantColliders(plants: Plants): Collider[] {
@@ -373,8 +436,7 @@ export function plantColliders(plants: Plants): Collider[] {
   for (const [i, j] of Plants.squares())
     for (const p of plants.plot(i, j)) {
       const r = (SOLID[p.kind] ?? 0) * p.size;
-      const top = p.kind === 'rock' ? p.size * STONE_TOP : undefined;
-      if (r) all.push({ x: p.x, z: p.z, hw: r, hd: r, r, low: p.y - 4, high: p.y + 3, top });
+      if (r) all.push({ x: p.x, z: p.z, hw: r, hd: r, r, low: p.y - 4, high: p.y + 3, loose: p });
     }
   return all;
 }

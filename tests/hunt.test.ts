@@ -76,6 +76,36 @@ describe('a chase against the clock', () => {
     expect(['caught', 'found']).toContain(end);
     expect(when).toBeLessThan(60);
   });
+  it('three of them close the way ahead and both sides of a car that is slow', () => {
+    const police = new Police(),
+      slow = (t: number): PlayerBody => ({ ...parked, x: 3.4, z: 40 + t * 4, vz: 4 });
+    police.startHunt(300);
+    play(police, 4.5, () => slow(0));
+    for (const [i, c] of police.cars.entries()) {
+      c.place(3.4 + (i - 1) * 3, 28 - i * 6, 0);
+      c.arrive();
+      c.visible = true;
+    }
+    let ahead = 0,
+      left = 0,
+      right = 0,
+      holding = 0;
+    for (let t = DT; t < 7; t += DT) {
+      const p = slow(t);
+      police.update(DT, t, p, around, true);
+      if (t < 4) continue;
+      const near = police.cars.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < 8);
+      if (near.some((c) => c.z > p.z + 3)) ahead++;
+      if (near.some((c) => c.x > p.x + 1.5)) left++;
+      if (near.some((c) => c.x < p.x - 1.5)) right++;
+      holding = Math.max(holding, police.holding);
+    }
+    for (const n of [ahead, left, right]) expect(n * DT).toBeGreaterThan(1.5);
+    expect(holding).toBeGreaterThan(1);
+    // Whoever is let go must not feel them any longer.
+    police.stop();
+    expect(police.holding).toBe(0);
+  });
   it('goes on after somebody fast has shaken them off: they come back from somewhere else', () => {
     const police = new Police();
     police.startHunt(300);

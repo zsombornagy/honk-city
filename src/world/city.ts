@@ -8,6 +8,7 @@ import { Decals } from './decals';
 import { CITY_LAWNS, GrassField, grassMap } from './grassField';
 import { makeGreenery, moveLeaves } from './greenery';
 import { Island } from './island';
+import type { Owner } from './looseThings';
 import { plain } from './materials';
 import { BLOCK_HALF, type Block, HONK_CITY, ISLAND_CORNER, ISLAND_HALF, KERB, type Layout, planGardens } from './plan';
 import { makeRoads } from './roads';
@@ -55,6 +56,8 @@ export class City {
   /** The lawns of Honk City. */
   private readonly grass?: GrassField;
   readonly island = new Island();
+  /** Whoever draws what a car can knock away. */
+  readonly loose: Owner[] = [...this.island.loose];
   private spray?: THREE.Points;
   private readonly fine: { mesh: THREE.Object3D; x: number; z: number }[] = [];
 
@@ -82,7 +85,9 @@ export class City {
     this.group.add(this.island.group);
     this.put(this.decals.mesh(), false);
     if (this.grass) this.group.add(this.grass.mesh);
-    this.group.add(...makeGreenery(this.layout, this.gardens), ...makeRamps(this.layout), makeRocks());
+    const { meshes, trees } = makeGreenery(this.layout, this.gardens);
+    this.loose.push(trees);
+    this.group.add(...meshes, ...makeRamps(this.layout), makeRocks());
   }
 
   private put(mesh: THREE.Mesh | undefined, shadow = true) {

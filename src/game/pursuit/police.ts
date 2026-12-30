@@ -59,6 +59,8 @@ const LONGEST = 60;
 const GRIP = 5,
   GRIP_SECONDS = 6,
   LOOSE_SECONDS = 2;
+/** Metres to the player from which on they no longer keep to the roads. */
+const CLOSE = 26;
 /** The same in a hunt, which lasts for minutes: one alone does not hold anybody, but two or three do. */
 const HUNT_GRIP_SECONDS = [Infinity, Infinity, 7, 4.5];
 /** Being stopped: the player's car brakes, stands for a moment between them, and after so many seconds it is over in any case. */
@@ -237,6 +239,7 @@ export class Police {
       c.away -= dt;
       if (!c.visible && this.joins(i)) this.enter(c, p);
     }
+    const together = this.cars.filter((c) => c.visible && c.distance < CLOSE).length > 1;
     let near = Infinity,
       touching = false,
       holding = 0,
@@ -249,8 +252,8 @@ export class Police {
       c.here += dt;
       near = Math.min(near, d);
       // Close by they come straight at you. Otherwise they keep to the roads.
-      if (d < 26) {
-        const { aim, want } = c.chase(p, time, dt, place++);
+      if (d < CLOSE) {
+        const { aim, want } = c.chase(p, time, dt, together ? place++ : undefined);
         c.drive(aim, want, dt, around, time);
       } else {
         c.forget();

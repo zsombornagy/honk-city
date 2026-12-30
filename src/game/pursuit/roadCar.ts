@@ -2,6 +2,7 @@ import { clamp, damp, wrapAngle } from '../../core/math';
 import { CarMesh } from '../../vehicles/carMesh';
 import { type CarId, type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Colliders } from '../../world/colliders';
+import type { LooseThings } from '../../world/looseThings';
 import { type Contact, circlesOf, type MovingBody } from '../../world/motion';
 import { KERB, type Point, type WorldGround } from '../../world/plan';
 
@@ -14,6 +15,8 @@ export interface PlayerBody extends MovingBody {
 export interface Around {
   obstacles: Colliders;
   ground: WorldGround;
+  /** They clear their way as the player does, or a forest would be safe from them. */
+  loose?: Pick<LooseThings, 'knock'>;
 }
 /** `into` is how fast the two cars hit each other. */
 export interface ChaseContact extends Contact {
@@ -68,7 +71,7 @@ export class RoadCar {
     this.mesh.repair();
   }
 
-  drive(to: Point, want: number, dt: number, { obstacles, ground }: Around, time: number) {
+  drive(to: Point, want: number, dt: number, { obstacles, ground, loose }: Around, time: number) {
     const { x: fromX, z: fromZ } = this;
     if (this.dizzy > 0) {
       this.dizzy -= dt;
@@ -88,7 +91,9 @@ export class RoadCar {
       this.x += Math.sin(this.yaw) * this.speed * dt;
       this.z += Math.cos(this.yaw) * this.speed * dt;
     }
-    const hit = obstacles.hit(this.x, this.z, this.spec.width * 0.6, this.y + 0.5);
+    const by = { x: this.x, z: this.z, vx: Math.sin(this.yaw) * this.speed, vz: Math.cos(this.yaw) * this.speed },
+      knock = loose && ((thing: object) => loose.knock(thing, by)),
+      hit = obstacles.hit(this.x, this.z, this.spec.width * 0.6, this.y + 0.5, knock);
     if (hit) {
       this.x += hit.nx * hit.depth;
       this.z += hit.nz * hit.depth;

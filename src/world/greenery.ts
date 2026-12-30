@@ -3,7 +3,8 @@ import { makeRng, pick, type Rng } from '../core/math';
 import { Batch, canvasTexture } from '../graphics/batch';
 import { patch, swap } from '../graphics/shaders';
 import { surface } from '../graphics/textures';
-import type { Gardens, Layout } from './plan';
+import type { Look, Owner } from './looseThings';
+import type { Gardens, Layout, Tree } from './plan';
 
 const clock = { value: 0 };
 /** Where the car of the player is: x, z, and the direction it looks. Bushes bend away from it. */
@@ -282,35 +283,39 @@ let grown: ReturnType<typeof growSpecies> | undefined;
 export const species = () => (grown ??= growSpecies());
 
 /** Trees and bushes of the city. Every kind is drawn in one go no matter how many there are. */
-export function makeGreenery(layout: Layout, gardens: Gardens): THREE.Object3D[] {
+export function makeGreenery(layout: Layout, gardens: Gardens): { meshes: THREE.Object3D[]; trees: Owner } {
   const all: THREE.Object3D[] = [],
+    trees = new CityTrees(),
     { leafy, needly, bark, broad, pines, bush, blossom } = species();
   const m = new THREE.Matrix4(),
-    up = new THREE.Vector3(0, 1, 0),
     color = new THREE.Color();
   const plant = (g: THREE.BufferGeometry, material: THREE.Material, places: Place[], tints?: number[]) => {
-    if (!places.length) return;
+    if (!places.length) return undefined;
     const mesh = new THREE.InstancedMesh(g, material, places.length),
       rng = makeRng(places.length);
     places.forEach((t, i) => {
-      Q.setFromAxisAngle(up, t.x * 7 + t.z);
-      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, t.y, t.z), Q, new THREE.Vector3(t.size, t.size, t.size)));
+      mesh.setMatrixAt(
+        i,
+        m.compose(new THREE.Vector3(t.x, t.y, t.z), standing(t.x, t.z), new THREE.Vector3(t.size, t.size, t.size)),
+      );
       if (tints) mesh.setColorAt(i, color.set(pick(tints, rng)));
     });
     mesh.castShadow = mesh.receiveShadow = true;
     all.push(mesh);
+    return mesh;
   };
-  const forest = layout.trees.map((t) => ({ ...t, y: 0.1 }));
   for (const [isPine, kinds] of [
     [false, broad],
     [true, pines],
   ] as const)
     kinds.forEach((kind, k) => {
-      const places = forest.filter(
-        (t) => t.pine === isPine && Math.abs(Math.round(t.x * 3 + t.z)) % kinds.length === k,
-      );
-      plant(kind.wood, bark, places);
-      plant(kind.leaves, kind.needles ? needly : leafy, places, kind.tints);
+      const some = layout.trees.filter(
+          (t) => t.pine === isPine && Math.abs(Math.round(t.x * 3 + t.z)) % kinds.length === k,
+        ),
+        places = some.map((t) => ({ ...t, y: 0.1 })),
+        wood = plant(kind.wood, bark, places),
+        leaves = plant(kind.leaves, kind.needles ? needly : leafy, places, kind.tints);
+      if (wood && leaves) trees.add(some, [wood, leaves]);
     });
 
   const bushes = gardens.bushes.map((b) => ({ ...b, y: 0.16 }));
@@ -321,8 +326,50 @@ export function makeGreenery(layout: Layout, gardens: Gardens): THREE.Object3D[]
     bushes.filter((b) => b.flowers),
     [0xff6f8f, 0xffd24a, 0xffffff, 0xc98af0, 0xff8a5a],
   );
-  return all;
+  return { meshes: all, trees };
 }
+/** The trees of the city, of which a car can knock away every single one. */
+class CityTrees implements Owner {
+  private readonly places = new Map<object, { meshes: THREE.InstancedMesh[]; index: number }>();
+
+  add(trees: readonly Tree[], meshes: THREE.InstancedMesh[]) {
+    trees.forEach((t, index) => {
+      this.places.set(t, { meshes, index });
+    });
+  }
+  look(thing: object): Look | undefined {
+    const place = this.places.get(thing);
+    if (!place) return undefined;
+    const { x, z, size } = thing as Tree,
+      color = new THREE.Color();
+    return {
+      parts: place.meshes.map((mesh) => {
+        if (mesh.instanceColor) mesh.getColorAt(place.index, color);
+        return {
+          shape: mesh.geometry,
+          material: mesh.material as THREE.Material,
+          tint: mesh.instanceColor ? color.getHex() : undefined,
+        };
+      }),
+      ...{ x, y: 0.1, z },
+      turn: standing(x, z).clone(),
+      size: new THREE.Vector3(size, size, size),
+      middle: 2.8 * size,
+    };
+  }
+  show(thing: object, on: boolean) {
+    const { meshes, index } = this.places.get(thing)!,
+      { x, z, size } = thing as Tree,
+      m = new THREE.Matrix4().compose(V.set(x, 0.1, z), standing(x, z), N.setScalar(on ? size : 0));
+    for (const mesh of meshes) {
+      mesh.setMatrixAt(index, m);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+/** Every tree is turned another way. */
+const UP = new THREE.Vector3(0, 1, 0);
+const standing = (x: number, z: number) => Q.setFromAxisAngle(UP, x * 7 + z);
 interface Place {
   x: number;
   y: number;

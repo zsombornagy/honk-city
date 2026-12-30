@@ -14,18 +14,15 @@ export interface Collider {
   /** Only solid between these heights: the railing of a bridge does not stop who drives below. */
   low?: number;
   high?: number;
-  /** So many metres stand out of the ground: big wheels roll over it. Without it nobody does. */
-  top?: number;
-}
-/** A car that rolls over low things: up to `climbs` metres. `over` is the highest one that is under it now. */
-export interface Wheels {
-  climbs: number;
-  over: number;
+  /** The tree, stone or rail that stands here. It does not stop a car but flies away, see `LooseThings`. */
+  loose?: object;
 }
 const CELL = 24;
 
 /** Everything solid, in a coarse grid so a car only looks at its neighbourhood. */
 export class Colliders {
+  /** Loose things that flew away. They are not in the way until they are back. */
+  readonly gone = new Set<object>();
   private cells = new Map<number, Collider[]>();
   private key = (cx: number, cz: number) => (cx + 1000) * 4000 + cz + 1000;
 
@@ -38,18 +35,22 @@ export class Colliders {
       }
   }
 
-  /** Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. */
+  /**
+   * Pushes a circle out of whatever it is in; returns the push, or undefined when it is free. Who passes `knock` is not
+   * stopped by loose things, and hears of each one it touches.
+   */
   hit(
     x: number,
     z: number,
     r: number,
     y?: number,
-    wheels?: Wheels,
+    knock?: (thing: object) => void,
   ): { nx: number; nz: number; depth: number } | undefined {
     let best: { nx: number; nz: number; depth: number } | undefined;
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
         for (const c of this.cells.get(this.key(cx, cz)) ?? []) {
+          if (c.loose && this.gone.has(c.loose)) continue;
           if (y !== undefined && ((c.low !== undefined && y < c.low) || (c.high !== undefined && y > c.high))) continue;
           let dx = x - c.x,
             dz = z - c.z,
@@ -96,8 +97,8 @@ export class Colliders {
             }
           }
           if (turned) [dx, dz] = [dx * turned.cos + dz * turned.sin, dz * turned.cos - dx * turned.sin];
-          if (depth > 0 && wheels && c.top !== undefined && c.top <= wheels.climbs) {
-            wheels.over = Math.max(wheels.over, c.top);
+          if (depth > 0 && knock && c.loose) {
+            knock(c.loose);
             continue;
           }
           if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx, nz: dz, depth };
@@ -127,7 +128,7 @@ export function makeColliders(layout: Layout): Colliders {
     const turned = directionOf(b.facing)[0] !== 0;
     all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2 });
   }
-  for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size });
+  for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size, loose: t });
   const square = layout.blocks.find((b) => b.kind === 'fountainSquare');
   if (square) all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
   return all;

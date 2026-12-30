@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.9.0',
+    date: '2026-12-30',
+    title: 'Nothing in your way',
+    news: [
+      {
+        icon: '🌵',
+        text: 'Trees, stones, cacti and fences do not stop you any more: they fly away! Later they grow back.',
+      },
+      { icon: '⛰️', text: 'Every car can drive up every steep hill, not only Big Stomper.' },
+      { icon: '👮', text: 'The police surround a slow car and hold it together. Do not let them get in front of you!' },
+      { icon: '⬆️', text: 'The arrows on the road lie still, also when you do not follow them.' },
+    ],
+  },
+  {
     version: '2.8.0',
     date: '2026-12-30',
     title: 'Look at that sky',

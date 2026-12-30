@@ -288,9 +288,12 @@ Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrow
 thin beam of light above them.
 **Why.** A big arrow in front of the sky and walls of coloured light around each ring hid the best part of the picture. On the
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
-**How.** They follow the right lane like a car with a turning circle, so they bend back when somebody has left the lane, and
-turn around in front of the car when the way leads back. They are counted from the target, so they stay where they are while the car
-drives over them. When the target itself moves, as the thief does, `Navigator` moves the counting along.
+**How.** They are nailed to the road. `Guide` is the right lane as a line, and where an arrow lies depends only on its distance from the
+end of that line, never on the car. `Wayfinder` keeps a way until the car is 13 m beside it or another one is 12 m shorter, because
+two ways of the same length would take turns. Only a car that looks the wrong way gets arrows of its own: a curve back into the lane, laid
+once and again after 16 m. When the target itself moves, as the thief does, the counting moves along.
+The first version laid the arrows anew from the car in every frame. That was right in every frame, and flickered as soon as somebody
+did not follow them exactly.
 **Instead of** a smaller arrow in the sky, or a line along the whole way, which would be the map once more.
 **Costs.** A hill, a wall or another car can hide them. The round map always shows the way as well.
 
@@ -302,3 +305,14 @@ passed. It looked broken, and it was: there was no way for them to win.
 **Instead of** police that block the road, or push so hard that the car spins. That is how it is done in films, and with a wheel in the hands of
 a child it is only annoying.
 **Costs.** A slow car on a straight road is caught. It has to use the corners, where the officers react late.
+
+## 40. Trees and fences do not stop a car
+
+A car knocks away trees, stones, cacti and guard rails (`src/world/looseThings.ts`), without damage and with nearly all of its speed.
+Every car climbs every hill. Houses, bridges and the tunnel are still solid.
+**Why.** The players are children who want to drive up the mountain and smash cacti on the way. Being thrown back by a small stone,
+or stuck at a fence that one hardly sees, was the most annoying part of the game. Only one kind of car could climb, and the police
+climbed better than all of them, which felt unfair.
+**Instead of** rolling over low things with big wheels only. It was built and thrown away: it needs a height for each
+thing, and a small car would still be stuck.
+**Costs.** A guard rail no longer saves anybody from falling down. A fall does no harm, and the button *back to the road* helps.

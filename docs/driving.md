@@ -23,7 +23,8 @@ An arcade car in about 160 lines instead of a physics library:
   up to a limit. What is left is a slide. The handbrake lowers the limit.
 - The steering angle gets smaller with speed, so the car can be controlled at 130 km/h with arrow keys.
 - On hills the car is pulled down the slope, and it leans sideways with the ground.
-- **How steep is too steep** depends on the car: 48°, or 63° for cars for rough ground (`offroad`). Most cars run out of power before that.
+- **Every car climbs every hill.** While somebody presses the gas, a hill holds the car back by at most a quarter of the power of its engine
+  (`HELP_UPHILL`), and only slopes over 68° are too steep. Cars for rough ground (`offroad`) are faster on grass and sand, no more.
   On a slope that is too steep a car loses its speed and rolls back. Only what is steeper than 73° is a wall that throws it back and leaves
   dents. The old rule was "more than 2 m higher at the bumper", which made a wall out of every hill for a long car.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than

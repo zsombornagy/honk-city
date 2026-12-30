@@ -4,6 +4,7 @@ import type { Input } from '../input/input';
 import type { Progress, Save } from '../rules/save';
 import type { Hud } from '../ui/hud';
 import type { Colliders } from '../world/colliders';
+import type { LooseThings } from '../world/looseThings';
 import type { Layout, makeGround } from '../world/plan';
 import type { Stage } from './stage';
 
@@ -19,6 +20,8 @@ export interface GameContext {
   readonly ground: ReturnType<typeof makeGround>;
   /** Houses, trees and everything else that does not move. */
   readonly obstacles: Colliders;
+  /** Those of them that fly away when a car hits them. */
+  readonly loose: LooseThings;
   readonly stage: Stage;
   readonly sound: Sound;
   readonly input: Input;

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
+import type { Owner } from '../looseThings';
 import { HONK_CITY, inHideout, Plants, planCountry } from '../plan';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
 import { Meadow } from './meadow';
-import { makeRails, railWalls } from './rails';
+import { Rails, railWalls } from './rails';
 import { makeIslandRoads } from './roadMeshes';
 import { BUILD, Settlements, settlementColliders } from './settlements';
 import { Terrain } from './terrain';
@@ -27,6 +28,9 @@ export class Island {
   private readonly settlements = new Settlements();
   private readonly fields = new Fields();
   private readonly forest = new Forest(plants);
+  private readonly rails = HONK_CITY ? new Rails() : undefined;
+  /** Whoever draws what a car can knock away. */
+  readonly loose: Owner[] = this.rails ? [this.forest, this.rails] : [this.forest];
   /** Where the ground was laid last. */
   private readonly last = new THREE.Vector3(1e6, 0, 0);
 
@@ -40,7 +44,7 @@ export class Island {
     for (const done of this.settlements.build()) yield 0.75 + done * 0.15;
     for (const done of this.fields.build()) yield 0.9 + done * 0.05;
     this.group.add(...makeIslandRoads(), ...makeBridges(), ...makeTunnels(), ...makeWaters());
-    if (HONK_CITY) this.group.add(...makeRails());
+    if (this.rails) this.group.add(this.rails.mesh);
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
     if (tunnel) setTunnel(tunnel.line);

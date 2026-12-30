@@ -49,9 +49,10 @@ cannot reach, add it there first and see it fail.
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
 | `police.test.ts` | The usual chase: police that do not bounce off, that catch somebody who drives on, that stop them and then drive away; ramps, and no wheels in the water |
-| `trail.test.ts` | Arrows on the road: in the right lane, around corners, turning back, on every road of the island, and that they do not move along with the car |
-| `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that hiding does not help, and what it pays |
-| `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; how steep a hill each kind of car can climb |
+| `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives |
+| `loose.test.ts` | Things that fly away: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
+| `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
+| `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; looking around, also with one finger while another one drives |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |

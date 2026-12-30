@@ -19,6 +19,8 @@ const IDEAS: (() => { back: number; side: number })[] = [
   () => ({ back: some(-10, -6), side: some(-2, 2) }),
 ];
 
+/** The place of somebody who is alone with a slow car: at its corner. Alone nobody can close a road. */
+const ALONE = { back: 4, side: 2.6 };
 /** Around a car that is slow: metres behind it and to the left. The first one blocks the way, the others close the sides. */
 const AROUND = [
   { back: -5.4, side: 0.4 },
@@ -82,9 +84,9 @@ export class PoliceCar extends RoadCar {
   /**
    * Close to the player. Nobody can drive exactly beside another car: an officer reacts late, so in a bend this car
    * goes too far out, and every few seconds there is another idea, such as falling back or pushing from behind. `place` is
-   * its number among the cars that are there: around a slow car everybody has a place of their own.
+   * its number among the cars that are there, if there are others: around a slow car everybody has a place of their own.
    */
-  chase(p: PlayerBody, time: number, dt: number, place = 0): { aim: Point; want: number } {
+  chase(p: PlayerBody, time: number, dt: number, place?: number): { aim: Point; want: number } {
     const speed = Math.hypot(p.vx, p.vz);
     this.seen.push({ time, x: p.x, z: p.z, yaw: p.yaw, speed });
     while (this.seen.length > 1 && this.seen[1].time <= time - this.late) this.seen.shift();
@@ -97,7 +99,7 @@ export class PoliceCar extends RoadCar {
     if (this.plan.left <= 0) this.plan = { ...pick(IDEAS)(), left: 1.6 + Math.random() * 2.4 };
     // Whoever stands still is surrounded.
     const slow = speed < SLOW,
-      { back, side: beside } = slow ? AROUND[place] : this.plan;
+      { back, side: beside } = !slow ? this.plan : place === undefined ? ALONE : AROUND[place];
     this.back = damp(this.back, back, slow ? 2.5 : 1.1, dt);
     this.side = damp(this.side, beside, slow ? 2.5 : 1.3, dt);
     // To the front one drives around the player, not through.

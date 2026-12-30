@@ -52,18 +52,18 @@ describe('driving', () => {
       }
       return { bumps, top, back };
     };
-    it.each(['monster', 'goat'])('a %s climbs what others cannot, and nothing throws it back', (id) => {
-      for (const steep of [0.4, 0.7, 1, 1.4]) {
-        const { bumps, top, back } = climb(id, steep);
-        expect(bumps, `at ${steep}`).toBe(0);
-        expect(top, `at ${steep}`).toBeGreaterThan(8);
-        expect(back, `at ${steep}`).toBeGreaterThan(-1);
-      }
-      expect(climb('bean', 1.4).top).toBeLessThan(6);
+    it('every car climbs every hill, and nothing throws it back', () => {
+      for (const { id } of CAR_SPECS)
+        for (const steep of [0.4, 0.7, 1, 1.4, 2]) {
+          const { bumps, top, back } = climb(id, steep);
+          expect(bumps, `${id} at ${steep}`).toBe(0);
+          expect(top, `${id} at ${steep}`).toBeGreaterThan(8);
+          expect(back, `${id} at ${steep}`).toBeGreaterThan(-1);
+        }
     });
     it('every car stops at a slope that is too steep, without a dent', () => {
       for (const { id } of CAR_SPECS) {
-        const { bumps, back } = climb(id, 2.6, -5, 4);
+        const { bumps, back } = climb(id, 2.8, -5, 4);
         expect(bumps, id).toBe(0);
         // It rolls back, it does not fly back.
         expect(back, id).toBeGreaterThan(-3);
@@ -72,8 +72,8 @@ describe('driving', () => {
     it('nobody hops where a hill gets too steep', () => {
       for (const id of ['monster', 'bean']) {
         const spec = CAR_SPECS.find((c) => c.id === id)!,
-          // As steep as this car can climb, and then steeper
-          [first, then] = id === 'monster' ? [1.3, 2.6] : [0.3, 1.8],
+          // As steep as a car can climb, and then steeper
+          [first, then] = [1.3, 2.8],
           car = new CarPhysics(spec, {
             ...slope(0),
             height: (_, z) => Math.max(0, Math.min(z, 25) - 10) * first + Math.max(0, z - 25) * then,

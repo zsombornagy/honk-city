@@ -156,6 +156,7 @@ silently.
 | `props.ts` | Cones, bins, pins… Shapes of one kind are drawn together (`InstancedMesh`). They fly, lie down, and return when nobody looks |
 | `propKinds.ts` | Properties of each kind: how much it slows a car, how it sounds, whether it topples others |
 | `colliders.ts` | Houses and trees as boxes and circles, sorted into squares of 24 m, so a car only checks its neighbourhood |
+| `looseThings.ts` | A collider with `loose` does not stop a car. The thing flies aside, disappears after 2.4 s, and is back after 40 s when the player is 220 m away. Whoever draws it (`Owner`: the forest, the rails, the trees of the city) takes it out of the picture and says how it looks |
 
 They all see the player as a `MovingBody`: a circle with a speed. None of them knows the car, the jobs or the score.
 What happened comes back as a return value (`TrafficContact`, the speed that is kept) or a callback (`onKnock`,
