@@ -50,8 +50,8 @@ end of a jump, stars in hidden places, and 49 goals. *Menu → Things to do* lis
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
   [How it works](docs/maps.md).
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide in.
-- **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or stop and pay
-  10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
+- **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or shake them off for a
+  minute. If they stay at your bumper, they stop you, and that costs 10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the menu you can stay

@@ -9,10 +9,17 @@ import { type Hunt, Police, SPEED_LIMIT } from './pursuit/police';
 
 const FINE = 10,
   ESCAPE_REWARD = 15;
+/** The siren next to the car. */
+const SIREN = 0.13;
+/** How strongly the police slow the car down, as a share of its speed in a second: at the bumper, and when it is caught. */
+const HELD = 0.22,
+  STOPPED = 2.4;
 
 /** Brings the police into the game: signs, messages, the siren, fines and rewards. */
 export class PoliceSystem {
   readonly police = new Police();
+  /** Seconds of siren without a break. */
+  private heard = 0;
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
@@ -59,23 +66,39 @@ export class PoliceSystem {
         this.win(hunt!);
     }
     if (police.hunt) this.showHunt(police.hunt);
-    hud.showChase(police.active && !police.hunt ? police.escaped : undefined);
+    hud.showChase(police.active && !police.hunt && !police.arrest ? police : undefined);
+    // One feels it when they have a hold of the car, and the end is no wall.
+    if (police.arrest) player.holdBack(STOPPED, dt);
+    else if (!police.hunt) player.holdBack(HELD * police.caught, dt);
     const near = limitApplies && !police.active && inTownTraffic(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
     hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
-    if (police.active) for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35);
+    for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35, false);
   }
+  /** Loud when they come. After some seconds everybody has heard it, and it goes to the back of the music. */
   soundSiren(dt: number, job?: JobDefinition) {
-    const { police } = this;
-    this.game.sound.level(
-      'siren',
-      police.active ? 0.3 * clamp(1.15 - police.nearest / 130, 0.1, 1) : job?.siren ? 0.05 : 0,
-      dt,
-    );
+    const { police } = this,
+      howls = police.active && !police.arrest && police.nearest < 900;
+    this.heard = howls ? this.heard + dt : 0;
+    const near = clamp(1.05 - police.nearest / 140, 0.06, 1),
+      used = 1 - 0.6 * clamp((this.heard - 3) / 5, 0, 1);
+    this.game.sound.level('siren', howls ? SIREN * near ** 1.5 * used : job?.siren ? 0.05 : 0, dt);
+  }
+  /** The car is in the water. That is no way out: the police have a boat. */
+  swim() {
+    const { active, arrest } = this.police;
+    if (!active) return;
+    const hunt = this.police.fishOut();
+    if (arrest) return;
+    const title = '🚤 The police boat has you!';
+    if (hunt) this.lose(hunt, title);
+    else this.fine(title);
   }
   /** Nobody finds a car in a garage. */
   hide() {
-    if (!this.police.active) return;
+    const { active, arrest } = this.police;
+    if (!active) return;
     this.police.stop();
+    if (arrest) return;
     this.reward('They drove past the garage.');
   }
 
@@ -121,7 +144,6 @@ export class PoliceSystem {
     const { save, sound, hud } = this.game,
       coins = comfort(total - left);
     save.money += coins;
-    this.player.stop();
     hud.toast(
       title,
       `You kept going for ${clockText(total - left)}.${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
@@ -140,14 +162,13 @@ export class PoliceSystem {
     hud.toast(`🕶️ You got away! +${ESCAPE_REWARD} coins`, why, true, 4);
     this.game.store();
   }
-  private fine() {
+  private fine(title = '👮 Got you!') {
     const { save, sound, hud } = this.game,
       coins = Math.min(FINE, save.money);
     save.stats.caught++;
     save.money -= coins;
-    this.player.stop();
     hud.toast(
-      '👮 Got you!',
+      title,
       coins ? `That costs ${coins} coins. Drive slower, please!` : 'No coins? Then a handshake. Drive slower, please!',
       true,
       4.5,

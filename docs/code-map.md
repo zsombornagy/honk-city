@@ -223,6 +223,7 @@ The city as data. No graphics, so it can be tested in a moment.
 | `nature.ts` | Coast, heights and water of the map that is played |
 | `network.ts` | All roads of the world as one net, and the shortest way |
 | `sights.ts` | Houses, places, stars and layout of the map that is played |
+| `trail.ts` | Where the arrows on the road lie |
 | `types.ts` | Words of the plan: block, building, spot |
 | `ways.ts` | Roads and towns of the map that is played |
 
@@ -270,9 +271,10 @@ What flies, burns and glows.
 | `hose.ts` | Water from the fire engine |
 | `houseFire.ts` | A house on fire |
 | `index.ts` | All effects in one object |
-| `marker.ts` | The glowing ring where one has to stop |
+| `marker.ts` | The glowing ring where one has to stop, with its beam of light |
 | `puffs.ts` | Smoke, steam and dust |
-| `shapes.ts` | The star and the arrow |
+| `roadArrows.ts` | The arrows on the road that show the way |
+| `shapes.ts` | The star |
 
 ## `src/rules`
 
@@ -341,7 +343,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `game.ts` | Creates and connects the parts, and decides their order |
 | `jobDirector.ts` | Runs jobs in the street |
 | `loop.ts` | Calls the game for each frame, or lets it rest |
-| `navigator.ts` | The way to the next stop |
+| `navigator.ts` | The way to the next stop: on the maps, and as arrows on the road |
 | `nightLights.ts` | Every lamp that shines at night |
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
 | `passengers.ts` | People who get in and out |
@@ -363,7 +365,7 @@ Cars that chase or flee. They know nothing about coins or messages.
 |---|---|
 | `escape.ts` | Which street the thief takes, in the city and on free roads |
 | `materials.ts` | Stripes, light bars and bags |
-| `police.ts` | When the police come, when they give up, when they have you |
+| `police.ts` | When the police come, when they give up, when they have you, and how they stop you and drive home |
 | `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
 | `roadCar.ts` | Steering, walls and bumps for all of these cars |
 | `thief.ts` | The thief: the car, and how fast it flees |

@@ -220,6 +220,7 @@ behind, push, drive beside, cut in (`PoliceCar.chase`).
 **Why.** Before, each car aimed at a point beside the player at the speed of the player. That is so exact that it looked
 like a rod between the cars.
 **Costs.** They miss a bend now and then, which is part of the fun.
+**Later:** being close has to lead to something. See [39](#39-the-police-catch-a-car-that-drives).
 
 ## 31. The game stops when its window is not in front
 
@@ -280,3 +281,24 @@ ends it. A job has stops, a ring at the beginning and a way to go; a hunt has no
 that was left behind is put next to the player again. That is fine for one minute, but in five it is either too easy or never
 gives a moment to breathe.
 **Costs.** Some lines in `Police` ask which of the two it is.
+
+## 38. The way lies on the road
+
+Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrows.ts` draws them), and rings on the ground with a
+thin beam of light above them.
+**Why.** A big arrow in front of the sky and walls of coloured light around each ring hid the best part of the picture. On the
+road the arrows say more: in which lane, how far to the corner, and where to turn around.
+**How.** They follow the right lane like a car with a turning circle, so they bend back when somebody has left the lane, and
+turn around in front of the car when the way leads back. They are counted from the target, so they stay where they are while the car
+drives over them.
+**Instead of** a smaller arrow in the sky, or a line along the whole way, which would be the map once more.
+**Costs.** A hill, a wall or another car can hide them. The round map always shows the way as well.
+
+## 39. The police catch a car that drives
+
+In the usual chase it is enough to have a police car at the bumper for some seconds. Before, only a car that stood still was caught.
+**Why.** Nobody stops. So the police came, touched the car, flew off as from a rubber wall and came again, until a minute had
+passed. It looked broken, and it was: there was no way for them to win.
+**Instead of** police that block the road, or push so hard that the car spins. That is how it is done in films, and with a wheel in the hands of
+a child it is only annoying.
+**Costs.** A slow car on a straight road is caught. It has to use the corners, where the officers react late.

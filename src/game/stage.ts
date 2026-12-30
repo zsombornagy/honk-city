@@ -128,6 +128,10 @@ export class Stage {
     } else return false;
     return true;
   }
+  /** Nothing is left to give up. */
+  get simplest() {
+    return !this.picture.shade && this.pixelRatio <= MIN_RATIO;
+  }
   /** What the browser tells about the graphics card. */
   get card(): string {
     const gl = this.renderer.getContext();

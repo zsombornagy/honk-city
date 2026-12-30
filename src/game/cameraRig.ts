@@ -38,12 +38,6 @@ export class CameraRig {
     this.yaw = this.player.physics.yaw;
     this.look = this.tilt = 0;
   }
-  /** The way the player looks, for the arrow. */
-  get heading() {
-    const { view } = this.game.save;
-    return (view === 'inside' || view === 'bonnet' ? this.player.physics.yaw : this.yaw) + this.around;
-  }
-
   update(dt: number) {
     const { player } = this,
       { hud, save } = this.game;
@@ -185,13 +179,16 @@ export class CameraRig {
     this.widen(62, 68, 45);
   }
 
-  /** Draws what the player sees. The mirror is a second picture, so it only gets a new one every other frame. */
+  /**
+   * Draws what the player sees. The mirror is a second picture and costs about a sixth of the first one. Only a computer that has
+   * nothing else left to give up gets a new one every other frame.
+   */
   draw() {
     const { mesh } = this.player,
       { stage } = this.game;
     this.frames++;
     if (mesh.cockpit.group.visible) {
-      if (this.mirrorOf !== mesh || this.frames % (stage.pixelRatio < 0.9 ? 4 : 2) === 0) this.drawMirror();
+      if (this.mirrorOf !== mesh || !stage.simplest || this.frames % 2 === 0) this.drawMirror();
       this.mirrorOf = mesh;
     } else this.mirrorOf = undefined;
     stage.draw();

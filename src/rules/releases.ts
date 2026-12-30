@@ -12,6 +12,34 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.8.0',
+    date: '2026-12-30',
+    title: 'Look at that sky',
+    news: [
+      {
+        icon: '⬆️',
+        text: 'The arrows now lie on the road. They show the lane, the next corner, and where to turn around.',
+      },
+      {
+        icon: '⭕',
+        text: 'Rings lie on the road too, with a thin beam of light above them. You can see it over the houses.',
+      },
+      {
+        icon: '👮',
+        text: 'The police do not bounce off any more. If they stay at your bumper, they stop you! And they can jump.',
+      },
+      {
+        icon: '🚤',
+        text: 'Driving into the water is no way out any more: the police have a boat. The siren is softer.',
+      },
+      {
+        icon: '⛰️',
+        text: 'Big Stomper and other cars for rough ground climb steep mountains. No hill throws a car back any more.',
+      },
+      { icon: '🪞', text: 'The mirror in the car is as smooth as the rest of the picture.' },
+    ],
+  },
+  {
     version: '2.7.0',
     date: '2026-12-30',
     title: 'Catch me if you can',

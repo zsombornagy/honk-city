@@ -138,6 +138,13 @@ export class PlayerCar {
   stop() {
     this.physics.vx = this.physics.vz = 0;
   }
+  /** Takes away a share of the speed, `share` in a second. */
+  holdBack(share: number, dt: number) {
+    const c = this.physics,
+      left = Math.exp(-share * dt);
+    c.vx *= left;
+    c.vz *= left;
+  }
 
   // ---- Driving ----------------------------------------------------------------------------------
 
@@ -296,16 +303,18 @@ export class PlayerCar {
     c.vz += nz * into * 1.25;
     this.bump({ speed: into, nx, nz, harm: 0.7 });
   }
-  /** Police or thief; returns how fast they hit each other. */
-  hitChaser(hit: ChaseContact | undefined, harm: number): number {
+  /** Police or thief; returns how fast they hit each other. Being hit from behind makes the car faster only if `pushes`. */
+  hitChaser(hit: ChaseContact | undefined, harm: number, pushes = true): number {
     if (!hit) return 0;
     const c = this.physics;
     c.x += hit.nx * hit.depth;
     c.z += hit.nz * hit.depth;
     if (hit.into > 0) {
-      const share = 0.55 / this.spec.mass;
-      c.vx += hit.nx * hit.into * share;
-      c.vz += hit.nz * hit.into * share;
+      const share = (0.55 / this.spec.mass) * hit.into,
+        speed = Math.hypot(c.vx, c.vz),
+        ahead = speed < 1 || pushes ? 0 : Math.max(0, (hit.nx * c.vx + hit.nz * c.vz) / speed);
+      c.vx += (hit.nx - (ahead * c.vx) / (speed || 1)) * share;
+      c.vz += (hit.nz - (ahead * c.vz) / (speed || 1)) * share;
       this.bump({ speed: hit.into, nx: hit.nx, nz: hit.nz, harm });
       const { mesh, yaw } = hit.car;
       this.dentOther(mesh, yaw, hit.nx, hit.nz, hit.into, 0, 0);

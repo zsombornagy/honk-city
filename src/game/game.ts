@@ -151,7 +151,7 @@ export class Game implements GameContext {
     this.jobs = new JobDirector(this, this.player);
     this.police = new PoliceSystem(this, this.player);
     this.thief = new ThiefSystem(this, this.player, this.jobs);
-    this.navigator = new Navigator(this, this.player, this.jobs, this.camera, this.police.police);
+    this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
     this.bowling = new Bowling(this);
@@ -247,7 +247,10 @@ export class Game implements GameContext {
       if (job) navigator.refresh();
       else navigator.clear();
     };
-    this.stunts.onSwim = () => this.rescue();
+    this.stunts.onSwim = () => {
+      this.police.swim();
+      this.rescue();
+    };
     this.people.onOuch = (x, y, z, hit) => {
       if (hit) sound.boing();
       else sound.pop();
@@ -351,7 +354,7 @@ export class Game implements GameContext {
       this.greeted = true;
       this.hud.toast(
         HONK_CITY ? '🍕 Pizza Boing needs a driver!' : `🍕 Somebody in ${MAP_NAME} is hungry!`,
-        'Follow the arrow and stop in the glowing ring.',
+        'Follow the arrows on the road and stop in the glowing ring.',
         false,
         6,
       );
@@ -494,7 +497,8 @@ export class Game implements GameContext {
       this.hud.toast(`🎥 ${VIEWS[save.view]}`, '', false, 1.2);
       this.store();
     }
-    if (pressed.has('reset')) this.rescue();
+    // Back on the road would be out of their hands.
+    if (pressed.has('reset') && this.police.police.caught === 0) this.rescue();
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
     if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {
@@ -550,6 +554,8 @@ export class Game implements GameContext {
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
     if (save.dayMode === 'passes') save.hour = later(save.hour, dt);
+    // Whoever is caught has nothing to steer until the police are done.
+    if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
     player.drive(controls, dt);
     const speed = player.velocity,
       job = jobs.current?.definition;
@@ -561,7 +567,7 @@ export class Game implements GameContext {
       if (contact) player.hitTraffic(contact);
     }
     police.update(dt, speed, job);
-    jobs.closed = !!police.police.hunt;
+    jobs.closed = !!(police.police.hunt || police.police.arrest);
     this.thief.update(dt);
     police.soundSiren(dt, job);
     player.updateDamage(dt);

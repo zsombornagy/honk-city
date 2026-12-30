@@ -77,7 +77,7 @@ frame. What the parts do is in the parts.
 | `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
 | `passengers.ts` | People who wait, jump in and wave goodbye |
 | `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, fines, rewards |
-| `navigator.ts` | The way to the next stop: line, arrow and pins on the map |
+| `navigator.ts` | The way to the next stop: line and pins on the map, arrows on the road |
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
 | `explorer.ts` | Which places of the island were found |
@@ -129,7 +129,7 @@ sequenceDiagram
   W->>P: push and dent
   G->>J: arrivals, pay, the way ahead, goals
   G->>G: showWorld: effects, people, camera
-  G->>S: draw (and the mirror every other frame)
+  G->>S: draw (and the mirror)
 ```
 
 The order in `updateGame` matters:
@@ -156,7 +156,7 @@ The sound is suspended as well. `npm run events` proves it: no frames are drawn 
 ## Coordinates and units
 
 Metres, seconds, radians. `x` goes east, `z` goes south, `y` up. A car looks along `+z` at yaw 0, so forward is
-`(sin yaw, cos yaw)` in `(x, z)`. A Three.js camera looks along `-z`; that is why the camera and the arrow turn by π.
+`(sin yaw, cos yaw)` in `(x, z)`. A Three.js camera looks along `-z`; that is why the camera turns by π.
 Speeds are in m/s everywhere and become km/h only on a display.
 
 ## Names

@@ -84,8 +84,20 @@ turn events into game: `police.update()` returns `start`, `escaped`, `bored` or 
 message, a reward or a fine.
 
 - Speeding for 1.2 s in town (over 90 km/h) starts a chase; a second car comes after 18 s.
-- 70 m away for five seconds, 75 seconds in all, or a visit to the garage ends it well. Standing next to them ends it with
-  a fine of at most 10 coins.
+- 70 m away for five seconds, 60 seconds in all, or a visit to the garage ends it well.
+- **Caught, also while driving.** A police car within 5 m has a hold of the player: the bar *They have you!* fills in 6 s, faster with
+  two of them, and the car gets slower the fuller it is. Shaken off, it is empty again after 2 s. Standing still
+  next to them takes 1.8 s.
+- Then comes the **arrest** (`police.arrest`): the car brakes by itself, the police stop around it, and nobody can drive, start a job or
+  enter the garage for about three seconds. It costs at most 10 coins. Afterwards they drive away, and are gone when they are 60 m away.
+- A touch does not throw a police car aside (`RoadCar.steady`), and does not make the player faster. Only a crash at more than
+  8 m/s sends it sliding.
+- **The water is no way out.** Somebody who drives into it is put back on a road, which would shake off everybody. So the police boat has
+  them (`PoliceSystem.swim`): the usual fine, or the end of a hunt. For the same reason the button *back to the road* does nothing while the
+  police have a hold of the car.
+- The siren is loud when they come, softer with distance, and after some seconds it goes to the back by itself.
+- The numbers come from a robot that drives around the blocks and never tries to get away. With the first car it
+  is caught in about two of three chases, with the Red Rocket in 3 of 12. Before, it was hardly ever caught: each touch stopped the police car.
 - Police cars follow `route()` until they are 26 m away. Then `PoliceCar.chase` takes over: an officer sees everything a
   third to two thirds of a second late, and every few seconds has another idea, such as watching from behind, pushing, driving beside or cutting in.
   Whoever stands still is surrounded. A car that has overtaken then turns around quickly, because one that is slow and far away
@@ -111,7 +123,8 @@ stateDiagram-v2
 - They come from where the player will be in 4 seconds, at least 70 m away. From behind they would never see a fast car again.
 - A car that is 45 m behind for 3 s and does not come closer, stuck, or on another level (in the tunnel below the player) has lost
   the player and stays away for 12 s. Nobody is behind in the first 8 s after it came. When none is left there are 8 s of rest.
-- Caught is who is slower than 3 m/s next to them for 3.5 s: enough time to back out of a corner.
+- Caught is who is slower than 3 m/s next to them for 3.5 s: enough time to back out of a corner. A police car at the bumper does not count
+  here, because nobody could keep that up for five minutes. The arrest is the same.
 - **Hiding does not win.** Whoever stays within 25 m for 20 s is found, wherever that is. The police cannot drive everywhere: there are
   yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
 - No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up
@@ -122,7 +135,8 @@ stateDiagram-v2
 ### The thief
 
 - The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
-- `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump.
+- `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump, ramps with a flight at the end, and no wheels
+  in the water.
 
 ## Saved games
 

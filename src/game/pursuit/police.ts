@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../../core/math';
+import { circlesOf } from '../../world/motion';
 import { atHonkCity, BLOCKS, inTownTraffic, NETWORK, type Point, pathLength, roadAt, route } from '../../world/plan';
 import { PoliceCar } from './policeCar';
 import type { Around, PlayerBody } from './roadCar';
@@ -49,13 +50,26 @@ const FIRST_LOOK = 8;
  * always be a roof, a hill or a yard that no police car can reach.
  */
 const HIDING = { metres: 25, seconds: 20 };
+/** Seconds after which the police lose interest in the usual chase. */
+const LONGEST = 60;
+/**
+ * In the usual chase: a police car so close to the middle of the player's car has got it, also while both are driving. Somebody
+ * who shakes it off in between has all the time again after a while. In seconds.
+ */
+const GRIP = 5,
+  GRIP_SECONDS = 6,
+  LOOSE_SECONDS = 2;
+/** Being stopped: the player's car brakes, stands for a moment between them, and after so many seconds it is over in any case. */
+const ARREST = { stands: 1.6, longest: 6 };
+/** Afterwards the police drive away. They are gone when nobody can see it so well any more. */
+const GOING = { metres: 60, seconds: 9 };
 /** Seconds between two cars that come at the same time, so that they do not come out of the same street as one. */
 const APART = 3;
 
 /**
  * The police of Honk City. Driving too fast in town for a moment brings one car, later a second one. They
  * follow the roads until they are close. Out of their sight for some seconds, or simply for long enough, and
- * they give up; standing still next to them costs a few coins.
+ * they give up. Whoever does not shake them off when they are at the bumper is stopped, and pays a few coins.
  *
  * In a hunt they never give up. Whoever gets out of their sight can rest for a moment, and then they are back.
  */
@@ -69,9 +83,14 @@ export class Police {
   escaped = 0;
   /** How close the police are to catching the player, 0..1. */
   caught = 0;
+  /** Caught: seconds since then, and seconds of standing. The player cannot drive as long as it goes on. */
+  arrest?: { since: number; stood: number };
+  /** Seconds until those who drive home are gone. */
+  private going = 0;
   /** Seconds of driving too fast. */
   private speeding = 0;
   private time = 0;
+  private afterHunt = false;
   /** Seconds until they get interested again. */
   private calm = 0;
   /** In a hunt: seconds until they are back. */
@@ -89,16 +108,33 @@ export class Police {
     return this.active ? Math.min(...this.cars.filter((c) => c.visible).map((c) => c.distance)) : 999;
   }
 
-  /** Everybody goes home. */
+  /** Everybody is gone at once. */
   stop() {
-    this.active = false;
-    // After a hunt the player is still fast, and has earned some peace.
-    this.calm = this.hunt ? 20 : 8;
-    this.hunt = undefined;
-    this.speeding = this.escaped = this.caught = 0;
+    this.end();
     for (const c of this.cars) c.visible = false;
   }
+  /** The player is in the water, where it is easy to pick somebody up. Returns the hunt that ends with it. */
+  fishOut(): Hunt | undefined {
+    const { hunt } = this;
+    this.leave();
+    return hunt;
+  }
+  /** Everybody goes home, on wheels. */
+  private leave() {
+    this.end();
+    this.going = GOING.seconds;
+  }
+  private end() {
+    this.active = false;
+    // After a hunt the player is still fast, and has earned some peace.
+    this.calm = this.hunt || this.afterHunt ? 20 : 8;
+    this.afterHunt = false;
+    this.hunt = this.arrest = undefined;
+    this.speeding = this.escaped = this.caught = this.going = 0;
+  }
   call(p: PlayerBody) {
+    this.stop();
+    this.calm = 0;
     this.active = true;
     this.time = this.escaped = this.caught = 0;
     this.enter(this.cars[0], p);
@@ -158,6 +194,7 @@ export class Police {
   update(dt: number, time: number, p: PlayerBody, around: Around, limitApplies: boolean): ChaseEvent {
     const speed = Math.hypot(p.vx, p.vz);
     if (!this.active) {
+      if (this.going > 0) this.driveHome(dt, time, p, around);
       this.calm -= dt;
       this.speeding =
         limitApplies && speed > SPEED_LIMIT && inTownTraffic(p.x, p.z)
@@ -167,11 +204,15 @@ export class Police {
       this.call(p);
       return 'start';
     }
+    if (this.arrest) {
+      this.standAround(this.arrest, dt, time, p, around);
+      return undefined;
+    }
     const { hunt } = this;
     if (hunt) {
       hunt.left -= dt;
       if (hunt.left <= 0) {
-        this.stop();
+        this.leave();
         return 'won';
       }
       if (this.rest > 0) {
@@ -183,7 +224,7 @@ export class Police {
       }
       this.lookAround(p, dt);
       if (this.found >= 1) {
-        this.stop();
+        this.leave();
         return 'found';
       }
     }
@@ -193,7 +234,8 @@ export class Police {
       if (!c.visible && this.joins(i)) this.enter(c, p);
     }
     let near = Infinity,
-      touching = false;
+      touching = false,
+      holding = 0;
     for (const [i, c] of this.cars.entries()) {
       if (!c.visible) continue;
       const d = Math.hypot(p.x - c.x, p.z - c.z),
@@ -219,16 +261,7 @@ export class Police {
         c.drive(aim, want, dt, around, time);
       }
       c.flash(time + i);
-      for (const o of this.cars)
-        if (o !== c && o.visible) {
-          const ox = c.x - o.x,
-            oz = c.z - o.z,
-            gap = Math.hypot(ox, oz) || 0.1;
-          if (gap < 3) {
-            c.x += (ox / gap) * (3 - gap) * 0.5;
-            c.z += (oz / gap) * (3 - gap) * 0.5;
-          }
-        }
+      this.keepApart(c);
       if (hunt) {
         // In the tunnel below the player it is close only on the map.
         const wrongFloor = Math.abs(c.y - p.y) > 8;
@@ -243,11 +276,21 @@ export class Police {
         c.stuck = c.speed < 2 && d > 14 && c.dizzy <= 0 ? c.stuck + dt : 0;
         if (c.stuck > 3) this.enter(c, p);
       }
-      if (d < 7.5 && Math.abs(c.y - p.y) < 4) touching = true;
+      if (Math.abs(c.y - p.y) > 4) continue;
+      if (d < 7.5) touching = true;
+      if (c.dizzy <= 0 && circlesOf(p).some((o) => Math.hypot(o.x - c.x, o.z - c.z) < GRIP)) holding++;
     }
     // In a hunt there is more time, because a small car has to back out of a corner with three of them around it.
     const [slow, patience] = hunt ? [3, 3.5] : [2.5, 1.8];
-    this.caught = clamp(this.caught + (touching && speed < slow ? dt / patience : -dt), 0, 1);
+    const change =
+      touching && speed < slow
+        ? 1 / patience
+        : hunt
+          ? -1
+          : holding
+            ? holding ** 0.5 / GRIP_SECONDS
+            : -1 / LOOSE_SECONDS;
+    this.caught = clamp(this.caught + change * dt, 0, 1);
     this.escaped = clamp(this.escaped + (near > 70 && this.time > 8 ? dt / 5 : -dt / 3), 0, 1);
     if (hunt && this.caught < 1) {
       if (this.cars.some((c) => c.visible)) return undefined;
@@ -256,8 +299,65 @@ export class Police {
       return 'lost';
     }
     const event: ChaseEvent =
-      this.caught >= 1 ? 'caught' : this.escaped >= 1 ? 'escaped' : this.time > 75 ? 'bored' : undefined;
-    if (event) this.stop();
+      this.caught >= 1 ? 'caught' : this.escaped >= 1 ? 'escaped' : this.time > LONGEST ? 'bored' : undefined;
+    if (event === 'caught') {
+      this.arrest = { since: 0, stood: 0 };
+      // From here on both kinds of chase are the same, only the calm afterwards is not.
+      this.afterHunt = !!hunt;
+      this.hunt = undefined;
+    } else if (event) this.leave();
     return event;
+  }
+  /** They stop beside the player, and drive on when they have said what they had to say. */
+  private standAround(
+    arrest: { since: number; stood: number },
+    dt: number,
+    time: number,
+    p: PlayerBody,
+    around: Around,
+  ) {
+    arrest.since += dt;
+    if (Math.hypot(p.vx, p.vz) < 1) arrest.stood += dt;
+    for (const [i, c] of this.cars.entries()) {
+      if (!c.visible) continue;
+      c.distance = Math.hypot(p.x - c.x, p.z - c.z);
+      const { aim, want } = c.chase(p, time, dt);
+      c.drive(aim, c.distance < 8 ? 0 : want, dt, around, time);
+      c.flash(time + i);
+      this.keepApart(c);
+    }
+    if (arrest.stood > ARREST.stands || arrest.since > ARREST.longest) this.leave();
+  }
+  private driveHome(dt: number, time: number, p: PlayerBody, around: Around) {
+    this.going -= dt;
+    for (const c of this.cars) {
+      if (!c.visible) continue;
+      c.distance = Math.hypot(p.x - c.x, p.z - c.z);
+      if (this.going <= 0 || c.distance > GOING.metres) {
+        c.visible = false;
+        continue;
+      }
+      // Straight ahead along the road, or whichever way leads away from the player.
+      const { edge, s } = NETWORK.nearest(c),
+        here = NETWORK.along(edge, s),
+        away = here.dx * (c.x - p.x) + here.dz * (c.z - p.z) < 0 ? -1 : 1,
+        aim = {
+          x: here.x + (here.dx * 14 - here.dz * edge.lane) * away,
+          z: here.z + (here.dz * 14 + here.dx * edge.lane) * away,
+        };
+      c.drive(aim, 14, dt, around, time);
+      this.keepApart(c);
+    }
+  }
+  private keepApart(c: PoliceCar) {
+    for (const o of this.cars) {
+      if (o === c || !o.visible) continue;
+      const ox = c.x - o.x,
+        oz = c.z - o.z,
+        gap = Math.hypot(ox, oz) || 0.1;
+      if (gap >= 3) continue;
+      c.x += (ox / gap) * (3 - gap) * 0.5;
+      c.z += (oz / gap) * (3 - gap) * 0.5;
+    }
   }
 }

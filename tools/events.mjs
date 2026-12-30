@@ -136,6 +136,9 @@ const hunt = await page.evaluate(() => {
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
   log.lost = save.stats.hunts === hunts && save.stats.caught === fined;
+  // The police stay for a moment, and they stand in the ring of the garage.
+  bench.run(6, () => ({ handbrake: true }), false);
+  log.stopped = bench.playing && !bench.police.active;
   // A chase that ends in the ring of the garage: the car stands there, but did not come for it.
   bench.place(x + 60, z, 0);
   bench.run(0.1, undefined, false);
@@ -180,23 +183,39 @@ say('hunt', hunt);
 assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
 assert.match(hunt.hint, /^No jumping in a chase/);
 assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);
-assert(hunt.stays, 'nobody is pulled into the garage after a chase');
+assert(hunt.stopped && hunt.stays, 'nobody is pulled into the garage after a chase');
 assert(hunt.ways[0] && hunt.ways[1] === 0 && hunt.shows === 0, 'no way to a ring that is not there');
 assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('Get away'));
 
+// Pulls the car along a road at an even speed, so that every change comes from the police. It has to be the true speed: they
+// go by it.
+await page.evaluate(() => {
+  const { bench } = window,
+    road = (t) => bench.island.onWay('Lake Road', t);
+  let long = 0;
+  for (let k = 0; k < 1000; k++) {
+    const a = road(k / 1000),
+      b = road((k + 1) / 1000);
+    long += Math.hypot(a.x - b.x, a.z - b.z);
+  }
+  window.pull = (i, speed) => {
+    const t = 0.1 + (i * speed) / 60 / long,
+      { x, z, yaw } = road(Math.min(t, 0.95));
+    Object.assign(bench.car, { x, z, yaw, vx: Math.sin(yaw) * speed, vz: Math.cos(yaw) * speed });
+    bench.tick();
+    return t < 0.95;
+  };
+});
 // The police do not hang on the player as if on a rod: they fall back, come close and change sides.
 const loose = await page.evaluate(() => {
   const { bench } = window;
   bench.police.stop();
-  bench.stand(bench.island.onWay('Lake Road', 0.2), 20);
+  bench.stand(bench.island.onWay('Lake Road', 0.1), 12);
   bench.callPolice();
   const back = [],
     side = [];
-  // Pulled along the road at an even speed, so that every change comes from the police.
-  for (let i = 0; i < 60 * 50; i++) {
-    const { x, z, yaw } = bench.island.onWay('Lake Road', 0.2 + i * 0.0002);
-    Object.assign(bench.car, { x, z, yaw, vx: Math.sin(yaw) * 17, vz: Math.cos(yaw) * 17 });
-    bench.tick();
+  for (let i = 0; i < 60 * 50 && window.pull(i, 12); i++) {
+    const { x, z, yaw } = bench.car;
     const p = bench.police.cars[0];
     if (!p.visible || p.distance > 24) continue;
     const dx = p.x - x,
@@ -211,6 +230,86 @@ const loose = await page.evaluate(() => {
   bench.police.stop();
   return { near: back.length / 60, back: range(back), side: range(side) };
 });
+// Whoever does not shake them off is stopped while driving: no gas, nobody jumps into the garage, and they drive home.
+const arrest = await page.evaluate(() => {
+  const { bench } = window,
+    log = { touches: 0, thrown: 0 },
+    { stats } = bench.save,
+    before = stats.caught;
+  bench.save.money = 50;
+  const at = bench.island.onWay('Lake Road', 0.1);
+  bench.stand(at, 12);
+  bench.callPolice();
+  const p = bench.police.cars[0];
+  let i = 0;
+  while (!bench.police.arrest && window.pull(i, 12)) {
+    i++;
+    if (p.distance < 3) log.touches++;
+    if (p.dizzy > 0) log.thrown++;
+  }
+  log.after = Math.round(i / 60);
+  log.caught = stats.caught - before;
+  log.coins = bench.save.money;
+  log.speed = [];
+  for (let k = 0; k < 4; k++) {
+    log.speed.push(Math.round(bench.car.speed));
+    bench.run(0.7, () => ({ gas: 1 }), false);
+  }
+  bench.run(1.5, () => ({ gas: 0, handbrake: true }), false);
+  log.over = !bench.police.active && !bench.police.arrest;
+  log.home = p.visible;
+  bench.run(10, () => ({ handbrake: true }), false);
+  log.gone = !p.visible;
+  bench.run(1.5, () => ({ gas: 1 }), false);
+  log.drives = Math.round(bench.car.speed);
+  return log;
+});
+say('arrest', arrest);
+assert(arrest.caught === 1 && arrest.coins === 40, 'the police catch a car that drives on');
+assert.equal(arrest.thrown, 0, 'the police do not bounce off');
+assert(arrest.speed[0] > 8 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
+assert(arrest.over && arrest.home && arrest.gone && arrest.drives > 4, 'they drive home, and the player drives on');
+
+// The water is no way out, neither of a chase nor of a hunt.
+const wet = await page.evaluate(async () => {
+  const { bench } = window,
+    log = {},
+    { stats } = bench.save,
+    swim = async () => {
+      const { x, z, yaw } = bench.island.onWay('Lake Road', 0.1);
+      bench.stand({ x, z, yaw, y: bench.island.land.height(x, z) }, 12);
+      return () => {
+        // Off the beach of the city
+        bench.place(330, 30, Math.PI / 2, 15);
+        for (let i = 0; i < 60 * 8 && !bench.rescuing; i++) bench.tick();
+      };
+    };
+  const waitForRoad = () =>
+    new Promise((done) => {
+      const look = () => (bench.rescuing ? setTimeout(look, 50) : done());
+      look();
+    });
+  bench.save.money = 50;
+  const { caught, escapes } = stats;
+  let dive = await swim();
+  bench.callPolice();
+  for (let i = 0; i < 60; i++) bench.tick();
+  dive();
+  log.chase = [bench.rescuing, stats.caught - caught, stats.escapes - escapes, bench.police.active];
+  await waitForRoad();
+  dive = await swim();
+  bench.startHunt(5);
+  bench.run(6, undefined, false);
+  log.hunting = !!bench.police.hunt;
+  dive();
+  log.hunt = [bench.rescuing, !!bench.police.hunt, bench.police.active];
+  await waitForRoad();
+  bench.police.stop();
+  return log;
+});
+say('wet', wet);
+assert.deepEqual(wet, { chase: [true, 1, 0, false], hunting: true, hunt: [true, false, false] });
+
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
   const { bench } = window;

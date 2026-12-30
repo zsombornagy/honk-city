@@ -49,8 +49,6 @@ async function takePhoto({ id, hour, before }) {
     const { from, at, fov } = look(bench);
     bench.lookFrom(from, at, fov);
   } else {
-    // The mirror only gets a new picture every other time.
-    bench.draw();
     bench.draw();
   }
   const paper = () => {

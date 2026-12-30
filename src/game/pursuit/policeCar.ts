@@ -22,6 +22,8 @@ const IDEAS: (() => { back: number; side: number })[] = [
 /** A white pickup with stripes and flashing lights. */
 export class PoliceCar extends RoadCar {
   private lights: THREE.MeshStandardMaterial[] = [];
+  /** Whoever pushes other cars for a living does not fly off at every touch. Only a real crash throws it aside. */
+  protected override steady = 8;
   /** Seconds without getting anywhere. */
   stuck = 0;
   /** In a hunt: seconds of being too far behind, and seconds until it comes back after it has lost the player. */

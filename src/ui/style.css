@@ -262,6 +262,9 @@ button {
 .chase .bar {
   margin-top: 4px;
 }
+.chase.held .bar i {
+  background: var(--sun);
+}
 @keyframes alarm {
   0%,
   100% {

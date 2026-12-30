@@ -60,6 +60,7 @@ export class Hud {
   private shown = { money: -1, stars: -1 };
   private chase = h('div', { class: 'chip chase hidden' });
   private chaseFill = h('i');
+  private chaseText = h('b');
   private limit = h('div', { class: 'limit hidden' }, '90');
   readonly fixButton = h('button', { class: 'chip fix hidden' });
   readonly menuButton = h('button', { class: 'chip menu-button', 'aria-label': 'Menu' }, '☰');
@@ -78,7 +79,7 @@ export class Hud {
       this.limit,
       this.fixButton,
     );
-    this.chase.append(h('b', {}, '🚨 Police! Get away!'), h('div', { class: 'bar' }, this.chaseFill));
+    this.chase.append(this.chaseText, h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
     this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
   }
@@ -163,10 +164,15 @@ export class Hud {
     this.hour.textContent = text;
     this.sky.textContent = isDay(hour) ? (hour < SUNSET - 2 ? '☀️' : '🌇') : '🌙';
   }
-  /** `lost` is how nearly the police have lost you, undefined when nobody is chasing. */
-  showChase(lost: number | undefined) {
-    this.chase.classList.toggle('hidden', lost === undefined);
-    if (lost !== undefined) this.chaseFill.style.width = `${lost * 100}%`;
+  /** How nearly the police have lost you or caught you, 0..1. Undefined when nobody is chasing. */
+  showChase(chase: { escaped: number; caught: number } | undefined) {
+    this.chase.classList.toggle('hidden', !chase);
+    if (!chase) return;
+    const held = chase.caught > 0.05,
+      text = held ? '👮 They have you! Shake them off!' : '🚨 Police! Get away!';
+    this.chase.classList.toggle('held', held);
+    if (this.chaseText.textContent !== text) this.chaseText.textContent = text;
+    this.chaseFill.style.width = `${(held ? chase.caught : chase.escaped) * 100}%`;
   }
   /** The speed limit sign: comes up when you get close to it, flashes when you are over it. */
   showLimit(state: 'off' | 'near' | 'over') {
