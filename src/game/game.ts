@@ -40,7 +40,6 @@ import {
   MAP_NAME,
   makeGround,
   NETWORK,
-  PARKED_PLANE,
   PITCH,
   type PropKind,
   planCountry,
@@ -110,7 +109,7 @@ export class Game implements GameContext {
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
   readonly surprises: Surprises;
-  /** Only where there is an airport. */
+  /** Only where there are an airport and a railway. */
   readonly rides?: Rides;
   /** Leaves in the wind, butterflies and birds. */
   readonly nature: Nature;
@@ -173,7 +172,11 @@ export class Game implements GameContext {
     this.stars = new StarHunt(this, this.player);
     this.explorer = new Explorer(this, this.player, this.jobs);
     this.surprises = new Surprises(this, this.player);
-    if (HONK_CITY) this.rides = new Rides(this, this.player);
+    if (city.island.crossings)
+      this.rides = new Rides(this, this.player, {
+        crossings: city.island.crossings,
+        cars: () => this.countryTraffic.cars,
+      });
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
@@ -263,15 +266,14 @@ export class Game implements GameContext {
     jobs.onPlane = () =>
       this.changeSeat(() => {
         this.police.hide('Cars cannot fly.');
-        this.rides?.boardPlane();
+        this.rides?.plane.board();
       });
-    this.navigator.extraPins = () =>
-      this.rides?.flying
-        ? [
-            { ...this.rides.sky.next, icon: '💫', far: true },
-            { ...PARKED_PLANE, icon: '✈️', far: true },
-          ]
-        : [];
+    jobs.onTrain = (station) =>
+      this.changeSeat(() => {
+        this.police.hide('Cars cannot drive on rails.');
+        this.rides?.train.board(station);
+      });
+    this.navigator.extraPins = () => this.rides?.pins ?? [];
     jobs.onGarage = () => {
       this.atGarage = true;
     };
@@ -516,7 +518,7 @@ export class Game implements GameContext {
   /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
   get garageClosed(): string | undefined {
     if (this.jobs.current) return 'after this job';
-    if (this.player.ride) return 'not in a plane';
+    if (this.player.ride) return `not in a ${this.player.ride.name}`;
     if (this.police.police.active) return 'not in a police chase';
     return this.rescuing ? 'in a moment' : undefined;
   }
@@ -610,7 +612,9 @@ export class Game implements GameContext {
     if (pressed.has('reset')) this.backToRoad();
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
     if (player.ride) {
-      if (pressed.has('horn')) this.sound.horn(save.horn);
+      if (!pressed.has('horn')) return;
+      if (this.rides?.train.aboard) this.rides.train.whistle();
+      else this.sound.horn(save.horn);
     } else if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {
       this.sound.horn(save.horn);
@@ -665,7 +669,7 @@ export class Game implements GameContext {
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
     if (save.dayMode === 'passes') save.hour = later(save.hour, dt);
-    // In a plane there are neither jobs nor police, and the car waits.
+    // In a plane or a train there are neither jobs nor police, and the car waits.
     const { ride } = player;
     // Whoever is caught has nothing to steer until the police are done.
     if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
@@ -677,7 +681,7 @@ export class Game implements GameContext {
       reckless = this.recklessCars;
     for (const contact of [
       this.traffic.update(dt, this.time, body, reckless),
-      this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw),
+      this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw, this.city.island.crossings?.closed),
     ])
       if (contact) player.hitTraffic(contact);
     police.update(dt, speed, job, !!ride);
@@ -714,7 +718,7 @@ export class Game implements GameContext {
     );
     hud.purse(save.money, this.stars.found, this.stars.count);
     hud.clock(save.hour);
-    if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, `${Math.round(c.y)} m`);
+    if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, ride.dial);
     else this.drawGears();
     if (this.atGarage) {
       this.atGarage = false;
@@ -730,7 +734,12 @@ export class Game implements GameContext {
   }
   /** Cars that do not stop for anybody. */
   private get recklessCars() {
-    return [...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible);
+    const { rides } = this,
+      cars: { x: number; y: number; z: number }[] = [...this.police.police.cars, this.thief.thief.car].filter(
+        (c) => c.visible,
+      );
+    // In the train the player bumps them.
+    return rides && !rides.train.aboard ? [...cars, rides.train.nose] : cars;
   }
 
   private knockThingsOver(dt: number) {

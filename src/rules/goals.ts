@@ -1,7 +1,7 @@
 import { CAR_COUNT, type Save } from './save';
 
 /** How much there is on the map of Honk City. Written down, because the goals are the same on every map. */
-export const IN_HONK_CITY = { stars: 40, places: 15, races: 7 };
+export const IN_HONK_CITY = { stars: 40, places: 16, races: 7 };
 
 export interface Goal {
   id: string;
@@ -85,6 +85,14 @@ export const GOALS: Goal[] = [
     title: 'Fly the plane at the airport',
     reward: 20,
     progress: (s) => [s.stats.flights, 1],
+  },
+  {
+    id: 'train1',
+    onlyInHonkCity: true,
+    icon: '🚂',
+    title: 'Stop the train at a station',
+    reward: 20,
+    progress: (s) => [s.stats.trainStops, 1],
   },
   { id: 'fix', icon: '🔧', title: 'Crash your car and fix it', reward: 5, progress: (s) => [s.stats.repairs, 1] },
   {
@@ -214,6 +222,14 @@ export const GOALS: Goal[] = [
     title: 'Fly through all rings in the sky',
     reward: 60,
     progress: (s) => [s.stats.skyRounds, 1],
+  },
+  {
+    id: 'trainRound',
+    onlyInHonkCity: true,
+    icon: '🛤️',
+    title: 'Stop at every station in one round by train',
+    reward: 60,
+    progress: (s) => [s.stats.trainRounds, 1],
   },
   {
     id: 'golds',

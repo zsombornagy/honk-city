@@ -99,27 +99,40 @@ export class TestBench {
   }
   /** Out of the car and into the plane, without the way to the airport. */
   boardPlane() {
-    this.game.rides?.boardPlane();
+    this.game.rides?.plane.board();
   }
   get riding() {
     return !!this.game.player.ride;
   }
   get plane() {
-    return this.game.rides!.plane.pose;
+    return this.game.rides!.plane.plane.pose;
   }
   /** How far the plane leans in the picture. */
   get planeLean() {
-    return this.game.rides!.plane.root.rotation.z;
+    return this.game.rides!.plane.plane.root.rotation.z;
   }
   get propellerStands() {
-    return this.game.rides!.plane.propellerStands;
+    return this.game.rides!.plane.plane.propellerStands;
   }
   /** The mirror of the car is painted in every frame. */
   get mirrorOn() {
     return this.game.player.mesh.cockpit.group.visible;
   }
   get skyRing() {
-    return this.game.rides!.sky.next;
+    return this.game.rides!.plane.sky.next;
+  }
+  /** Out of the car and into the train, at the station with this number. */
+  boardTrain(station = 0) {
+    this.game.rides?.train.board(station);
+  }
+  get train() {
+    return this.game.rides!.train.train;
+  }
+  get nextStation() {
+    return this.game.rides!.train.next;
+  }
+  get crossings() {
+    return this.game.city.island.crossings!;
   }
   startHunt(minutes: number) {
     this.game.startHunt(minutes);

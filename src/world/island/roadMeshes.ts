@@ -25,7 +25,7 @@ export interface Look {
 const DASHES = `
   white = max(white, stripe(across, 0.0, 0.09) * step(fract(along / 9.0), 0.36));
   white = max(white, stripe(abs(across), half_ - 0.42, 0.07));`;
-const LOOKS: Record<RoadKind, Look> = {
+export const LOOKS: Record<RoadKind, Look> = {
   road: { surface: 'asphalt', color: 0x777472, shoulder: 0x8f8468, paint: DASHES },
   street: {
     surface: 'asphalt',

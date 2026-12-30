@@ -71,6 +71,18 @@ function ends(b: Batch, half: number, front = true, back = true) {
   }
 }
 
+/** A roof: a curved plate with its highest line along the middle, at height 0. */
+function arch(wide: number, long: number, r: number, thick = 0.07) {
+  const half = Math.asin(wide / 2 / r),
+    shape = new THREE.Shape()
+      .absarc(0, -r, r, Math.PI / 2 - half, Math.PI / 2 + half, false)
+      .absarc(0, -r, r - thick, Math.PI / 2 + half, Math.PI / 2 - half, true);
+  return new THREE.ExtrudeGeometry(shape, { depth: long, bevelEnabled: false, curveSegments: 20 }).translate(
+    0,
+    0,
+    -long / 2,
+  );
+}
 const paint = () => new THREE.MeshPhysicalMaterial({ ...PAINT_FINISH, vertexColors: true });
 /** Windows of the coaches: dark by day, and at night somebody has switched on the light. */
 const windows = () =>
@@ -220,8 +232,8 @@ function makeEngine(colors: THREE.Material) {
   for (const s of [-1, 1]) {
     body
       .box(GREEN, 0.09, 1.35, 2.7, s * 1.34, 1.5, -3.15)
-      .box(GREEN, 0.09, 1.1, 0.22, s * 1.34, 2.85, -1.91)
-      .box(GREEN, 0.09, 1.1, 0.22, s * 1.34, 2.85, -4.39)
+      .box(GREEN, 0.09, 1, 0.22, s * 1.34, 2.85, -1.91)
+      .box(GREEN, 0.09, 1, 0.22, s * 1.34, 2.85, -4.39)
       .box(CREAM, 0.1, 0.06, 2.3, s * 1.345, 2.84, -3.15)
       .box(CREAM, 0.1, 0.05, 2.3, s * 1.345, 1.7, -3.15);
     // Front wall beside the boiler
@@ -229,13 +241,7 @@ function makeEngine(colors: THREE.Material) {
     brass.add(new THREE.TorusGeometry(0.17, 0.03, 8, 24), BRASS, s * 1.14, 2.95, -1.78);
   }
   body.box(GREEN, 2.7, 0.09, 2.9, 0, 1.45, -3.15);
-  body.add(
-    new THREE.CylinderGeometry(2.2, 2.2, 3.3, 28, 1, false, -0.7, 1.4).rotateX(-HALF_TURN),
-    ROOF,
-    0,
-    2.05,
-    -3.25,
-  );
+  body.add(arch(2.95, 3.3, 2.1), ROOF, 0, 4.36, -3.25);
   // What a driver has in front of the knees: the fire, taps and a gauge
   black
     .add(new THREE.CylinderGeometry(ROUND, ROUND, 0.1, 28), BLACK, 0, BOILER, -1.74, HALF_TURN)

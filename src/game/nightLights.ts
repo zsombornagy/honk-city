@@ -5,13 +5,14 @@ import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { Ride } from '../vehicles/ride';
 import type { CountryTraffic } from '../world/countryTraffic';
-import { type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, TOWNS } from '../world/plan';
+import { type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, RAILWAY, TOWNS } from '../world/plan';
 import type { Props } from '../world/props';
 import type { Traffic } from '../world/traffic';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
 import type { PoliceSystem } from './policeSystem';
+import type { Rides } from './rides';
 import type { ThiefSystem } from './thiefSystem';
 
 type Rgb = readonly [number, number, number];
@@ -40,6 +41,9 @@ const TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler(),
   AT = new THREE.Vector3();
 const FIREFLIES = 90;
+/** Lamps on a platform throw light on it only when somebody is so near. */
+const PLATFORM_LIT = 170,
+  PLATFORM_LAMP: Rgb = [6, 4.1, 2.1];
 /** From further away one does not see a street lamp any more. */
 const GLOW_REACH = 1100;
 
@@ -76,6 +80,7 @@ export class NightLights {
       police: PoliceSystem;
       thief: ThiefSystem;
       jobs: JobDirector;
+      rides?: Rides;
     },
   ) {
     const { buildings, blocks } = game.layout,
@@ -99,16 +104,35 @@ export class NightLights {
     }
   }
 
-  /** A plane has a lamp for the runway, and red and green lamps on its wings. */
-  private lightRide({ pose, lamps: places }: Ride, lamps: Lamp[], glows: Glow[]) {
+  /** A plane has a lamp for the runway, and red and green lamps on its wings; a train has a lamp for the rails. */
+  private lightRide({ pose, nose, lamps: places }: Ride, lamps: Lamp[], glows: Glow[]) {
     const { x, y, z, yaw } = pose,
       high = y - this.game.ground.height(x, z);
     if (high < RUNWAY_LAMP)
-      lamps.push({ x, y: y + 2, z, above: 2 + high, color: times(HEAD, 1 - high / RUNWAY_LAMP), reach: 60, yaw });
+      lamps.push({
+        x: x + Math.sin(yaw) * nose,
+        y: y + 2,
+        z: z + Math.cos(yaw) * nose,
+        above: 2 + high,
+        color: times(HEAD, 1 - high / RUNWAY_LAMP),
+        reach: 60,
+        yaw,
+      });
     TURN.setFromEuler(EULER.set(pose.pitch, yaw, pose.roll, 'YXZ'));
     for (const lamp of places) {
       AT.set(...lamp.at).applyQuaternion(TURN);
       glows.push({ x: x + AT.x, y: y + AT.y, z: z + AT.z, color: lamp.color, size: lamp.size });
+    }
+  }
+  /** The platforms that the player can see, because they lie outside of the towns. */
+  private lightStations(from: { x: number; z: number }, lamps: Lamp[], glows: Glow[]) {
+    for (const { ring, lamps: bulbs } of RAILWAY?.stations ?? []) {
+      const far = Math.hypot(ring.x - from.x, ring.z - from.z);
+      if (far > GLOW_REACH) continue;
+      for (const { x, y, z } of bulbs) {
+        glows.push({ x, y, z, color: [1.0, 0.72, 0.38], size: 2.4 });
+        if (far < PLATFORM_LIT) lamps.push({ x, y, z, above: 4.3, color: PLATFORM_LAMP, reach: 14 });
+      }
     }
   }
   update() {
@@ -171,9 +195,12 @@ export class NightLights {
         at(tail, [0.5, 0.02, 0.015], 1.1, p.yaw + Math.PI);
       }
     };
-    const own = player.physics;
+    const own = player.physics,
+      train = this.others.rides?.train.train;
+    this.lightStations(own, lamps, glows);
     if (player.ride) this.lightRide(player.ride, lamps, glows);
-    else if (!player.broken) car(player.spec, own, own.y);
+    if (train && train !== player.ride) this.lightRide(train, lamps, glows);
+    if (!player.ride && !player.broken) car(player.spec, own, own.y);
     for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);
     for (const c of police.police.cars) {

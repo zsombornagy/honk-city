@@ -358,6 +358,36 @@ export class Sound {
     this.play('start', 0.45, 1.1, 0.95);
   }
 
+  /** Three pipes that belong together, and steam. Short, and then long. `pitch` 1 is a toy, and a big engine is deeper. */
+  whistle(volume: number, pitch = 1) {
+    for (const [at, long] of [
+      [0, 0.22],
+      [0.32, 0.75],
+    ])
+      for (const f of [587, 740, 880]) {
+        this.tone('sine', f * pitch * 0.97, f * pitch, long, 0.075 * volume, at);
+        this.tone('triangle', f * pitch * 1.94, f * pitch * 2, long, 0.014 * volume, at);
+      }
+    this.burst(5200, 1.1, 0.07 * volume, 'highpass');
+  }
+  /** One breath of a steam engine. */
+  chuff(volume: number, strong: boolean) {
+    this.burst(strong ? 760 : 620, 0.17, volume * (strong ? 0.5 : 0.36), 'bandpass');
+    this.burst(3400, 0.1, volume * 0.07, 'highpass');
+  }
+  /** Two wheels over the gap between two rails. */
+  railGap(volume: number) {
+    for (const at of [0, 0.11]) this.tone('triangle', 210, 95, 0.05, 0.12 * volume, at);
+  }
+  /** One stroke of the bell at a level crossing. */
+  bell(volume: number) {
+    for (const [f, v] of [
+      [1180, 0.07],
+      [2790, 0.025],
+    ])
+      this.tone('sine', f, f * 0.995, 0.4, v * volume);
+  }
+
   /** What belongs to the things that nobody talks about. */
   surprise(name: 'meow' | 'mew' | 'whistle' | 'hoot' | 'whoosh' | 'sweep' | 'clack' | 'clonk', volume: number) {
     const rate = 0.9 + Math.random() * 0.25;
@@ -367,16 +397,7 @@ export class Sound {
         if (!this.play(name, 0.6 * volume, rate)) this.tone('triangle', 520, 700, 0.3, 0.15 * volume);
         break;
       case 'whistle':
-        // Three pipes that belong together, and steam. Short, and then long.
-        for (const [at, long] of [
-          [0, 0.22],
-          [0.32, 0.75],
-        ])
-          for (const f of [587, 740, 880]) {
-            this.tone('sine', f * 0.97, f, long, 0.075 * volume, at);
-            this.tone('triangle', f * 1.94, f * 2, long, 0.014 * volume, at);
-          }
-        this.burst(5200, 1.1, 0.07 * volume, 'highpass');
+        this.whistle(volume);
         break;
       case 'hoot':
         for (const [at, long] of [

@@ -25,8 +25,8 @@ export interface Ride {
   readonly radius: number;
   /** How far the camera flies behind it: 1 is a small car. */
   readonly chaseDistance: number;
-  /** Eyes of the driver for the two views from the car: metres up, and ahead of its middle. */
-  readonly eyes: Record<'inside' | 'bonnet', { up: number; ahead: number }>;
+  /** Eyes of the driver for the two views from the car: metres up, ahead of its middle, and to the left: an engine driver leans out of the window. */
+  readonly eyes: Record<'inside' | 'bonnet', { up: number; ahead: number; left?: number }>;
   /** Small lamps for the night, seen from its middle: to the left, up, and ahead. */
   readonly lamps: readonly {
     at: readonly [number, number, number];

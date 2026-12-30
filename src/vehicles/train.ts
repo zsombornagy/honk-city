@@ -26,7 +26,7 @@ export class Train implements Ride {
   readonly radius = 1.5;
   readonly nose = ENGINE_HALF;
   readonly chaseDistance = 2.1;
-  readonly eyes = { inside: { up: 3.72, ahead: -2.5 }, bonnet: { up: 3.1, ahead: 5.1 } };
+  readonly eyes = { inside: { up: 3.4, ahead: -1.75, left: 1.62 }, bonnet: { up: 3.1, ahead: 5.1 } };
   readonly lamps: Ride['lamps'] = [
     { at: [0.8, 1.72, 4.7], color: [1, 0.86, 0.6], size: 3 },
     { at: [-0.8, 1.72, 4.7], color: [1, 0.86, 0.6], size: 3 },

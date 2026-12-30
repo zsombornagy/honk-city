@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
 import { metal, plain } from '../materials';
 import { onTrack, RAILWAY, type RoadPoint } from '../plan';
-import { type Look, Strips } from './roadMeshes';
+import { LOOKS, type Look, Strips } from './roadMeshes';
 import { beam, type Station, stations, sweep } from './sweep';
 
 /** From the middle of the track to the middle of each rail. */
@@ -59,6 +59,17 @@ export function halfOfCrossing({
   return road.half / Math.abs(((b.x - a.x) * dz - (b.z - a.z) * dx) / (b.s - a.s));
 }
 
+/** The paved places in front of the stations, and the ways from there to the road. Where they meet, the road is on top. */
+function makeYards(): THREE.Object3D[] {
+  const yards = new Strips(LOOKS.lane, -2),
+    drives = new Strips({ ...LOOKS.lane, paint: '' }, -1);
+  for (const { yard, drive } of RAILWAY!.stations) {
+    yards.road(stations(yard.points), yard, [0, 0], () => false);
+    drives.road(stations(drive.points), drive, [0, 0], () => false);
+  }
+  return [yards.mesh('yards'), drives.mesh('drives')];
+}
+
 /** The bed of stones, the rails, and the planks where a road crosses. */
 export function makeTracks(): THREE.Object3D[] {
   const { track, crossings } = RAILWAY!,
@@ -68,25 +79,13 @@ export function makeTracks(): THREE.Object3D[] {
     rust = new Batch(),
     shine = new Batch(),
     wood = new Batch();
-  // Not on the roads: there it would lie in the asphalt.
-  let part: { station: Station; bare: boolean }[] = [];
-  const finish = () => {
-    if (part.length > 1)
-      bed.road(
-        part.map((p) => p.station),
-        track,
-        [100, 100],
-        (i) => part[i].bare,
-      );
-    part = [];
-  };
   const gaps = crossings.map((c) => ({ s: c.s, half: halfOfCrossing(c) }));
-  line.forEach((station, i) => {
-    const gap = gaps.find((g) => Math.abs(g.s - station.s) < g.half - 0.5);
-    if (gap) return finish();
-    part.push({ station, bare: !!points[i].over });
+  // Under a road the stones lie a little lower: so they end where the asphalt begins, at any angle.
+  const low = line.map((p) => {
+    const k = Math.min(1, Math.max(0, ...gaps.map((g) => g.half + 3 - Math.abs(g.s - p.s))));
+    return { ...p, y: p.y - 0.07 * k };
   });
-  finish();
+  bed.road(low, track, [100, 100], (i) => !!points[i].over);
   for (const side of [-1, 1]) {
     rust.shape(sweep(line, beam(side * RAIL_OUT, 0, 0.13, RAIL_TOP - 0.03), 0x7a5644));
     shine.shape(sweep(line, beam(side * RAIL_OUT, RAIL_TOP - 0.04, 0.08, 0.04), 0xd5d9dc));
@@ -109,5 +108,11 @@ export function makeTracks(): THREE.Object3D[] {
       wood.shape(sweep(across, side > 0 ? board : board.reverse(), 0x5f412b, 6.4, true));
     }
   }
-  return [bed.mesh('rails'), rust.mesh(plain, false)!, shine.mesh(metal, false)!, wood.mesh(plain, false)!];
+  return [
+    ...makeYards(),
+    bed.mesh('rails'),
+    rust.mesh(plain, false)!,
+    shine.mesh(metal, false)!,
+    wood.mesh(plain, false)!,
+  ];
 }

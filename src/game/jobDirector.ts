@@ -15,7 +15,7 @@ import {
   medalTime,
   type Stop,
 } from '../rules/jobs';
-import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point } from '../world/plan';
+import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point, RAILWAY } from '../world/plan';
 import { duckMesh } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
@@ -47,12 +47,14 @@ export interface Destination extends Point {
 /** A ring in the street where something begins: a job, or the garage when there is no job. */
 export interface StartPoint extends Destination {
   job?: JobDefinition;
-  /** Leads into a plane. */
+  /** Leads into a plane or a train. */
   board?: () => void;
   about: string;
   marker: Marker;
   /** Stays at the edge of the map when it is far away. */
   alwaysOnMap: boolean;
+  /** There are several of this kind, and the list of things to do only has the nearest. */
+  oneOf?: 'station';
   /** False after a visit, until the car has left the ring. */
   armed: boolean;
 }
@@ -76,8 +78,9 @@ export class JobDirector {
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
   distance: () => number = () => 0;
-  /** Somebody drove into the ring of the airport. */
+  /** Somebody drove into the ring of the airport, or into that of a railway station. */
   onPlane: () => void = () => {};
+  onTrain: (station: number) => void = () => {};
   /** Somebody drove into the ring of the garage. */
   onGarage: () => void = () => {};
   /** A job begins, moves on to its next stop, or ends. */
@@ -140,6 +143,20 @@ export class JobDirector {
               board: () => this.onPlane(),
               marker: new Marker('✈️', 0x5ad0ff).set(BOARDING.x, BOARDING.z, BOARDING.y, game.ground),
             },
+            ...RAILWAY!.stations.map(
+              ({ name, ring }, number): StartPoint => ({
+                icon: '🚉',
+                name: `${name} Station`,
+                about: 'Leave the car here and drive the train around the island.',
+                x: ring.x,
+                z: ring.z,
+                alwaysOnMap: false,
+                armed: true,
+                oneOf: 'station',
+                board: () => this.onTrain(number),
+                marker: new Marker('🚂', 0xffa24a).set(ring.x, ring.z, ring.y, game.ground),
+              }),
+            ),
           ]
         : []),
     ];

@@ -82,7 +82,8 @@ describe('the roads of the island', () => {
   });
   it('lead to every house', () => {
     const bad = planCountry().buildings.filter(({ stop, sign, kind }) => {
-      if (kind === 'windmill' || kind === 'statue') return false;
+      // A station has a yard of its own, see train.test.ts.
+      if (kind === 'windmill' || kind === 'statue' || kind === 'station') return false;
       const { d, edge } = NETWORK.nearest(stop);
       return d > edge.half || walls.hit(stop.x, stop.z, 1.6, land.height(stop.x, stop.z) + 0.5) || sign === '';
     });

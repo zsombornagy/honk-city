@@ -128,9 +128,9 @@ export class CameraRig {
   private sitInRide({ eyes }: Ride, view: 'inside' | 'bonnet') {
     const { x, y, z, yaw, pitch, roll } = this.player.physics,
       { camera } = this.game.stage,
-      { up, ahead } = eyes[view];
+      { up, ahead, left = 0 } = eyes[view];
     TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ'));
-    camera.position.set(0, up, ahead).applyQuaternion(TURN);
+    camera.position.set(left, up, ahead).applyQuaternion(TURN);
     camera.position.x += x;
     camera.position.y += y + this.jolt * 0.3;
     camera.position.z += z;

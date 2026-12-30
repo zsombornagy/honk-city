@@ -44,6 +44,9 @@ export interface Stats {
   /** Take-offs, and rounds through all rings in the sky. */
   flights: number;
   skyRounds: number;
+  /** Stops at a railway station, and rounds around the island by train. */
+  trainStops: number;
+  trainRounds: number;
   longestHunt: number;
 }
 /** What was found and won on one map. */
@@ -139,6 +142,8 @@ export const newSave = (): Save => ({
     hunts: 0,
     flights: 0,
     skyRounds: 0,
+    trainStops: 0,
+    trainRounds: 0,
     longestHunt: 0,
   },
   goals: [],

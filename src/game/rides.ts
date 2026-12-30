@@ -1,119 +1,44 @@
-import { Plane } from '../vehicles/plane';
-import { circlesOf, nearestTo } from '../world/motion';
-import { AIRPORT, CAR_PARK, PARKED_PLANE, TAKE_OFF, WORLD } from '../world/plan';
+import type { MapPin } from '../ui/hud';
+import type { Ride } from '../vehicles/ride';
 import type { GameContext } from './context';
+import { PlaneTrips } from './planeTrips';
 import type { PlayerCar } from './playerCar';
-import { SkyRound } from './skyRound';
+import { TrainTrips, type TrainWorld } from './trainTrips';
 
-/** So far out over the sea one may fly, in metres from the edge of the island. */
-const OUT = 450,
-  { west, east, north, south } = WORLD,
-  EDGES = { west: west - OUT, east: east + OUT, north: north - OUT, south: south + OUT };
-/** Seconds between two words about the same thing. */
-const TELL_AGAIN = 6;
+/** Everything about one thing that can be driven instead of a car. */
+export interface Trips {
+  readonly ride: Ride;
+  /** Whether the player sits in it. */
+  readonly aboard: boolean;
+  /** For the small map. */
+  readonly pins: MapPin[];
+  leave(): void;
+  /** In every frame, also while nobody sits in it. */
+  update(dt: number): void;
+}
 
 /**
- * Things that are no cars: the plane. Whoever gets in leaves the car behind, and whoever gets out finds it again right there.
- * How they move is in `vehicles`; this is when one gets in and out, and what one is told.
+ * Things that are no cars: the plane and the train. Whoever gets in leaves the car behind, and finds it again after getting out.
+ * How they move is in `vehicles`, and what happens on the way is in the trips.
  */
 export class Rides {
-  readonly plane: Plane;
-  readonly sky: SkyRound;
-  /** The camera has to jump along. */
-  onMoved: () => void = () => {};
-  private told = 0;
+  readonly plane: PlaneTrips;
+  readonly train: TrainTrips;
+  private readonly all: Trips[];
 
-  constructor(
-    private readonly game: GameContext,
-    private readonly player: PlayerCar,
-  ) {
-    this.plane = new Plane(game.ground, EDGES);
-    this.sky = new SkyRound(game);
-    game.stage.scene.add(this.plane.root, this.sky.group);
-    this.park();
+  constructor(game: GameContext, player: PlayerCar, world: TrainWorld) {
+    this.plane = new PlaneTrips(game, player);
+    this.train = new TrainTrips(game, player, world);
+    this.all = [this.plane, this.train];
   }
-  get flying() {
-    return this.player.ride === this.plane;
+  get pins(): MapPin[] {
+    return this.all.flatMap((t) => t.pins);
   }
-  private park() {
-    const { x, y, z, yaw } = PARKED_PLANE,
-      { root, pose } = this.plane;
-    this.plane.running = false;
-    pose.place(x, z, yaw, y);
-    root.position.set(x, y + 0.1, z);
-    root.rotation.set(0, yaw, 0);
-    // The propeller stops.
-    this.plane.animate(0);
-  }
-
-  /** The car stands in the ring of the airport. */
-  boardPlane() {
-    const { sound, hud } = this.game;
-    this.plane.pose.place(TAKE_OFF.x, TAKE_OFF.z, TAKE_OFF.yaw, TAKE_OFF.y);
-    this.plane.running = true;
-    this.player.board(this.plane);
-    this.sky.start();
-    this.onMoved();
-    sound.fanfare();
-    hud.toast('✈️ You are the pilot!', 'Gas: faster and up. Brake: down again. Steer as in a car.', true, 6);
-  }
-  /** Out of it, and back into the car. In the air that would be a long step, so there the car waits at the airport. */
+  /** Out of whatever it is, and back into the car. */
   leave() {
-    if (!this.player.ride) return;
-    const { pose } = this.plane,
-      // Also when it still rolls. But the plane goes back to its place, and nobody may stand in there.
-      stays = !pose.flying && Math.hypot(pose.x - PARKED_PLANE.x, pose.z - PARKED_PLANE.z) > 12,
-      { x, y, z, yaw } = stays ? pose : CAR_PARK;
-    this.player.leaveRide(x, z, yaw, y);
-    this.sky.stop();
-    this.park();
-    this.onMoved();
-    this.game.sound.door();
-    this.game.hud.toast('🚗 Back in the car', `The plane waits at ${AIRPORT.name}.`);
+    this.all.find((t) => t.aboard)?.leave();
   }
-
-  /** Nobody drives through the plane that waits. */
-  private touchParked() {
-    const { x, y, z } = this.plane.pose,
-      car = nearestTo(circlesOf(this.player.outline), x, z),
-      dx = car.x - x,
-      dz = car.z - z,
-      d = Math.hypot(dx, dz) || 1,
-      depth = car.r + this.plane.radius - d;
-    if (depth > 0 && Math.abs(car.y - y) < 3) this.player.hitThing({ nx: dx / d, nz: dz / d, depth, vx: 0, vz: 0 });
-  }
-
   update(dt: number) {
-    if (!this.flying) {
-      this.touchParked();
-      return;
-    }
-    const { hud, time, sound, effects, input } = this.game,
-      { pose } = this.plane;
-    this.told -= dt;
-    if (pose.turned && this.told < 0) {
-      this.told = TELL_AGAIN;
-      hud.toast('🌬️ The wind turns you around', 'Out there is only water.');
-    }
-    if (pose.tookOff) {
-      pose.tookOff = false;
-      this.game.save.stats.flights++;
-    }
-    if (pose.touched) {
-      sound.crash(1 + pose.touched);
-      for (const s of [-1, 1])
-        for (let i = 0; i < 3; i++)
-          effects.puffs.add(pose.x + Math.cos(pose.yaw) * s * 1.2, pose.y + 0.2, pose.z - Math.sin(pose.yaw) * s * 1.2);
-      hud.toast('🛬 What a landing!', '', false, 2);
-      pose.touched = 0;
-    }
-    this.sky.update(pose, time);
-    const out = input.controllerButton('reset') ?? `the ${input.keyName('reset')} key`;
-    hud.showJob(
-      pose.flying ? `✈️ ${Math.round(pose.y)} m high` : '✈️ On the ground',
-      pose.flying
-        ? `${this.sky.text(pose)}${this.sky.started ? '' : ' · gas: up, brake: down'}`
-        : `Full gas to take off · ${out}: back into the car`,
-    );
+    for (const t of this.all) t.update(dt);
   }
 }

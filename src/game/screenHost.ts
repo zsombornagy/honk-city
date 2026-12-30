@@ -73,12 +73,17 @@ export function makeScreenHost(game: Game): ScreenHost {
   const portraits = new Portraits(game.stage);
   return {
     save,
-    tasks: () => jobs.startPoints.map(task),
+    tasks: () => {
+      const far = (p: Point) => Math.hypot(p.x - player.physics.x, p.z - player.physics.z);
+      return jobs.startPoints
+        .filter((p) => !p.oneOf || !jobs.startPoints.some((q) => q.oneOf === p.oneOf && far(q) < far(p)))
+        .map(task);
+    },
     places: () => explorer.places.map(place),
     pick,
     noJump: () =>
       player.ride
-        ? 'Get out of the plane first. Then you can jump to places again.'
+        ? `Get out of the ${player.ride.name} first. Then you can jump to places again.`
         : game.police.police.hunt
           ? 'No jumping in a chase! Win it, or give up in the menu.'
           : game.police.police.active

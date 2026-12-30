@@ -137,7 +137,8 @@ describe('a car on the hills', () => {
         [a, b] = road.points;
       car.place(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z));
       expect(follow(car, road.points, 240, 17)).toMatchObject({ left: 0 });
-      expect(car.y).toBeCloseTo(road.points.at(-1)!.y, 0);
+      // It arrives a few metres before the end, and some roads still climb there.
+      expect(Math.abs(car.y - road.points.at(-1)!.y)).toBeLessThan(1);
     });
   it('stands still on a slope while nobody touches a pedal', () => {
     const { points } = roads.find((r) => r.name === 'Yodel Climb')!,

@@ -8,6 +8,7 @@ import {
   NETWORK,
   placeWaters,
   planCountry,
+  RAILWAY,
   RUNWAY,
   SNOW_LINE,
   TARMAC,
@@ -111,6 +112,7 @@ export class WorldMap {
       g.stroke();
     }
     this.drawStreams(g);
+    this.drawRails(g);
     this.drawRoads(g);
     for (const b of buildings) box(b.x, b.z, b.w, b.d, b.yaw ?? 0, `#${b.accent.toString(16).padStart(6, '0')}`);
     this.paper = c;
@@ -127,6 +129,23 @@ export class WorldMap {
       for (const p of points) if (coast(p.x, p.z) > 0) g.lineTo(p.x, p.z);
       g.stroke();
     }
+  }
+  /** Black and white, like railways on paper maps. */
+  private drawRails(g: CanvasRenderingContext2D) {
+    if (!RAILWAY) return;
+    g.lineCap = 'butt';
+    for (const [color, width, dash] of [
+      ['#4a4f5c', 7, []],
+      ['#fffaf0', 3.6, [14, 14]],
+    ] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.setLineDash([...dash]);
+      g.beginPath();
+      for (const p of RAILWAY.track.points) g.lineTo(p.x, p.z);
+      g.stroke();
+    }
+    g.setLineDash([]);
   }
   private drawRoads(g: CanvasRenderingContext2D) {
     g.lineJoin = g.lineCap = 'round';

@@ -57,7 +57,8 @@ describe('the towns of the island', () => {
     const bad = buildings.filter((b) =>
       [...corners(b), { x: b.x, z: b.z }].some((p) => {
         const place = land.roads.near(p.x, p.z, 0);
-        return place && place.d < place.road.half;
+        // Stations stand on the edge of their own yard.
+        return place && place.d < place.road.half && b.kind !== 'station';
       }),
     );
     expect(bad.map(name)).toEqual([]);

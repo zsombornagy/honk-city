@@ -1,5 +1,5 @@
 import { clamp, lerp } from '../../../core/math';
-import { roadBed } from '../nature';
+import { roadBed, wildHeight } from '../nature';
 import { type Dot, nearestOn, through } from './curve';
 import { smoothstep } from './noise';
 import type { Road, RoadPoint } from './roadNet';
@@ -70,6 +70,8 @@ export const TRACK_HALF = 2;
 /** Metres between two points, and how steep a train can climb. */
 const STEP = 5,
   STEEPEST = 0.034;
+/** The rails on the bridge are so many metres higher than the banks of the river. */
+const OVER_BANK = 1.1;
 /** So many metres before and behind a road the rails are as high as the road. */
 const LEVEL = 7;
 /** Rails cannot lean: so many metres of the road on both sides of them are level, and further out it finds back to its own height. */
@@ -128,6 +130,8 @@ export function layTrack(roads: readonly Road[]): Rails {
     );
   const from = closest(BRIDGE.from),
     to = closest(BRIDGE.to),
+    // Over both banks, which are higher than the land behind them. Otherwise the beam would lie in the ground.
+    deck = Math.max(...points.slice(from, to + 1).map((p) => wildHeight(p.x, p.z))) + OVER_BANK,
     crossings: TrackCrossing[] = [];
   for (const road of roads)
     for (let i = 1; i < road.points.length; i++)
@@ -167,7 +171,9 @@ export function layTrack(roads: readonly Road[]): Rails {
     }),
     // Level at the road, and all along the station beside it
     fixed = points.map(
-      (p) =>
+      (p, i) =>
+        // The bridge is one straight beam.
+        (i >= from && i <= to ? deck : undefined) ??
         crossings.find((c) => between(c.s, p.s) < c.road.half + LEVEL)?.y ??
         stops.find((t) => between(t.s, p.s) < PLATFORM_HALF + LEVEL)?.y,
     );
@@ -185,16 +191,6 @@ export function layTrack(roads: readonly Road[]): Rails {
       for (let k = 0; k < 2 * n; k++) limit((k + 1) % n, k % n);
       for (let k = 2 * n; k > 0; k--) limit((k - 1) % n, k % n);
     }
-    // The bridge is one straight beam.
-    for (let i = from + 1; i < to; i++)
-      points[i].y = lerp(
-        points[from].y,
-        points[to].y,
-        (points[i].s - points[from].s) / (points[to].s - points[from].s),
-      );
-    // Not in the water: it has to go over that with some room
-    points[from].y = Math.max(points[from].y, 8);
-    points[to].y = Math.max(points[to].y, 8);
     points[n].y = points[0].y;
   }
   for (let i = from; i < to; i++) points[i].over = 'bridge';
@@ -232,7 +228,11 @@ export function layTrack(roads: readonly Road[]): Rails {
         const off = (q: RoadPoint) =>
           Math.hypot(q.x - x, q.z - z) > 40 ? Infinity : Math.abs(((q.x - x) * -dz + (q.z - z) * dx) * side - YARD_OUT);
         return off(p) < off(best) ? p : best;
-      });
+      }),
+      // The last metres are as high as the road, or one would drive against its edge.
+      far = Math.hypot(gate.x - end.x, gate.z - end.z),
+      k = (road.half + 2.5) / far,
+      kerb = { x: lerp(gate.x, end.x, k), y: gate.y, z: lerp(gate.z, end.z, k) };
     return [
       paved(
         name,
@@ -241,7 +241,8 @@ export function layTrack(roads: readonly Road[]): Rails {
       ),
       paved(name, DRIVE_HALF, [
         end,
-        { x: (end.x + gate.x) / 2, y: (end.y + gate.y) / 2, z: (end.z + gate.z) / 2 },
+        { x: (end.x + kerb.x) / 2, y: (end.y + kerb.y) / 2, z: (end.z + kerb.z) / 2 },
+        kerb,
         gate,
       ]),
     ];

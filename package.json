@@ -17,6 +17,7 @@
     "island": "node tools/island.mjs",
     "surprises": "node tools/surprises.mjs",
     "plane": "node tools/plane.mjs",
+    "train": "node tools/train.mjs",
     "record": "node tools/record.mjs",
     "photos": "node tools/photos.mjs",
     "pictures": "node tools/pictures.mjs",
