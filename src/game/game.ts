@@ -348,6 +348,11 @@ export class Game implements GameContext {
     addEventListener('focus', catchUp);
     document.addEventListener('visibilitychange', catchUp);
     addEventListener('gamepadconnected', (e) => {
+      // A controller stays unknown until somebody presses a button. That press only says hello and chooses nothing.
+      if (!this.playing) {
+        input.poll(0);
+        input.forgetMenuKeys();
+      }
       loop.listen();
       const { id, mapping } = e.gamepad,
         ready = mapping === 'standard' && this.save.bindings?.steer?.id !== id;
@@ -382,6 +387,7 @@ export class Game implements GameContext {
   play() {
     this.screens.close();
     this.setup = undefined;
+    this.input.learning = false;
     this.playing = true;
     this.mapOpen = false;
     this.loop.wake();
@@ -433,6 +439,7 @@ export class Game implements GameContext {
       { connectedController } = input,
       finish = () => {
         this.setup = undefined;
+        input.learning = false;
         back();
       },
       keep = () => {
@@ -497,6 +504,7 @@ export class Game implements GameContext {
       // Before the answer: the key that was chosen must not move through the list that comes after it.
       { movedBy } = setup;
     setup.update(input, dt);
+    input.learning = setup.movedBy === 'escape';
     this.screens.refresh();
     if (movedBy === 'all') this.useMenuKeys();
     else {

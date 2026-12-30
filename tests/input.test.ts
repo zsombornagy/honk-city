@@ -384,4 +384,28 @@ describe('keys and buttons that the player has changed', () => {
     // The button that opens the menu closes it as well.
     expect(means(3)).toEqual(['back']);
   });
+  it('keeps the browser from searching when "/" is chosen, but not from loading the page again', () => {
+    const input = new Input(),
+      stopped = (code: string) => {
+        let n = 0;
+        send('keydown', { code, key: code, preventDefault: () => n++ });
+        return n > 0;
+      };
+    expect(stopped('Slash')).toBe(false);
+    input.learning = true;
+    expect([stopped('Slash'), stopped('F5')]).toEqual([true, false]);
+    input.learning = false;
+    input.keyChoices = { horn: 'Slash' };
+    expect(stopped('Slash')).toBe(true);
+  });
+  it('does not speak of a controller that was unplugged a moment ago', () => {
+    const p = pad(SONY, [0, 0, 0, 0]),
+      input = new Input();
+    pads = [p];
+    press(p, 0);
+    input.poll(0.016);
+    expect(input.connectedController).toBe(SONY);
+    pads = [];
+    expect(input.connectedController).toBeUndefined();
+  });
 });

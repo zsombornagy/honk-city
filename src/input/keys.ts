@@ -30,7 +30,7 @@ export const keyOf = (code: string) => (/^Shift(Left|Right)$/.test(code) ? 'Shif
 /** Keys with a fixed meaning in the game, and those that belong to the browser or the computer. */
 export const isFree = (code: string) =>
   /^\w+$/.test(code) &&
-  !/^(Escape|Enter|NumpadEnter|Tab|Arrow\w+|F\d+|(Meta|Control|Alt|OS)(Left|Right)?|\w*Lock|PrintScreen|ContextMenu|Unidentified)$/.test(
+  !/^(Escape|Enter|NumpadEnter|(Shift)?Tab|Arrow\w+|F\d+|(Meta|Control|Alt|OS)(Left|Right)?|\w*Lock|PrintScreen|ContextMenu|Unidentified)$/.test(
     code,
   );
 
@@ -42,5 +42,5 @@ export function keyName(code: string | undefined, layout?: Layout): string {
   if (printed) return printed.toUpperCase();
   const [, kind, name] = /^(Key|Digit|Numpad)(\w+)$/.exec(code) ?? [];
   if (kind) return kind === 'Numpad' ? `Number pad ${name}` : name;
-  return code.replace(/(?<=[a-z])(?=[A-Z])/g, ' ');
+  return code.replace(/([a-z])(?=[A-Z])/g, '$1 ');
 }

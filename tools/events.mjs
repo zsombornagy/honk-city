@@ -725,8 +725,9 @@ await page.evaluate(() => {
   window.bench.tick();
   window.bench.pause();
 });
+await page.getByText('Settings').click();
 await page.getByText('What’s new').click();
-assert.match(await page.locator('.screen h2').textContent(), /What’s new/, 'the menu has the news too');
+assert.match(await page.locator('.screen h2').textContent(), /What’s new/, 'the settings have the news too');
 await shot('news-menu');
 say('news good');
 assert.deepEqual(errors, []);

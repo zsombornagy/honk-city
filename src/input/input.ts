@@ -16,7 +16,7 @@ import {
 } from './bindings';
 import { chosen } from './choices';
 import { BUTTONS, type ButtonChoices, controllerButton, inUse, standardBindings, stickSteer } from './controller';
-import { KEYS, type KeyChoices, type KeyUse, keyName, keyOf, type Layout } from './keys';
+import { isFree, KEYS, type KeyChoices, type KeyUse, keyName, keyOf, type Layout } from './keys';
 
 /** `left` and `right` move sliders; on everything else they are the same as `prev` and `next`. */
 export type MenuKey = 'prev' | 'next' | 'left' | 'right' | 'ok' | 'back';
@@ -112,6 +112,8 @@ export class Input {
   /** Only those from the keyboard, for the screen where the buttons of the wheel are being learnt. */
   typedMenuKeys: MenuKey[] = [];
   onFirstKey: () => void = () => {};
+  /** The next key is an answer: which one shall it be? Then the browser must not do anything with it. */
+  learning = false;
   /** What the player has changed about the keys, and about the buttons of every controller. */
   private keyMap = chosen(KEYS, {});
   set keyChoices(changed: KeyChoices) {
@@ -150,7 +152,12 @@ export class Input {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // Enter as well: the browser would click the button that was used last.
       // And some browsers search in the page after a key like "/".
-      if (/^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code) || this.usesOf(e.code).length) e.preventDefault();
+      if (
+        /^(Arrow|Space|Tab|Enter|NumpadEnter)/.test(e.code) ||
+        this.usesOf(e.code).length ||
+        (this.learning && isFree(e.code))
+      )
+        e.preventDefault();
       this.onFirstKey();
       if (!e.repeat) this.typed.push(e.code === 'Tab' && e.shiftKey ? 'ShiftTab' : e.code);
       this.keys.add(e.code);
@@ -281,7 +288,8 @@ export class Input {
   }
   /** A game controller that is there, in use or not. Asks the browser, because a menu may be open and nobody polls. */
   get connectedController(): string | undefined {
-    return this.controller ?? this.controllersIn(readPads())[0]?.id;
+    const all = this.controllersIn(readPads()).map((p) => p.id);
+    return this.controller !== undefined && all.includes(this.controller) ? this.controller : all[0];
   }
 
   poll(dt: number): CarInput {

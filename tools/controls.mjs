@@ -574,6 +574,55 @@ await check('a game controller drives, is called by its buttons, and pauses the 
   assert.deepEqual(errors, []);
   await close();
 });
+await check('the button that wakes a controller only wakes it', async () => {
+  const {
+    page: p,
+    errors,
+    close,
+  } = await open({
+    init: () => {
+      window.pads = [];
+      navigator.getGamepads = () => window.pads;
+    },
+  });
+  const seen = await p.evaluate(async () => {
+    const { bench } = window,
+      wait = () => new Promise((r) => setTimeout(r, 250)),
+      title = () => document.querySelector('.panel h2')?.textContent,
+      event = (type) => dispatchEvent(Object.assign(new Event(type), { gamepad: pad })),
+      pad = {
+        id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)',
+        index: 0,
+        mapping: 'standard',
+        connected: true,
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      },
+      log = [];
+    bench.play();
+    bench.unfreeze();
+    bench.pause();
+    await wait();
+    [...document.querySelectorAll('.tile')].find((b) => b.textContent.includes('Controls')).click();
+    // A browser speaks of a controller only when a button goes down.
+    pad.buttons[0] = { pressed: true, value: 1 };
+    window.pads = [pad];
+    event('gamepadconnected');
+    await wait();
+    log.push(title(), document.querySelector('.panel').textContent.includes('Xbox 360 Controller is ready'));
+    pad.buttons[0] = { pressed: false, value: 0 };
+    await wait();
+    // The next press is meant.
+    pad.buttons[1] = { pressed: true, value: 1 };
+    await wait();
+    log.push(title());
+    return log;
+  });
+  assert.deepEqual(seen, ['Controls', true, 'Break time']);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 await check('looking around does not end a job', async () => {
   const state = () =>
     page.evaluate(() => {

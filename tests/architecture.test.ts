@@ -57,4 +57,8 @@ describe('the layers of the code', () => {
       .filter((i) => i.from.startsWith('three') || /^(graphics|effects|vehicles|ui)\b/.test(inside(i)));
     expect(wrong.map((i) => `${i.file} uses ${i.from}`)).toEqual([]);
   });
+  it('uses no pattern that an older iPad cannot read, because then nothing of the game starts', () => {
+    const wrong = files.filter((f) => /\(\?<[=!]/.test(readFileSync(join(SRC, f), 'utf8')));
+    expect(wrong).toEqual([]);
+  });
 });

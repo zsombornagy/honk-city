@@ -38,6 +38,7 @@ describe('keys that the player has chosen', () => {
       'Escape',
       'Enter',
       'Tab',
+      'ShiftTab',
       'ArrowUp',
       'F5',
       'MetaLeft',

@@ -31,7 +31,7 @@ cannot reach, add it there first and see it fail.
 
 | File | Watches |
 |---|---|
-| `architecture.test.ts` | Layers, circles, and no graphics in the rules |
+| `architecture.test.ts` | Layers, circles, no graphics in the rules, and nothing that stops an older browser from reading the code |
 | `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, chosen keys that cannot be used, a browser that refuses to store |
