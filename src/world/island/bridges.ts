@@ -24,7 +24,8 @@ const RAIL = 0.45;
 
 export function findBridges(): Bridge[] {
   const all: Bridge[] = [];
-  for (const road of land.roads.roads) {
+  const { roads, rails } = land.roads;
+  for (const road of rails ? [...roads, rails.track] : roads) {
     let part: RoadPoint[] = [];
     road.points.forEach((p, i) => {
       const before = road.points[i - 1]?.over === 'bridge';

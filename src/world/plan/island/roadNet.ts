@@ -5,6 +5,7 @@ import { NODES, WAYS } from '../ways';
 import { type Dot, nearestOn, through } from './curve';
 import { HALF_WIDTH, type RoadKind, type Way } from './drawing';
 import { smoothstep } from './noise';
+import { layTrack, type Rails } from './track';
 
 export type Over = 'bridge' | 'tunnel' | undefined;
 export interface RoadPoint extends Point {
@@ -169,6 +170,8 @@ function crossings(road: Road, other: Road) {
 /** All roads outside of Honk City, and what they do to the land. */
 export class RoadNet {
   readonly roads: Road[];
+  /** The railway. It shapes the land like a road, but no way leads over it. */
+  readonly rails?: Rails;
   readonly heights = new Map<string, number>();
   private readonly ground = new Map<number, Piece[]>();
   private readonly above = new Map<number, Piece[]>();
@@ -184,7 +187,8 @@ export class RoadNet {
     this.roads = WAYS.map((way, id) => makeRoad(way, id, height));
     // The bridges of the island were drawn by hand, and they are high enough.
     if (!HONK_CITY) this.liftBridges(height);
-    for (const road of this.roads)
+    else this.rails = layTrack(this.roads);
+    for (const road of [...this.roads, ...(this.rails ? [this.rails.track, ...this.rails.yards] : [])])
       for (let i = 1; i < road.points.length; i++) {
         const a = road.points[i - 1],
           b = road.points[i];
