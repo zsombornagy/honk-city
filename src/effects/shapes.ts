@@ -22,30 +22,3 @@ export function starMesh(): THREE.Mesh {
   m.castShadow = true;
   return m;
 }
-
-/** The arrow at the top of the screen: always visible, with a white edge. */
-export function arrowMesh(): THREE.Mesh {
-  const s = new THREE.Shape(
-    [
-      [0, 1.1],
-      [0.95, 0],
-      [0.38, 0],
-      [0.38, -1],
-      [-0.38, -1],
-      [-0.38, 0],
-      [-0.95, 0],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-  );
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2 })
-    .center()
-    .rotateX(Math.PI / 2);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xf2553d, depthTest: false, transparent: true }));
-  const edge = new THREE.Mesh(
-    g.clone().scale(1.22, 0.5, 1.2),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true }),
-  );
-  edge.renderOrder = 10;
-  m.renderOrder = 11;
-  m.add(edge);
-  return m;
-}

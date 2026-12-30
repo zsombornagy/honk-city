@@ -1,9 +1,6 @@
-import * as THREE from 'three';
-import { wrapAngle } from '../core/math';
-import { arrowMesh } from '../effects';
+import { MARKER_RADIUS, RoadArrows } from '../effects';
 import type { MapPin } from '../ui/hud';
-import { type Point, pathLength, route } from '../world/plan';
-import type { CameraRig } from './cameraRig';
+import { type Guide, guideTo, layArrows, type Point, pathLength, route } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -11,26 +8,24 @@ import type { Police } from './pursuit/police';
 
 /** Seconds between two looks for a better way. */
 const REFRESH = 0.25;
+/** The first arrow lies so many metres before the bumper, where a driver can see it over the bonnet. */
+const AHEAD = 3;
 
-/** Finds the way and shows it: the line on the map, the pins, and the arrow at the top. */
+/** Finds the way and shows it: the line on the map, the pins, and the arrows on the road. */
 export class Navigator {
   path: Point[] = [];
   private age = 0;
-  private readonly arrow = arrowMesh();
-  /** Hangs in front of the camera, tilted, so the arrow can be read from every view and never hides. */
-  private readonly compass = new THREE.Group();
+  private guide: Guide = [];
+  private readonly arrows: RoadArrows;
 
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
     private readonly jobs: JobDirector,
-    private readonly rig: CameraRig,
     private readonly police: Police,
   ) {
-    this.compass.rotation.x = 0.95;
-    this.compass.scale.setScalar(0.62);
-    this.compass.add(this.arrow);
-    game.stage.camera.add(this.compass);
+    this.arrows = new RoadArrows(game.ground);
+    game.stage.scene.add(this.arrows.mesh);
     // The way begins at the car itself, so this is right in every frame, not only after a refresh.
     jobs.distance = () => pathLength(this.path);
   }
@@ -41,9 +36,10 @@ export class Navigator {
   }
   clear() {
     this.path = [];
+    this.guide = [];
   }
-  hideArrow() {
-    this.arrow.visible = false;
+  hideArrows() {
+    this.arrows.mesh.visible = false;
   }
 
   update(dt: number) {
@@ -54,26 +50,18 @@ export class Navigator {
     this.age += dt;
     if (to && this.age > REFRESH) {
       this.path = route(c, to, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) });
+      this.guide = guideTo(this.path);
       this.age = 0;
-    } else if (!to) this.path = [];
-    this.turnArrow(dt);
+    } else if (!to) this.clear();
+    this.layArrows();
     this.drawMap(to);
   }
 
-  private turnArrow(dt: number) {
-    const c = this.player.physics,
-      { stage, time } = this.game;
-    this.arrow.visible = this.path.length > 1;
-    if (!this.arrow.visible) return;
-    const next = this.path.find((p, i) => i > 0 && Math.hypot(p.x - c.x, p.z - c.z) > 13) ?? this.path.at(-1)!;
-    // The camera looks along -z, so straight ahead is half a turn.
-    const turn = Math.atan2(next.x - c.x, next.z - c.z) - this.rig.heading + Math.PI;
-    this.arrow.rotation.y += wrapAngle(turn - this.arrow.rotation.y) * Math.min(1, dt * 8);
-    this.compass.position.set(
-      0,
-      Math.tan((stage.camera.fov * Math.PI) / 360) * 8 * 0.45 + Math.sin(time * 4) * 0.05,
-      -8,
-    );
+  private layArrows() {
+    const { physics: c, spec } = this.player,
+      ahead = spec.length / 2 + AHEAD;
+    const from = { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead, yaw: c.yaw };
+    this.arrows.show(layArrows(this.guide, from, MARKER_RADIUS + 1.5), c.y, this.game.time);
   }
   private drawMap(to: Point | undefined) {
     const c = this.player.physics,

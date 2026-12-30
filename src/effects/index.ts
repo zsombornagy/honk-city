@@ -27,4 +27,5 @@ export class Effects {
 
 export { MARKER_RADIUS, Marker } from './marker';
 export { SMOKE, STEAM } from './puffs';
-export { arrowMesh, starMesh } from './shapes';
+export { RoadArrows } from './roadArrows';
+export { starMesh } from './shapes';

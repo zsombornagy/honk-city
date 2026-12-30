@@ -110,7 +110,7 @@ export class JobDirector {
           z,
           alwaysOnMap,
           armed: true,
-          marker: new Marker(icon, color).set(x, z, this.level(job.startsAt(layout))),
+          marker: new Marker(icon, color).set(x, z, this.level(job.startsAt(layout)), game.ground),
         };
       }),
       {
@@ -121,7 +121,7 @@ export class JobDirector {
         z: garage.z,
         alwaysOnMap: true,
         armed: true,
-        marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z, this.level(garage)),
+        marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z, this.level(garage), game.ground),
       },
     ];
     this.duck.visible = false;
@@ -275,7 +275,7 @@ export class JobDirector {
   placeTarget() {
     if (this.current) {
       const { spot } = this.current.stop;
-      this.target.set(spot.x, spot.z, this.level(spot));
+      this.target.set(spot.x, spot.z, this.level(spot), this.game.ground);
     } else this.target.group.visible = false;
   }
 

@@ -264,7 +264,7 @@ export class TestBench {
     this.game.surprises.hideouts.show(stage.camera.position);
     stage.lightAround(...at);
     this.game.nightLights.update();
-    navigator.hideArrow();
+    navigator.hideArrows();
     this.draw();
   }
   /** Everything in the picture as numbers: how many corners, where, and how big. */
