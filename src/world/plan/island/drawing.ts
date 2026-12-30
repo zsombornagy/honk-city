@@ -126,6 +126,9 @@ export const TOWNS: Town[] = [
   { id: 'alp', name: 'Yodel Hut', at: [-560, -1395], half: [46, 34], y: 150 },
 ];
 
+/** Flat ground by the sea, long enough for a runway. */
+export const AIRPORT = { name: 'Bumpy Landing', at: [850, 333] as Dot, half: [285, 62] as Dot, y: 8 };
+
 /**
  * `street` has kerbs and pavements, `lane` is narrow and cobbled, `dirt` is a track in the fields. Only on maps of real
  * places: `village` is a small street, `motorway` one side of a motorway, `slip` the way on or off it.
@@ -551,3 +554,6 @@ for (const i of NEW_COLUMNS.keys())
     if (i) WAYS.push({ name: STREETS[j], kind: 'street', from: newNode(i - 1, j), to: newNode(i, j), via: [] });
     if (j) WAYS.push({ name: AVENUES[i], kind: 'street', from: newNode(i, j - 1), to: newNode(i, j), via: [] });
   }
+// New roads come last, because the order is a number for each of them.
+NODES.airport = { at: [930, 292], y: AIRPORT.y };
+WAYS.push({ name: 'Airport Road', kind: 'road', from: newNode(2, 3), to: 'airport', via: [[930, 222]] });

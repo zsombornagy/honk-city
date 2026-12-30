@@ -6,7 +6,7 @@ import { BUILDINGS } from '../buildings';
 import { Architect } from '../buildings/architect';
 import { drawFar } from '../buildings/far';
 import { HUB } from '../buildings/farm';
-import { type Collider, turnedBox } from '../colliders';
+import { type Collider, ROOF, turnedBox } from '../colliders';
 import { plain } from '../materials';
 import { type Building, land, planCountry, TOWN_WALL } from '../plan';
 import { wallBetween } from './bridges';
@@ -239,7 +239,7 @@ export function settlementColliders(): Collider[] {
       at(0, -b.d / 2 + 2, b.w * 0.7, 4);
       for (const s of [-1, 1]) at(s * b.w * 0.18, b.d * 0.2, 1.5, 3);
       for (const s of [-1, 1]) at(s * b.w * 0.32, b.d * 0.2, 0.4, 0.4);
-    } else all.push(turnedBox(b.x, b.z, b.w, b.d, b.yaw ?? 0));
+    } else all.push({ ...turnedBox(b.x, b.z, b.w, b.d, b.yaw ?? 0), high: (b.y ?? 0) + b.h + ROOF });
   }
   for (const [from, to] of wallPieces()) {
     const n = Math.round((to - from) / STEP);

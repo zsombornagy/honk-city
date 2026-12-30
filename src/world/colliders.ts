@@ -18,6 +18,8 @@ export interface Collider {
   loose?: object;
 }
 const CELL = 24;
+/** Over its walls a house has a roof of about so many metres. Above that a plane has room. */
+export const ROOF = 3;
 
 /** Everything solid, in a coarse grid so a car only looks at its neighbourhood. */
 export class Colliders {
@@ -126,10 +128,10 @@ export function makeColliders(layout: Layout): Colliders {
   const all = new Colliders();
   for (const b of layout.buildings) {
     const turned = directionOf(b.facing)[0] !== 0;
-    all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2 });
+    all.add({ x: b.x, z: b.z, hw: (turned ? b.d : b.w) / 2, hd: (turned ? b.w : b.d) / 2, high: b.h + ROOF });
   }
-  for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size, loose: t });
+  for (const t of layout.trees) all.add({ x: t.x, z: t.z, hw: 0.45, hd: 0.45, r: 0.4 * t.size, high: 3, loose: t });
   const square = layout.blocks.find((b) => b.kind === 'fountainSquare');
-  if (square) all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6 });
+  if (square) all.add({ x: square.x, z: square.z, hw: 6, hd: 6, r: 6, high: 6 });
   return all;
 }

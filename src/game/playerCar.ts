@@ -7,6 +7,7 @@ import { CarMesh } from '../vehicles/carMesh';
 import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
+import type { Ride } from '../vehicles/ride';
 import { crashAt } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
@@ -22,6 +23,8 @@ const GEAR_WEAR = 0.15;
 const LONG = 5;
 /** Crashes below this speed only make a noise. */
 const HARMLESS = 4.5;
+/** Metres over the ground. */
+const ALOFT = 25;
 /** What is left of the speed of the car after it has knocked something away. */
 const KNOCKED = 0.985;
 const REPAIR_SECONDS = 1.4,
@@ -64,6 +67,8 @@ export class PlayerCar {
   /** Gear changes that no step has seen yet: a fast screen has frames without one. */
   private shift = { up: false, down: false };
 
+  /** What is driven instead of the car: then `physics` only says where that is. */
+  ride?: Ride;
   private readonly around: Surroundings;
 
   constructor(private readonly game: GameContext) {
@@ -99,6 +104,7 @@ export class PlayerCar {
   }
   /** What other cars can touch. A bus is more than its middle. */
   get outline(): MovingBody {
+    if (this.ride) return this.body(this.ride.radius);
     const { length, width } = this.spec,
       { yaw } = this.physics,
       r = width * 0.6,
@@ -110,6 +116,7 @@ export class PlayerCar {
   }
   /** What knocks over cones and makes people jump. In front of a long car that is its nose, and not the middle. */
   get nose(): MovingBody {
+    if (this.ride) return this.body(this.ride.radius);
     const { length } = this.spec,
       { yaw } = this.physics,
       r = Math.min(length * 0.36, 1.7),
@@ -136,6 +143,55 @@ export class PlayerCar {
     this.mesh.dispose();
     this.mesh = this.makeMesh();
     this.game.sound.setEngine(this.spec.engine);
+  }
+  /** Flies so high that nothing and nobody on the ground notices. */
+  get aloft() {
+    const { x, y, z } = this.physics;
+    return !!this.ride && y - this.game.ground.height(x, z) > ALOFT;
+  }
+  /** Gets into something else. The car waits, whole again and out of sight. */
+  board(ride: Ride) {
+    this.repairAtOnce();
+    this.ride = ride;
+    this.mesh.root.visible = false;
+    this.game.sound.setEngine(ride.voice);
+    this.followRide(ride);
+    this.forgetSteps();
+  }
+  /** Back into the car, which stands at this place. */
+  leaveRide(x: number, z: number, yaw: number, y?: number) {
+    this.ride = undefined;
+    this.mesh.root.visible = true;
+    this.physics.place(x, z, yaw, y);
+    this.game.sound.setEngine(this.spec.engine);
+    this.forgetSteps();
+  }
+  private forgetSteps() {
+    this.stepTime = 0;
+    this.moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+  }
+  /** Everybody else asks the car where the player is. */
+  private followRide({ pose }: Ride) {
+    const c = this.physics,
+      { x, y, z, yaw, pitch, roll, speed } = pose;
+    Object.assign(c, { x, y, z, yaw, pitch, roll, vx: Math.sin(yaw) * speed, vz: Math.cos(yaw) * speed });
+    c.airborne = false;
+    c.landed = c.bumped = c.slip = 0;
+  }
+  private stepRide(ride: Ride, controls: CarInput) {
+    ride.step(controls, STEP);
+    this.followRide(ride);
+    const { x, y, z } = this.physics,
+      hit = this.game.obstacles.hit(x, z, ride.radius, y + 0.5, (thing) => this.knockAway(thing));
+    if (!hit) return;
+    const into = ride.bounce(hit.nx, hit.nz, hit.depth);
+    this.followRide(ride);
+    if (into < 2 || this.bumpPause > 0) return;
+    this.bumpPause = 0.4;
+    this.shake = 0.5;
+    this.game.sound.boing();
+    this.game.input.rumble(0.6, 0.6, 0.25);
+    for (let i = 0; i < 6; i++) this.game.effects.puffs.add(x, y + 1 + i * 0.2, z, 1.6);
   }
   stop() {
     this.physics.vx = this.physics.vz = 0;
@@ -165,10 +221,13 @@ export class PlayerCar {
     this.stepTime += dt;
     while (this.stepTime >= STEP) {
       const { x, y, z, yaw, pitch, roll } = this.physics;
-      this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
+      if (this.ride) this.stepRide(this.ride, controls);
+      else {
+        this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
+        this.hitObstacles();
+        this.hearGears();
+      }
       this.shift.up = this.shift.down = false;
-      this.hitObstacles();
-      this.hearGears();
       this.stepTime -= STEP;
       // Here and not later: when another car pushes this one aside, that is no movement that goes on.
       const c = this.physics;
@@ -302,6 +361,12 @@ export class PlayerCar {
   hitTraffic({ nx, nz, depth, vx, vz, push, mesh, yaw }: TrafficContact) {
     const c = this.physics,
       into = -((c.vx - vx) * nx + (c.vz - vz) * nz);
+    if (this.ride) {
+      // Too heavy to feel it
+      push(vx - nx * (into + 3) * 1.2, vz - nz * (into + 3) * 1.2);
+      this.game.sound.knock(true);
+      return;
+    }
     c.x += nx * depth;
     c.z += nz * depth;
     if (into <= 0.5) return;
@@ -315,6 +380,10 @@ export class PlayerCar {
   }
   /** Something that moves and does not mind being hit, such as a train: only the car of the player is pushed. */
   hitThing({ nx, nz, depth, vx, vz }: Contact & { vx: number; vz: number }) {
+    if (this.ride) {
+      this.ride.bounce(nx, nz, depth);
+      return;
+    }
     const c = this.physics,
       into = -((c.vx - vx) * nx + (c.vz - vz) * nz);
     c.x += nx * depth;
@@ -486,6 +555,13 @@ export class PlayerCar {
   // ---- What it looks and sounds like ------------------------------------------------------------
 
   sing(speed: number, dt: number) {
+    if (this.ride) {
+      const { power } = this.ride,
+        inside = this.game.save.view === 'inside',
+        engine = { rev: 0.25 + power * 0.7, load: power, damage: 0, running: true, inside };
+      this.game.sound.drive({ engine, slip: 0, speed, scrape: 0 }, dt);
+      return;
+    }
     const { gearbox, slip, airborne } = this.physics,
       gas = gearbox.throttle;
     // The clutch slips when the car sets off, so the engine is faster than the wheels.
@@ -508,6 +584,14 @@ export class PlayerCar {
   }
   /** Puts the model where the physics is. */
   pose(dt: number, sitting: boolean) {
+    if (this.ride) {
+      const { root } = this.ride,
+        { x, y, z, yaw, pitch, roll } = this.physics;
+      root.position.set(x, y + 0.1, z);
+      root.rotation.set(pitch, yaw, roll);
+      this.ride.animate(dt);
+      return;
+    }
     const c = this.physics,
       { time } = this.game,
       { root, body } = this.mesh;

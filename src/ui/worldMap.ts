@@ -8,7 +8,9 @@ import {
   NETWORK,
   placeWaters,
   planCountry,
+  RUNWAY,
   SNOW_LINE,
+  TARMAC,
   TOWN_WALL,
   WORLD,
   wildHeight,
@@ -99,6 +101,9 @@ export class WorldMap {
     for (const f of fields) box(f.x, f.z, f.w, f.d, f.yaw, f.crop === 'soil' ? '#b98f62' : '#dccb6c');
     for (const s of squares) if (!s.round) box(s.x, s.z, s.w, s.d, 0, s.kind === 'grass' ? '#a5d98a' : '#ddd5c6');
     if (HONK_CITY) {
+      for (const t of TARMAC) box(t.x, t.z, t.w + 5, t.d + 5, 0, '#fffaf0');
+      for (const t of TARMAC) box(t.x, t.z, t.w, t.d, 0, '#6d7280');
+      box(RUNWAY.x, RUNWAY.z, RUNWAY.w - 30, 2.5, 0, '#ffffff');
       g.strokeStyle = '#a8977a';
       g.lineWidth = 6;
       g.beginPath();

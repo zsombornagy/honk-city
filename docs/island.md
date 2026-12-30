@@ -48,7 +48,8 @@ No graphics here, so everything below runs in a unit test.
 | `planner.ts` | Finds room beside roads for houses, lamps and signs |
 | `plants.ts` | What grows where, in squares of ground that are planned when somebody comes near |
 | `hideouts.ts` | What nobody announces. Spoilers in [surprises.md](surprises.md) |
-| `places.ts` | `onWay(name, part)`, the 14 `PLACES`, the 20 `ISLAND_STARS` |
+| `airport.ts` | Runway, houses, the parked plane, and where a flight begins |
+| `places.ts` | `onWay(name, part)`, the 15 `PLACES`, the 20 `ISLAND_STARS` |
 
 `NETWORK` in `src/world/plan/network.ts` joins the grid of the city and the free roads to one graph. `route()` searches in it, so
 an arrow, a police car or a robot finds its way from a pizzeria to a mountain hut.
@@ -84,6 +85,7 @@ Everything on the island at once would be far too much, so each part has its own
 | Grass (`meadow.ts`) | Tufts around the camera | The colour of the ground |
 | Street things (`props.ts`) | Groups of 200 m | Nothing |
 | Roads, bridges, tunnel, rails | Always there | Always there |
+| The airport (`airport.ts`) | Always there | Always there |
 
 Trees, stones, cacti and rails can be knocked away one by one. How that works is in [world.md](world.md), why in
 [decisions.md](decisions.md), number 40.
@@ -95,6 +97,14 @@ After a jump from the map, and for photos, everything near is built at once behi
 
 `waters.ts` lays one flat sheet over the lake and a sloping ribbon along the river. Both are wider than the water: the
 banks cut them to size.
+
+### The airport
+
+Bumpy Landing lies south of Tootopolis: flat ground by the sea (`AIRPORT` in `drawing.ts`), a runway of 460 m from west to east,
+a terminal, a tower, and a hangar one can drive into. It is no town: no people, no speed limit, and it is planned by hand in
+`plan/island/airport.ts`, because a runway needs exact places. `Airport Road` is the last of all `WAYS`, so that the numbers of the other
+roads stay the same. Its asphalt and paint lie flat on the ground with a polygon offset, or they would flicker when seen from the air.
+What happens there is in [driving.md](driving.md#the-plane).
 
 ## Life
 

@@ -22,6 +22,8 @@ export class Explorer {
     for (const p of this.places) {
       // Somebody on the mountain has not found the tunnel below.
       if (Math.hypot(p.x - c.x, p.z - c.z) > p.reach || (p.y !== undefined && Math.abs(p.y - c.y) > 8)) continue;
+      // Seen from the sky is not found.
+      if (this.player.aloft) continue;
       if (destination && destination.x === p.x && destination.z === p.z) this.jobs.destination = undefined;
       if (this.isFound(p)) continue;
       progress.found.push(p.id);

@@ -15,7 +15,7 @@ import {
   medalTime,
   type Stop,
 } from '../rules/jobs';
-import { directionOf, HONK_CITY, land, MAP_NAME, type Point } from '../world/plan';
+import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point } from '../world/plan';
 import { duckMesh } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
@@ -47,6 +47,8 @@ export interface Destination extends Point {
 /** A ring in the street where something begins: a job, or the garage when there is no job. */
 export interface StartPoint extends Destination {
   job?: JobDefinition;
+  /** Leads into a plane. */
+  board?: () => void;
   about: string;
   marker: Marker;
   /** Stays at the edge of the map when it is far away. */
@@ -68,12 +70,14 @@ export class JobDirector {
   }
   /** Where the arrow leads without a job, chosen in the list of things to do. */
   destination?: Destination;
-  /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren. */
+  /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren, and in a plane there are none. */
   closed = false;
   /** Seconds the car has been standing in a ring. */
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
   distance: () => number = () => 0;
+  /** Somebody drove into the ring of the airport. */
+  onPlane: () => void = () => {};
   /** Somebody drove into the ring of the garage. */
   onGarage: () => void = () => {};
   /** A job begins, moves on to its next stop, or ends. */
@@ -123,6 +127,21 @@ export class JobDirector {
         armed: true,
         marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z, this.level(garage), game.ground),
       },
+      ...(HONK_CITY
+        ? [
+            {
+              icon: '✈️',
+              name: AIRPORT.name,
+              about: 'Leave the car here and fly around the island.',
+              x: BOARDING.x,
+              z: BOARDING.z,
+              alwaysOnMap: false,
+              armed: true,
+              board: () => this.onPlane(),
+              marker: new Marker('✈️', 0x5ad0ff).set(BOARDING.x, BOARDING.z, BOARDING.y, game.ground),
+            },
+          ]
+        : []),
     ];
     this.duck.visible = false;
     this.duck.scale.setScalar(1.7);
@@ -223,7 +242,7 @@ export class JobDirector {
   private waitAtStartPoint(dt: number, standing: boolean): 'started' | 'waiting' | undefined {
     let result: 'waiting' | undefined;
     for (const p of this.startPoints) {
-      p.marker.group.visible = !this.closed && (!this.current || !p.job);
+      p.marker.group.visible = !this.closed && (!this.current || !(p.job || p.board));
       if (!this.near(p)) {
         p.armed = true;
         continue;
@@ -238,6 +257,7 @@ export class JobDirector {
       this.standing = 0;
       if (this.destination === p) this.destination = undefined;
       if (p.job) this.start(p.job);
+      else if (p.board) p.board();
       else this.onGarage();
       return 'started';
     }

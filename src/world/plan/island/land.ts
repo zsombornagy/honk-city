@@ -1,5 +1,6 @@
 import { lerp } from '../../../core/math';
-import { freshWater, inRegion, wildHeight } from '../nature';
+import { freshWater, HONK_CITY, inRegion, wildHeight } from '../nature';
+import { onTarmac } from './airport';
 import type { RoadKind } from './drawing';
 import { smoothstep } from './noise';
 import { RoadNet } from './roadNet';
@@ -86,6 +87,7 @@ export class Land {
     if (over && Math.abs(y - over.y) < 3) return paved(over.road.kind);
     const road = this.roads.near(x, z, 0.8);
     if (road) return paved(road.road.kind);
+    if (HONK_CITY && onTarmac(x, z)) return 'road';
     const h = this.drawn(x, z);
     if (h < SEA - 0.4) return 'water';
     if (h < (freshWater(x, z) ?? -99) - 0.4) return 'water';

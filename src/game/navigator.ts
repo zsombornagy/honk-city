@@ -32,6 +32,8 @@ export class Navigator {
   get path(): Point[] {
     return this.way.path;
   }
+  /** Whatever else belongs on the round map. */
+  extraPins: () => MapPin[] = () => [];
   /** Looks for the way again in the next frame. */
   refresh() {
     this.age = 9;
@@ -53,7 +55,8 @@ export class Navigator {
       this.way.look(c, to);
       this.age = 0;
     } else if (!to) this.clear();
-    this.layArrows();
+    if (this.player.ride) this.hideArrows();
+    else this.layArrows();
     this.drawMap(to);
   }
 
@@ -75,6 +78,7 @@ export class Navigator {
           icon: p.icon,
           far: p === to || p.alwaysOnMap,
         }));
+    pins.push(...this.extraPins());
     // Something that has no ring of its own: a place to find, or a pin that the player has put on the map.
     const { destination } = jobs;
     if (!job && destination && !destination.marker)

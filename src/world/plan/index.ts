@@ -6,6 +6,17 @@ export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens
 export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
 export {
+  AIRPORT_HOUSES,
+  BOARDING,
+  inAirport,
+  onTarmac,
+  PARKED_PLANE,
+  RUNWAY,
+  TAKE_OFF,
+  TARMAC,
+} from './island/airport';
+export {
+  AIRPORT,
   HALF_WIDTH,
   LAKE,
   NEW_COLUMNS,

@@ -48,6 +48,10 @@ export class Surprises {
     const { player, hideouts, game } = this,
       { sound, stage } = game,
       c = player.physics;
+    if (player.aloft) {
+      sound.level('purr', 0, dt);
+      return;
+    }
     const { keep, contact } = hideouts.update(dt, player.outline);
     c.vx *= keep;
     c.vz *= keep;

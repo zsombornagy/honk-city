@@ -37,6 +37,7 @@ import {
   MAP_NAME,
   makeGround,
   NETWORK,
+  PARKED_PLANE,
   PITCH,
   type PropKind,
   planCountry,
@@ -57,6 +58,7 @@ import { Navigator } from './navigator';
 import { NightLights } from './nightLights';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
+import { Rides } from './rides';
 import { makeScreenHost } from './screenHost';
 import { Stage } from './stage';
 import { StarHunt } from './starHunt';
@@ -106,6 +108,7 @@ export class Game implements GameContext {
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
   readonly surprises: Surprises;
+  readonly rides: Rides;
   readonly screens: Screens;
   private readonly frameRate: FrameRate;
 
@@ -162,6 +165,7 @@ export class Game implements GameContext {
     this.stars = new StarHunt(this, this.player);
     this.explorer = new Explorer(this, this.player, this.jobs);
     this.surprises = new Surprises(this, this.player);
+    this.rides = new Rides(this, this.player);
     this.screens = new Screens(ui, makeScreenHost(this));
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
@@ -243,6 +247,18 @@ export class Game implements GameContext {
     hud.menuButton.onclick = () => this.pause();
     hud.map.onclick = () => this.openMap();
     hud.fixButton.onclick = () => this.player.repair();
+    jobs.onPlane = () =>
+      this.changeSeat(() => {
+        this.police.hide('Cars cannot fly.');
+        this.rides.boardPlane();
+      });
+    this.navigator.extraPins = () =>
+      this.rides.flying
+        ? [
+            { ...this.rides.sky.next, icon: '💫', far: true },
+            { ...PARKED_PLANE, icon: '✈️', far: true },
+          ]
+        : [];
     jobs.onGarage = () => {
       this.atGarage = true;
     };
@@ -426,6 +442,7 @@ export class Game implements GameContext {
   /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
   get garageClosed(): string | undefined {
     if (this.jobs.current) return 'after this job';
+    if (this.player.ride) return 'not in a plane';
     if (this.police.police.active) return 'not in a police chase';
     return this.rescuing ? 'in a moment' : undefined;
   }
@@ -438,8 +455,18 @@ export class Game implements GameContext {
   /** Puts the car back on the nearest road. */
   /** Because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
-    if (this.police.police.caught > 0) this.hud.toast('👮 Not while they have you!');
+    if (this.player.ride) this.changeSeat(() => this.rides.leave());
+    else if (this.police.police.caught > 0) this.hud.toast('👮 Not while they have you!');
     else this.rescue();
+  }
+  /** From the car into something else, or back, behind a dark screen. */
+  private changeSeat(change: () => void) {
+    if (this.rescuing) return;
+    this.rescuing = true;
+    void this.hud.blink(() => {
+      change();
+      this.land();
+    });
   }
   rescue() {
     if (this.rescuing) return;
@@ -508,7 +535,9 @@ export class Game implements GameContext {
     }
     if (pressed.has('reset')) this.backToRoad();
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
-    if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
+    if (player.ride) {
+      if (pressed.has('horn')) this.sound.horn(save.horn);
+    } else if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {
       this.sound.horn(save.horn);
       const c = player.physics,
@@ -562,6 +591,8 @@ export class Game implements GameContext {
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
     if (save.dayMode === 'passes') save.hour = later(save.hour, dt);
+    // In a plane there are neither jobs nor police, and the car waits.
+    const { ride } = player;
     // Whoever is caught has nothing to steer until the police are done.
     if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
     player.drive(controls, dt);
@@ -574,22 +605,23 @@ export class Game implements GameContext {
       const contact = cars.update(dt, this.time, body, reckless);
       if (contact) player.hitTraffic(contact);
     }
-    police.update(dt, speed, job);
-    jobs.closed = !!(police.police.hunt || police.police.arrest);
+    police.update(dt, speed, job, !!ride);
+    jobs.closed = !!(police.police.hunt || police.police.arrest || ride);
     this.thief.update(dt);
     police.soundSiren(dt, job);
     player.updateDamage(dt);
     this.knockThingsOver(dt);
     this.bowling.update(dt);
-    this.stunts.update(dt, speed);
+    if (!ride) this.stunts.update(dt, speed);
     this.stars.update();
     this.explorer.update();
-    this.surprises.update(dt, speed, !jobs.current && !police.police.active);
+    this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
+    this.rides.update(dt);
     jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();
     this.claimGoals();
-    this.hintAtNeutral(controls.gas, speed, dt);
+    if (!ride) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
     sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
@@ -607,11 +639,19 @@ export class Game implements GameContext {
     );
     hud.purse(save.money, this.stars.found, this.stars.count);
     hud.clock(save.hour);
-    hud.drawDash(Math.abs(c.speed) * 3.6, c.gearbox.rev, c.gearbox.gear, c.gearbox.mode !== 'auto', this.time);
+    if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, `${Math.round(c.y)} m`);
+    else this.drawGears();
     if (this.atGarage) {
       this.atGarage = false;
       this.openGarage();
     }
+  }
+  private drawGears() {
+    const { speed, gearbox } = this.player.physics,
+      { gear, rev, mode } = gearbox,
+      // Time for the next gear
+      flash = mode !== 'auto' && gear > 0 && rev > 0.92 && Math.sin(this.time * 18) > 0;
+    this.hud.drawDash(Math.abs(speed) * 3.6, rev, gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), flash);
   }
   /** Cars that do not stop for anybody. */
   private get recklessCars() {
@@ -669,7 +709,7 @@ export class Game implements GameContext {
     this.effects.update(dt, time);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
-    const sitting = this.save.view === 'inside' && this.hud.visible;
+    const sitting = this.save.view === 'inside' && this.hud.visible && !player.ride;
     player.pose(dt, sitting);
     this.hud.sitInside(sitting);
     this.camera.update(dt);

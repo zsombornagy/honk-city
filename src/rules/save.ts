@@ -39,6 +39,9 @@ export interface Stats {
   tunnelHonks: number;
   /** Chases against the clock that were won, and the minutes of the longest one. */
   hunts: number;
+  /** Take-offs, and rounds through all rings in the sky. */
+  flights: number;
+  skyRounds: number;
   longestHunt: number;
 }
 /** What was found and won on one map. */
@@ -129,6 +132,8 @@ export const newSave = (): Save => ({
     hikers: 0,
     tunnelHonks: 0,
     hunts: 0,
+    flights: 0,
+    skyRounds: 0,
     longestHunt: 0,
   },
   goals: [],

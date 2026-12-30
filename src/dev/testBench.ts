@@ -79,6 +79,19 @@ export class TestBench {
   callPolice() {
     this.game.police.police.call(this.game.player.chaseBody);
   }
+  /** Out of the car and into the plane, without the way to the airport. */
+  boardPlane() {
+    this.game.rides.boardPlane();
+  }
+  get riding() {
+    return !!this.game.player.ride;
+  }
+  get plane() {
+    return this.game.rides.plane.pose;
+  }
+  get skyRing() {
+    return this.game.rides.sky.next;
+  }
   startHunt(minutes: number) {
     this.game.startHunt(minutes);
   }

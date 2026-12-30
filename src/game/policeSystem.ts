@@ -29,12 +29,13 @@ export class PoliceSystem {
     game.stage.scene.add(this.police.group);
   }
 
-  update(dt: number, speed: number, job?: JobDefinition) {
+  /** `free` is somebody whom the law of the road does not touch: a pilot. */
+  update(dt: number, speed: number, job?: JobDefinition, free = false) {
     const { police, player } = this,
       { hud, sound, time } = this.game,
       body = player.chaseBody;
     // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
-    const limitApplies = !job?.mayDriveFast;
+    const limitApplies = !job?.mayDriveFast && !free;
     if (!limitApplies && police.active) police.stop();
     // It is gone when the police say how it ended.
     const { hunt } = police;
@@ -96,12 +97,12 @@ export class PoliceSystem {
     else this.fine(title);
   }
   /** Nobody finds a car in a garage. */
-  hide() {
+  hide(where = 'They drove past the garage.') {
     const { active, arrest } = this.police;
     if (!active) return;
     this.police.stop();
     if (arrest) return;
-    this.reward('They drove past the garage.');
+    this.reward(where);
   }
 
   // ---- The chase against the clock --------------------------------------------------------------

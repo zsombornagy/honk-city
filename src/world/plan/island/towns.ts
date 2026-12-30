@@ -1,6 +1,7 @@
 import { makeRng, pick, type Rng } from '../../../core/math';
 import type { Point } from '../grid';
 import type { Building, Prop } from '../types';
+import { inAirport } from './airport';
 import { HALF_WIDTH, NEW_COLUMNS, NEW_ROWS, TOWNS } from './drawing';
 import { land } from './land';
 import { chance } from './noise';
@@ -322,7 +323,11 @@ function farms(p: Planner) {
         if (
           [...spots, { x, z }].some(
             (q) =>
-              townAt(q.x, q.z) || coast(q.x, q.z) < 45 || toLake(q.x, q.z) < 14 || inRegion('plain', q.x, q.z) < 0.9,
+              townAt(q.x, q.z) ||
+              inAirport(q.x, q.z) ||
+              coast(q.x, q.z) < 45 ||
+              toLake(q.x, q.z) < 14 ||
+              inRegion('plain', q.x, q.z) < 0.9,
           )
         )
           continue;

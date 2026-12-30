@@ -299,7 +299,8 @@ export class Hud {
     g.fill();
   }
 
-  drawDash(kmh: number, rev: number, gear: number, manual: boolean, time: number) {
+  /** `badge` is the gear, or what else belongs below the speed. */
+  drawDash(kmh: number, rev: number, badge: string, flash = false) {
     const g = this.dash.getContext('2d')!;
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.clearRect(0, 0, 214, 190);
@@ -333,13 +334,13 @@ export class Hud {
     g.fillText(String(Math.round(kmh)), cx, cy + 14);
     g.font = '600 16px Fredoka, sans-serif';
     g.fillText('km/h', cx, cy + 33);
-    const flash = manual && gear > 0 && rev > 0.92 && Math.sin(time * 18) > 0;
     g.fillStyle = flash ? '#f2553d' : '#ffc93c';
     g.beginPath();
-    g.roundRect(cx - 27, cy + 44, 54, 42, 12);
+    const wide = badge.length > 1 ? 84 : 54;
+    g.roundRect(cx - wide / 2, cy + 44, wide, 42, 12);
     g.fill();
     g.fillStyle = '#1f2a44';
-    g.font = '700 32px Fredoka, sans-serif';
-    g.fillText(gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), cx, cy + 76);
+    g.font = `700 ${badge.length > 1 ? 24 : 32}px Fredoka, sans-serif`;
+    g.fillText(badge, cx, cy + (badge.length > 1 ? 73 : 76));
   }
 }

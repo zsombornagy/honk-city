@@ -118,6 +118,39 @@ hidden when the player sits inside, where `Cockpit` has a finer version, and the
 `CarMesh` puts a car together, with shared shapes and its own paint. Traffic, police and the thief use the same class.
 `Cockpit` is only built when somebody wants to sit inside.
 
+## The plane
+
+At the airport the player changes into a plane. Anything that is driven instead of the car is a `Ride` (`src/vehicles/ride.ts`):
+a pose, a voice for the engine, places for the eyes, and `step(controls, dt)`. `PlayerCar.board(ride)` hides the car, and from then on
+each step moves the ride and copies its place and speed into `player.physics`. So the camera, the maps, the light, the island
+that is built around the player and everything that can be knocked over go on asking the car, and know nothing of planes. [Decision 41](decisions.md)
+says why.
+
+**How it flies** (`planePhysics.ts`). There are no wings in these numbers. The pedals choose what the plane *should* do, and it gets there softly:
+
+| | On the ground | In the air |
+|---|---|---|
+| Gas | Faster; over 27 m/s it takes off | Up, and faster |
+| Nothing | Rolls out | Straight on, at 44 m/s |
+| Brake | Slower, then backwards | Down, and slower |
+| Wheel | Turns, less when it is fast | Leans and turns |
+| Handbrake | | One roll |
+
+It cannot stall and does not break. `LOOK_AHEAD` seconds in front of it the ground is felt, and it pulls up before a mountain by itself. It
+only touches the ground when the brake is pressed over flat, dry land, and the lower it is, the slower it sinks, so every landing is a good one.
+Over water it stays in the air. Houses are solid up to their roof (`Collider.high`), and it bounces off them. 450 m outside
+of the island the wind turns it around.
+
+**Getting in and out** (`src/game/rides.ts`). The ring at the airport is a start point with `board` instead of a job. The button *back to the
+road* leads back into the car: on the ground the car stands where the plane was, in the air it stands at the airport. The
+plane is parked there again.
+
+**What waits.** `Game.updateGame` leaves out what belongs to cars: jobs and rings, police, jumps, hints about gears, the garage, quick
+travel. `PlayerCar.aloft` is true higher than 25 m over the ground: then nothing down there is found or wakes up.
+
+**Rings in the sky** (`src/rules/skyRings.ts`, `src/game/skyRound.ts`) lead once around the island, past everything worth seeing. The next one
+is golden and on the round map, the one after it pale.
+
 ## Cameras (`src/game/cameraRig.ts`)
 
 Behind, far behind, on the bonnet, inside, and the flight behind the title screen. The outer cameras come closer instead of

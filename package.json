@@ -1,6 +1,6 @@
 {
   "name": "honk-city",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "private": true,
   "type": "module",
   "description": "A silly little city to drive around in, made for steering wheels.",
@@ -16,6 +16,7 @@
     "controls": "node tools/controls.mjs",
     "island": "node tools/island.mjs",
     "surprises": "node tools/surprises.mjs",
+    "plane": "node tools/plane.mjs",
     "record": "node tools/record.mjs",
     "photos": "node tools/photos.mjs",
     "pictures": "node tools/pictures.mjs",

@@ -3,6 +3,7 @@ import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
 import type { Owner } from '../looseThings';
 import { HONK_CITY, inHideout, Plants, planCountry } from '../plan';
+import { Airport, airportWalls } from './airport';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
@@ -28,6 +29,7 @@ export class Island {
   private readonly settlements = new Settlements();
   private readonly fields = new Fields();
   private readonly forest = new Forest(plants);
+  private airport?: Airport;
   private readonly rails = HONK_CITY ? new Rails() : undefined;
   /** Whoever draws what a car can knock away. */
   readonly loose: Owner[] = this.rails ? [this.forest, this.rails] : [this.forest];
@@ -45,6 +47,10 @@ export class Island {
     for (const done of this.fields.build()) yield 0.9 + done * 0.05;
     this.group.add(...makeIslandRoads(), ...makeBridges(), ...makeTunnels(), ...makeWaters());
     if (this.rails) this.group.add(this.rails.mesh);
+    if (HONK_CITY) {
+      this.airport = new Airport();
+      this.group.add(this.airport.group);
+    }
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
     if (tunnel) setTunnel(tunnel.line);
@@ -62,6 +68,7 @@ export class Island {
     this.last.copy(camera);
     this.settlements.update(camera, time, whole ? BUILD : jumped ? AT_ONCE : 0);
     this.fields.update(camera);
+    this.airport?.update(time);
     lookIntoTunnel(camera);
     this.terrain.update(camera.x, camera.z, jumped || whole);
   }
@@ -71,7 +78,7 @@ export function addIslandColliders(all: Colliders) {
   for (const c of [
     ...bridgeWalls(),
     ...tunnelWalls(),
-    ...(HONK_CITY ? railWalls() : []),
+    ...(HONK_CITY ? [...railWalls(), ...airportWalls()] : []),
     ...plantColliders(plants),
     ...settlementColliders(),
   ])

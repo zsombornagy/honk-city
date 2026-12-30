@@ -85,6 +85,10 @@ How a car moves and looks. See [driving.md](driving.md).
 | `loft.ts` | Pulls a skin over curves and cuts windows, doors and wheel arches |
 | `looseMotion.ts` | How a torn-off piece flies, bounces, rolls and comes to rest |
 | `materials.ts` | Glass, chrome, tyres and lamps that all cars share |
+| `plane.ts` | The plane: how it flies, looks and sounds in one object |
+| `planeMesh.ts` | Draws the plane |
+| `planePhysics.ts` | How a plane flies for somebody with two pedals and a wheel |
+| `ride.ts` | What the game has to know about anything that is driven instead of a car |
 | `topSpeed.ts` | How fast a car really gets, for its card in the garage |
 | `wreck.ts` | What a crash does to a car, and the way back when it is mended |
 | `wreckParts.ts` | The same car, sawn into the pieces that can come off |
@@ -177,6 +181,7 @@ Draws the big island. See [island.md](island.md).
 
 | File | What for |
 |---|---|
+| `airport.ts` | The airport: runway, houses, lamps, windsock |
 | `bridges.ts` | Bridges and their railings |
 | `fields.ts` | Corn, wheat and other fields |
 | `forest.ts` | Trees and stones outside of the city |
@@ -235,6 +240,7 @@ The big island as data.
 
 | File | What for |
 |---|---|
+| `airport.ts` | Where the runway, the houses and the plane of the airport are |
 | `curve.ts` | Smooth lines through dots |
 | `drawing.ts` | The map drawn by hand, in numbers: coast, mountains, roads, towns |
 | `hideouts.ts` | Where the [surprises](surprises.md) are |
@@ -290,6 +296,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
 | `shop.ts` | Paint and horns of the garage |
+| `skyRings.ts` | The rings in the sky: where they are, and what they pay |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 
 ## `src/rules/jobs`
@@ -352,7 +359,9 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | Messages, fines and rewards of the police, also in a chase against the clock |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
+| `rides.ts` | Getting into the plane and out of it, and what one is told in the air |
 | `screenHost.ts` | What menus may see and do |
+| `skyRound.ts` | The rings in the sky, one after the other |
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |
 | `stunts.ts` | Jumps, drifts and swimming |

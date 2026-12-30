@@ -87,7 +87,10 @@ export interface ScreenHost {
   /** Undefined without a job. */
   cancelJob(): (() => void) | undefined;
   jobName(): string | undefined;
+  /** Out of a plane it leads back into the car. */
   backToRoad(): void;
+  /** In something else than the car. */
+  riding(): boolean;
   setVolume(v: number): void;
   /** What the buttons of the connected game controller do. */
   controllerHelp(): string | undefined;
@@ -421,7 +424,7 @@ export class Screens {
                 : button('🚨 Police chase', () => this.hunt(() => this.pause())),
             button('🎮 Steering wheel', () => this.host.wheelSetup()),
             button('🎁 What’s new', () => this.news(() => this.pause())),
-            button('🛟 Back to the road', () => {
+            button(this.host.riding() ? '🚗 Back into the car' : '🛟 Back to the road', () => {
               this.host.backToRoad();
               back();
             }),

@@ -1,6 +1,7 @@
 import { type Edge, NETWORK } from '../network';
 import type { Star } from '../types';
-import { TOWNS, type TownId } from './drawing';
+import { BOARDING } from './airport';
+import { AIRPORT, TOWNS, type TownId } from './drawing';
 import { land } from './land';
 import { planIsland } from './towns';
 
@@ -109,6 +110,15 @@ export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
   ),
   sight('speedway', '🏎️', 'Hot Tyre Speedway', 'Round and round and round.', 60, onWay('Hot Tyre Speedway', 0.2)),
   sight('summit', '🏔️', 'Muffin Top', 'Higher than everything else.', 40, onWay('Summit Track', 0.97)),
+  sight(
+    'airport',
+    '✈️',
+    AIRPORT.name,
+    'Where the road ends and the sky begins.',
+    60,
+    onWay('Airport Road', 0.6),
+    BOARDING,
+  ),
 ];
 
 /** On the ground, `x` and `z` given. */

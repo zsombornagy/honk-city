@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, wrapAngle } from '../core/math';
 import type { CarMesh } from '../vehicles/carMesh';
+import type { Ride } from '../vehicles/ride';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
@@ -11,6 +12,7 @@ const KEYBOARD_TURN = 130,
 const HEAD = 1.9,
   BACK_INSIDE = -2.6;
 const TURN = new THREE.Quaternion(),
+  HEAD_TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
 
 /** Where the player looks from: behind the car, inside, on the bonnet, or flying over the city before the start. */
@@ -43,7 +45,9 @@ export class CameraRig {
       { hud, save } = this.game;
     player.shake = damp(player.shake, 0, 6, dt);
     this.lookAround(dt);
+    const { ride } = player;
     if (!hud.visible) this.flyOverCity();
+    else if (ride && (save.view === 'inside' || save.view === 'bonnet')) this.sitInRide(ride, save.view);
     else if (save.view === 'inside') this.sitInside(dt);
     else if (save.view === 'bonnet') this.standOnBonnet();
     else this.follow(dt, save.view === 'far');
@@ -108,10 +112,26 @@ export class CameraRig {
     );
     this.widen(68, 82, 45);
   }
+  /** The eyes of a pilot. They lean with the plane. */
+  private sitInRide({ eyes }: Ride, view: 'inside' | 'bonnet') {
+    const { x, y, z, yaw, pitch, roll } = this.player.physics,
+      { camera } = this.game.stage,
+      { up, ahead } = eyes[view];
+    TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ'));
+    camera.position.set(0, up, ahead).applyQuaternion(TURN);
+    camera.position.x += x;
+    camera.position.y += y + this.jolt * 0.3;
+    camera.position.z += z;
+    // It looks along +z and a camera along -z: half a turn.
+    camera.quaternion
+      .copy(TURN)
+      .multiply(HEAD_TURN.setFromEuler(EULER.set(-0.06 - this.tilt, Math.PI + this.around, 0)));
+    this.widen(64, 76, 60);
+  }
   private follow(dt: number, far: boolean) {
     const c = this.player.physics,
       { camera } = this.game.stage,
-      size = this.player.spec.chaseDistance;
+      size = this.player.ride?.chaseDistance ?? this.player.spec.chaseDistance;
     const back = (far ? 14 : 8) * size,
       up = (far ? 7.5 : 3.7) * size,
       jx = this.jolt,

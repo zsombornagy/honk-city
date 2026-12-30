@@ -316,3 +316,15 @@ climbed better than all of them, which felt unfair.
 **Instead of** rolling over low things with big wheels only. It was built and thrown away: it needs a height for each
 thing, and a small car would still be stuck.
 **Costs.** A guard rail no longer saves anybody from falling down. A fall does no harm, and the button *back to the road* helps.
+
+## 41. The plane flies like a car, and the car stays the player
+
+A plane is a `Ride`: it moves, and `player.physics` is told where it is. Gas is up and brake is down.
+**Why.** The players have a steering wheel and pedals, and many are children. A real plane needs a stick, a rudder, a throttle and
+an hour of patience, and it falls down when one of them is wrong. Here everybody flies at the first try. For the code: forty
+places ask `player.physics` where the player is. If the plane were a second player, all of them would have to ask twice, and each
+new one could forget it.
+**Instead of** lift, drag and stalls. Also instead of a plane as one more car in the garage: then somebody could buy it and stand in a
+street with it, and all rules for cars would need an exception.
+**Costs.** `player.physics` is a car that does not drive while somebody flies, so whatever is about *cars* (jumps, gears, damage, police) must
+look at `player.ride`. A train will be the next `Ride`.

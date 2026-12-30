@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.10.0',
+    date: '2026-12-30',
+    title: 'Up in the air',
+    news: [
+      {
+        icon: '✈️',
+        text: 'There is an airport now: Bumpy Landing, south of Tootopolis. Stop in the ring there, and you are a pilot!',
+      },
+      { icon: '⬆️', text: 'Gas is up, brake is down, and you steer as in a car. The handbrake makes a roll.' },
+      { icon: '💫', text: 'Golden rings in the sky lead you once around the whole island. Every one of them pays.' },
+      { icon: '🚗', text: 'Land wherever it is flat and press “back to the road”: your car is right there.' },
+    ],
+  },
+  {
     version: '2.9.0',
     date: '2026-12-30',
     title: 'Nothing in your way',

@@ -23,7 +23,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       show: there
         ? undefined
         : () => leadTo({ x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint }),
-      jump: found && !game.police.police.active ? () => game.jumpTo(p.arrive) : undefined,
+      jump: found && !game.police.police.active && !player.ride ? () => game.jumpTo(p.arrive) : undefined,
     };
   };
   const leadTo = (to: Destination) => {
@@ -78,11 +78,13 @@ export function makeScreenHost(game: Game): ScreenHost {
     places: () => explorer.places.map(place),
     pick,
     noJump: () =>
-      game.police.police.hunt
-        ? 'No jumping in a chase! Win it, or give up in the menu.'
-        : game.police.police.active
-          ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
-          : undefined,
+      player.ride
+        ? 'Get out of the plane first. Then you can jump to places again.'
+        : game.police.police.hunt
+          ? 'No jumping in a chase! Win it, or give up in the menu.'
+          : game.police.police.active
+            ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
+            : undefined,
     target: () => {
       const { destination } = jobs;
       return destination && !jobs.current
@@ -131,6 +133,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.backToRoad(),
+    riding: () => !!player.ride,
     setVolume: (v) => sound.setVolume(v),
     controllerHelp() {
       const { connectedController: id } = game.input;

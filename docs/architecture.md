@@ -80,6 +80,7 @@ frame. What the parts do is in the parts.
 | `navigator.ts` | The way to the next stop: line and pins on the map, arrows on the road |
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
+| `rides.ts`, `skyRound.ts` | The plane: getting in and out, rings in the sky. See [driving.md](driving.md#the-plane) |
 | `explorer.ts` | Which places of the island were found |
 | `surprises.ts` | What is found without being announced: messages, coins, the mail at night |
 | `screenHost.ts` | Everything that menus can see and do |
