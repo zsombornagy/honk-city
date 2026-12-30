@@ -1,6 +1,6 @@
 import { MARKER_RADIUS, RoadArrows } from '../effects';
 import type { MapPin } from '../ui/hud';
-import { type Guide, guideTo, layArrows, type Point, pathLength, route } from '../world/plan';
+import { type Guide, guideTo, layArrows, metresLeft, type Point, pathLength, route } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -16,6 +16,8 @@ export class Navigator {
   path: Point[] = [];
   private age = 0;
   private guide: Guide = [];
+  /** Metres that the arrows are moved, so that a new guide does not move them. */
+  private shift = 0;
   private readonly arrows: RoadArrows;
 
   constructor(
@@ -37,6 +39,7 @@ export class Navigator {
   clear() {
     this.path = [];
     this.guide = [];
+    this.shift = 0;
   }
   hideArrows() {
     this.arrows.mesh.visible = false;
@@ -50,18 +53,26 @@ export class Navigator {
     this.age += dt;
     if (to && this.age > REFRESH) {
       this.path = route(c, to, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) });
-      this.guide = guideTo(this.path);
+      const guide = guideTo(this.path),
+        { bumper } = this;
+      // A thief drives on, and the arrows are counted from the target.
+      this.shift = this.guide.length ? this.shift + metresLeft(this.guide, bumper) - metresLeft(guide, bumper) : 0;
+      this.guide = guide;
       this.age = 0;
     } else if (!to) this.clear();
     this.layArrows();
     this.drawMap(to);
   }
 
-  private layArrows() {
+  /** Where the arrows begin. */
+  private get bumper() {
     const { physics: c, spec } = this.player,
       ahead = spec.length / 2 + AHEAD;
-    const from = { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead, yaw: c.yaw };
-    this.arrows.show(layArrows(this.guide, from, MARKER_RADIUS + 1.5), c.y, this.game.time);
+    return { x: c.x + Math.sin(c.yaw) * ahead, z: c.z + Math.cos(c.yaw) * ahead, yaw: c.yaw };
+  }
+  private layArrows() {
+    const arrows = layArrows(this.guide, this.bumper, MARKER_RADIUS + 1.5, this.shift);
+    this.arrows.show(arrows, this.player.physics.y, this.game.time);
   }
   private drawMap(to: Point | undefined) {
     const c = this.player.physics,

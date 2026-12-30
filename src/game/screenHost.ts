@@ -130,7 +130,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     giveUp: () => (game.police.police.hunt ? () => game.police.giveUp() : undefined),
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
-    backToRoad: () => game.rescue(),
+    backToRoad: () => game.backToRoad(),
     setVolume: (v) => sound.setVolume(v),
     controllerHelp() {
       const { connectedController: id } = game.input;

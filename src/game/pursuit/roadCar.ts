@@ -94,7 +94,7 @@ export class RoadCar {
       this.z += hit.nz * hit.depth;
       this.speed *= 1 - 2 * dt;
     }
-    this.stayOnLand(fromX, fromZ, ground);
+    this.stayOnLand(fromX, fromZ, ground, dt);
     if (ground.hilly(this.x, this.z)) {
       const dx = Math.sin(this.yaw) * 1.5,
         dz = Math.cos(this.yaw) * 1.5,
@@ -108,7 +108,7 @@ export class RoadCar {
   }
 
   /** No wheels in the water, and not into the high side of a ramp: along it, if that is possible. */
-  private stayOnLand(fromX: number, fromZ: number, ground: WorldGround) {
+  private stayOnLand(fromX: number, fromZ: number, ground: WorldGround, dt: number) {
     const closed = (x: number, z: number) =>
       ground.surface(x, z, this.y) === 'water' || (!ground.hilly(x, z) && ramp(ground, x, z) - this.y > STEP_UP);
     // Whoever stands in the wrong place already may drive out of it.
@@ -119,7 +119,8 @@ export class RoadCar {
       this.x = fromX;
       this.z = fromZ;
     }
-    this.speed *= 0.95;
+    // As fast as it really gets on. Whoever stands there with turning wheels is stuck, and has to look like it.
+    this.speed = Math.min(this.speed, Math.hypot(this.x - fromX, this.z - fromZ) / dt);
   }
   /** In the flat city: up a ramp, through the air, and down again. */
   private jump(ground: WorldGround, dt: number) {
@@ -128,8 +129,9 @@ export class RoadCar {
     const falling = this.y + this.vy * dt;
     if (falling > floor + 0.01) this.y = falling;
     else {
-      // The ramp lifts the car, and at its end the car goes on like that.
-      this.vy = clamp((floor - this.y) / dt, 0, 14);
+      // The ramp lifts the car, and at its end the car goes on like that. An edge is steeper than any ramp and throws nobody up.
+      const climb = (floor - this.y) / dt;
+      this.vy = climb > this.speed * 0.35 ? 0 : Math.max(0, climb);
       this.y = floor;
     }
     const rise = Math.atan2(this.vy, Math.max(6, this.speed));

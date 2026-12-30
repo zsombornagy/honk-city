@@ -432,6 +432,11 @@ export class Game implements GameContext {
     this.police.startHunt(minutes);
   }
   /** Puts the car back on the nearest road. */
+  /** Because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
+  backToRoad() {
+    if (this.police.police.caught > 0) this.hud.toast('👮 Not while they have you!');
+    else this.rescue();
+  }
   rescue() {
     if (this.rescuing) return;
     this.rescuing = true;
@@ -497,8 +502,7 @@ export class Game implements GameContext {
       this.hud.toast(`🎥 ${VIEWS[save.view]}`, '', false, 1.2);
       this.store();
     }
-    // Back on the road would be out of their hands.
-    if (pressed.has('reset') && this.police.police.caught === 0) this.rescue();
+    if (pressed.has('reset')) this.backToRoad();
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
     if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {

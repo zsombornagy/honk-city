@@ -60,6 +60,6 @@ export {
   PLACES,
   planCountry,
 } from './sights';
-export { type Arrow, type Guide, guideTo, layArrows, MOST_ARROWS, toTheRight } from './trail';
+export { type Arrow, type Guide, guideTo, layArrows, MOST_ARROWS, metresLeft, toTheRight } from './trail';
 export * from './types';
 export { NODES, TOWNS, WAYS } from './ways';

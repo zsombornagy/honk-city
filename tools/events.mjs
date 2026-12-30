@@ -247,6 +247,11 @@ const arrest = await page.evaluate(() => {
     if (p.distance < 3) log.touches++;
     if (p.dizzy > 0) log.thrown++;
   }
+  // Neither the button nor the menu is a way out of their hands.
+  bench.pause();
+  [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Back to the road')).click();
+  bench.play();
+  log.stays = !bench.rescuing;
   log.after = Math.round(i / 60);
   log.caught = stats.caught - before;
   log.coins = bench.save.money;
@@ -266,6 +271,7 @@ const arrest = await page.evaluate(() => {
 });
 say('arrest', arrest);
 assert(arrest.caught === 1 && arrest.coins === 40, 'the police catch a car that drives on');
+assert(arrest.stays, 'nobody jumps out of their hands');
 assert.equal(arrest.thrown, 0, 'the police do not bounce off');
 assert(arrest.speed[0] > 8 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
 assert(arrest.over && arrest.home && arrest.gone && arrest.drives > 4, 'they drive home, and the player drives on');

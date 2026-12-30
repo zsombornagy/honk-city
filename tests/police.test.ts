@@ -67,6 +67,7 @@ describe('a police car on its way', () => {
   /** Along a ramp from `from` metres before its middle, at 15 m/s; how high it is in every frame. */
   const over = (from: number) =>
     layout.ramps.map((r) => {
+      const along: number[] = [];
       const c = new PoliceCar(),
         [dx, dz] = directionOf(r.facing),
         way = -Math.sign(from),
@@ -77,20 +78,29 @@ describe('a police car on its way', () => {
       for (let t = 0; t < 4; t += DT) {
         c.drive(aim, 15, DT, around, t);
         heights.push(c.y);
+        along.push((c.x - r.x) * dx + (c.z - r.z) * dz + r.l / 2);
       }
-      return { r, heights };
+      return { r, heights, along, c };
     });
   it('drives up a ramp, flies, and comes down again', () => {
-    for (const { r, heights } of over(-20)) {
+    for (const { r, heights, along } of over(-20)) {
       const top = Math.max(...heights);
       expect(top).toBeGreaterThan(r.h * 0.9);
+      expect(top).toBeLessThan(r.h + 1.5);
+      // On the ramp it is as high as the ramp, and does not fly over it.
+      for (const [i, s] of along.entries())
+        if (s > 0 && s < r.l - 0.3) expect(heights[i], `${s.toFixed(1)} m up`).toBeLessThan((s / r.l) * r.h + 0.15);
       // In the air it does not fall down at once.
       expect(heights.filter((y) => y > 0.3).length * DT).toBeGreaterThan(0.9);
       for (const [i, y] of heights.entries()) if (i) expect(Math.abs(y - heights[i - 1])).toBeLessThan(0.5);
     }
   });
   it('does not go through the high side of a ramp', () => {
-    for (const { r, heights } of over(20)) expect(Math.max(...heights), `${r.x} ${r.z}`).toBeLessThan(0.1);
+    for (const { r, heights, c } of over(20)) {
+      expect(Math.max(...heights), `${r.x} ${r.z}`).toBeLessThan(0.1);
+      // It counts as stuck, so another one can come.
+      expect(c.speed).toBeLessThan(2);
+    }
   });
   it('stays out of the water', () => {
     const c = new PoliceCar();

@@ -290,7 +290,7 @@ thin beam of light above them.
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
 **How.** They follow the right lane like a car with a turning circle, so they bend back when somebody has left the lane, and
 turn around in front of the car when the way leads back. They are counted from the target, so they stay where they are while the car
-drives over them.
+drives over them. When the target itself moves, as the thief does, `Navigator` moves the counting along.
 **Instead of** a smaller arrow in the sky, or a line along the whole way, which would be the map once more.
 **Costs.** A hill, a wall or another car can hide them. The round map always shows the way as well.
 

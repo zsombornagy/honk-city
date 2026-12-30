@@ -58,15 +58,10 @@ export function toTheRight(line: readonly Point[], metres: number): Point[] {
   });
 }
 
-/**
- * Arrows from `from`, which is a place in front of the car that looks to `yaw`, along the guide. They bend back into the lane
- * like a car would, also when the way leads behind the car. They stop `before` metres before the end.
- */
-export function layArrows(guide: Guide, from: Point & { yaw: number }, before = 0): Arrow[] {
-  if (guide.length < 2) return [];
+/** A place on a guide, by the metres from its start. The metres must not get smaller from question to question. */
+function walkAlong(guide: Guide) {
   const ends = [0];
   for (let i = 1; i < guide.length; i++) ends.push(ends[i - 1] + between(guide[i - 1], guide[i]));
-  const total = ends.at(-1)!;
   let piece = 1;
   const at = (s: number): Point => {
     while (piece < guide.length - 1 && ends[piece] < s) piece++;
@@ -75,8 +70,11 @@ export function layArrows(guide: Guide, from: Point & { yaw: number }, before = 
       t = clamp((s - ends[piece - 1]) / (ends[piece] - ends[piece - 1] || 1), 0, 1);
     return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
   };
-
-  // The guide is some moments old, and the car is further by now.
+  return { at, total: ends.at(-1)! };
+}
+/** Metres of the guide that lie behind the car. The guide is some moments old, and the car is further by now. */
+function gone(guide: Guide, from: Point): number {
+  const { at, total } = walkAlong(guide);
   let s = 0,
     nearest = Infinity;
   for (let k = 0; k <= Math.min(total, REACH); k += STEP) {
@@ -86,26 +84,39 @@ export function layArrows(guide: Guide, from: Point & { yaw: number }, before = 
       s = k;
     }
   }
-  piece = 1;
   // Finer than a step, or the arrows would tremble.
-  const here = at(s),
-    next = at(Math.min(total, s + STEP)),
+  const again = walkAlong(guide),
+    here = again.at(s),
+    next = again.at(Math.min(total, s + STEP)),
     long = between(here, next);
-  if (long > 0.01)
-    s = clamp(
-      s + ((from.x - here.x) * (next.x - here.x) + (from.z - here.z) * (next.z - here.z)) / long,
-      Math.max(0, s - STEP),
-      Math.min(total, s + STEP),
-    );
-  piece = 1;
+  if (long < 0.01) return s;
+  return clamp(
+    s + ((from.x - here.x) * (next.x - here.x) + (from.z - here.z) * (next.z - here.z)) / long,
+    Math.max(0, s - STEP),
+    Math.min(total, s + STEP),
+  );
+}
+/** Metres from the car to the end of the guide. */
+export const metresLeft = (guide: Guide, from: Point): number =>
+  guide.length < 2 ? 0 : walkAlong(guide).total - gone(guide, from);
+
+/**
+ * Arrows from `from`, which is a place in front of the car that looks to `yaw`, along the guide. They bend back into the lane
+ * like a car would, also when the way leads behind the car. They stop `before` metres before the end. `shift` moves all of
+ * them along the way: a target that drives away must not pull the arrows with it.
+ */
+export function layArrows(guide: Guide, from: Point & { yaw: number }, before = 0, shift = 0): Arrow[] {
+  if (guide.length < 2) return [];
+  const { at, total } = walkAlong(guide);
+  let s = gone(guide, from);
 
   // Counted from the target, the arrows stay where they are while the car drives over them.
-  const rest = total - s,
+  const rest = total - s + shift,
     arrows: Arrow[] = [];
   let { x, z, yaw } = from,
     id = Math.floor(rest / APART),
     due = rest - id * APART;
-  for (let gone = 0; gone < REACH; gone += STEP) {
+  for (let done = 0; done < REACH; done += STEP) {
     while (s < total && between(at(s), { x, z }) < AIM) s += STEP;
     const aim = at(Math.min(s, total)),
       far = between(aim, { x, z });
@@ -113,7 +124,7 @@ export function layArrows(guide: Guide, from: Point & { yaw: number }, before = 
     const turn = wrapAngle(Math.atan2(aim.x - x, aim.z - z) - yaw);
     yaw += clamp(turn, -STEP / CIRCLE, STEP / CIRCLE);
     if (due < STEP) {
-      const size = Math.min(1, (gone + due) / 3, (REACH - gone - due) / 14);
+      const size = Math.min(1, (done + due) / 3, (REACH - done - due) / 14);
       arrows.push({ x: x + Math.sin(yaw) * due, z: z + Math.cos(yaw) * due, yaw: wrapAngle(yaw), size, id });
       due += APART;
       id--;

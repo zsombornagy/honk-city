@@ -34,6 +34,8 @@ const LEAVE = 1.75,
 const TOO_STEEP = 1.1,
   TOO_STEEP_ROUGH = 2,
   WALL = 3.2;
+/** Nobody gets so many metres higher in one step of the physics. */
+const SUDDEN = 1.2;
 /** Faster than this, in m/s, it also hurts to drive against a slope that is too steep. */
 const HARD = 15;
 
@@ -200,13 +202,22 @@ export class CarPhysics {
         const left = Math.exp(-9 * dt);
         this.vx *= left;
         this.vz *= left;
+        // It climbs no further, or it would hop.
+        this.vy = 0;
         return;
       }
     }
+    const ground = this.ground.height(nx, nz, this.y);
+    // A step in the rock that is too low for a wall. Without this the car would be lifted on top of it at once.
+    if (ground - this.y > SUDDEN) {
+      this.bumped = v;
+      this.vx *= -0.35;
+      this.vz *= -0.35;
+      return;
+    }
     this.x = nx;
     this.z = nz;
-    const ground = this.ground.height(nx, nz, this.y),
-      climb = clamp((ground - before) / dt, -v, v);
+    const climb = clamp((ground - before) / dt, -v, v);
     if (this.airborne) {
       this.airTime += dt;
       this.vy -= GRAVITY * dt;

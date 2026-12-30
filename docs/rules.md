@@ -93,8 +93,8 @@ message, a reward or a fine.
 - A touch does not throw a police car aside (`RoadCar.steady`), and does not make the player faster. Only a crash at more than
   8 m/s sends it sliding.
 - **The water is no way out.** Somebody who drives into it is put back on a road, which would shake off everybody. So the police boat has
-  them (`PoliceSystem.swim`): the usual fine, or the end of a hunt. For the same reason the button *back to the road* does nothing while the
-  police have a hold of the car.
+  them (`PoliceSystem.swim`): the usual fine, or the end of a hunt. For the same reason *back to the road*,
+  as a button and in the menu, says no while the police have a hold of the car (`Game.backToRoad`).
 - The siren is loud when they come, softer with distance, and after some seconds it goes to the back by itself.
 - The numbers come from a robot that drives around the blocks and never tries to get away. With the first car it
   is caught in about two of three chases, with the Red Rocket in 3 of 12. Before, it was hardly ever caught: each touch stopped the police car.

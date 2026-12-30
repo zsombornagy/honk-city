@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../src/core/math';
-import { guideTo, LANE, land, layArrows, onWay, type Point, roadAt, route, toTheRight, WAYS } from '../src/world/plan';
+import {
+  guideTo,
+  LANE,
+  land,
+  layArrows,
+  metresLeft,
+  onWay,
+  type Point,
+  roadAt,
+  route,
+  toTheRight,
+  WAYS,
+} from '../src/world/plan';
 
 const north = { x: roadAt(2) + LANE, z: roadAt(1) + 12, yaw: 0 };
 const way = (from: Point & { yaw: number }, to: Point) =>
@@ -27,6 +39,16 @@ describe('the arrows on the road', () => {
         same = before.flatMap((a) => after.filter((b) => b.id === a.id).map((b) => gap(a, b)));
       expect(same.length).toBeGreaterThan(6);
       expect(Math.max(...same)).toBeLessThan(0.05);
+    }
+  });
+  it('stay where they are when the target drives away', () => {
+    const car = { x: roadAt(2) - LANE, z: roadAt(1) + 12, yaw: 0 },
+      to = (more: number) => way(car, { x: roadAt(2) - LANE, z: roadAt(4) + 10 + more }),
+      before = layArrows(to(0), car);
+    for (const more of [1, 3, 20]) {
+      const after = layArrows(to(more), car, 0, metresLeft(to(0), car) - metresLeft(to(more), car));
+      expect(after.length).toBe(before.length);
+      for (const [i, a] of after.entries()) expect(gap(a, before[i])).toBeLessThan(0.05);
     }
   });
   it('go around the next corner', () => {

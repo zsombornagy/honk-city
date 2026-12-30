@@ -69,6 +69,41 @@ describe('driving', () => {
         expect(back, id).toBeGreaterThan(-3);
       }
     });
+    it('nobody hops where a hill gets too steep', () => {
+      for (const id of ['monster', 'bean']) {
+        const spec = CAR_SPECS.find((c) => c.id === id)!,
+          // As steep as this car can climb, and then steeper
+          [first, then] = id === 'monster' ? [1.3, 2.6] : [0.3, 1.8],
+          car = new CarPhysics(spec, {
+            ...slope(0),
+            height: (_, z) => Math.max(0, Math.min(z, 25) - 10) * first + Math.max(0, z - 25) * then,
+          });
+        run(car, { gas: 1 }, 2);
+        let air = 0;
+        for (let t = 0; t < 6; t += 1 / 120) {
+          car.step({ ...idle, gas: t < 3 ? 1 : 0 }, 1 / 120);
+          if (car.z > 18 && car.airborne) air++;
+        }
+        expect(air, id).toBe(0);
+      }
+    });
+    it('nobody is lifted on top of a step in the rock, on wheels or in the air', () => {
+      for (const id of ['monster', 'limo'])
+        for (const fly of [0, 2]) {
+          const spec = CAR_SPECS.find((c) => c.id === id)!,
+            car = new CarPhysics(spec, { ...slope(0), height: (_, z) => (z > 20 ? 5 : 0) });
+          car.place(0, 14, 0);
+          car.vz = 14;
+          car.y = car.vy = fly;
+          car.airborne = fly > 0;
+          for (let t = 0; t < 2; t += 1 / 120) {
+            const { y } = car;
+            car.step({ ...idle, gas: 1 }, 1 / 120);
+            expect(car.y - y, id).toBeLessThan(1);
+          }
+          expect(car.z, id).toBeLessThan(20);
+        }
+    });
     it('a wall is still a wall', () => {
       const car = new CarPhysics(CAR_SPECS.find((c) => c.id === 'monster')!, {
         ...slope(0),
