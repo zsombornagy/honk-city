@@ -1,141 +1,382 @@
 # Playing together
 
-Up to four people, each at a computer of their own in the same home, drive through one Honk City. How it feels to play:
-*Play together* in the menu, one opens a room, the others type its four digits. This page is about how it is built.
+Up to four people, each at a computer of their own in the same home, drive through one Honk City. *Play together* in the menu: one
+opens a room, the others type its four digits. This page explains every part of it for somebody who has to change or to check it.
+Why it is built like this, and what else was possible, is in [together-decisions.md](together-decisions.md).
 
-Three sentences explain most of it:
+1. [The idea in three sentences](#the-idea)
+2. [The parts](#the-parts)
+3. [Getting into a room](#getting-into-a-room)
+4. [Every message](#every-message)
+5. [Who owns what](#who-owns-what)
+6. [Showing what is somewhere else](#showing-what-is-somewhere-else)
+7. [Touching each other](#touching-each-other)
+8. [The two games](#the-two-games)
+9. [One frame, and one beat](#one-frame-and-one-beat)
+10. [When something goes wrong](#when-something-goes-wrong)
+11. [Trust and privacy](#trust-and-privacy)
+12. [What the rest of the game does differently](#what-the-rest-of-the-game-does-differently)
+13. [Numbers to turn](#numbers-to-turn)
+14. [How it is tested](#how-it-is-tested)
+15. [Adding something](#adding-something)
+
+## The idea
 
 1. **Everybody owns their car.** Its physics run only on the computer of its driver, so it reacts at once, however slow the
    network is. The others get to know where it is, and draw it.
-2. **Everything else has one owner at a time**, and that computer tells the others. Nobody votes, and nothing is calculated twice.
+2. **Everything else has one owner at a time**, and that computer tells the others. Nobody votes, and nothing is agreed upon.
 3. **There is no server of ours.** One browser talks to the other.
 
-## Finding each other (`src/link/peer.ts`)
+Whoever plays alone notices nothing of all this: no code of it runs, and nothing is asked from the internet.
 
-Browsers can talk directly (WebRTC), but somebody has to introduce them. The free server of [PeerJS](https://peerjs.com) does that:
+| Word | Meaning |
+|---|---|
+| **Room** | Everybody who plays together at the moment |
+| **Referee** | The computer that opened the room. Always number 0, for as long as the room exists |
+| **Guest** | Everybody else, numbers 1 to 3 |
+| **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no menu open |
+| **Wire** | The connection of two computers |
+| **Match** | One game of cops and robbers, or one race |
+
+Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
+has time to calculate*, and changes with every menu.
+
+## The parts
+
+```mermaid
+flowchart TB
+  subgraph link [src/link: no game, no graphics]
+    peer[peer.ts<br>PeerJS] --> room[room.ts<br>who is there]
+    messages[messages.ts<br>what is said] --> room
+    track[track.ts<br>between two messages]
+  end
+  rules[src/rules/together.ts<br>clock, winner, coins]
+  subgraph game [src/game/together]
+    together[together.ts] --> otherCar[otherCar.ts]
+    together --> sharedWorld[sharedWorld.ts]
+    together --> othersPolice[othersPolice.ts]
+    together --> matchPlay[matchPlay.ts]
+    together --> contact[contact.ts]
+  end
+  screens[src/ui/togetherScreens.ts]
+  room --> together
+  track --> otherCar & othersPolice
+  rules --> together & matchPlay
+  together --> screens
+```
+
+| File | Knows | Does not know |
+|---|---|---|
+| `src/link/peer.ts` | PeerJS, the browser | What is sent |
+| `src/link/room.ts` | Numbers, who hears what, who is gone | PeerJS, the browser, the game |
+| `src/link/messages.ts` | The form of every message | What it is for |
+| `src/link/track.ts` | A moving point with a direction | Cars |
+| `src/rules/together.ts` | Rules of both games | Network, graphics, texts |
+| `src/game/together/` | The running game | PeerJS |
+| `src/ui/togetherScreens.ts` | `TogetherView`: what a menu may see and press | Everything else |
+
+The layers are checked by `tests/architecture.test.ts`. `link` may only use `core`.
+
+## Getting into a room
+
+Browsers can talk directly (WebRTC), but somebody has to introduce them. The free server of [PeerJS](https://peerjs.com) does that.
 
 ```mermaid
 sequenceDiagram
-  participant A as Computer that opens the room
+  participant A as Referee
   participant S as PeerJS server
-  participant B as Another computer
+  participant B as Guest
   A->>S: I am honk-city-4711
   B->>S: I look for honk-city-4711
   S-->>A: addresses of B
   S-->>B: addresses of A
-  A->>B: from now on directly, inside of the home
+  A->>B: a direct wire, inside of the home
+  Note over S: is not needed any more
+  B->>A: hello, version 2.15.0
+  alt same version, and a place is free
+    A->>B: welcome, you are 2, here are 0 and 1
+    A->>A: tells 1: joined 2
+    A->>B: sky: the time of day
+  else
+    A->>B: no: full, or another version
+  end
 ```
 
-- **Alone, nobody is asked for anything.** PeerJS is a file of its own that is only loaded when somebody opens or enters a room.
-- **What the server learns:** the number of the room, and the internet address, like every web page. No name, no car, no place. The
-  menu says so before anybody presses a button.
-- **Only the same network.** PeerJS normally adds helpers that find a way through the internet. `iceServers: []` switches
-  them off. So nobody from outside can come in, even if they guess the number.
-- **After that the server may disappear.** The computers go on without it. Only nobody new can come in.
-- **Two lanes.** Where a car is, is worthless a moment later: it goes through a channel that never repeats a lost message. *Somebody has
-  joined* or *you were hit* has to arrive: it goes through one that does.
-- **macOS asks once** whether the browser may find devices in the local network. Without a yes the computers do not reach each
-  other, and the message about that says so.
+1. **The number.** Four random digits. The name on the server is `honk-city-` with these digits, because that server is shared with programs of
+   other people. When a number is taken, the next one is tried, up to six times.
+2. **The wire** has two lanes, see [below](#two-lanes).
+3. **Hello.** Until the referee has answered, the guest is not in. *Stop* closes the wire also at this moment, and after 12 seconds
+   without an answer the guest gives up.
+4. **A free number** is given again when somebody has left. Everything about a player is thrown away when they leave, so the next one with this
+   number starts clean.
 
-## The room (`src/link/room.ts`)
+What the player sees is always one of three states:
 
-The computer that opened the room is the **referee**, number 0. Guests get 1 to 3. Each guest has one wire, to the referee,
-who passes on what is for the others.
+```mermaid
+stateDiagram-v2
+  [*] --> alone
+  alone --> busy: open, or type a number
+  busy --> open: the room is there, or welcome
+  busy --> alone: stop, or any trouble
+  open --> alone: leave, the referee leaves, 8 s of silence
+```
 
-- Both have to play the same version, or they would understand different things.
-- `readMessage` in `messages.ts` looks at every field of every message: kind, type, length and range. What is wrong is thrown
-  away, and what nobody has asked for is cut off. A guest cannot speak for somebody else: who it is, is known by the wire.
-- Somebody who says nothing for 8 seconds is gone. A menu that is open still says "I am here" four times a second.
-- When the referee leaves, the room is closed. Everybody plays on alone, exactly where they are.
+A slow answer can belong to an attempt that was given up long ago. So every attempt has a number, and an answer with an old number is closed
+and forgotten.
+
+**Leaving.** `bye` is sent, and the wire is closed 0.3 s later so that it still arrives. Closing the page does the same (`pagehide`).
+
+## Every message
+
+All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it does not know or does not like never reaches the game.
+
+| Kind | From → to | Lane | When | What for |
+|---|---|---|---|---|
+| `hello` | Guest → referee | Safe | Once | The version |
+| `welcome` | Referee → guest | Safe | Once | Your number, and who is there |
+| `no` | Referee → guest | Safe | Instead | Full, or another version |
+| `joined`, `left` | Referee → guests | Safe | When it happens | |
+| `bye` | Both | Safe | At the end | |
+| `car` | Everybody → all | Fast | Every frame; 4 times a second in a menu | Where a car is, and everything one can see of it |
+| `world` | Leader → all | Fast | 10 times a second | Traffic, the train, the clock |
+| `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day, with a number |
+| `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
+| `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
+| `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
+| `wish` | Guest → referee | Safe | When pressed | Start or stop a game |
+| `match` | Referee → all | Safe | 5 times a second, and at every new phase | How the game stands |
+
+### Two lanes
+
+- **Fast:** never repeated and not in order. Where a car was a moment ago is worthless, and waiting for it would hold up what is new.
+  Each of these messages says everything again, so one that is lost does no harm.
+- **Safe:** arrives, and in order. For what is said once.
+
+PeerJS offers only "unordered", which still repeats. So `peer.ts` opens a second channel itself (`negotiated`, `maxRetransmits: 0`). Until
+that one is open, everything goes through the safe one.
+
+### Who hears what
+
+Every guest has one wire, to the referee. The referee passes on what is for the others and writes the number of the sender on it. `push` and
+`hit` have a `to` and go only there. A guest who claims to be somebody else is not believed: the number belongs to the wire.
+`sky` and `match` count only from the referee, on both sides.
+
+### Counters instead of events
+
+`car` contains `honks` and `swims`: how often, not "now". The message can be lost, and the next one still says that the number has gone up. For the same
+reason the race sends the number of gates and not "gate passed".
 
 ## Who owns what
 
-| What | Owner | How often it is sent |
+| What | Owner | The others |
 |---|---|---|
-| A car, its paint, dents, horn, plane | Its driver | Every frame |
-| Traffic in the city and on the island, the train without a driver | The **leader** | 10 times a second |
-| The train with a driver | Whoever drives it | Every frame, with the car |
-| Police that chase somebody | The one who is chased | 20 times a second |
-| Time of day | The referee chooses, the leader's clock goes on | With the traffic, and at once when it is chosen |
-| Rules of a game | The referee | 5 times a second, and at every change |
-| People, cones, trees, stars, coins, jobs, goals | Everybody for themselves | Never |
+| A car, its paint, damage, horn, plane | Its driver | Show it |
+| Traffic in the city and on the island | The leader | Drive the same cars by the same rules, and are put right |
+| The train without a driver | The leader | Let it roll, and are put right |
+| The train with a driver | The driver | The same |
+| Police that chase somebody | The one who is chased | Show them |
+| The time of day | The referee chooses it, the clock of the leader goes on | Take it over |
+| The rules of a match | The referee | Show it |
+| People, cones, trees, birds, stars, coins, jobs, goals, saves | Everybody for themselves | Never hear of it |
 
-The leader is the one with the lowest number who has no menu open (`Together.leader`). So the traffic goes on when somebody
-takes a break, and nobody notices the change, because everybody knows all cars already.
+**The leader** is the lowest number that has no menu open. Everybody works that out for themselves from the same facts, so nobody has to be
+elected. For a moment two computers can both think that they lead: they hear of a menu a little apart. That does no harm, because each one takes
+`world` only from the leader it sees, and a car is never more than some centimetres apart.
 
-The referee chooses the time of day in a menu, and at that moment somebody else leads. So each choice has a number (`SkyMessage`), and
-news with an older number does not change the sky.
+**People and cones** are not shared. There are hundreds, nobody compares them, and they only have to jump away from every car, which they do. What
+a friend knocks over does not count here, and what friends do far away cannot be heard.
 
-**Why people and cones are not shared:** there are hundreds, nobody compares them, and they only have to jump away from every car. They do. What a friend knocks over
-does not count here, and what friends do far away cannot be heard.
+**The time of day** needs a number (`choice`). The referee chooses it in a menu, and at that moment somebody else leads, whose next message
+still has the old time. News with a lower number than the last choice does not change the sky.
 
-### A car between two messages (`track.ts`)
+## Showing what is somewhere else
 
-A message is always a little old, and sometimes late or lost. `Track` goes on from the last one, with the speed and the turn it
-had. When the next message shows that this was wrong, the mistake fades away within about a third of a second instead of being corrected in one jump. The
-two clocks have nothing to do with each other: the message that came fastest so far tells how far they are apart. More than 12
-metres are no mistake but a jump on the map.
+### Cars: `track.ts`
 
-### Traffic (`driver.ts`, `traffic.ts`, `countryTraffic.ts`)
+A message is always a little old, and sometimes late or lost. `Track` goes on from the last one:
 
-The computers that follow run the **same traffic code** as the leader, and `follow()` puts each car right ten times a second. Between two
-messages a car really drives, brakes and turns, and nobody has to send that. On the island cars appear around each player, and
-each of them has a number of cars of their own, also somebody in the train or the plane.
+- **Where is it now?** Its place, plus speed times age. With the turn of the car as well, so it does not leave a bend on a straight line.
+  Never more than a quarter of a second ahead; then it stops.
+- **How old is the news?** The two clocks have nothing to do with each other. Of all messages the one that needed the least time tells how far
+  the clocks are apart; every other one was held up on the way by what is more. Clocks drift, so this is forgotten very slowly.
+- **It was somewhere else.** The mistake is not corrected at once but fades, to a third within about a tenth of a second. More than 12 metres are no mistake but a
+  jump on the map.
+- **Older news** than the last is thrown away.
 
-Whoever hits a car of the traffic moves it at once on their own screen and sends a `push` to the leader, who moves it for all.
+At 20 m/s, with a message in five lost and delays up to 80 ms, the shown car is less than 60 cm from the real one and never jumps
+(`tests/link.test.ts`).
 
-### Two players who bump into each other (`contact.ts`)
+### Traffic: `driver.ts`, `traffic.ts`, `countryTraffic.ts`
 
-Both computers see it, a moment apart. Each one moves only its own car, with the same formula, so the result fits. The one who
-sees it first sends a `hit`; the other does not count the same bump twice. A heavy car is pushed less. Here every car has a circle at both
-ends (`bumperOf`): traffic has two as well, but two players with one circle each would drive two metres into each other. Somebody with an open menu
-stands like a rock.
+Traffic is not only shown. A computer that follows runs the **same code** as the leader: its cars steer, brake for everybody and
+turn. `follow()` puts each one right ten times a second, softly. So a car moves smoothly between two messages, and whoever takes over the lead
+has everything already.
 
-### Police
+- A row has the place, the speed, how it slides, and **where it wants to go next**. Chance decides about that, so it has to be sent.
+- On the island a car only exists near a player. The leader keeps a number of cars around **each** player, also around
+  somebody in the train or the plane.
+- An empty row is a car that is not there. Its number stays, because a `push` names it.
 
-Each player who drives too fast has police of their own, and the same three cars at most. The others see and hear them, and can
-get in their way or ram them. During a game they stay at home.
+### Police: `othersPolice.ts`
 
-## The games (`src/rules/together.ts`, `matchPlay.ts`)
+Shown with a `Track` like the cars of players. Gone when nothing was heard of them for a second.
 
-`Match` is the referee: it only knows where everybody is, and keeps `MatchState`. It has no graphics and no network, so a test
-plays a whole evening in a moment. `MatchPlay` is what one player sees of it: the start, the words, the arrows, the coins.
+## Touching each other
 
-**Cops and robbers.** One is the robber, all others are police, and everybody is the robber once.
+### Two players: `contact.ts`
+
+Both computers see the same two cars, a moment apart. Each one moves **only its own** car, with the same formula, so the result fits.
+
+1. Every car has a circle at the nose, in the middle and at the tail.
+2. Who notices first bounces, and sends `hit` with what it means for the other one.
+3. The other one either has noticed it too and has bounced already, or does it now. For 0.3 s after a bump the same two do not count
+   another one.
+4. The heavier car is pushed less. Both are pushed out of each other by a little more than half.
+5. Somebody with an open menu is a rock: not pushed, not dented, and the other one gets out of the way alone.
+
+### Traffic and police of others
+
+Whoever hits a car that another computer drives sends it sliding at once on their own screen, and sends a `push` to the owner. For 0.35 s they do not
+believe news about this car, because the owner did not know of the bump yet. Then the owner's story is the true one for all.
+
+## The two games
+
+`Match` (`src/rules/together.ts`) runs on the computer of the referee only. It gets the place, speed and counters of everybody and keeps one object, `MatchState`,
+which is sent as it is. `MatchPlay` is what each player sees of it. It reacts to a state and not to events, so it does not matter
+when somebody hears of it, and each round is told and paid only once (`id:round`).
+
+```mermaid
+stateDiagram-v2
+  [*] --> ready: somebody wishes a game
+  ready --> run: 5 s
+  run --> over: caught, away, all through the gates
+  over --> ready: next robber
+  over --> ended: everybody was the robber, or it was a race
+  ready --> ended: stopped, or fewer than two are left
+  run --> ended: the same
+```
+
+`ready` brings every car to the start: out of a job, a plane, the train or a menu, and repaired. Only a window that is hidden stays in its menu.
+A place on the map does not count as found because of that: one has to drive there.
+
+**Cops and robbers.** One is the robber, all others are police, and everybody is the robber once, in the order of their numbers.
 
 | | |
 |---|---|
 | Time to get away | 180 s from one police car, 120 s from two, 90 s from three |
 | Head start | 34 m and 3 s |
-| Caught | No more than 2.2 m of air between it and a police car for 5 s; faster with two or three; 2 s when the robber stands |
+| Caught | No more than 2.2 m of air between it and a police car for 5 s; 3.5 s with two, 2.9 s with three; 2 s when the robber stands |
 | Shaken off | The grip is gone after 3 s |
 | Into the water | Caught, or it would be the best way out |
 | Menu of the robber | The clock stops, and nobody can catch it |
 | Coins | 30 for getting away, 20 for each police car that caught it |
 
-**Race.** One of the courses that exist anyway, with everybody at the start at once. It runs as a normal race job on each
-computer, and only the number of gates is sent. The game is over when all are through, or 60 s after the first one. Each car that
-was beaten is worth 15 coins; the last one loses nothing.
+**Race.** One of the courses that exist anyway. It runs as a normal race job on each computer, with its medals and their coins, and only the
+number of gates is sent. It is over when all are through, or 60 s after the first one, or after 15 minutes. Each car that was
+beaten is worth 15 coins more; the last one loses nothing.
 
-A game brings every car to the start: out of a job, a plane or a menu, and repaired. A place on the map does not count as found
-because of that: one has to drive there.
+During a match there are no jobs, no police of the game, no garage and no quick travel.
 
-## What does not work
+## One frame, and one beat
 
-- Friends in other houses. It needs a helper that passes everything on ([future-plans.md](future-plans.md)).
-- Maps of real places. The file stays on one computer, and so does its name. *Play together* is only offered in Honk City.
-- One job for two. Everybody can do their own jobs next to each other.
+In every frame (`Game.updateGame`):
 
-## Trying it on one computer
+1. `control` — nobody drives before the start.
+2. `before` — the others, their police, the clock and the train are moved to where they are now.
+3. The own car, traffic with `company`, own police: as always.
+4. `after` — bumps with players and their police, the match on the screen, and then everything that others have to know is sent.
+
+Ten times a second (`beat`), also while a menu is open and no frame is drawn: is somebody silent, "I am here", and the clock of the match on the
+computer of the referee.
+
+## When something goes wrong
+
+| What | What happens |
+|---|---|
+| No internet | A room cannot be opened or entered, and the menu says so. A game that goes on, goes on |
+| The PeerJS server disappears later | Nothing. The referee tries every 3 s to be found again, for the next guest |
+| The number does not exist | "There is no room with this number" |
+| The computers do not reach each other | After 12 s, with the hint about Wi-Fi and the question that macOS asks |
+| Two versions | Refused, with the advice to load the page again |
+| A fifth player | Refused, "full" |
+| Fast messages are lost or late | See [above](#showing-what-is-somewhere-else). Nobody notices |
+| A guest is silent for 8 s | Is gone for all. The match goes on if two are left |
+| The referee is silent for 8 s, or leaves | The room is closed. Everybody plays on alone, where they are, with their own save |
+| The leader opens a menu | The next one leads, within a tenth of a second |
+| All have a menu open | Nobody leads, and the world stands still |
+| Two get into the train at once | The lower number stays, the other one is back in the car |
+| The robber leaves | The next robber |
+| A broken message | Thrown away |
+
+## Trust and privacy
+
+- **Alone, nobody is asked for anything.** PeerJS is a file of its own, loaded when somebody opens or enters a room.
+- **What the server of PeerJS learns:** the number of the room, and the internet address, like every web page. The menu says so before
+  anybody presses a button. No name, no car, no place; there is no text that one could type.
+- **Only the same network.** PeerJS normally adds helpers that find a way through the internet (STUN and TURN). `iceServers: []` switches them
+  off, so nobody from outside can come in, even if they guess the number.
+- **A map of a real place never leaves the computer**, and neither does its name. *Play together* exists only in Honk City.
+- **Players trust each other.** Every computer says where its own car is, so somebody who changes the program can cheat. These are people in one
+  living room. But no message can break the game of somebody else: each one is checked, and texts are only looked up in lists, never shown.
+- **Saves are never touched** by another computer, except for coins that `prize` gives for a match.
+
+## What the rest of the game does differently
+
+Everything goes through the class `Together`, which `Game` creates. Without a room each answer is "nobody".
+
+| Who asks | What | Why |
+|---|---|---|
+| Traffic | `company` | Brake for others, stay around them, lead or follow |
+| People, cones, trees | `near` | Jump away and fall over also for others |
+| Traffic, people | `reckless` | Police of others brake for nobody |
+| Train | `onRails` | The driver brakes for others on the rails |
+| `nightLights.ts` | `lit` | Headlights and blue lights of others |
+| Navigator, map | `pins` | Where the others are |
+| `policeSystem.ts` | `siren`, `match.playing` | One siren for all, and none of its own during a match |
+| Sky, clock | `hour` | One time of day |
+| Jobs, garage, map | `match.playing` | Closed during a match |
+| Ring at the station | `trainDriver` | The train has a driver already |
+
+## Numbers to turn
+
+| Where | What |
+|---|---|
+| Top of `src/rules/together.ts` | Everything about how the games feel: times, grip, coins |
+| Top of `src/game/together/matchPlay.ts` | Head start, and the rows at the start |
+| Top of `src/link/track.ts` | How far ahead to guess, how softly to correct |
+| Top of `src/link/room.ts` | How many players, and when somebody counts as gone |
+| Top of `src/game/together/sharedWorld.ts` | How many cars, and how often they are sent |
+
+## How it is tested
+
+| What | Where |
+|---|---|
+| Messages that are broken, invented or too long; who is let in and who hears what; tracks with late and lost messages | `tests/link.test.ts` |
+| Both games from start to end, places at the start, bumps, traffic on two computers, the clock | `tests/together.test.ts` |
+| Real browsers with a PeerJS server on this computer: everything above in the real game | `npm run together` |
+| Playing alone is unchanged | `npm run record -- compare` |
 
 ```bash
-npm run together            # two and four browsers, with a PeerJS server on this computer
+npm run together            # two and four browsers
 npm run together -- games   # one part: meet, share, games, four or care
 npm run together -- speed   # what three cars in sight cost
 ```
 
-By hand: `npm run dev`, two windows side by side. A window that is completely covered by another one gets no frames from the browser.
-In the console, `bench.friend().show({ car: 'monster', x: 10, z: 5 })` puts a pretend friend into the city.
+By hand on one computer: `npm run dev`, two windows. Only the window in front plays, the other one goes into its menu, so it looks like a
+friend who has a break. In the console, `bench.friend().show({ car: 'monster', x: 10, z: 5 })` puts a pretend friend into the city.
 
-**Something new that others should see:** does it belong to a car? A field in `CarState`, with a line in `readMessage` and in
-`Together.ownState`. Is it one thing for all? Decide who owns it first; then it is a line in the table above.
+**Never tested:** a bad Wi-Fi. Delay and loss are only imitated in `link.test.ts`.
+
+## Adding something
+
+- **Something new to see on a car:** a field in `CarState`, a line for its check in `messages.ts`, a line where the own state is made, and `OtherCar` shows
+  it. If it is an event, make it a counter.
+- **Something new that exists once:** decide first who owns it. Then a line in the [table](#who-owns-what), and what happens when the owner opens a menu, or
+  leaves.
+- **A new game:** a new `game` in `MatchState`, its rules in `Match`, what one sees in `MatchPlay`, a tile in `togetherScreens.ts`.
+- **A changed message** needs nothing special: two versions never play together. Only `hello` and `no` must stay as they are for ever, or an old
+  version could not be told that it is old.
+
+## What does not work
+
+Friends in other houses, maps of real places, one job for two, two players on one screen. See [future-plans.md](future-plans.md).

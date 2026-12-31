@@ -12,6 +12,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [driving.md](driving.md) | Physics, gears, car bodies, crashes, cameras, sound |
 | [smooth-frames.md](smooth-frames.md) | Why even frames matter more than many, and how the game keeps them even |
 | [together.md](together.md) | Several computers in one city: who talks to whom, who owns what, and the two games |
+| [together-decisions.md](together-decisions.md) | Every decision behind playing together, with what else was possible |
 | [rules.md](rules.md) | Jobs, goals, police, the thief, and saved games |
 | [surprises.md](surprises.md) | **Spoilers!** What is hidden in the world, and how to hide more |
 | [code-map.md](code-map.md) | Every source file and what it is for |

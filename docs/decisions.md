@@ -384,7 +384,7 @@ brakes in time, or it would push a car in front of it for kilometres.
 ## 46. Everybody drives their own car, and one computer drives the rest
 
 When several computers play together, each one calculates its own car and tells the others where it is. Traffic, train and time of
-day belong to one computer at a time ([together.md](together.md)).
+day belong to one computer at a time ([together.md](together.md), with all smaller decisions in [together-decisions.md](together-decisions.md)).
 **Why.** A steering wheel that answers a moment too late feels broken. This way nobody ever waits for the network. A wrong guess about
 somebody else's car is small and fades away.
 **Instead of** the same calculation on every computer, with only the keys being sent (lockstep, or rollback as in Photon Quantum). There every
