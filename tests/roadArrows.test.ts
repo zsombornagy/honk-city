@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { RoadArrows } from '../src/effects/roadArrows';
 import { type Arrow, Guide } from '../src/world/plan';
@@ -46,13 +47,32 @@ describe('the arrows in the picture', () => {
       }
       return all;
     };
-    expect(Math.min(...run(ahead, 2).at(-1)!)).toBe(1);
+    const there = run(ahead, 2).at(-1)!;
     const change = run(other, 2),
       n = other.length;
     for (const now of change)
       expect(Math.min(Math.max(...now.slice(0, n)), Math.max(0, ...now.slice(n)))).toBeLessThan(0.2);
-    expect(change[3].slice(n).every((v) => v > 0.8)).toBe(true);
-    expect(Math.min(...change.at(-1)!)).toBe(1);
+    // What was there is still there a moment later.
+    expect(change[3].slice(n).every((v, i) => v > there[i] * 0.6)).toBe(true);
+    expect(change.at(-1)!.slice(0, n)).toEqual(there);
     expect(change.at(-1)!.length).toBe(n);
+  });
+  it('fade in the distance and in front of the car, and are always of the same size', () => {
+    const arrows = new RoadArrows(flat),
+      sizes = new Set<string>(),
+      at = new THREE.Matrix4(),
+      size = new THREE.Vector3();
+    let faint = 1;
+    for (let k = 0; k < 240; k++) {
+      arrows.show(straight.arrows(100 + k / 12, 0), 0, k / 60);
+      for (let i = 0; i < arrows.mesh.count; i++) {
+        arrows.mesh.getMatrixAt(i, at);
+        size.setFromMatrixScale(at);
+        sizes.add([size.x, size.y, size.z].map((v) => v.toFixed(3)).join());
+      }
+      if (k > 120) faint = Math.min(faint, ...seen(arrows));
+    }
+    expect([...sizes]).toEqual(['1.000,1.000,1.000']);
+    expect(faint).toBeLessThan(0.1);
   });
 });

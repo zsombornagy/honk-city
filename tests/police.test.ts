@@ -1,6 +1,5 @@
 import { Group } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ChaseEvent, Police } from '../src/game/pursuit/police';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
 import { Colliders } from '../src/world/colliders';
@@ -23,21 +22,6 @@ const layout = makeLayout();
 const flat = Object.assign(Object.create(null), { height: () => 0, surface: () => 'road', hilly: () => false });
 const around = { obstacles: new Colliders(), ground: makeGround(layout) };
 const still: PlayerBody = { x: 3.4, y: 0, z: 0, vx: 0, vz: 0, r: 1.1, yaw: 0, mass: 1 };
-/** Along a street at an even speed. */
-const cruise = (t: number, v: number): PlayerBody => ({ ...still, z: -200 + t * v, vz: v });
-/** In a circle that never leaves the police behind. */
-const circle = (t: number): PlayerBody => {
-  const a = t * 0.4;
-  return {
-    ...still,
-    x: Math.sin(a) * 30,
-    z: Math.cos(a) * 30,
-    vx: Math.cos(a) * 12,
-    vz: -Math.sin(a) * 12,
-    yaw: a + Math.PI / 2,
-  };
-};
-
 beforeEach(() => {
   let n = 1;
   vi.spyOn(Math, 'random').mockImplementation(() => {
@@ -139,76 +123,6 @@ describe('a police car on its way', () => {
       c.drive({ x: 900, z: 60 }, 25, DT, around, t);
       expect(around.ground.surface(c.x, c.z, c.y)).not.toBe('water');
     }
-  });
-});
-
-describe('the usual chase', () => {
-  /** Plays a whole chase. Once caught, the player stands still, as the game makes it do. */
-  function chase(player: (t: number) => PlayerBody, seconds = 90) {
-    const police = new Police(),
-      events: [ChaseEvent, number][] = [];
-    police.call(player(0));
-    let held: PlayerBody | undefined,
-      most = 0;
-    for (let t = 0; t < seconds; t += DT) {
-      const event = police.update(DT, t, held ?? player(t), around, true);
-      most = Math.max(most, police.caught);
-      if (event) events.push([event, t]);
-      if (event === 'caught') held = { ...player(t), vx: 0, vz: 0 };
-      if (event) break;
-    }
-    return { police, events, most, held };
-  }
-  it('catches somebody who drives on and does not shake them off', () => {
-    const { events } = chase(circle);
-    expect(events[0][0]).toBe('caught');
-    expect(events[0][1]).toBeLessThan(60);
-  });
-  it('is lost by somebody who is much faster', () => {
-    const { events, most } = chase((t) => cruise(t, 60), 20);
-    expect(events[0]?.[0]).toBe('escaped');
-    expect(most).toBeLessThan(0.5);
-  });
-  it('ends with the police beside the car, and then they drive away', () => {
-    const { police, events, held } = chase(circle);
-    expect(events[0][0]).toBe('caught');
-    expect(police.arrest).toBeDefined();
-    const shown = () => police.cars.filter((c) => c.visible).length,
-      start = events[0][1];
-    let stood = 0,
-      gone = 0,
-      nearest = Infinity;
-    for (let t = 0; t < 14; t += DT) {
-      expect(police.update(DT, start + t, held!, around, true)).toBeUndefined();
-      if (police.arrest) {
-        stood += DT;
-        expect(police.active).toBe(true);
-        expect(shown()).toBeGreaterThan(0);
-        nearest = Math.min(nearest, police.nearest);
-      } else if (shown()) gone += DT;
-    }
-    expect(stood).toBeGreaterThan(1.4);
-    expect(stood).toBeLessThan(6.5);
-    expect(nearest).toBeLessThan(9);
-    // They are seen driving away, and then they are not there any more.
-    expect(gone).toBeGreaterThan(2);
-    expect(police.active).toBe(false);
-    expect(shown()).toBe(0);
-  });
-  it('and a hunt are over in the water', () => {
-    const police = new Police();
-    police.startHunt(60);
-    for (let t = 0; t < 8; t += DT) police.update(DT, t, circle(t), around, true);
-    expect(police.fishOut()?.total).toBe(60);
-    expect(police.active || police.hunt).toBeFalsy();
-    // No new chase while the player is still wet
-    for (let t = 8; t < 20; t += DT) expect(police.update(DT, t, cruise(t, 40), around, true)).toBeUndefined();
-  });
-  it('is over at once when somebody ends it from outside', () => {
-    const { police } = chase(circle);
-    police.stop();
-    expect(police.arrest).toBeUndefined();
-    expect(police.cars.some((c) => c.visible)).toBe(false);
   });
 });
 

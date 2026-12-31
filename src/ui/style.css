@@ -249,62 +249,6 @@ button {
 .middle {
   display: contents;
 }
-.chase {
-  position: absolute;
-  top: 132px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 18px 10px;
-  text-align: center;
-  min-width: 260px;
-  color: #fff;
-  background: #d92d20;
-  animation: alarm 0.5s steps(1) infinite;
-}
-.chase b {
-  font-size: 21px;
-}
-.chase .bar {
-  margin-top: 4px;
-}
-.chase.held .bar i {
-  background: var(--sun);
-}
-@keyframes alarm {
-  0%,
-  100% {
-    background: #d92d20;
-  }
-  50% {
-    background: #2456d0;
-  }
-}
-.limit {
-  position: absolute;
-  right: 240px;
-  bottom: 34px;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: #fff;
-  border: 11px solid #d92d20;
-  box-shadow: 0 0 0 3px var(--ink);
-  font-size: 33px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-.limit.over {
-  animation: pulse 0.35s infinite alternate;
-}
-.inside .limit {
-  right: 40px;
-}
-@keyframes pulse {
-  to {
-    transform: scale(1.18);
-  }
-}
 .fix {
   position: absolute;
   right: 18px;
@@ -404,7 +348,7 @@ button {
   align-items: center;
   gap: 6px;
 }
-.is-touch .middle > :is(.job, .chase, .fix.broken) {
+.is-touch .middle > :is(.job, .fix.broken) {
   position: static;
   transform: none;
   min-width: 0;
@@ -419,7 +363,8 @@ button {
   position: fixed;
 }
 .is-touch .toasts {
-  top: calc(var(--below, 74px) + 6px);
+  /* Below the column in the middle, or below the coins and stars when that is empty. */
+  top: calc(max(var(--below, 0px), 62px) + 6px);
 }
 .is-touch .dash {
   bottom: 120px;
@@ -998,12 +943,10 @@ h3 {
     right: 84px;
   }
   /* Four of them have to fit between the edge and the buttons. */
-  .is-touch .job,
-  .is-touch .chase {
+  .is-touch .job {
     padding: 4px 14px 6px;
   }
-  .is-touch .job b,
-  .is-touch .chase b {
+  .is-touch .job b {
     font-size: 15px;
     line-height: 1.1;
   }
@@ -1023,12 +966,12 @@ h3 {
     font-size: 17px;
   }
   /* Beside the map, where messages begin too: further right is the speed. */
-  .is-touch .middle > :is(.chase, .fix.broken) {
+  .is-touch .middle > .fix.broken {
     align-self: flex-start;
     margin-left: -118px;
   }
   /* Without a task it stands up there itself, where the stars are on the left. */
-  .is-touch .middle > .job.hidden + .chase {
+  .is-touch .middle > .job.hidden + .fix.broken {
     align-self: center;
     margin-left: 0;
   }
@@ -1065,11 +1008,6 @@ h3 {
   }
   .is-touch .toasts {
     max-width: calc(100vw - 102px);
-  }
-  /* The buttons to steer are where it would be, so it is above the speed. */
-  .is-touch .limit {
-    right: 46px;
-    bottom: 262px;
   }
   /* The task needs the width at the top, so the map goes down to the speed, and the horn above the map. */
   .is-touch .map {

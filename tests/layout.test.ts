@@ -4,6 +4,7 @@ import {
   BLOCKS,
   makeGround,
   makeLayout,
+  NETWORK,
   onRoad,
   pathLength,
   rampHeight,
@@ -24,6 +25,19 @@ describe('the city plan', () => {
           expect(solid.hit(roadAt(i) + off, a, 1.5), `road ${i} at ${a}`).toBeUndefined();
           expect(solid.hit(a, roadAt(i) + off, 1.5), `road ${i} at ${a}`).toBeUndefined();
         }
+  });
+
+  it('starts in the lane that leads to the pizzeria, on the right', () => {
+    const { start, pizzeria } = layout,
+      { at, d, edge } = NETWORK.nearest(start),
+      [fx, fz] = [Math.sin(start.yaw), Math.cos(start.yaw)];
+    // To the right of somebody who looks along +z is -x.
+    expect((start.x - at.x) * -fz + (start.z - at.z) * fx).toBeCloseTo(d, 5);
+    expect(d).toBeCloseTo(edge.lane, 1);
+    const ahead = (pizzeria.stop.x - start.x) * fx + (pizzeria.stop.z - start.z) * fz;
+    expect(ahead).toBeGreaterThan(15);
+    // Not on a crossing
+    for (let i = 0; i <= BLOCKS; i++) expect(Math.abs(start.x - roadAt(i))).toBeGreaterThan(9);
   });
 
   it('gives every building an address on a road', () => {

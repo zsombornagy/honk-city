@@ -18,7 +18,7 @@ version says at most that they exist. They are for people who leave the road bec
 | `gem` | Inside the highest hill of `cubes` | One cube is not a stone |
 | `wall` | A yard without a gate, outside of the wall of Old Crumbleton. The sign says 7½ | Tyre tracks lead into the wall, and there it is no wall |
 | `broom` | In that yard | Sweeps by itself. At a honk it drops and pretends to be ordinary for five seconds |
-| `owl` | Anywhere outside at night, after 25 seconds of driving in the dark without a job or the police | Flies over the car and drops a letter. Drive to it to read it. Another one comes after five more minutes in the dark, or in the next night |
+| `owl` | Out on the land and in villages at night, never in Honk City or the two big towns: after 25 seconds of driving in the dark without a job or the police | Flies over the car and drops a letter. Drive to it to read it. Another one comes after five more minutes in the dark, or in the next night |
 
 The first time, each pays 15 coins with a fanfare. Later letters pay 5. When something is found, the menu gets a page
 "Surprises" with what was found so far. It does not say how much is missing, until nothing is.

@@ -99,10 +99,12 @@ const standStill = (bench, car = 'bean') => {
   bench.place(X, Z + 3.4, Math.PI / 2);
   drive(bench, 0.1);
 };
-/** Too fast through the city, until the police have had enough of it. */
-export const speeding = (bench) => {
+/** Through the city, with the first police car close behind. */
+const chased = (bench) => {
   bench.place(-219.4, -200, 0);
-  for (let i = 0; i < 60 && !bench.police.active; i++) drive(bench, 0.25, { gas: 1 });
+  bench.callPolice();
+  for (let i = 0; i < 60 && !(bench.police.cars[0].visible && bench.police.nearest < 30); i++)
+    drive(bench, 0.25, { gas: 0.3 });
 };
 /** On the road, so many metres before the next stop of a job. */
 export const beforeStop = (bench, metres) => {
@@ -431,7 +433,7 @@ export const GROUPS = [
         set: (bench) => {
           bench.save.stats.pizzas = 1;
           bench.save.view = 'inside';
-          speeding(bench);
+          chased(bench);
           const { car, police } = bench;
           drive(bench, 2, { gas: 0.3 });
           police.cars[0].place(car.x + 1.6, car.z - 9, car.yaw - 0.05);
@@ -460,7 +462,7 @@ export const GROUPS = [
       {
         set: (bench) => {
           bench.save.stats.pizzas = 1;
-          speeding(bench);
+          chased(bench);
           drive(bench, 5, { gas: 0.1 });
         },
         photos: {

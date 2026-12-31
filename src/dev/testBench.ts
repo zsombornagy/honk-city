@@ -100,8 +100,9 @@ export class TestBench {
   look(id: number) {
     return this.game.people.inspect(id)[0];
   }
+  /** A chase in which the first car comes at once. */
   callPolice() {
-    this.game.police.police.call(this.game.player.chaseBody);
+    this.game.police.police.startHunt(300, 0.01);
   }
   /** Out of the car and into the plane, without the way to the airport. */
   boardPlane() {

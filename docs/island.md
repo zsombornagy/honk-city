@@ -146,7 +146,7 @@ How the train drives is in [driving.md](driving.md#the-train).
 - **Traffic** (`countryTraffic.ts`): 18 cars for the whole island. They vanish when they are 400 m away and appear somewhere
   else, so there is always somebody on the road: behind the player from 170 m on, but ahead only beyond 310 m, where a car is a dot. `Driver` in `driver.ts` is what they share with the cars of the city.
 - **People** walk along `countryWalks` in towns and villages.
-- **Police** comes from the nearest place it could wait. Fast driving is only forbidden in towns.
+- **Police** in a chase comes from the nearest place it could wait, in towns and in the country.
 - **Lamps**: there is one map of lamp light, painted for the town that is nearest. See [world.md](world.md#day-and-night).
 - **Sound**: `Sound.place` mixes sea, town, birds and crickets for where one is, and the tunnel gives an echo.
 

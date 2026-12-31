@@ -7,45 +7,29 @@ const { page, errors, close } = await open();
 const shot = (name) => out && page.screenshot({ path: `${out}/${name}.png` });
 const say = (...a) => console.log(...a);
 
-// Speeding brings the police; standing still ends it with a fine, driving off ends it with a reward.
+// Nobody is chased for driving fast. In a chase from the menu a fast car can shake them all off, and the task says so all the time.
 const chase = await page.evaluate(() => {
   const bench = window.bench,
-    log = {};
+    log = { before: 0 };
   bench.play();
   bench.save.stats.pizzas = 1;
   bench.save.money = 50;
   bench.save.cars.push('rocket');
   bench.changeCar('rocket');
   bench.car.place(-219.4, -200, 0);
-  window.bench.run(3, () => ({ gas: 0.35 }));
-  log.slow = bench.police.active;
+  for (let i = 0; i < 44; i++) {
+    bench.run(0.25, () => ({ gas: 1 }), false);
+    if (bench.police.cars.some((c) => c.visible)) log.before++;
+  }
+  log.kmh = Math.round(bench.save.stats.topSpeed);
   bench.car.place(-219.4, -200, 0);
-  let t = 0;
-  while (!bench.police.active && t++ < 40) window.bench.run(0.25, () => ({ gas: 1 }));
+  bench.callPolice();
+  bench.run(2.5, () => ({ gas: 0.3 }));
   log.started = bench.police.active;
-  log.kmh = Math.round(bench.car.speed * 3.6);
-  bench.run(0.1);
-  log.goalToo = !document.querySelector('.job').classList.contains('hidden');
-  window.bench.run(2.5, () => ({ gas: 0.3 }));
+  log.task = document.querySelector('.job b').textContent;
   return log;
 });
 await shot('police');
-Object.assign(
-  chase,
-  await page.evaluate(() => {
-    const bench = window.bench,
-      log = {},
-      c = bench.car,
-      money = bench.save.money;
-    let t = 0;
-    while (bench.police.active && t++ < 160)
-      window.bench.run(0.25, () => ({ brake: c.speed > 0.5 ? 1 : 0, handbrake: true }), false);
-    log.caught = bench.save.stats.caught;
-    log.fine = money - bench.save.money;
-    log.caughtAfter = t / 4;
-    return log;
-  }),
-);
 Object.assign(
   chase,
   await page.evaluate(() => {
@@ -59,7 +43,6 @@ Object.assign(
       n = (n * 16807) % 2147483647;
       return n / 2147483647;
     };
-    window.bench.run(9, () => ({ handbrake: true }));
     // Around the outside of the city, flat out and slower only for the corners.
     c.place(-219.4, -200, 0);
     let t = 0,
@@ -85,7 +68,7 @@ Object.assign(
         steer: Math.max(-1, Math.min(1, -turn * 2.4)),
       };
     };
-    while (bench.save.stats.escapes === 0 && t++ < 500) {
+    while (bench.save.stats.escapes === 0 && bench.police.active && t++ < 500) {
       if (bench.damage >= 1) bench.fix();
       window.bench.run(0.25, lap, false);
       if (bench.police.active) {
@@ -97,17 +80,14 @@ Object.assign(
     log.after = t / 4;
     log.far = Math.round(far);
     log.close = Math.round(close);
-    log.caughtAgain = bench.save.stats.caught - 1;
-    log.kmhMax = Math.round(bench.save.stats.topSpeed);
     bench.police.stop();
     Math.random = chance;
     return log;
   }),
 );
 say('police', chase);
-assert(
-  !chase.slow && chase.started && !chase.goalToo && chase.caught === 1 && chase.fine === 10 && chase.escapes === 1,
-);
+assert(chase.before === 0 && chase.kmh > 120, 'nobody comes because of the speed');
+assert(chase.started && /Get away/.test(chase.task) && chase.escapes === 1, 'a fast car shakes them off');
 
 // A chase from the menu: rings and garage are closed, it can be won, lost and given up, and nobody jumps out of it.
 const hunt = await page.evaluate(() => {
@@ -134,12 +114,13 @@ const hunt = await page.evaluate(() => {
   log.hint = document.querySelector('.places p[role=status]')?.textContent;
   bench.play();
   // Stands still and is caught
-  const { hunts } = save.stats,
-    fined = save.stats.caught;
+  const { hunts, caught } = save.stats;
   let t = 0;
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
-  log.lost = save.stats.hunts === hunts && save.stats.caught === fined;
+  log.lost = save.stats.hunts === hunts && save.stats.caught === caught + 1;
+  // "Get away! 1:20" would be nonsense beside "Got you!".
+  log.told = document.querySelector('.job').classList.contains('hidden');
   // The police stay for a moment, and they stand in the ring of the garage.
   bench.run(6, () => ({ handbrake: true }), false);
   log.stopped = bench.playing && !bench.police.active;
@@ -187,6 +168,7 @@ say('hunt', hunt);
 assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
 assert.match(hunt.hint, /^No jumping in a chase/);
 assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);
+assert(hunt.told, 'the clock of the chase is gone when it is lost');
 assert(hunt.stopped && hunt.stays, 'nobody is pulled into the garage after a chase');
 assert(hunt.ways[0] && hunt.ways[1] === 0 && hunt.shows === 0, 'no way to a ring that is not there');
 assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('Get away'));
@@ -243,15 +225,22 @@ const arrest = await page.evaluate(() => {
   bench.save.money = 50;
   const p = bench.police.cars[0];
   let i = 0;
-  // It takes them 15 to 50 seconds, and sometimes the road ends before. Then they get another one.
-  for (let road = 0; road < 3 && !bench.police.arrest; road++) {
-    bench.police.stop();
-    bench.stand(bench.island.onWay('Lake Road', 0.1), 12);
-    bench.callPolice();
-    for (i = 0; !bench.police.arrest && window.pull(i, 12); i++) {
-      if (p.distance < 3) log.touches++;
-      if (p.dizzy > 0) log.thrown++;
-    }
+  // Three of them are around a slow car.
+  bench.police.stop();
+  bench.stand(bench.island.onWay('Lake Road', 0.1), 6);
+  bench.callPolice();
+  window.pull(0, 6);
+  window.pull(1, 6);
+  for (const [n, c] of bench.police.cars.entries()) {
+    const { x, z, yaw, y } = bench.island.onWay('Lake Road', 0.092 - n * 0.004);
+    c.place(x, z, yaw, y);
+    c.speed = 6;
+    c.arrive();
+    c.visible = true;
+  }
+  for (i = 2; !bench.police.arrest && window.pull(i, 6); i++) {
+    if (p.distance < 3) log.touches++;
+    if (bench.police.cars.some((c) => c.dizzy > 0)) log.thrown++;
   }
   // Neither the button nor the menu is a way out of their hands.
   bench.pause();
@@ -276,13 +265,13 @@ const arrest = await page.evaluate(() => {
   return log;
 });
 say('arrest', arrest);
-assert(arrest.caught === 1 && arrest.coins === 40, 'the police catch a car that drives on');
+assert(arrest.caught === 1 && arrest.coins === 50, 'the police catch a car that drives on');
 assert(arrest.stays, 'nobody jumps out of their hands');
 assert.equal(arrest.thrown, 0, 'the police do not bounce off');
-assert(arrest.speed[0] > 8 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
+assert(arrest.speed[0] > 3 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
 assert(arrest.over && arrest.home && arrest.gone && arrest.drives > 4, 'they drive home, and the player drives on');
 
-// The water is no way out, neither of a chase nor of a hunt.
+// The water is no way out.
 const wet = await page.evaluate(async () => {
   const { bench } = window,
     log = {},
@@ -301,26 +290,19 @@ const wet = await page.evaluate(async () => {
       const look = () => (bench.rescuing ? setTimeout(look, 50) : done());
       look();
     });
-  bench.save.money = 50;
-  const { caught, escapes } = stats;
-  let dive = await swim();
-  bench.callPolice();
-  for (let i = 0; i < 60; i++) bench.tick();
-  dive();
-  log.chase = [bench.rescuing, stats.caught - caught, stats.escapes - escapes, bench.police.active];
-  await waitForRoad();
-  dive = await swim();
+  const { caught } = stats;
+  const dive = await swim();
   bench.startHunt(5);
   bench.run(6, undefined, false);
   log.hunting = !!bench.police.hunt;
   dive();
-  log.hunt = [bench.rescuing, !!bench.police.hunt, bench.police.active];
+  log.hunt = [bench.rescuing, !!bench.police.hunt, bench.police.active, stats.caught - caught];
   await waitForRoad();
   bench.police.stop();
   return log;
 });
 say('wet', wet);
-assert.deepEqual(wet, { chase: [true, 1, 0, false], hunting: true, hunt: [true, false, false] });
+assert.deepEqual(wet, { hunting: true, hunt: [true, false, false, 1] });
 
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
@@ -330,6 +312,7 @@ loose.jumps = await page.evaluate(() => {
     const at = bench.island.onWay('Lake Road', 0.5);
     bench.stand(at);
     bench.callPolice();
+    bench.tick();
     const p = bench.police.cars[0];
     p.place(at.x + Math.sin(at.yaw) * ahead, at.z + Math.cos(at.yaw) * ahead, at.yaw, at.y);
     for (let i = 0; i < 60 * 6 && bench.police.active; i++) {

@@ -125,8 +125,8 @@ Nobody should have to let go of the wheel, also when it has no paddles set up be
 
 | In a menu | Does |
 |---|---|
-| The little cross | Moves. It works without any setup: `CrossFinder` knows it by its resting value |
-| Paddles | Move up and down |
+| The little cross, arrow keys | Moves: up and down go to the row above and below, left and right to the button beside (`src/ui/rows.ts`). It works without any setup: `CrossFinder` knows it by its resting value |
+| Paddles, Tab | Go through all buttons, one after the other |
 | Buttons to look left and right | Left and right |
 | Horn | Chooses. On a slider it takes hold, the paddles move it, and the horn lets go |
 | Menu | Back |

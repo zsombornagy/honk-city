@@ -63,7 +63,7 @@ describe('a game controller', () => {
         input.poll(0.016);
         return [...input.menuKeys];
       };
-    expect([push(0), push(0.9), push(0.9), push(0), push(-0.9)]).toEqual([[], ['next'], [], [], ['prev']]);
+    expect([push(0), push(0.9), push(0.9), push(0), push(-0.9)]).toEqual([[], ['down'], [], [], ['up']]);
   });
   it('is called by the names on its buttons while it is in use', () => {
     const input = new Input(),
@@ -148,7 +148,7 @@ describe('a controller beside a wheel', () => {
     const { input, wheel } = both('standard');
     press(wheel, 13);
     input.poll(0.016);
-    expect(input.menuKeys).toEqual(['next']);
+    expect(input.menuKeys).toEqual(['down']);
     press(wheel, 13, 0);
     press(wheel, 1);
     input.poll(0.016);
@@ -237,7 +237,7 @@ describe('a wheel in the menus', () => {
         keys();
         return seen;
       };
-    expect([UP, RIGHT, DOWN, LEFT].map(push)).toEqual([['prev'], ['right'], ['next'], ['left']]);
+    expect([UP, RIGHT, DOWN, LEFT].map(push)).toEqual([['up'], ['right'], ['down'], ['left']]);
     // A corner is no direction.
     expect(push(-5 / 7)).toEqual([]);
   });

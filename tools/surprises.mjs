@@ -206,7 +206,7 @@ const mail = await page.evaluate(() => {
         to = slow ? Math.atan2(slow.x - bench.car.x, slow.z - bench.car.z) : way.yaw;
       Object.assign(bench.car, { vx: Math.sin(to) * 10, vz: Math.cos(to) * 10 });
       bench.tick();
-      if (owl.busy && !seen.came) seen.came = t;
+      if (owl.busy && !seen.came) seen.came = t + 1 / 60;
     }
   };
   bench.stand(way, 10);
@@ -214,14 +214,23 @@ const mail = await page.evaluate(() => {
   seen.day = owl.busy;
   bench.save.dayMode = 'night';
   bench.setHour(23);
+  // In the city it is too bright and too loud for it.
+  seen.city = 0;
+  for (let i = 0; i < 35 * 60; i++) {
+    if (i % 600 === 0) bench.place(-219.4, -200, 0, 12);
+    bench.car.vz = 12;
+    bench.tick();
+    if (owl.busy) seen.city++;
+  }
+  bench.stand(way, 10);
   cruise(50);
   bench.draw();
   return { ...seen, letters: bench.save.letters, found: found('owl') };
 });
 await shot('mail');
 check(
-  'mail comes only at night, and can be fetched',
-  !mail.day && mail.came > 20 && mail.letters === 1 && mail.found,
+  'mail comes only at night and outside of the city, where it has waited, and can be fetched',
+  !mail.day && !mail.city && mail.came > 0 && mail.came < 3 && mail.letters === 1 && mail.found,
   mail,
 );
 

@@ -18,9 +18,11 @@ import { chosen } from './choices';
 import { BUTTONS, type ButtonChoices, controllerButton, inUse, standardBindings, stickSteer } from './controller';
 import { isFree, KEYS, type KeyChoices, type KeyUse, keyName, keyOf, type Layout } from './keys';
 
-/** `left` and `right` move sliders; on everything else they are the same as `prev` and `next`. */
-export type MenuKey = 'prev' | 'next' | 'left' | 'right' | 'ok' | 'back';
-const CROSS_KEYS: Record<Direction, MenuKey> = { up: 'prev', right: 'right', down: 'next', left: 'left' };
+/**
+ * `up` and `down` go to another row. `prev` and `next` go through all buttons one after the other, for paddles and wheels with only two
+ * buttons to spare. `left` and `right` do the same, and move sliders.
+ */
+export type MenuKey = 'prev' | 'next' | Direction | 'ok' | 'back';
 /** What the buttons of a wheel or controller do in a menu, so nobody has to let go of the wheel. */
 const MENU_ACTIONS: Partial<Record<Action, MenuKey>> = {
   menuUp: 'prev',
@@ -44,8 +46,8 @@ const CONTROLLER_MENU: Record<number, MenuKey> = {
   4: 'prev',
   5: 'next',
   9: 'back',
-  12: 'prev',
-  13: 'next',
+  12: 'up',
+  13: 'down',
   14: 'left',
   15: 'right',
 };
@@ -53,7 +55,7 @@ const CONTROLLER_MENU: Record<number, MenuKey> = {
 const CROSS_AND_BACK = [1, 12, 13, 14, 15];
 const MENU_BUTTONS: Action[] = ['menuUp', 'menuDown', 'menuOk'];
 const isAction = (use: string): use is Action => (ACTIONS as readonly string[]).includes(use);
-const CROSS_MOVES = Object.values(CROSS_KEYS);
+const CROSS_MOVES: Direction[] = ['up', 'right', 'down', 'left'];
 /** A button that is held moves on by itself: after so many seconds, and then every so many. */
 const REPEAT_AFTER = 0.45,
   REPEAT = 0.12;
@@ -342,8 +344,10 @@ export class Input {
     this.tapped = [];
     for (const code of this.typed) {
       for (const use of this.usesOf(code)) if (isAction(use)) this.pressed.add(use);
-      if (/^(ArrowUp|KeyW|ShiftTab)$/.test(code)) this.menuKeys.push('prev');
-      if (/^(ArrowDown|Tab|KeyS)$/.test(code)) this.menuKeys.push('next');
+      if (code === 'ShiftTab') this.menuKeys.push('prev');
+      if (code === 'Tab') this.menuKeys.push('next');
+      if (/^(ArrowUp|KeyW)$/.test(code)) this.menuKeys.push('up');
+      if (/^(ArrowDown|KeyS)$/.test(code)) this.menuKeys.push('down');
       if (/^(ArrowLeft|KeyA)$/.test(code)) this.menuKeys.push('left');
       if (/^(ArrowRight|KeyD)$/.test(code)) this.menuKeys.push('right');
       if (/^(Enter|NumpadEnter|Space)$/.test(code)) this.menuKeys.push('ok');
@@ -357,7 +361,7 @@ export class Input {
     this.typedMenuKeys = [...this.menuKeys];
 
     const now = new Set<string>(),
-      menu = new Set<MenuKey>(this.cross.pressed(pads).map((d) => CROSS_KEYS[d]));
+      menu = new Set<MenuKey>(this.cross.pressed(pads));
     Object.assign(this.aim, { x: 0, y: 0 });
     const edge = (id: string, down: boolean) => {
       if (down) now.add(id);
@@ -396,8 +400,8 @@ export class Input {
       const [x = 0, y = 0, across = 0, up = 0] = controllers.includes(p) ? p.axes : [];
       if (Math.abs(across) > 0.2) look.turn += across;
       if (Math.abs(up) > 0.2) look.lift = up;
-      if (y < -0.6) menu.add('prev');
-      if (y > 0.6) menu.add('next');
+      if (y < -0.6) menu.add('up');
+      if (y > 0.6) menu.add('down');
       if (x < -0.6) menu.add('left');
       if (x > 0.6) menu.add('right');
       const { menu: open } = chosen(BUTTONS, this.buttonChoices);

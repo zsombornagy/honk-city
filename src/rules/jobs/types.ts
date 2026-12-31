@@ -101,8 +101,6 @@ export interface JobDefinition {
   riderSize?: number;
   /** What passengers say on the way. */
   chat?: string[];
-  /** The police do not mind fast driving. */
-  mayDriveFast?: boolean;
   siren?: boolean;
   /** The stops move: the player follows the thief. */
   chasesThief?: boolean;

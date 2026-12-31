@@ -74,8 +74,6 @@ export class JobDirector {
   destination?: Destination;
   /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren, and in a plane there are none. */
   closed = false;
-  /** The police are after the player. Then nobody wants to hear what else there is to do. */
-  chased = false;
   /** Seconds the car has been standing in a ring. */
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
@@ -247,8 +245,7 @@ export class JobDirector {
         `${this.destination.icon} ${this.destination.name}`,
         `${roundMetres(this.distance())} m${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
       );
-    } else if (this.chased) hud.hideJob();
-    else {
+    } else {
       const goal = suggestion(save, HONK_CITY);
       if (goal) {
         const [n, max] = goal.progress(save);

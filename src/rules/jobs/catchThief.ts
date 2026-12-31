@@ -8,7 +8,6 @@ export const catchThief: JobDefinition = {
   name: 'Catch the thief',
   about: 'Somebody stole all the socks! Bump the car three times.',
   color: 0x3d7bff,
-  mayDriveFast: true,
   siren: true,
   chasesThief: true,
   startsAt: (layout) => layout.policeStation.stop,

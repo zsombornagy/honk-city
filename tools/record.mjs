@@ -116,14 +116,9 @@ await page.evaluate(async () => {
         j.done ? '' : j.definition.title(j),
       ],
       path: bench.path.length,
-      police: [
-        bench.police.active,
-        round(bench.police.escaped),
-        round(bench.police.caught),
-        round(Math.min(near, 999)),
-      ],
+      police: [bench.police.active, round(bench.police.caught), round(Math.min(near, 999))],
       traffic: bench.traffic.map((d) => [round(d.x), round(d.z)]).slice(0, 5),
-      hud: [...document.querySelectorAll('.job b, .job span, .purse, .clock, .chase, .limit, .fix')]
+      hud: [...document.querySelectorAll('.job b, .job span, .purse, .clock, .fix')]
         .map((e) => `${e.closest('.hidden') ? '-' : ''}${e.textContent}`)
         .join('/'),
     });

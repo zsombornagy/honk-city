@@ -42,7 +42,7 @@ cannot reach, add it there first and see it fail.
 | `save.test.ts` | Migration steps, broken and damaged saves, versions that never existed, controls of a wheel that cannot work, chosen keys that cannot be used, a browser that refuses to store |
 | `licences.test.ts` | The licence of everything in the published game is shown, also of what a package brings along |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
-| `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
+| `jobs.test.ts`, `layout.test.ts` | Distances, pay, that every spot can be reached, and that the car begins in the right lane |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, nobody falls from the meadow into the tunnel, and there is a way from everywhere to everywhere |
 | `coast.test.ts` | The coast of Honk City: wet where it is drawn, no square, nothing in the sea that stood on land, unchanged at the bridges; the pond in town |
 | `nature.test.ts` | Birds land on dry ground and fly away before a car is there; butterflies and birds sleep at night; none of them takes numbers from the luck of the game; the beam over a ring hangs high |
@@ -55,7 +55,7 @@ cannot reach, add it there first and see it fail.
 | `album.test.ts` | Both albums are complete and their names are unique |
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
 | `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
-| `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, and never point two ways |
+| `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, never point two ways, and fade without changing their size |
 | `rooms.test.ts` | A room behind a window is as high as the window, and an office is not a shop |
 | `standStill.test.ts` | Houses stay where they were built, windmills turn, and what is built later stands in its place |
 | `batch.test.ts` | Shapes that are melted into one share their corners, look the same as before, and leave the shape alone that they were made from |
@@ -67,11 +67,11 @@ cannot reach, add it there first and see it fail.
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `timings.test.ts` | The times of loading: nothing is lost, and the same name twice is added up |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards; no frame without time after a rest |
-| `police.test.ts` | The usual chase: police that do not bounce off, that catch somebody who drives on, that stop them and then drive away; ramps, and no wheels in the water |
+| `police.test.ts` | How one police car drives: it does not bounce off, goes around a slow car, jumps from ramps, and keeps its wheels out of the water |
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
-| `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
+| `hunt.test.ts` | The chase from the menu: that none begins by itself, when it is won and lost, police that come back, stop the car and then drive away, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
 | `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body, and what the driver of each car can see: a windscreen that is more than a slit, a mirror above the road |
 | `bridges.test.ts` | Nothing that a bridge stands on is on a road below, and no bridge hangs in the air because of that |
 | `mapPins.test.ts` | Pins on the small map: beside each other, the goal in its true place, the police beside the arrow of the player, no jumps |
@@ -79,6 +79,7 @@ cannot reach, add it there first and see it fail.
 | `playerCar.test.ts` | The real car of the player among real walls: every car at every angle comes off a thin wall or the train that it stands across, without a jump, and out again wherever one drives off the roof of the tunnel. A car that is put back on its slope does not tremble in the picture |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
 | `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
+| `rows.test.ts` | Up and down in a menu: the nearest button in the next row, and the same column again after a wide one |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `link.test.ts` | Messages that are broken, invented or too large are thrown away; who is let into a room, who hears what, who is gone; the way into a room, with *Stop* and late answers at every moment, and PeerJS that is really stopped; numbers that are never given twice; a car that moves evenly although messages are late, lost or in the wrong order |
 | `together.test.ts` | Cops and robbers and the race from start to end, with players who leave, and ties; sixty rooms in which anything happens, and no coin is ever lost; a free place for everybody at every start; the referee; who leads and who drives the train; two cars that bump come to the same end on both computers, and no bump counts twice; what others hear of the own car; traffic that is the same on two computers |

@@ -138,7 +138,7 @@ const tests = {
           await press(c, 'Enter');
           return;
         }
-        await press(c, 'ArrowDown');
+        await press(c, 'Tab');
       }
       assert.fail(`cannot reach "${text}"`);
     };

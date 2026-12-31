@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.17.1',
+    date: '2026-12-31',
+    title: 'Drive as fast as you like',
+    news: [
+      { icon: '👮', text: 'The police only chase you when you ask for it: “Police chase” in the menu.' },
+      { icon: '🏹', text: 'The arrows on the road fade in and out quietly.' },
+      { icon: '🎮', text: 'Up and down in a menu go to the row above and below.' },
+      { icon: '🛣️', text: 'You begin on the right side of the road, and no engine starts out of nowhere.' },
+    ],
+  },
+  {
     version: '2.17.0',
     date: '2026-12-31',
     title: 'Off to a quick start',

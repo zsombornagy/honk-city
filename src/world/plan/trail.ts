@@ -18,10 +18,10 @@ const OFF_ROAD = 9;
 /** There are never more arrows than this. */
 export const MOST_ARROWS = Math.ceil(REACH / APART) + 1;
 
-/** An arrow on the road. `size` is 0..1: they grow in the distance and shrink in front of the car. */
+/** An arrow on the road. `strength` is 0..1: they appear out of nothing in the distance and are gone in front of the car. */
 export interface Arrow extends Point {
   yaw: number;
-  size: number;
+  strength: number;
   /** Counts the arrows from the target, so each one keeps its number while the car drives. */
   id: number;
 }
@@ -143,7 +143,7 @@ export class Guide {
         x: (a.x + 2 * b.x + c.x) / 4,
         z: (a.z + 2 * b.z + c.z) / 4,
         yaw: this.yaw(s),
-        size: clamp(Math.min((s - from) / 3, (from + REACH - s) / 14), 0, 1),
+        strength: clamp(Math.min((s - from) / 3, (from + REACH - s) / 14), 0, 1),
         id,
       });
     }
@@ -161,7 +161,7 @@ export class Guide {
       if (s >= this.length && far < Math.max(before, STEP)) break;
       yaw += clamp(wrapAngle(Math.atan2(aim.x - x, aim.z - z) - yaw), -STEP / CIRCLE, STEP / CIRCLE);
       if (done >= due) {
-        all.push({ x, z, yaw: wrapAngle(yaw), size: clamp((REACH - done) / 14, 0, 1), id: -all.length });
+        all.push({ x, z, yaw: wrapAngle(yaw), strength: clamp((REACH - done) / 14, 0, 1), id: -all.length });
         due += APART;
       }
       x += Math.sin(yaw) * STEP;

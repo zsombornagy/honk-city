@@ -277,13 +277,7 @@ drives out earlier gets the rest next time: painting would make the driving stut
 
 ## 37. The chase from the menu uses the same police
 
-`Police` has a second way to play, `hunt`, instead of a class of its own or a job.
-**Why.** The hard part is how officers drive, and that is the same. Only three things differ: when cars come, when they go, and what
-ends it. A job has stops, a ring at the beginning and a way to go; a hunt has none of them.
-**Instead of** a longer version of the usual chase. There the police give up, one can hide in the garage, and a car
-that was left behind is put next to the player again. That is fine for one minute, but in five it is either too easy or never
-gives a moment to breathe.
-**Costs.** Some lines in `Police` ask which of the two it is.
+**No longer true:** since version 2.17.1 it is the only chase there is. See [48](#48-the-police-come-only-when-somebody-asks-for-them).
 
 ## 38. The way lies on the road
 
@@ -306,7 +300,7 @@ did not follow them exactly.
 
 ## 39. The police catch a car that drives
 
-In the usual chase it is enough to have a police car at the bumper for some seconds. Before, only a car that stood still was caught.
+It is enough to have police cars at the bumper for some seconds, two at least. Before, only a car that stood still was caught.
 **Why.** Nobody stops. So the police came, touched the car, flew off as from a rubber wall and came again, until a minute had
 passed. It looked broken, and it was: there was no way for them to win.
 **Instead of** police that block the road, or push so hard that the car spins. That is how it is done in films, and with a wheel in the hands of
@@ -404,3 +398,13 @@ buttons of a steering wheel.
 **Instead of** a program that one computer in the house has to start. It would need no internet, but a page from the web may not
 talk to it without certificates.
 **Costs.** Without internet nobody can open a room. If the server of PeerJS disappears, one line in `src/link/peer.ts` has to name another one.
+
+## 48. The police come only when somebody asks for them
+
+There is no speed limit. A chase begins in the menu, with a time that the player chooses.
+**Why.** Up to version 2.17.0 more than 90 km/h in town brought the police. That is a joke that works a few times. But nearly every car is faster, the
+streets are long and straight, and driving fast is what people want here, so somebody was after them nearly all the time, also in the middle of
+something else. A chase is fun for somebody who has decided to be chased.
+**Instead of** a switch in the settings, a higher limit or a longer pause between two chases. Each of them keeps two kinds of chase with different rules
+alive, and the second one was the reason for most special cases in `Police`: fines, a sign, a bar of its own, and jobs that may drive fast.
+**Costs.** The city lost a surprise. Whoever never opens the menu does not meet the police; a goal points there.

@@ -89,11 +89,9 @@ export function makeScreenHost(game: Game): ScreenHost {
         ? 'No jumping in a game with others!'
         : player.ride
           ? `Get out of the ${player.ride.name} first. Then you can jump to places again.`
-          : game.police.police.hunt
+          : game.police.police.active
             ? 'No jumping in a chase! Win it, or give up in the menu.'
-            : game.police.police.active
-              ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
-              : undefined,
+            : undefined,
     target: () => {
       const { destination } = jobs;
       return destination && !jobs.current

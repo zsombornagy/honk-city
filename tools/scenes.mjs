@@ -20,8 +20,8 @@ const shot = async (name, f) => {
 await shot('police', () => {
   const bench = window.bench;
   bench.car.place(-219.4, -200, 0);
-  let t = 0;
-  while (!bench.police.active && t++ < 60) window.bench.run(0.25, () => ({ gas: 1 }), false);
+  bench.callPolice();
+  bench.run(4, () => ({ gas: 0.3 }), false);
   window.bench.run(5, () => ({ gas: 0.1 }), false);
   const p = bench.police.cars[0];
   window.from([p.x + Math.sin(p.yaw + 0.7) * 7, 2.6, p.z + Math.cos(p.yaw + 0.7) * 7], [p.x, 1, p.z]);

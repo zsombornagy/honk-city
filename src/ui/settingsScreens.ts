@@ -59,7 +59,7 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
     'Settings',
     back,
     setting(
-      'View',
+      'Camera',
       choice<View>(
         VIEWS,
         () => save.view,

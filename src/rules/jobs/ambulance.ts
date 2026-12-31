@@ -26,7 +26,6 @@ export const ambulance: JobDefinition = {
     'Do hospitals have pudding?',
     'Turn on the siren! Please!',
   ],
-  mayDriveFast: true,
   siren: true,
   startsAt: (layout) => layout.hospital.stop,
   plan({ layout, addHouse, addBuilding }) {

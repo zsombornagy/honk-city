@@ -385,20 +385,6 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/drive_goal_computer.webp"><img src="screens/drive_goal_computer.webp" alt="A goal is reached, with a new star" width="520"></a> | <a href="screens/drive_goal_phone.webp"><img src="screens/drive_goal_phone.webp" alt="A goal is reached, with a new star" width="400"></a> | <a href="screens/drive_goal_upright.webp"><img src="screens/drive_goal_upright.webp" alt="A goal is reached, with a new star" width="150"></a> |
 | `drive_goal_computer` | `drive_goal_phone` | `drive_goal_upright` |
 
-### Faster than allowed
-
-| Computer | Phone | Phone, held upright |
-| --- | --- | --- |
-| <a href="screens/drive_too_fast_computer.webp"><img src="screens/drive_too_fast_computer.webp" alt="Faster than allowed" width="520"></a> | <a href="screens/drive_too_fast_phone.webp"><img src="screens/drive_too_fast_phone.webp" alt="Faster than allowed" width="400"></a> | <a href="screens/drive_too_fast_upright.webp"><img src="screens/drive_too_fast_upright.webp" alt="Faster than allowed" width="150"></a> |
-| `drive_too_fast_computer` | `drive_too_fast_phone` | `drive_too_fast_upright` |
-
-### The police are after you
-
-| Computer | Phone | Phone, held upright |
-| --- | --- | --- |
-| <a href="screens/drive_police_computer.webp"><img src="screens/drive_police_computer.webp" alt="The police are after you" width="520"></a> | <a href="screens/drive_police_phone.webp"><img src="screens/drive_police_phone.webp" alt="The police are after you" width="400"></a> | <a href="screens/drive_police_upright.webp"><img src="screens/drive_police_upright.webp" alt="The police are after you" width="150"></a> |
-| `drive_police_computer` | `drive_police_phone` | `drive_police_upright` |
-
 ### A chase from the menu, and they have a hold of the car
 
 | Computer | Phone | Phone, held upright |

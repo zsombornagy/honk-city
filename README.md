@@ -1,8 +1,8 @@
 # Honk City
 
 A silly little city on a big island to drive around in, made for steering wheels. Deliver pizza, drive a taxi, put out
-fires, catch the sock thief, race up a mountain, bowl with your car, find 40 stars and spend the money in the garage. Too
-fast? Then the police come. It runs in the browser, with nothing to install.
+fires, catch the sock thief, race up a mountain, bowl with your car, find 40 stars and spend the money in the garage, or let the
+police chase you. It runs in the browser, with nothing to install.
 
 **Play: https://zsombornagy.github.io/honk-city/**
 
@@ -57,9 +57,8 @@ end of a jump, stars in hidden places, and 53 goals. *Menu → Things to do* lis
   [How it works](docs/maps.md).
 - **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
   bump into each other, play cops and robbers, or race. [How it works](docs/together.md).
-- **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide in.
-- **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or shake them off for a
-  minute. If they stay at your bumper, they stop you, and that costs 10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
+- **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
+  in, and nobody comes unless you ask. Two or three at your bumper stop you.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay

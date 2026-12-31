@@ -96,9 +96,9 @@ export interface Save extends Progress {
 export type View = 'behind' | 'inside' | 'bonnet' | 'far';
 export const VIEWS: Record<View, string> = {
   behind: 'Behind the car',
-  inside: 'Inside the car',
+  inside: 'Driver’s seat',
   bonnet: 'On the bonnet',
-  far: 'From far away',
+  far: 'Further back',
 };
 const noProgress = (): Progress => ({ stars: [], medals: {}, times: {}, found: [] });
 export const newSave = (): Save => ({

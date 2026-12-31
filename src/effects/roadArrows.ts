@@ -123,7 +123,8 @@ export class RoadArrows {
     this.laid.forEach((a, i) => {
       mesh.setMatrixAt(i, a.matrix);
       // Slowly at first and slowly at the end
-      alpha.setX(i, a.seen * a.seen * (3 - 2 * a.seen));
+      const seen = a.seen * a.strength;
+      alpha.setX(i, seen * seen * (3 - 2 * seen));
       // A wave of light that runs ahead
       const wave = Math.max(0, Math.sin(time * 5 + a.id * 0.9)) ** 3;
       mesh.setColorAt(i, color.setScalar(0.9 + 0.2 * wave));
@@ -155,7 +156,7 @@ export class RoadArrows {
     this.laid = [...now, ...stay];
   }
   /** Puts it flat on the road, also on a slope. Returns the height there. */
-  private lieDown({ x, z, yaw, size, matrix }: Laid, floor: number): number {
+  private lieDown({ x, z, yaw, matrix }: Laid, floor: number): number {
     const { across, up, along } = this,
       dx = Math.sin(yaw),
       dz = Math.cos(yaw),
@@ -169,10 +170,7 @@ export class RoadArrows {
     along.set(dx * HALF * 2, front - back, dz * HALF * 2).normalize();
     across.set(dz * HALF * 2, right - left, -dx * HALF * 2).normalize();
     up.crossVectors(along, across).normalize();
-    matrix
-      .makeBasis(across, up, along)
-      .scale(new THREE.Vector3(size, 1, size))
-      .setPosition(x, here + ABOVE, z);
+    matrix.makeBasis(across, up, along).setPosition(x, here + ABOVE, z);
     return here;
   }
 }

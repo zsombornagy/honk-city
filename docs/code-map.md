@@ -384,6 +384,7 @@ What the player reads and presses.
 | `loading.ts` | The loading screen, and what it says when something fails |
 | `loadingTimes.ts` | The small table with the times of loading, in the corner of the loading screen and of the first screen |
 | `mapScreen.ts` | The big map with names |
+| `rows.ts` | Which button is above or below another one |
 | `screens.ts` | All menus, and moving through them without a mouse |
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
@@ -412,7 +413,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
-| `policeSystem.ts` | Messages, fines and rewards of the police, also in a chase against the clock |
+| `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
 | `planeTrips.ts` | Getting into the plane and out of it, and what one is told in the air |
 | `rides.ts` | Everything that is driven instead of a car, in one object |
@@ -451,7 +452,7 @@ Cars that chase or flee. They know nothing about coins or messages.
 |---|---|
 | `escape.ts` | Which street the thief takes, in the city and on free roads |
 | `materials.ts` | Stripes, light bars and bags |
-| `police.ts` | When the police come, when they give up, when they have you, and how they stop you and drive home |
+| `police.ts` | When police cars join a chase, when they are shaken off, when they have you, and how they stop you and drive home |
 | `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
 | `roadCar.ts` | Steering, walls and bumps for all of these cars |
 | `thief.ts` | The thief: the car, and how fast it flees |

@@ -22,16 +22,16 @@
     #loading h1 span { color: #ffc93c; }
     #loading .road { position: relative; width: min(620px, 82vw); height: 26px; margin-top: 74px; background: #5b5f68; border: 4px solid #1f2a44; border-radius: 16px; }
     #loading .road::before { content: ""; position: absolute; left: 16px; right: 16px; top: 7px; height: 4px; background: repeating-linear-gradient(90deg, #fff 0 22px, transparent 22px 40px); }
-    #loading .track { position: absolute; left: 0; right: 92px; bottom: 8px; transform: translateX(0); transition: transform .5s ease-out; }
+    #loading .track { position: absolute; left: 0; right: 92px; bottom: 8px; transform: translateX(0); transition: transform .5s linear; }
     #loading .car { width: 92px; height: 62px; position: relative; animation: bounce .34s infinite alternate ease-in-out; }
     #loading .car svg { position: absolute; inset: 0; }
     #loading .car i { position: absolute; bottom: 0; width: 22px; height: 22px; border-radius: 50%; border: 5px solid #1f2a44; background: conic-gradient(#dfe4ea 0 12%, #8b929c 12% 25%, #dfe4ea 25% 37%, #8b929c 37% 50%, #dfe4ea 50% 62%, #8b929c 62% 75%, #dfe4ea 75% 87%, #8b929c 87%); animation: roll .5s infinite linear; box-sizing: border-box; }
     #loading .flag { position: absolute; right: 8px; bottom: 14px; font-size: 38px; }
-    #loading p { margin: 0; min-height: 1.4em; max-width: 86vw; text-align: center; }
+    #loading p { margin: 0; min-height: 1.4em; line-height: 1.4; max-width: 86vw; text-align: center; }
     #loading .timings { position: absolute; right: 12px; bottom: 10px; font-size: 12px; line-height: 1.25; opacity: .8; border-spacing: 8px 0; }
     #loading .timings td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
     /* It grows to more than twenty lines. */
-    @media (max-width: 1000px), (max-height: 620px) { #loading .timings { display: none; } }
+    @media (max-width: 1200px), (max-height: 620px) { #loading .timings { display: none; } }
     #loading button { padding: 12px 26px; border: 4px solid #1f2a44; border-radius: 16px; background: #ffc93c; color: inherit; font: inherit; cursor: pointer; }
     @keyframes bounce { to { transform: translateY(-3px) rotate(-1deg); } }
     @keyframes roll { to { transform: rotate(1turn); } }

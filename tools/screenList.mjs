@@ -1,7 +1,7 @@
 // What is in the album of screens, docs/screens.md. Both sides read this file: Node for the names, and the page of the
 // game for `set`, which runs there and gets the test bench. An id never changes its meaning: people point at pictures
 // with it.
-import { beforeStop, crash, speeding } from './photoList.mjs';
+import { beforeStop, crash } from './photoList.mjs';
 
 /** `sharp`: pixels of the picture for one pixel of the page, as on a phone. `width` is how wide the album shows it. */
 export const SIZES = {
@@ -593,25 +593,6 @@ export const SCREENS = [
           bench.save.stats.pizzas = 1;
           bench.save.stats.honks = 50;
           bench.run(1);
-        },
-      },
-      drive_too_fast: {
-        title: 'Faster than allowed',
-        set: (bench) => {
-          played(bench);
-          bench.place(-219.4, -200, 0);
-          for (let i = 0; i < 80 && !document.querySelector('.limit.over, .chip.over'); i++)
-            bench.run(0.1, () => ({ gas: 1 }), false);
-          now(bench, () => ({ gas: 1 }));
-        },
-      },
-      drive_police: {
-        title: 'The police are after you',
-        set: (bench) => {
-          played(bench);
-          speeding(bench);
-          bench.run(4, () => ({ gas: 0.2 }), false);
-          now(bench, () => ({ gas: 0.2 }));
         },
       },
       drive_chase: {

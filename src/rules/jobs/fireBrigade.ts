@@ -13,7 +13,6 @@ export const fireBrigade: JobDefinition = {
   name: 'Fire brigade',
   about: 'Three houses are on fire! Your car has a hose.',
   color: 0xff4d2e,
-  mayDriveFast: true,
   siren: true,
   startsAt: (layout) => layout.fireStation.stop,
   plan({ addHouse }) {

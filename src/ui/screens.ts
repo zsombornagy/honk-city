@@ -12,6 +12,7 @@ import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
 import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
+import { otherRow } from './rows';
 import { controlsScreen, settingsScreen } from './settingsScreens';
 import { codeScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
 
@@ -116,6 +117,8 @@ const nameOf = (item?: HTMLElement) => item?.dataset.name ?? item?.textContent;
 export class Screens {
   private el?: HTMLElement;
   private focus = 0;
+  /** Where on the screen the last step to the side ended: up and down keep to that column. */
+  private column?: number;
   /** The paddles move the selected slider. */
   private holding = false;
   private onBack?: () => void;
@@ -135,6 +138,7 @@ export class Screens {
     this.close();
     this.el = el;
     this.onBack = onBack;
+    this.column = undefined;
     this.ui.append(el);
     this.focus = typeof focus === 'number' ? focus : this.items().findIndex((item) => item.matches(`${focus} *`));
     this.mark(false);
@@ -143,6 +147,7 @@ export class Screens {
       const at = this.items().indexOf(e.target as HTMLElement);
       if (at < 0 || at === this.focus) return;
       this.focus = at;
+      this.column = undefined;
       this.holding = false;
       this.mark(false);
     });
@@ -193,7 +198,7 @@ export class Screens {
     }
     const items = this.items(),
       item = items[this.focus],
-      back = k === 'prev' || k === 'left';
+      back = k === 'prev' || k === 'left' || k === 'up';
     if (item instanceof HTMLInputElement && k !== 'back') {
       // Paddles cannot say left and right, so the horn takes hold of a slider and lets it go again.
       if (k === 'ok') this.holding = !this.holding;
@@ -205,8 +210,15 @@ export class Screens {
     }
     if (k === 'back') this.onBack?.();
     else if (k === 'ok') item?.click();
-    else if (items.length) {
+    else if (item && (k === 'up' || k === 'down')) {
+      const boxes = items.map((e) => e.getBoundingClientRect()),
+        { left, right } = boxes[this.focus];
+      this.column ??= (left + right) / 2;
+      this.focus = otherRow(boxes, this.focus, back ? -1 : 1, this.column);
+      this.mark();
+    } else if (items.length) {
       this.focus = (this.focus + (back ? items.length - 1 : 1)) % items.length;
+      this.column = undefined;
       this.mark();
     }
   }
@@ -301,9 +313,6 @@ export class Screens {
           h(
             'div',
             { class: 'credit' },
-            'Built with AI by ',
-            h('a', { href: 'https://zsombor42.dev', target: '_blank', rel: 'noopener' }, 'Zsombor Nagy'),
-            ' and Claude Code · ',
             h('a', { href: './sounds/CREDITS.txt', target: '_blank', rel: 'noopener' }, 'Sound credits'),
             ' · ',
             h('a', { href: './licences.txt', target: '_blank', rel: 'noopener' }, 'Licences'),
@@ -628,7 +637,16 @@ export class Screens {
     };
     this.aiming = {
       key: (k) => {
-        const [u, v] = { prev: [0, -1], next: [0, 1], left: [-1, 0], right: [1, 0], ok: [0, 0], back: [0, 0] }[k];
+        const [u, v] = {
+          prev: [0, -1],
+          up: [0, -1],
+          next: [0, 1],
+          down: [0, 1],
+          left: [-1, 0],
+          right: [1, 0],
+          ok: [0, 0],
+          back: [0, 0],
+        }[k];
         if (k === 'back') again(picked);
         else if (k === 'ok') point(spot.u, spot.v);
         else move(u * PIN_STEP, v * PIN_STEP);

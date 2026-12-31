@@ -288,7 +288,7 @@ export class Game implements GameContext {
     hud.fixButton.onclick = () => this.player.repair();
     jobs.onPlane = () =>
       this.changeSeat(() => {
-        this.police.hide('Cars cannot fly.');
+        this.police.leave();
         this.rides?.plane.board();
       });
     jobs.onTrain = (station) => {
@@ -298,7 +298,7 @@ export class Game implements GameContext {
         return;
       }
       this.changeSeat(() => {
-        this.police.hide('Cars cannot drive on rails.');
+        this.police.leave();
         this.rides?.train.board(station);
       });
     };
@@ -488,7 +488,7 @@ export class Game implements GameContext {
     this.sound.hush();
     this.store();
     this.player.stop();
-    this.police.hide();
+    this.police.leave();
     this.player.repairAtOnce();
     // The display stays behind the garage, and nothing draws it again until the car drives out.
     this.showPurse();
@@ -638,7 +638,7 @@ export class Game implements GameContext {
     if (!this.playing && !document.hidden) this.play();
     if (jobs.current) jobs.end('Job cancelled');
     jobs.destination = undefined;
-    police.hide('They want to watch the game.');
+    police.leave();
     if (player.ride) this.rides?.leave();
     player.repairAtOnce();
     this.rescuing = false;
@@ -768,9 +768,8 @@ export class Game implements GameContext {
     ])
       if (contact) player.hitTraffic(contact);
     const { playing: match } = together.match;
-    police.update(dt, speed, job, !!ride || match);
-    jobs.chased = police.police.active;
-    jobs.closed = !!(police.police.hunt || police.police.arrest || ride || match);
+    police.update(dt);
+    jobs.closed = !!(police.police.active || ride || match);
     this.thief.update(dt);
     police.soundSiren(dt, job, together.siren);
     player.updateDamage(dt);

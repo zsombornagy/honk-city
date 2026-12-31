@@ -77,8 +77,8 @@ await page.evaluate(() => {
   bench.save.view = 'behind';
   bench.changeCar('rocket');
   bench.car.place(-219.4, -200, 0);
-  let t = 0;
-  while (!bench.police.active && t++ < 60) window.bench.run(0.25, () => ({ gas: 1 }), false);
+  bench.callPolice();
+  bench.run(4, () => ({ gas: 0.3 }), false);
   window.bench.run(5, () => ({ gas: bench.car.speed < 17 ? 0.6 : 0, brake: bench.car.speed > 20 ? 0.6 : 0 }), false);
   // Look back at them.
   const p = bench.police.cars[0],

@@ -9,7 +9,7 @@ import {
   SURPRISES,
 } from '../rules/surprises';
 import { addHideoutColliders, Hideouts } from '../world/hideouts';
-import { catPlaces, type Discovery, HONK_CITY, land, planCountry } from '../world/plan';
+import { catPlaces, type Discovery, HONK_CITY, inBigTown, land, planCountry } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
@@ -69,7 +69,8 @@ export class Surprises {
     const over = land.roads.overAt(c.x, c.z);
     if (!free || night < 0.7 || speed < 4 || owl.busy || (over && Math.abs(over.y - c.y) < 5)) return;
     this.mail -= dt;
-    if (this.mail > 0) return;
+    // It lives where it is dark and quiet. In a big town it waits until the car is out on the land.
+    if (this.mail > 0 || inBigTown(c.x, c.z)) return;
     this.mail = NEXT_MAIL;
     owl.come(Math.atan2(c.vx, c.vz));
   }

@@ -127,11 +127,8 @@ const trouble = async (page) => {
     put(x, z, yaw, y + 0.3);
     let near = 999,
       worst = 0;
-    bench.car.vx = Math.sin(yaw) * 30;
-    bench.car.vz = Math.cos(yaw) * 30;
-    const straight = { gas: 1, steer: 0 };
-    // The car is slow to get going, and the police look away for a moment.
-    bench.run(5, () => straight, false);
+    bench.callPolice();
+    bench.run(1, undefined, false);
     const { active } = bench.police;
     for (let i = 0; i < 100; i++) {
       bench.run(0.25, () => ({ gas: 0, brake: 0 }), false);

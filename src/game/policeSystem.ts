@@ -3,13 +3,10 @@ import { clockText } from '../core/text';
 import { comfort, huntReward, winHunt } from '../rules/hunt';
 import type { JobDefinition } from '../rules/jobs';
 import type { MovingBody } from '../world/motion';
-import { inTownTraffic } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
-import { type Hunt, Police, SPEED_LIMIT } from './pursuit/police';
+import { type Hunt, Police } from './pursuit/police';
 
-const FINE = 10,
-  ESCAPE_REWARD = 15;
 /** The siren next to the car. */
 const SIREN = 0.13;
 /** How strongly the police slow the car down, as a share of its speed in a second: at the bumper, for
@@ -18,7 +15,7 @@ const HELD = 0.22,
   SURROUNDED = 0.5,
   STOPPED = 2.4;
 
-/** Brings the police into the game: signs, messages, the siren, fines and rewards. */
+/** Brings the police into the game: messages, the siren and rewards. They only come when somebody starts a chase in the menu. */
 export class PoliceSystem {
   readonly police = new Police();
   /** Seconds of siren without a break. */
@@ -30,35 +27,21 @@ export class PoliceSystem {
     game.stage.scene.add(this.police.group);
   }
 
-  /** `free` is somebody whom the law of the road does not touch: a pilot. */
-  update(dt: number, speed: number, job?: JobDefinition, free = false) {
+  update(dt: number) {
     const { police, player } = this,
-      { hud, sound, time } = this.game,
+      { hud, sound, save, time } = this.game,
       body = player.chaseBody;
-    // Fire engines, ambulances and police may be fast, and the roads are closed for a race.
-    const limitApplies = !job?.mayDriveFast && !free;
-    if (!limitApplies && police.active) police.stop();
     // It is gone when the police say how it ended.
     const { hunt } = police;
-    switch (police.update(dt, time, body, this.game, limitApplies)) {
-      case 'start':
-        hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 4);
-        sound.horn('beep', 0.4);
-        break;
-      case 'escaped':
-        this.reward('They cannot see you any more.');
-        break;
-      case 'bored':
-        this.reward('They went to buy doughnuts.');
-        break;
+    switch (police.update(dt, time, body, this.game)) {
       case 'caught':
-        if (hunt) this.lose(hunt);
-        else this.fine();
+        this.lose(hunt!);
         break;
       case 'found':
         this.lose(hunt!, '👮 Found you! No hiding in one place.');
         break;
       case 'lost':
+        save.stats.escapes++;
         hud.toast('🕶️ They have lost you!', 'Catch your breath. They will be back.', true, 3);
         sound.coin(2);
         break;
@@ -70,12 +53,9 @@ export class PoliceSystem {
         this.win(hunt!);
     }
     if (police.hunt) this.showHunt(police.hunt);
-    hud.showChase(police.active && !police.hunt && !police.arrest ? police : undefined);
     // One feels it when they have a hold of the car, and the end is no wall.
     if (police.arrest) player.holdBack(STOPPED, dt);
     else player.holdBack(HELD * police.caught + SURROUNDED * Math.max(0, police.holding - 1), dt);
-    const near = limitApplies && !police.active && inTownTraffic(body.x, body.z) && speed >= SPEED_LIMIT * 0.86;
-    hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
     for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35, false);
   }
   /** Those that chase this player do not drive through the others. */
@@ -95,24 +75,13 @@ export class PoliceSystem {
   }
   /** The car is in the water. That is no way out: the police have a boat. */
   swim() {
-    const { active, arrest } = this.police;
-    if (!active) return;
     const hunt = this.police.fishOut();
-    if (arrest) return;
-    const title = '🚤 The police boat has you!';
-    if (hunt) this.lose(hunt, title);
-    else this.fine(title);
+    if (hunt) this.lose(hunt, '🚤 The police boat has you!');
   }
-  /** Nobody finds a car in a garage. */
-  hide(where = 'They drove past the garage.') {
-    const { active, arrest } = this.police;
-    if (!active) return;
+  /** Everybody is gone at once, without a word: something else begins. */
+  leave() {
     this.police.stop();
-    if (arrest) return;
-    this.reward(where);
   }
-
-  // ---- The chase against the clock --------------------------------------------------------------
 
   startHunt(minutes: number) {
     const { hud, sound } = this.game;
@@ -154,34 +123,14 @@ export class PoliceSystem {
     const { save, sound, hud } = this.game,
       coins = comfort(total - left);
     save.money += coins;
+    save.stats.caught++;
+    // It would go on saying "Drive!" beside the news that it is over.
+    hud.hideJob();
     hud.toast(
       title,
       `You kept going for ${clockText(total - left)}.${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
       true,
       6,
-    );
-    sound.pop();
-    this.game.store();
-  }
-
-  private reward(why: string) {
-    const { save, sound, hud } = this.game;
-    save.stats.escapes++;
-    save.money += ESCAPE_REWARD;
-    sound.fanfare();
-    hud.toast(`🕶️ You got away! +${ESCAPE_REWARD} coins`, why, true, 4);
-    this.game.store();
-  }
-  private fine(title = '👮 Got you!') {
-    const { save, sound, hud } = this.game,
-      coins = Math.min(FINE, save.money);
-    save.stats.caught++;
-    save.money -= coins;
-    hud.toast(
-      title,
-      coins ? `That costs ${coins} coins. Drive slower, please!` : 'No coins? Then a handshake. Drive slower, please!',
-      true,
-      4.5,
     );
     sound.pop();
     this.game.store();

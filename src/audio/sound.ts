@@ -107,7 +107,6 @@ export class Sound {
       b = c.createBuffer(1, sea.length, rate);
     b.copyToChannel(sea, 0);
     this.addLoop(c, 'waves', b);
-    this.play('start', 0.4);
   }
   /** Silent until somebody asks for it. */
   private addLoop(c: AudioContext, name: string, b: AudioBuffer) {

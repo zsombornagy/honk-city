@@ -89,7 +89,7 @@ frame. What the parts do is in the parts.
 | `cameraRig.ts` | The four views, looking around, the flight over the city, the mirror |
 | `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
 | `passengers.ts` | People who wait, jump in and wave goodbye |
-| `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, fines, rewards |
+| `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, sounds, rewards |
 | `navigator.ts` | The way to the next stop: line and pins on the map, arrows on the road |
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
 | `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |

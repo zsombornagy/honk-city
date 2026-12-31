@@ -29,7 +29,8 @@ const focused = () => page.evaluate(() => document.querySelector('.screen .focus
 const find = async (text) => {
   for (let i = 0; i < 30; i++) {
     if ((await focused())?.includes(text)) return;
-    await press('ArrowDown');
+    // Through all of them: up and down would only visit one in each row.
+    await press('Tab');
   }
   assert.fail(`cannot reach "${text}"`);
 };
@@ -223,6 +224,25 @@ await check('the garage opens at "Drive out"', async () => {
     window.bench.openGarage();
   });
   assert.equal(await focused(), 'Drive out');
+});
+
+await check('up and down go to the car above and below in the garage', async () => {
+  const at = () =>
+    page.evaluate(() => {
+      const { left, top } = document.querySelector('.screen .focus').getBoundingClientRect();
+      return [Math.round(left), Math.round(top + document.querySelector('.panel').scrollTop)];
+    });
+  await find('Quick Quentin');
+  const start = await at();
+  await press('ArrowDown');
+  const below = await at();
+  assert(below[0] === start[0] && below[1] > start[1], `${start} -> ${below}`);
+  await press('ArrowRight');
+  const beside = await at();
+  assert(beside[0] > below[0] && beside[1] === below[1], `${below} -> ${beside}`);
+  await press('ArrowLeft');
+  await press('ArrowUp');
+  assert.deepEqual(await at(), start);
 });
 
 await check('sliders move with the arrow keys', async () => {
@@ -540,8 +560,8 @@ await check('a game controller drives, is called by its buttons, and pauses the 
     const text = () => document.querySelector('.panel').textContent,
       to = (name) => {
         for (let i = 0; i < 40 && !at().includes(name); i++) {
-          set(13, 1);
-          set(13, 0);
+          set(5, 1);
+          set(5, 0);
         }
         set(0, 1);
         set(0, 0);
@@ -572,7 +592,8 @@ await check('a game controller drives, is called by its buttons, and pauses the 
   assert.match(seen.buttons, /R2 is gas.*Camera △/);
   assert.match(seen.changed, /Camera: L1\. Gear down is now △/);
   assert.equal(seen.first, 'Keep driving');
-  assert.match(seen.second, /Back to the road/);
+  // The row below
+  assert.match(seen.second, /Map/);
   assert.deepEqual([seen.playing, seen.gone], [true, false]);
   assert.deepEqual(errors, []);
   await close();
@@ -747,7 +768,7 @@ await check('a click on an icon leads to a place that was found, also out of a j
   await clickMap(at.x, at.z);
   await page.locator('.chosen').getByRole('button', { name: 'Jump' }).click();
   assert.match(await heading(), /^Stop/);
-  await press('ArrowDown');
+  await press('ArrowRight');
   await press('Enter');
   await page.waitForTimeout(900);
   const there = await page.evaluate(() => [window.bench.car.x, window.bench.car.z, !!window.bench.job]);
@@ -799,7 +820,7 @@ await check('a wheel without paddles opens the map, puts a pin on it, and goes t
     push(13);
     log.closed = title();
     push(13);
-    cross(1 / 7);
+    cross(-3 / 7);
     log.second = focus();
     push(3);
     const from = pin();
@@ -955,8 +976,8 @@ await check('the map says why one cannot jump', async () => {
   };
   assert.equal(await hint(false, false), '');
   assert.equal(await hint(true, false), '');
-  assert.match(await hint(false, true), /^Lose the police first/);
-  assert.match(await hint(true, true), /^Lose the police first/);
+  assert.match(await hint(false, true), /^No jumping in a chase/);
+  assert.match(await hint(true, true), /^No jumping in a chase/);
   await page.evaluate(() => {
     window.bench.play();
     window.bench.police.stop();
@@ -974,7 +995,7 @@ await check('Tab goes through everything, also backwards and to links', async ()
     await press('Tab');
     const [active, marked] = await seen();
     assert.equal(active, marked);
-    if (active === 'Zsombor Nagy') link = i;
+    if (active === 'Sound credits') link = i;
   }
   assert(link !== undefined, 'the link cannot be reached');
   for (let i = 0; i <= link; i++) await press('Shift+Tab');

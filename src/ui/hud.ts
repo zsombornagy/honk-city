@@ -58,13 +58,9 @@ export class Hud {
   /** Dots for each metre on the round map. */
   private zoom = CITY_ZOOM;
   private shown = { money: -1, stars: -1 };
-  private chase = h('div', { class: 'chip chase hidden' });
-  private chaseFill = h('i');
-  private chaseText = h('b');
-  private limit = h('div', { class: 'limit hidden' }, '90');
   readonly fixButton = h('button', { class: 'chip fix hidden' });
   /** What stands in the middle. On phones it is a column, so that nothing can lie on something else, however long the texts are. */
-  private middle = h('div', { class: 'middle' }, this.job, this.chase, this.fixButton);
+  private middle = h('div', { class: 'middle' }, this.job, this.fixButton);
   readonly menuButton = h('button', { class: 'chip menu-button', 'aria-label': 'Menu' }, '☰');
 
   constructor(ui: HTMLElement, layout: Layout) {
@@ -77,14 +73,12 @@ export class Hud {
       this.map,
       h('div', { class: 'dash' }, this.dash),
       this.menuButton,
-      this.limit,
     );
     // Messages also come when nobody drives, so they are not in the column but always begin below it.
     new ResizeObserver(() => {
       const { bottom } = this.middle.getBoundingClientRect();
       this.toasts.style.setProperty('--below', `${Math.round(bottom)}px`);
     }).observe(this.middle);
-    this.chase.append(this.chaseText, h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
     this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
   }
@@ -162,21 +156,6 @@ export class Hud {
     if (this.hour.textContent === text) return;
     this.hour.textContent = text;
     this.sky.textContent = isDay(hour) ? (hour < SUNSET - 2 ? '☀️' : '🌇') : '🌙';
-  }
-  /** How nearly the police have lost you or caught you, 0..1. Undefined when nobody is chasing. */
-  showChase(chase: { escaped: number; caught: number } | undefined) {
-    this.chase.classList.toggle('hidden', !chase);
-    if (!chase) return;
-    const held = chase.caught > 0.05,
-      text = held ? '👮 They have you! Shake them off!' : '🚨 Police! Get away!';
-    this.chase.classList.toggle('held', held);
-    if (this.chaseText.textContent !== text) this.chaseText.textContent = text;
-    this.chaseFill.style.width = `${(held ? chase.caught : chase.escaped) * 100}%`;
-  }
-  /** The speed limit sign: comes up when you get close to it, flashes when you are over it. */
-  showLimit(state: 'off' | 'near' | 'over') {
-    this.limit.classList.toggle('hidden', state === 'off');
-    this.limit.classList.toggle('over', state === 'over');
   }
   showFix(text: string, broken: boolean) {
     this.fixButton.classList.toggle('hidden', !text);

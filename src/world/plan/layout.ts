@@ -225,7 +225,8 @@ export function honkCityLayout(): Layout {
     stars,
     bowlingAlleys,
     homes: buildings.filter((b) => b.kind === 'house' || b.kind === 'shop' || b.kind === 'tower'),
-    start: { x: stop.x - 24, y: 0, z: stop.z, yaw: Math.PI / 2 },
+    // The pizzeria is north of its street, and there one drives to the west.
+    start: { x: stop.x + 24, y: 0, z: stop.z, yaw: -Math.PI / 2 },
     ...found,
   };
 }

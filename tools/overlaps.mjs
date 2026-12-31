@@ -30,16 +30,15 @@ const MOMENTS = {
     hud.showJob('🚂 Next stop: Cabbage Corner', 'Brake now! The passengers are waiting for you · 240 m');
     hud.toast('🚂 You drive the Kettle Express!', 'Gas: go. Brake: stop. The rails do the steering.', true, 60);
   },
-  police: (hud) => {
-    hud.showJob('Free driving', '🍕 Deliver your first pizza  (0/1)');
-    hud.showChase({ escaped: 0.4, caught: 0 });
-    hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 60);
-  },
-  // The city's police on somebody without a task: the box of the task is away.
-  police_only: (hud) => {
+  // The chase is lost, so the box of the task is away.
+  caught: (hud) => {
     hud.hideJob();
-    hud.showChase({ escaped: 0.4, caught: 0 });
+    hud.toast('👮 Got you!', 'You kept going for 12:34. +36 coins. Try again in the menu!', true, 60);
+  },
+  wreck_only: (hud) => {
+    hud.hideJob();
     hud.showFix('🔧 Tap to fix the car', true);
+    hud.toast('👮 Got you!', 'You kept going for 12:34. +36 coins. Try again in the menu!', true, 60);
   },
   crash: (hud) => {
     hud.showJob('Free driving', '🍕 Deliver your first pizza  (0/1)');
@@ -48,7 +47,6 @@ const MOMENTS = {
   },
   crash_in_chase: (hud) => {
     hud.showJob('🚨 Get away! 4:57', 'They can see you …', { time: 0.7, care: 0.9, icon: '👮' });
-    hud.showChase({ escaped: 0, caught: 0.5 });
     hud.showFix('🔧 Tap to fix the car', true);
     hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 60);
   },
@@ -117,7 +115,6 @@ const onPhones = async () => {
       await page.evaluate((text) => {
         const { hud } = window.bench.game;
         window.bench.clearToasts();
-        hud.showChase();
         hud.showFix('', false);
         const s = document.createElement('script');
         s.textContent = `(${text})(window.bench.game.hud)`;

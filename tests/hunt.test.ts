@@ -25,7 +25,7 @@ const parked: PlayerBody = { x: 3.4, y: 0, z: 40, vx: 0, vz: 0, r: 1.2, yaw: 0, 
 function play(police: Police, seconds: number, player: (t: number) => PlayerBody, stop?: ChaseEvent) {
   const events: [ChaseEvent, number][] = [];
   for (let t = 0; t < seconds; t += DT) {
-    const event = police.update(DT, t, player(t), around, true);
+    const event = police.update(DT, t, player(t), around);
     if (event) events.push([event, Math.round(t)]);
     if (event && event === stop) break;
   }
@@ -48,7 +48,6 @@ describe('a chase against the clock', () => {
     police.startHunt(120);
     const events = play(police, 200, ghost);
     expect(events.at(-1)).toEqual(['won', 120]);
-    expect(events.map(([e]) => e)).not.toContain('bored');
     expect(police.active || police.hunt).toBeFalsy();
   });
   it('catches somebody who stops', () => {
@@ -92,7 +91,7 @@ describe('a chase against the clock', () => {
       holding = 0;
     for (let t = DT; t < 7; t += DT) {
       const p = slow(t);
-      police.update(DT, t, p, around, true);
+      police.update(DT, t, p, around);
       if (t < 4) continue;
       const near = police.cars.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < 8);
       if (near.some((c) => c.z > p.z + 3)) ahead++;
@@ -125,7 +124,7 @@ describe('a chase against the clock', () => {
     };
     const events: ChaseEvent[] = [];
     for (let t = 0; t < 200; t += DT) {
-      const event = police.update(DT, t, racer(t), around, true);
+      const event = police.update(DT, t, racer(t), around);
       if (event) events.push(event);
       if (event === 'back') expect(police.nearest).toBeGreaterThan(60);
       if (event === 'lost') expect(police.cars.some((c) => c.visible)).toBe(false);
@@ -154,7 +153,7 @@ describe('a chase against the clock', () => {
     const walk = (t: number): PlayerBody => ({ ...parked, z: -200 + t * 5, vz: 5 });
     const shown = [0, 0, 0];
     for (let t = 0; t < 75; t += DT) {
-      if (police.update(DT, t, walk(t), around, true) === 'caught') break;
+      if (police.update(DT, t, walk(t), around) === 'caught') break;
       for (const [i, c] of police.cars.entries()) {
         if (c.visible) shown[i] += DT;
         else if (shown[i]) {
@@ -176,15 +175,14 @@ describe('a chase against the clock', () => {
     const [first, second] = police.cars;
     let now = 0;
     for (; now < 60 && !(now > 12 && first.visible && second.visible); now += DT)
-      police.update(DT, now, circle(now), around, true);
+      police.update(DT, now, circle(now), around);
     expect(first.visible && second.visible).toBe(true);
     // As if it stood behind a wall
     first.place(130, 130, 0);
-    first.stuck = 2.99;
     let gone = 0;
     for (let t = now; t < now + 20 && (!gone || !first.visible); t += DT) {
       if (first.visible) first.speed = 0;
-      police.update(DT, t, circle(t), around, true);
+      police.update(DT, t, circle(t), around);
       if (!first.visible) gone += DT;
     }
     expect(gone).toBeGreaterThan(10);
@@ -198,13 +196,13 @@ describe('a chase against the clock', () => {
       expect(Math.hypot(police.cars[0].x - parked.x, police.cars[0].z - parked.z)).toBeGreaterThan(69);
     }
   });
-  it('brings more cars with time, but only one of them in the usual chase', () => {
+  it('brings more cars with time', () => {
     const count = (police: Police, seconds: number) => {
       let most = 0;
       for (let t = 0; t < seconds; t += DT) {
         // Fast enough not to be caught, and never far away
         const a = t * 0.4;
-        police.update(DT, t, { ...parked, x: Math.sin(a) * 30, z: Math.cos(a) * 30, vx: 12 }, around, true);
+        police.update(DT, t, { ...parked, x: Math.sin(a) * 30, z: Math.cos(a) * 30, vx: 12 }, around);
         most = Math.max(most, police.cars.filter((c) => c.visible).length);
       }
       return most;
@@ -212,17 +210,54 @@ describe('a chase against the clock', () => {
     const hunt = new Police();
     hunt.startHunt(300);
     expect([count(hunt, 15), count(hunt, 30), count(hunt, 40)]).toEqual([1, 2, 3]);
-    const usual = new Police();
-    usual.call(parked);
-    expect(count(usual, 70)).toBe(2);
   });
-  it('leaves the player in peace for a while afterwards', () => {
-    const police = new Police();
+  it('never begins by itself, however fast somebody drives', () => {
+    const police = new Police(),
+      fast = (t: number): PlayerBody => ({ ...parked, z: -200 + ((t * 45) % 400), vz: 45 });
+    expect(play(police, 60, fast)).toEqual([]);
+    expect(police.active || police.cars.some((c) => c.visible)).toBe(false);
+    // Nor after one that was won
     police.startHunt(10);
     play(police, 11, ghost);
-    const fast = (): PlayerBody => ({ ...parked, vz: 40 });
-    expect(play(police, 18, fast)).toEqual([]);
-    expect(play(police, 10, fast, 'start').at(-1)?.[0]).toBe('start');
+    expect(play(police, 60, fast)).toEqual([]);
+  });
+  it('ends with the police beside the car, and then they drive away', () => {
+    const police = new Police();
+    police.startHunt(300);
+    expect(play(police, 100, () => parked, 'caught').at(-1)?.[0]).toBe('caught');
+    expect(police.arrest).toBeDefined();
+    const shown = () => police.cars.filter((c) => c.visible).length;
+    let stood = 0,
+      gone = 0,
+      nearest = Infinity;
+    for (let t = 0; t < 14; t += DT) {
+      expect(police.update(DT, 100 + t, parked, around)).toBeUndefined();
+      if (police.arrest) {
+        stood += DT;
+        expect(police.active).toBe(true);
+        expect(shown()).toBeGreaterThan(0);
+        nearest = Math.min(nearest, police.nearest);
+      } else if (shown()) gone += DT;
+    }
+    expect(stood).toBeGreaterThan(1.4);
+    expect(stood).toBeLessThan(6.5);
+    expect(nearest).toBeLessThan(9);
+    // They are seen driving away, and then they are not there any more.
+    expect(gone).toBeGreaterThan(2);
+    expect(police.active).toBe(false);
+    expect(shown()).toBe(0);
+  });
+  it('is over in the water, and at once when something else begins', () => {
+    for (const end of ['fishOut', 'stop'] as const) {
+      const police = new Police();
+      police.startHunt(60);
+      play(police, 8, (t) => ({ ...parked, z: t * 12, vz: 12 }));
+      expect(police.nearest).toBeLessThan(900);
+      const hunt = police[end]();
+      expect(police.active || police.hunt).toBeFalsy();
+      if (end === 'fishOut') expect((hunt as { total: number }).total).toBe(60);
+      else expect(police.cars.some((c) => c.visible)).toBe(false);
+    }
   });
 });
 

@@ -70,9 +70,7 @@ export class PoliceCar extends RoadCar {
   private lights: THREE.MeshStandardMaterial[] = [];
   /** Whoever pushes other cars for a living does not fly off at every touch. Only a real crash throws it aside. */
   protected override steady = 8;
-  /** Seconds without getting anywhere. */
-  stuck = 0;
-  /** In a hunt: seconds of being too far behind, and seconds until it comes back after it has lost the player. */
+  /** Seconds of being too far behind, and seconds until it comes back after it has lost the player. */
   behind = 0;
   away = 0;
   /** Seconds since it came. */
@@ -154,7 +152,7 @@ export class PoliceCar extends RoadCar {
   }
   /** It has just come out of a side street. */
   arrive() {
-    this.stuck = this.behind = this.away = this.here = 0;
+    this.behind = this.away = this.here = 0;
     this.mark = { x: this.x, z: this.z, here: 0 };
     this.forget();
   }

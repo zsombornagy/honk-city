@@ -77,7 +77,13 @@ export const GOALS: Goal[] = [
     reward: 10,
     progress: (s) => [s.stats.tunnelHonks, 1],
   },
-  { id: 'escape', icon: '🚨', title: 'Get away from the police', reward: 25, progress: (s) => [s.stats.escapes, 1] },
+  {
+    id: 'escape',
+    icon: '🚨',
+    title: 'Police chase: shake them off',
+    reward: 25,
+    progress: (s) => [s.stats.escapes, 1],
+  },
   {
     id: 'fly1',
     onlyInHonkCity: true,
@@ -180,7 +186,7 @@ export const GOALS: Goal[] = [
   {
     id: 'escape5',
     icon: '🕶️',
-    title: 'Get away from the police 5 times',
+    title: 'Police chase: shake them off 5 times',
     reward: 50,
     progress: (s) => [s.stats.escapes, 5],
   },

@@ -15,9 +15,20 @@ const corner = screen.querySelector<HTMLElement>('.timings')!;
 const PATIENCE = 50;
 let shown = 0;
 
+/** The car drives in pieces of so many milliseconds, each as long as the transition in index.html. */
+const PIECE = 500;
+let piece = -PIECE;
+/** Never sends it somewhere else in the middle of a piece: Safari then jumps to and fro, because the page and the screen do not agree on where the car is. */
+function drive(part: number) {
+  const now = performance.now();
+  if (now - piece < PIECE && part < 1) return;
+  piece = now;
+  track.style.transform = `translateX(${part * 100}%)`;
+}
+
 /** Shows the progress, and gives the browser a moment to draw it when the last one was long ago. */
 export async function progress(part: number, message?: string) {
-  track.style.transform = `translateX(${part * 100}%)`;
+  drive(part);
   screen.setAttribute('aria-valuenow', String(Math.round(part * 100)));
   if (message) text.textContent = message;
   // The page may have lost its patience a moment too early.

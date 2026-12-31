@@ -13,7 +13,6 @@ export const race = (course: Course): JobDefinition => ({
   about: course.about,
   color: 0xffffff,
   course,
-  mayDriveFast: true,
   gateRadius: 9,
   startsAt: () => course.start,
   plan({ addSpot }) {
