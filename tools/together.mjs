@@ -481,7 +481,11 @@ const tests = {
       clearInterval(chase);
       const { result, list } = await a.match();
       assert.equal(result, 'caught');
-      assert.equal((await b.money()) - rich, 20);
+      // Somebody who happens to reach a goal at this moment, or has a strike, gets coins for that as well.
+      const said = (await b.toasts()).filter((t) => /\+\d+ coins/.test(t) && !/You have the/.test(t));
+      const goals = said.reduce((sum, t) => sum + Number(/\+(\d+)/.exec(t)[1]), 0);
+      assert.equal((await b.money()) - rich, 20 + goals, said.join());
+      if (goals) console.log(said.join());
       assert.equal(await a.money(), poor);
       return `after ${list[0][1]} s`;
     });
