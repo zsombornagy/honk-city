@@ -120,8 +120,8 @@ export function makeTunnels(): THREE.Object3D[] {
           const [near, far] = [side * (INSIDE - 0.35), side * (R - 0.1)],
             parapet: [number, number][] = [
               [near, 5.4],
-              [near, 7.7],
-              [far, 7.7],
+              [near, PARAPET],
+              [far, PARAPET],
               [far, 3],
             ];
           inner.shape(sweep(piece, side > 0 ? parapet : parapet.reverse(), 0xa39781, 4));
@@ -193,12 +193,14 @@ export function makeTunnels(): THREE.Object3D[] {
   }
   return all;
 }
-/** The walls of a tunnel are so high over its road, and so much higher where one could fall down beside the roof. */
-const WALL = 7,
-  PARAPET = 10;
 /**
- * Beside the roof the meadow is lower here. Whoever slid down at the side stood across the wall, with one end in the tunnel and the other one
- * outside, and never came out again. So there is a parapet. Where the meadow is as high as the walls, one can cross.
+ * The walls of a tunnel are so high over its road, and so much higher where one could fall down beside the roof. The parapet is as high as it
+ * is drawn, or there would be a wall in the meadow that nobody sees.
+ */
+const WALL = 7,
+  PARAPET = 8.5;
+/**
+ * Beside the roof the meadow is lower here. Whoever slid down at the side came to stand across the wall, half in the roof. So there is a parapet. Where the meadow is as high as the walls, one can cross.
  */
 const falls = (p: Station, side: number) =>
   [INSIDE, INSIDE + 1.5, INSIDE + 3].some((r) => {

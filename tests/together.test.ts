@@ -732,6 +732,16 @@ describe('two players who bump into each other', () => {
           expect(playersTouch(after, { ...b, vx: 0, vz: 0 })?.depth ?? 0).toBeLessThan(0.3);
         }
   });
+  it('crash also when their middles have passed each other between two pictures', () => {
+    const spec = CAR_SPECS.find((c) => c.id === 'rocket')!,
+      put = (z: number, vz: number) => bumperOf(spec, { x: 0, y: 0, z, vx: 0, vz, yaw: vz > 0 ? 0 : Math.PI });
+    for (const past of [0.2, 1, 1.8]) {
+      const hit = playersTouch(put(past, 35), put(0, -35))!;
+      expect(hit.speed, `${past}`).toBeCloseTo(70);
+      expect(hit.nz).toBeCloseTo(-1);
+      expect(hit.depth).toBeGreaterThan(spec.length + past - 0.5);
+    }
+  });
   it('go on parting when they part already, however fast and however deep they are in each other', () => {
     const put = (z: number, vz: number) => bumperOf(CAR_SPECS[0], { x: 0, y: 0, z, vx: 0, vz, yaw: 0 });
     for (const lower of [true, false]) {

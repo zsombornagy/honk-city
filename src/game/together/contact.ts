@@ -29,6 +29,8 @@ const FAST = 8;
 /** So far, in metres, and in such steps, one looks back to where they have met. */
 const BACK = 5,
   STEP = 0.25;
+/** Seconds: a picture of a slow computer takes no longer. In that time the middles of two fast cars can even have passed each other. */
+const PICTURE = 0.1;
 /** Less than a hair, in metres. It is only what is left over from calculating, and a car that was just pushed out would touch for ever. */
 const TOUCH = 1e-6;
 
@@ -65,11 +67,13 @@ function between(c: Flat, a: Flat, b: Flat): Flat {
  */
 function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number): Contact | undefined {
   const speed = Math.hypot(v.x, v.z);
-  // Those who part already have met long ago, and going back would lead right through each other.
-  if (speed < FAST || dot(c, v) >= 0) return undefined;
+  if (speed < FAST) return undefined;
+  // Either their middles have just passed each other, or they part already, and going back would lead right through each other. Only those who
+  // were not in each other one picture ago have crashed.
+  const most = dot(c, v) < 0 ? BACK : speed * PICTURE;
   const x = v.x / speed,
     z = v.z / speed;
-  for (let back = STEP; back <= BACK; back += STEP) {
+  for (let back = STEP; back <= most; back += STEP) {
     const way = between({ x: c.x - x * back, z: c.z - z * back }, a, b),
       d = Math.hypot(way.x, way.z);
     if (d < reach / 2) continue;

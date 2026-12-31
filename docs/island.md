@@ -62,7 +62,7 @@ an arrow, a police car or a robot finds its way from a pizzeria to a mountain hu
   bridge, below it with the river; in the mountain with the tunnel, on top with the meadow.
   At both ends the mountain is lower than the tunnel. There the roof of the tunnel (`SHELL`) is the ground for whoever is on top, or
   they would count as being inside and fall through the meadow.
-  Beside the roof the meadow is lower still. Whoever slid down there stood across the thin wall of the tunnel and never came out, so
+  Beside the roof the meadow is lower still. Whoever slid down there came to stand across the thin wall of the tunnel, half in the roof, so
   a parapet stands on both sides wherever one could fall (`falls` in `tunnel.ts`).
 - **Roads cut the land.** A road follows the land, but never steeper than 8.5 %, unless its two ends leave no choice: bridges reach
   13 %, the track to the summit 15 %. Near it the

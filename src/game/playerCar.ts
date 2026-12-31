@@ -17,6 +17,8 @@ import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
 /** Physics always moves in steps of this many seconds, so the car drives the same on every computer. */
 const STEP = 1 / 120;
+/** So fast, in m/s, a car slides off a wall that it stands across. */
+const SLIDE = 3;
 /** Seven changes without the clutch in a row. */
 const GEAR_WEAR = 0.15;
 /** Longer cars than this, in metres, need more than two circles for their shape. */
@@ -64,6 +66,8 @@ export class PlayerCar {
   private stepTime = 0;
   /** How far the car went in its last step. */
   private moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+  /** The car stands across a wall: which way it slides off, and how many metres it still has to. */
+  private across?: { nx: number; nz: number; left: number };
   /** Gear changes that no step has seen yet: a fast screen has frames without one. */
   private shift = { up: false, down: false };
 
@@ -168,6 +172,7 @@ export class PlayerCar {
     this.forgetSteps();
   }
   private forgetSteps() {
+    this.across = undefined;
     this.stepTime = 0;
     this.moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   }
@@ -319,6 +324,7 @@ export class PlayerCar {
 
   private hitObstacles() {
     const c = this.physics;
+    if (this.across) this.slideOff(this.across);
     if (c.bumped) {
       this.bump({ speed: c.bumped, nx: -Math.sin(c.yaw), nz: -Math.cos(c.yaw) });
       c.bumped = 0;
@@ -329,6 +335,7 @@ export class PlayerCar {
       fz = Math.cos(c.yaw),
       radius = c.spec.width * 0.55,
       offset = Math.max(c.spec.length * 0.28, c.spec.length / 2 - radius);
+    let behind: Contact | undefined;
     // Between the two ends of a long car there would be room for a lamp post.
     for (const end of c.spec.length > LONG ? [1, -1, 0] : [1, -1]) {
       const hit = this.game.obstacles.hit(
@@ -339,6 +346,13 @@ export class PlayerCar {
         (thing) => this.knockAway(thing),
       );
       if (!hit) continue;
+      const { across } = this;
+      if (across && hit.nx * across.nx + hit.nz * across.nz < 0) continue;
+      // The wall is between this end and the middle of the car. Pushed out, the end would pull the car through the wall.
+      if ((hit.nx * fx + hit.nz * fz) * end > 0.7) {
+        if (!behind || hit.depth > behind.depth) behind = hit;
+        continue;
+      }
       c.x += hit.nx * hit.depth;
       c.z += hit.nz * hit.depth;
       const { vx = 0, vz = 0 } = hit,
@@ -352,6 +366,19 @@ export class PlayerCar {
       c.yawRate += clamp((fz * hit.nx - fx * hit.nz) * end * into * 0.12, -2, 2);
       this.bump({ speed: into, nx: hit.nx, nz: hit.nz, end });
     }
+    if (behind) this.across = { nx: -behind.nx, nz: -behind.nz, left: offset + radius + 0.5 };
+  }
+  /**
+   * The car stands across a thin wall, for example after a slide down beside the roof of the tunnel. The wall pushes one end to this side and the
+   * other end to that side, so it never came out. Now it slides off to the side where its middle is, and until then that wall does not hold it.
+   */
+  private slideOff(across: NonNullable<PlayerCar['across']>) {
+    const c = this.physics,
+      way = SLIDE * STEP;
+    c.x += across.nx * way;
+    c.z += across.nz * way;
+    across.left -= way;
+    if (across.left <= 0) this.across = undefined;
   }
   /** Trees, stones and rails fly off. One feels it, but it neither stops nor breaks the car. */
   private knockAway(thing: object) {
