@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Batch, paint } from '../graphics/batch';
 import { dissolve } from '../graphics/dissolve';
+import { standStill } from '../graphics/standStill';
 import { type SurfaceKind, surface, TILE } from '../graphics/textures';
 import { BLOCK_GROUNDS, PAVING } from './blockGrounds';
 import { BUILDINGS } from './buildings';
@@ -69,6 +70,7 @@ export class City {
     if (!HONK_CITY) {
       yield* this.island.build();
       this.group.add(this.island.group);
+      standStill(this.group, this.island.moving);
       return;
     }
     this.terrain();
@@ -85,6 +87,7 @@ export class City {
     const { meshes, trees } = makeGreenery(this.layout, this.gardens);
     this.loose.push(trees);
     this.group.add(...meshes, ...makeRamps(this.layout), makeRocks());
+    standStill(this.group, this.island.moving);
     yield { done: 1, what: 'Trees of the city' };
   }
 

@@ -88,18 +88,24 @@ class Painter {
       src = this.h.getImageData(0, 0, n, n).data,
       out = this.h.createImageData(n, n),
       d = out.data;
-    const at = (x: number, y: number) => src[(((y + n) % n) * n + ((x + n) % n)) * 4];
-    for (let y = 0; y < n; y++)
+    // Millions of pixels: no function for each of them, and no `Math.hypot`, which is many times slower than a square root.
+    for (let y = 0; y < n; y++) {
+      const row = y * n,
+        above = ((y + n - 1) % n) * n,
+        below = ((y + 1) % n) * n;
       for (let x = 0; x < n; x++) {
-        const dx = ((at(x - 1, y) - at(x + 1, y)) / 255) * depth,
-          dy = ((at(x, y + 1) - at(x, y - 1)) / 255) * depth,
-          l = 1 / Math.hypot(dx, dy, 1),
-          i = (y * n + x) * 4;
+        const left = x ? x - 1 : n - 1,
+          right = x < n - 1 ? x + 1 : 0,
+          dx = ((src[(row + left) * 4] - src[(row + right) * 4]) / 255) * depth,
+          dy = ((src[(below + x) * 4] - src[(above + x) * 4]) / 255) * depth,
+          l = 1 / Math.sqrt(dx * dx + dy * dy + 1),
+          i = (row + x) * 4;
         d[i] = (dx * l * 0.5 + 0.5) * 255;
         d[i + 1] = (dy * l * 0.5 + 0.5) * 255;
         d[i + 2] = (l * 0.5 + 0.5) * 255;
         d[i + 3] = 255;
       }
+    }
     this.h.putImageData(out, 0, 0);
     const tex = (c: CanvasRenderingContext2D, srgb = false) => {
       const t = new THREE.CanvasTexture(c.canvas);

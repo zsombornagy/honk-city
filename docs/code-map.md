@@ -58,6 +58,7 @@ How things are drawn. Knows nothing about cars or cities.
 | `rooms.ts` | Rooms behind windows, drawn by a shader without any shapes |
 | `shaders.ts` | Numbers that all shaders share, and a safe way to change the shaders of Three.js |
 | `sky.ts` | Sun, moon, stars, clouds, and what they throw onto shiny things |
+| `standStill.ts` | For things that never move again: Three.js need not work out their place before every picture |
 | `textures.ts` | Paints brick, asphalt, grass and the other surfaces when the game loads |
 | `tunnelLight.ts` | Makes it dark in the tunnel and bright at its lamps |
 

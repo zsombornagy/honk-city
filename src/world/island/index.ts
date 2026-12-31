@@ -61,6 +61,10 @@ export class Island {
     if (tunnel) setTunnel(tunnel.line);
     yield { done: 1, what: 'Roads, rails and water' };
   }
+  /** Where windmills turn, barriers close and the wind blows into a sock. Everything else stays where it was built. */
+  get moving(): (THREE.Object3D | undefined)[] {
+    return [this.settlements.group, this.crossings?.group, this.airport?.group];
+  }
   /** What needs the graphics card. Once, before the first picture. */
   paint(renderer: THREE.WebGLRenderer) {
     this.forest.paint(renderer);

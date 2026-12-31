@@ -51,12 +51,16 @@ export class Stage {
       reversedDepthBuffer: true,
     });
     this.renderer = renderer;
+    // Asking whether a shader has mistakes means waiting until it is ready. Only for those who change shaders.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.picture = new Picture(renderer);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.NeutralToneMapping;
     this.sky = new Sky(renderer, this.light);
     this.lamplight = new Lamplight(renderer);
+    // It would tell everything in it to work out its place again.
+    scene.matrixAutoUpdate = false;
     scene.environment = this.sky.reflections;
     scene.environmentIntensity = 0.6;
     scene.fog = this.fog;
@@ -130,9 +134,12 @@ export class Stage {
   prepare() {
     return this.picture.prepare(this.scene, this.camera);
   }
-  draw() {
+  /** `placed` when something was drawn a moment ago: then everything knows already where it is. */
+  draw(placed = false) {
     detailEye.value.copy(this.camera.position);
+    this.scene.matrixWorldAutoUpdate = !placed;
     this.picture.draw(this.scene, this.camera);
+    this.scene.matrixWorldAutoUpdate = true;
   }
   setFieldOfView(degrees: number) {
     if (Math.abs(this.camera.fov - degrees) < 0.05) return;

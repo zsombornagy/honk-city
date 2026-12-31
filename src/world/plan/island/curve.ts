@@ -41,5 +41,8 @@ export function nearestOn(ax: number, az: number, bx: number, bz: number, x: num
     dz = bz - az,
     long = dx * dx + dz * dz,
     t = long ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / long)) : 0;
-  return { d: Math.hypot(ax + dx * t - x, az + dz * t - z), t };
+  // Asked a million times while the land is planned. `Math.hypot` is many times slower than this.
+  const ox = ax + dx * t - x,
+    oz = az + dz * t - z;
+  return { d: Math.sqrt(ox * ox + oz * oz), t };
 }

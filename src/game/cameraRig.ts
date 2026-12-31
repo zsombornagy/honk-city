@@ -224,11 +224,13 @@ export class CameraRig {
     const { mesh } = this.player,
       { stage } = this.game;
     this.frames++;
+    let placed = false;
     if (mesh.cockpit.group.visible) {
-      if (this.mirrorOf !== mesh || !stage.simplest || this.frames % 2 === 0) this.drawMirror();
+      placed = this.mirrorOf !== mesh || !stage.simplest || this.frames % 2 === 0;
+      if (placed) this.drawMirror();
       this.mirrorOf = mesh;
     } else this.mirrorOf = undefined;
-    stage.draw();
+    stage.draw(placed);
   }
   drawMirror() {
     const { mirror, mirrorCamera, group } = this.player.mesh.cockpit,

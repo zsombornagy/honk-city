@@ -56,6 +56,7 @@ cannot reach, add it there first and see it fail.
 | `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
 | `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, and never point two ways |
 | `rooms.test.ts` | A room behind a window is as high as the window, and an office is not a shop |
+| `standStill.test.ts` | Houses stay where they were built, windmills turn, and what is built later stands in its place |
 | `batch.test.ts` | Shapes that are melted into one share their corners, look the same as before, and leave the shape alone that they were made from |
 | `clockHands.test.ts` | Every corner of a hand knows the middle of its clock, or the hand would be torn apart when it turns |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
