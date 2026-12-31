@@ -441,7 +441,8 @@ button {
   padding: 6px 14px;
   font-size: 17px;
 }
-@media (max-width: 900px) {
+/* A phone held sideways has room for both next to each other. */
+@media (max-width: 640px), (max-width: 900px) and (orientation: portrait) {
   .panel.map-panel {
     grid-template-columns: 1fr;
     overflow: auto;
@@ -515,6 +516,13 @@ button {
 }
 .title .credit a {
   color: var(--sun);
+}
+/* The way back stays beside the title, also when the title needs two lines. */
+:is(.panel, .places) > .row:first-child {
+  flex-wrap: nowrap;
+}
+:is(.panel, .places) > .row:first-child .btn {
+  flex: none;
 }
 .stack {
   display: flex;
@@ -900,7 +908,58 @@ h3 {
     min-height: 88px;
   }
 }
+@media (max-width: 480px) {
+  /* Beside a button there is no room for a sentence. */
+  .task {
+    grid-template-columns: 44px 1fr;
+  }
+  .task > :nth-child(3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  /* The name of the game in one line, so that all buttons below it are on the screen. */
+  .title h1 span {
+    display: inline;
+    margin-left: 0.22em;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 640px) {
+  /* From left to right: the map, messages, and the task above the car. The buttons stay free. */
+  .is-touch .job {
+    top: 18px;
+    /* In the middle between the stars and the menu */
+    left: 270px;
+    right: 84px;
+    width: fit-content;
+    max-width: none;
+    margin: auto;
+    transform: none;
+  }
+  .is-touch .toasts {
+    top: 126px;
+    left: 152px;
+    max-width: 34vw;
+  }
+  .is-touch .fix.broken {
+    top: 130px;
+    bottom: auto;
+  }
+}
 @media (orientation: portrait) and (max-width: 760px) {
+  /* From the edge to the clock */
+  .job {
+    left: 18px;
+    right: 84px;
+    max-width: none;
+    transform: none;
+  }
+  /* The buttons to steer are where it would be, so it is above the speed. */
+  .is-touch .limit {
+    right: 46px;
+    bottom: 262px;
+  }
   /* The task needs the width at the top, so the map goes down to the speed, and the horn above the map. */
   .is-touch .map {
     top: auto;

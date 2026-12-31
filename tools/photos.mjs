@@ -1,6 +1,6 @@
 // Takes the photos for docs/photos.md and writes that page: npm run photos [-- names that they start with]
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { open, runParts } from './browser.mjs';
+import { newGame, open, runParts } from './browser.mjs';
 import { album, GROUPS, PHOTOS, TIMES } from './photoList.mjs';
 
 const ALBUM = 'docs/photos',
@@ -35,15 +35,11 @@ if (!process.env.GAME_URL) {
   process.exit(good ? 0 : 1);
 }
 
-/**
- * Runs in the page. Returns the new photo, or nothing when it looks like the one from `before`: graphics cards round a
- * little differently each time, and git should only show photos with a real change.
- */
+/** Runs in the page. Returns the new photo, or nothing when it looks like the one from `before`. */
 async function takePhoto({ id, hour, before }) {
-  const { bench, scene } = window,
-    { look } = scene.photos[id],
-    W = 640,
-    H = 360;
+  const { develop } = await import('/tools/develop.mjs'),
+    { bench, scene } = window,
+    { look } = scene.photos[id];
   bench.setHour(hour);
   if (look) {
     const { from, at, fov } = look(bench);
@@ -51,51 +47,7 @@ async function takePhoto({ id, hour, before }) {
   } else {
     bench.draw();
   }
-  const paper = () => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
-    return { canvas, pen: canvas.getContext('2d', { willReadFrequently: true }) };
-  };
-  // Drawn big and made smaller: that is sharper than drawing it small.
-  const { canvas, pen } = paper();
-  pen.imageSmoothingQuality = 'high';
-  pen.drawImage(document.querySelector('canvas'), 0, 0, W, H);
-  const address = canvas.toDataURL('image/webp', 0.78);
-
-  /** The average colours of a photo in squares of `size` pixels. */
-  const squares = (data, size) => {
-    const wide = W / size,
-      sums = new Float32Array(wide * (H / size) * 3);
-    for (let i = 0; i < W * H; i++) {
-      const at = (Math.floor(Math.floor(i / W) / size) * wide + Math.floor((i % W) / size)) * 3;
-      for (let k = 0; k < 3; k++) sums[at + k] += data[i * 4 + k] / size ** 2;
-    }
-    return sums;
-  };
-  const read = async (url) => {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const { pen } = paper();
-    pen.drawImage(image, 0, 0);
-    return pen.getImageData(0, 0, W, H).data;
-  };
-  if (before) {
-    const [old, now] = [await read(`data:image/webp;base64,${before}`), await read(address)];
-    // Small squares find a detail that changed, big ones a little more or less light. Noise reaches 10 and 1.3.
-    const differs = ([size, most]) => {
-      const a = squares(old, size),
-        b = squares(now, size);
-      return a.some((v, i) => Math.abs(v - b[i]) > most);
-    };
-    if (
-      ![
-        [8, 13],
-        [40, 2.2],
-      ].some(differs)
-    )
-      return;
-  }
-  return address.split(',')[1];
+  return develop(document.querySelector('canvas'), 640, 360, before);
 }
 
 // One of the workers: every fourth scene is its job.
@@ -108,15 +60,8 @@ const names = new Set(rest),
     .filter((_, i) => i % WORKERS === Number(first));
 if (!scenes.length) process.exit(0);
 const { page, errors, close } = await open({
-  init: () => {
-    // Every scene starts like a new game.
-    localStorage.clear();
-    // The same chance every time: a number that depends only on the time in the game.
-    Math.random = () => {
-      const v = Math.sin(Math.round((window.bench?.time ?? 0) * 60 + 7) * 12.9898) * 43758.5453;
-      return v - Math.floor(v);
-    };
-  },
+  // Every scene starts like a new game.
+  init: newGame,
 });
 for (const [n, { scene, group, i }] of scenes.entries()) {
   if (n) {
@@ -130,10 +75,8 @@ for (const [n, { scene, group, i }] of scenes.entries()) {
       window.scene = GROUPS[group].scenes[i];
       bench.play();
       bench.run(0.5, undefined, false);
-      window.scene.set?.(bench);
+      await window.scene.set?.(bench);
       bench.hideUi();
-      // The album is public, and these are nicer to find than to read about.
-      bench.hideouts.group.visible = false;
     },
     [group, i],
   );

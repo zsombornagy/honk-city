@@ -31,8 +31,9 @@ On the map of a real place there are only the cats and the mail.
 
 - **Hint, do not copy.** They wink at things that many children like. No names, logos, figures, sounds or designs of
   others: a brick has knobs, but everything built from it is ours.
-- **Nobody is told.** Not in `RELEASES`, not in the README, not in the title of a commit, and not in the photo album
-  (`tools/photos.mjs` leaves them out). A test compares the news with this list.
+- **Nobody is told.** Not in `RELEASES`, not in the README, and not in the title of a commit. A test compares the news with
+  this list. The [photo album](photos.md#surprises) does show them (`tools/photoListSurprises.mjs`): it is for people who review the
+  game, and whoever plays does not look there.
 - **Nothing is lost by missing them**, and nothing gets broken by finding them. Blocks do not damage a car, and nobody
   can hurt an animal.
 - **They lie beside the way**, in sight of a road, so that curiosity is enough.
@@ -82,4 +83,4 @@ them in the real game, and saves pictures if you name a folder: `npm run surpris
 2. Its name and text in `SURPRISES`. TypeScript asks for them.
 3. A class in `src/world/hideouts/` with a `group`, created and updated in `Hideouts`, with `onFound('its-id')` at the right moment.
 4. What is solid goes into `addHideoutColliders`, sounds into `Sound.surprise`.
-5. A line in the table above and a check in `tools/surprises.mjs`.
+5. A line in the table above, a check in `tools/surprises.mjs`, and a photo in `tools/photoListSurprises.mjs`.

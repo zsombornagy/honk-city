@@ -35,12 +35,27 @@ export async function runParts(script, parts, { atOnce = 4, args = (part) => [pa
   return codes.every((code) => code === 0);
 }
 
-export async function open({ width = 1280, height = 720, init, phone = false } = {}) {
+/** For `init`: nothing is saved, and chance is the same every time, a number that depends only on the time in the game. */
+export function newGame() {
+  localStorage.clear();
+  Math.random = () => {
+    const v = Math.sin(Math.round((window.bench?.time ?? 0) * 60 + 7) * 12.9898) * 43758.5453;
+    return v - Math.floor(v);
+  };
+}
+
+/** `sharp` is how many pixels of the picture are one of the page: 2 on most phones. */
+export async function open({ width = 1280, height = 720, init, phone = false, sharp = 1 } = {}) {
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
   const browser = await chromium.launch({
     args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
   });
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+  const context = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: phone,
+    isMobile: phone,
+    deviceScaleFactor: sharp,
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

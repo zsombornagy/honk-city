@@ -117,6 +117,11 @@ should shine by itself multiplies its `totalEmissiveRadiance` with `townLamps`, 
 
 An entry in `GROUPS` in `tools/photoList.mjs`, or in `tools/photoListIsland.mjs` for the big island, then `npm run photos -- its_name`. The page is written again as well.
 
+## A new menu or message
+
+An entry in `SCREENS` in `tools/screenList.mjs`, then `npm run screens -- its_name`, and a look at all three sizes in [screens.md](screens.md). On a phone
+the map, the speed and the buttons leave little room, and a message that is fine on a computer may lie on top of them.
+
 ## A new button
 
 1. Add it to `ACTIONS` in `src/input/bindings.ts`, give it a key in `KEYS` (`src/input/keys.ts`), and a button in `BUTTONS`
@@ -133,7 +138,7 @@ works with the horn.
 
 1. A new entry at the top of `RELEASES` in `src/rules/releases.ts`, in words for players.
 2. The same number in the package files: `npm version 1.5.0 --no-git-tag-version`. A test compares them.
-3. `npm run photos`, so that the album shows this version.
+3. `npm run photos`, then `npm run screens`, so that both albums show this version.
 4. Push to `main`, wait until it is online, then tag that commit: `git tag v1.5.0 && git push origin v1.5.0`.
 
 The number reads *big change . new things . repairs*. Everybody who has played before sees the news once, before the title

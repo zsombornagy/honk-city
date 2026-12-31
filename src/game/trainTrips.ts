@@ -275,7 +275,6 @@ export class TrainTrips implements Trips {
     const { hud, input } = this.game,
       { speed } = this.train.pose,
       metres = Math.max(0, Math.round(far / 5) * 5),
-      out = input.controllerButton('reset') ?? `the ${input.keyName('reset')} key`,
       // With a soft foot on the brake
       soon = far > 0 && speed ** 2 / 5 > far;
     this.train.dial = `${metres} m`;
@@ -285,7 +284,7 @@ export class TrainTrips implements Trips {
         ? 'A little too far. Brake once more to go back.'
         : soon
           ? `${metres} m · 🛑 Brake now!`
-          : `${metres} m · stop in the glowing ring · ${out}: back into the car`,
+          : `${metres} m · stop in the glowing ring · ${input.wayOut}: back into the car`,
     );
   }
 

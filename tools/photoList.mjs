@@ -2,6 +2,7 @@
 // `look`, which run there and get the test bench. An id never changes its meaning: people point at photos with it.
 
 import { ISLAND_GROUPS } from './photoListIsland.mjs';
+import { SURPRISES } from './photoListSurprises.mjs';
 
 /** `hour` is the time of day in the game. */
 export const TIMES = {
@@ -18,7 +19,7 @@ const CARS = {
   rocket: 'Rocket',
   monster: 'Big Stomper',
 };
-/** Cars that came later, with two photos each instead of four: the album is long enough. */
+/** Cars that came later, with two photos each from outside instead of four: the album is long enough. */
 const MORE_CARS = {
   wagon: 'Timber Tim',
   taxi: 'Checkers',
@@ -84,13 +85,34 @@ const facing = (p, yaw, far, up, at, turn = 0.5, fov = 40) => ({
 /** Only people near the player are drawn. The nearest is the first. */
 const people = ({ people, car }) =>
   people.toSorted((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z));
+/** The next stop of a job, seen from behind the car, from the other side of the road. */
+const atStop =
+  (far, up, at, aside = 0.5) =>
+  (bench) => {
+    const { x, z } = bench.job.stop.spot,
+      { yaw } = bench.car;
+    return facing({ x, z }, yaw + Math.PI, far, up, at, aside, 55);
+  };
 const drive = (bench, seconds, control = {}) => bench.run(seconds, () => control, false);
 const standStill = (bench, car = 'bean') => {
   bench.changeCar(car);
   bench.place(X, Z + 3.4, Math.PI / 2);
   drive(bench, 0.1);
 };
-const crash = (bench, times, speed) => {
+/** Too fast through the city, until the police have had enough of it. */
+export const speeding = (bench) => {
+  bench.place(-219.4, -200, 0);
+  for (let i = 0; i < 60 && !bench.police.active; i++) drive(bench, 0.25, { gas: 1 });
+};
+/** On the road, so many metres before the next stop of a job. */
+export const beforeStop = (bench, metres) => {
+  const { x, z } = bench.job.stop.spot,
+    // The roads of the city run straight, and everybody drives on the right. So the side of the road says where to.
+    off = (v) => v - Math.round(v / 72) * 72,
+    yaw = Math.abs(off(x)) < Math.abs(off(z)) ? (off(x) > 0 ? Math.PI : 0) : (off(z) > 0 ? 0.5 : -0.5) * Math.PI;
+  bench.place(x - Math.sin(yaw) * metres, z - Math.cos(yaw) * metres, yaw);
+};
+export const crash = (bench, times, speed) => {
   const p = bench.layout.pizzeria;
   for (let i = 0; i < times; i++) {
     bench.place(p.x - 5 + i * 3, p.z + p.d / 2 + 14, Math.PI + 0.12, speed);
@@ -376,7 +398,7 @@ export const GROUPS = [
   {
     name: 'What the player sees',
     scenes: [
-      ...Object.entries(CARS).map(([car, name]) => ({
+      ...Object.entries({ ...CARS, ...MORE_CARS }).map(([car, name]) => ({
         set: (bench) => {
           bench.changeCar(car);
           bench.save.view = 'inside';
@@ -405,6 +427,18 @@ export const GROUPS = [
         },
         photos: { view_job: { title: 'On the way with a pizza, with the ring in sight' } },
       },
+      {
+        set: (bench) => {
+          bench.save.stats.pizzas = 1;
+          bench.save.view = 'inside';
+          speeding(bench);
+          const { car, police } = bench;
+          drive(bench, 2, { gas: 0.3 });
+          police.cars[0].place(car.x + 1.6, car.z - 9, car.yaw - 0.05);
+          bench.run(0.05);
+        },
+        photos: { view_mirror_police: { title: 'Police in the mirror' } },
+      },
     ],
   },
   {
@@ -426,8 +460,7 @@ export const GROUPS = [
       {
         set: (bench) => {
           bench.save.stats.pizzas = 1;
-          bench.place(-219.4, -200, 0);
-          for (let i = 0; i < 60 && !bench.police.active; i++) drive(bench, 0.25, { gas: 1 });
+          speeding(bench);
           drive(bench, 5, { gas: 0.1 });
         },
         photos: {
@@ -451,6 +484,51 @@ export const GROUPS = [
           thief_back: {
             title: 'The thief',
             look: ({ thief: c }) => facing(c, c.yaw + Math.PI, 6.5, 2.4, 1, 0.6, 45),
+          },
+          thief_front: {
+            title: 'The thief, from the front',
+            look: ({ thief: c }) => facing(c, c.yaw, 6.5, 2.2, 1, 0.55, 45),
+          },
+        },
+      },
+    ],
+  },
+  {
+    name: 'Jobs',
+    scenes: [
+      ...[
+        ['ambulance', 'patient', 'Somebody waits for the ambulance'],
+        ['bus', 'child', 'A child waits for the school bus', 'bus'],
+        ['ducks', 'duck', 'A duck on the road'],
+      ].map(([job, id, title, car = 'bean']) => ({
+        set: (bench) => {
+          bench.save.stats.pizzas = 1;
+          bench.changeCar(car);
+          bench.startJob(job);
+          beforeStop(bench, 11);
+          bench.run(0.6, () => ({ handbrake: true }), false);
+        },
+        photos: { [`job_${id}`]: { title, look: atStop(17, 4.5, 1) } },
+      })),
+      {
+        set: (bench) => {
+          bench.save.stats.pizzas = 1;
+          bench.changeCar('fireengine');
+          bench.startJob('fire');
+          beforeStop(bench, 0);
+          bench.run(1.6, () => ({ handbrake: true }), false);
+        },
+        photos: {
+          job_fire: {
+            title: 'Water for a house that burns',
+            look: ({ job: { stop } }) => {
+              const { spot: s, building: b } = stop;
+              return {
+                from: [s.x + (s.x - b.x) * 0.5 + 9, 6, s.z + (s.z - b.z) * 0.5 + 9],
+                at: [(s.x + b.x) / 2, 3, (s.z + b.z) / 2],
+                fov: 62,
+              };
+            },
           },
         },
       },
@@ -569,6 +647,50 @@ export const GROUPS = [
         },
         photos: { crash_inside: { title: 'Broken, from inside' } },
       },
+      ...['pickup', 'icecream', 'rocket', 'bus', 'limo'].map((car) => {
+        const name = { ...CARS, ...MORE_CARS }[car],
+          far = car === 'bus' ? 2 : car === 'limo' || car === 'icecream' ? 1.5 : 1.1;
+        return {
+          set: (bench) => {
+            bench.changeCar(car);
+            crash(bench, 4, 21);
+          },
+          photos: {
+            [`crash_${car}`]: {
+              title: `Broken: ${name}, from the front`,
+              look: () => ({
+                from: [X + 5.5 * far, 1 + 1.2 * far, Z + 3.4 + 5 * far],
+                at: [X, 0.8 * far, Z + 3.4],
+                fov: 45,
+              }),
+            },
+            [`crash_${car}_back`]: {
+              title: `Broken: ${name}, from behind`,
+              look: () => ({
+                from: [X - 5.5 * far, 1 + 1.2 * far, Z + 3.4 + 4.6 * far],
+                at: [X, 0.8 * far, Z + 3.4],
+                fov: 45,
+              }),
+            },
+          },
+        };
+      }),
+      {
+        set: (bench) => {
+          bench.changeCar('pickup');
+          crash(bench, 4, 21);
+        },
+        photos: {
+          crash_parts: {
+            title: 'What lies in front of the wall afterwards',
+            look: ({ layout: { pizzeria: p } }) => ({
+              from: [p.x + 8, 4, p.z + p.d / 2 + 15],
+              at: [p.x - 1, 0.3, p.z + p.d / 2 + 4],
+              fov: 50,
+            }),
+          },
+        },
+      },
     ],
   },
   {
@@ -615,6 +737,7 @@ export const GROUPS = [
     ],
   },
   ...ISLAND_GROUPS,
+  SURPRISES,
 ];
 
 /** Every id with everything about it, in the order of the album. */

@@ -20,6 +20,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [extending.md](extending.md) | Recipes: a new job, car, building, block, prop, goal, button |
 | [decisions.md](decisions.md) | Why it is built this way, what else was possible, and what each choice costs |
 | [photos.md](photos.md) | What it looks like: every place, car and person at dawn, by day, in the evening and at night, each photo with a name to copy |
+| [screens.md](screens.md) | Every menu, and what stands on the picture while driving, on a computer and on a phone |
 | [bigger-world.md](bigger-world.md) | How it was decided: six ways to a world 20 times bigger, with pros and cons, and what came of it |
 | [future-plans.md](future-plans.md) | What could come next, and what was decided against |
 

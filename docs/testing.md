@@ -18,7 +18,8 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears, the internet that disappears, and single moments: a hit right after a menu has opened, the selected tile when somebody comes in, a train whose driver is stuck, a broken message, shapes that would stay on the graphics card. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
-| `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
+| `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 4 min | no |
+| `npm run screens` | Every menu, and what stands on the picture in special moments, on a computer and on a phone: [screens.md](screens.md) | 5 min | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build), with `-- maps/name.json` on that map | 20 s | no |
 
@@ -48,7 +49,7 @@ cannot reach, add it there first and see it fail.
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |
 | `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; they stay in line at a barrier; others wait for the nose of a long car |
 | `daylight.test.ts` | The clock, and light that never jumps, not even at midnight or between sun and moon |
-| `album.test.ts` | The photo album is complete and its names are unique |
+| `album.test.ts` | Both albums are complete and their names are unique |
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
 | `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
 | `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, and never point two ways |
@@ -103,14 +104,26 @@ Because the bench is the only door, the inside of the game can be rebuilt withou
 
 [photos.md](photos.md) shows the city, the island, the cars and the people at four times of the day, next to each other. Each photo has a name to
 copy. `npm run photos` takes them all again and writes the page; `npm run photos -- car_bean` only those whose name
-starts like this. The list is `tools/photoList.mjs` with `tools/photoListIsland.mjs`: a new photo is one entry there. Never give an old name to a
-different photo, because people use the names to talk about them.
+starts like this. The list is `tools/photoList.mjs` with `tools/photoListIsland.mjs` and `tools/photoListSurprises.mjs`: a new photo is one
+entry there. Never give an old name to a different photo, because people use the names to talk about them.
 
 Every scene starts with a new game, a fixed clock and fixed chance. Graphics cards still round a little differently each
 time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
 shows exactly what a change did to the picture.** Look at that list before you commit.
 
-The album leaves out what is in [surprises.md](surprises.md).
+The album is for people and agents who review the game, so it also shows what is in [surprises.md](surprises.md).
+
+## The album of screens
+
+Photos show the world without anything on top of it. [screens.md](screens.md) shows the rest: every menu, and the boxes, messages and buttons
+that stand on the picture while one drives, with a job, a chase, a game with others, a broken car. Each screen comes in three
+sizes: a computer, a phone held sideways, and a phone held upright. That is where boxes lie on each other first.
+`npm run screens` takes all of them, `npm run screens -- drive_ menu_pause_phone` only some.
+
+The list is `tools/screenList.mjs`: `set` brings the game to the right moment, in the page and with the test bench. As in the photo
+album chance and the clock are fixed, animations are switched off, and only pictures that have changed are written.
+Pretended wheels and controllers are in the list as well, and three friends who only pretend to sit at other computers
+(`src/dev/friends.ts`).
 
 ## Recordings: proof for a refactor
 

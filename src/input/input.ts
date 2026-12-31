@@ -199,6 +199,10 @@ export class Input {
   keyName(use: KeyUse) {
     return keyName(this.keyMap[use], this.layout);
   }
+  /** Where somebody finds the way out of the plane or the train, in the words of what they hold. */
+  get wayOut(): string {
+    return this.controllerButton('reset') ?? (this.fingers ? '☰' : `the ${this.keyName('reset')} key`);
+  }
   nameOf(code: string) {
     return keyName(code, this.layout);
   }

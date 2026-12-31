@@ -465,6 +465,36 @@ export const ISLAND_GROUPS = [
         },
         photos: { rail_inside: { title: 'Out of the window of the driver' } },
       },
+      {
+        set: (bench) => {
+          const c = bench.railway.crossings[4],
+            { pose } = bench.train;
+          bench.car.place(c.x + 60, c.z + 60, 0, c.y + 1);
+          pose.place(c.s - 110);
+          const down = () => bench.crossings.closed.find((b) => Math.hypot(b.x - c.x, b.z - c.z) < 12),
+            // Its own driver may want to stop at a station.
+            roll = (seconds, control) => {
+              pose.speed = 12;
+              bench.run(seconds, control, false);
+            };
+          for (let i = 0; i < 80 && !down(); i++) roll(0.1);
+          const b = down();
+          bench.barrier = b;
+          bench.car.place(b.x - Math.sin(b.yaw) * 9, b.z - Math.cos(b.yaw) * 9, b.yaw, b.y + 0.3);
+          for (let i = 0; i < 26; i++) roll(0.1, () => ({ handbrake: true }));
+        },
+        photos: {
+          rail_crossing: { title: 'The barriers are down' },
+          rail_crossing_side: {
+            title: 'The barriers are down, from the side',
+            look: ({ barrier: b }) => ({
+              from: [b.x + Math.sin(b.yaw - 2.2) * 15, b.y + 4, b.z + Math.cos(b.yaw - 2.2) * 15],
+              at: [b.x, b.y + 1, b.z],
+              fov: 55,
+            }),
+          },
+        },
+      },
     ],
   },
 ];

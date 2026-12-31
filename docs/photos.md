@@ -26,6 +26,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Cars](#cars)
 - [What the player sees](#what-the-player-sees)
 - [Other cars](#other-cars)
+- [Jobs](#jobs)
 - [Playing together](#playing-together)
 - [Broken cars](#broken-cars)
 - [People](#people)
@@ -41,6 +42,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [The coast, meadows and mist](#the-coast-meadows-and-mist)
 - [Bumpy Landing, the airport](#bumpy-landing-the-airport)
 - [The Kettle Express](#the-kettle-express)
+- [Surprises](#surprises)
 
 ## The whole city
 
@@ -905,6 +907,125 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Inside: Big Stomper](photos/view_inside_monster_dawn.webp)](photos/view_inside_monster_dawn.webp) | [![Inside: Big Stomper](photos/view_inside_monster_day.webp)](photos/view_inside_monster_day.webp) | [![Inside: Big Stomper](photos/view_inside_monster_evening.webp)](photos/view_inside_monster_evening.webp) | [![Inside: Big Stomper](photos/view_inside_monster_night.webp)](photos/view_inside_monster_night.webp) |
 | `view_inside_monster_dawn` | `view_inside_monster_day` | `view_inside_monster_evening` | `view_inside_monster_night` |
 
+### Inside: Timber Tim
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Timber Tim](photos/view_inside_wagon_dawn.webp)](photos/view_inside_wagon_dawn.webp) | [![Inside: Timber Tim](photos/view_inside_wagon_day.webp)](photos/view_inside_wagon_day.webp) | [![Inside: Timber Tim](photos/view_inside_wagon_evening.webp)](photos/view_inside_wagon_evening.webp) | [![Inside: Timber Tim](photos/view_inside_wagon_night.webp)](photos/view_inside_wagon_night.webp) |
+| `view_inside_wagon_dawn` | `view_inside_wagon_day` | `view_inside_wagon_evening` | `view_inside_wagon_night` |
+
+### Inside: Checkers
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Checkers](photos/view_inside_taxi_dawn.webp)](photos/view_inside_taxi_dawn.webp) | [![Inside: Checkers](photos/view_inside_taxi_day.webp)](photos/view_inside_taxi_day.webp) | [![Inside: Checkers](photos/view_inside_taxi_evening.webp)](photos/view_inside_taxi_evening.webp) | [![Inside: Checkers](photos/view_inside_taxi_night.webp)](photos/view_inside_taxi_night.webp) |
+| `view_inside_taxi_dawn` | `view_inside_taxi_day` | `view_inside_taxi_evening` | `view_inside_taxi_night` |
+
+### Inside: Billy Goat
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Billy Goat](photos/view_inside_goat_dawn.webp)](photos/view_inside_goat_dawn.webp) | [![Inside: Billy Goat](photos/view_inside_goat_day.webp)](photos/view_inside_goat_day.webp) | [![Inside: Billy Goat](photos/view_inside_goat_evening.webp)](photos/view_inside_goat_evening.webp) | [![Inside: Billy Goat](photos/view_inside_goat_night.webp)](photos/view_inside_goat_night.webp) |
+| `view_inside_goat_dawn` | `view_inside_goat_day` | `view_inside_goat_evening` | `view_inside_goat_night` |
+
+### Inside: Snoozy
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Snoozy](photos/view_inside_camper_dawn.webp)](photos/view_inside_camper_dawn.webp) | [![Inside: Snoozy](photos/view_inside_camper_day.webp)](photos/view_inside_camper_day.webp) | [![Inside: Snoozy](photos/view_inside_camper_evening.webp)](photos/view_inside_camper_evening.webp) | [![Inside: Snoozy](photos/view_inside_camper_night.webp)](photos/view_inside_camper_night.webp) |
+| `view_inside_camper_dawn` | `view_inside_camper_day` | `view_inside_camper_evening` | `view_inside_camper_night` |
+
+### Inside: Sir Sausage
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Sir Sausage](photos/view_inside_hotdog_dawn.webp)](photos/view_inside_hotdog_dawn.webp) | [![Inside: Sir Sausage](photos/view_inside_hotdog_day.webp)](photos/view_inside_hotdog_day.webp) | [![Inside: Sir Sausage](photos/view_inside_hotdog_evening.webp)](photos/view_inside_hotdog_evening.webp) | [![Inside: Sir Sausage](photos/view_inside_hotdog_night.webp)](photos/view_inside_hotdog_night.webp) |
+| `view_inside_hotdog_dawn` | `view_inside_hotdog_day` | `view_inside_hotdog_evening` | `view_inside_hotdog_night` |
+
+### Inside: Big Banana
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Big Banana](photos/view_inside_bus_dawn.webp)](photos/view_inside_bus_dawn.webp) | [![Inside: Big Banana](photos/view_inside_bus_day.webp)](photos/view_inside_bus_day.webp) | [![Inside: Big Banana](photos/view_inside_bus_evening.webp)](photos/view_inside_bus_evening.webp) | [![Inside: Big Banana](photos/view_inside_bus_night.webp)](photos/view_inside_bus_night.webp) |
+| `view_inside_bus_dawn` | `view_inside_bus_day` | `view_inside_bus_evening` | `view_inside_bus_night` |
+
+### Inside: Growly Gus
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Growly Gus](photos/view_inside_muscle_dawn.webp)](photos/view_inside_muscle_dawn.webp) | [![Inside: Growly Gus](photos/view_inside_muscle_day.webp)](photos/view_inside_muscle_day.webp) | [![Inside: Growly Gus](photos/view_inside_muscle_evening.webp)](photos/view_inside_muscle_evening.webp) | [![Inside: Growly Gus](photos/view_inside_muscle_night.webp)](photos/view_inside_muscle_night.webp) |
+| `view_inside_muscle_dawn` | `view_inside_muscle_day` | `view_inside_muscle_evening` | `view_inside_muscle_night` |
+
+### Inside: Captain Splash
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Captain Splash](photos/view_inside_fireengine_dawn.webp)](photos/view_inside_fireengine_dawn.webp) | [![Inside: Captain Splash](photos/view_inside_fireengine_day.webp)](photos/view_inside_fireengine_day.webp) | [![Inside: Captain Splash](photos/view_inside_fireengine_evening.webp)](photos/view_inside_fireengine_evening.webp) | [![Inside: Captain Splash](photos/view_inside_fireengine_night.webp)](photos/view_inside_fireengine_night.webp) |
+| `view_inside_fireengine_dawn` | `view_inside_fireengine_day` | `view_inside_fireengine_evening` | `view_inside_fireengine_night` |
+
+### Inside: Flaming Fred
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Flaming Fred](photos/view_inside_hotrod_dawn.webp)](photos/view_inside_hotrod_dawn.webp) | [![Inside: Flaming Fred](photos/view_inside_hotrod_day.webp)](photos/view_inside_hotrod_day.webp) | [![Inside: Flaming Fred](photos/view_inside_hotrod_evening.webp)](photos/view_inside_hotrod_evening.webp) | [![Inside: Flaming Fred](photos/view_inside_hotrod_night.webp)](photos/view_inside_hotrod_night.webp) |
+| `view_inside_hotrod_dawn` | `view_inside_hotrod_day` | `view_inside_hotrod_evening` | `view_inside_hotrod_night` |
+
+### Inside: Long Larry
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Long Larry](photos/view_inside_limo_dawn.webp)](photos/view_inside_limo_dawn.webp) | [![Inside: Long Larry](photos/view_inside_limo_day.webp)](photos/view_inside_limo_day.webp) | [![Inside: Long Larry](photos/view_inside_limo_evening.webp)](photos/view_inside_limo_evening.webp) | [![Inside: Long Larry](photos/view_inside_limo_night.webp)](photos/view_inside_limo_night.webp) |
+| `view_inside_limo_dawn` | `view_inside_limo_day` | `view_inside_limo_evening` | `view_inside_limo_night` |
+
+### Inside: Captain Quack
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Captain Quack](photos/view_inside_duck_dawn.webp)](photos/view_inside_duck_dawn.webp) | [![Inside: Captain Quack](photos/view_inside_duck_day.webp)](photos/view_inside_duck_day.webp) | [![Inside: Captain Quack](photos/view_inside_duck_evening.webp)](photos/view_inside_duck_evening.webp) | [![Inside: Captain Quack](photos/view_inside_duck_night.webp)](photos/view_inside_duck_night.webp) |
+| `view_inside_duck_dawn` | `view_inside_duck_day` | `view_inside_duck_evening` | `view_inside_duck_night` |
+
+### Inside: Night Comet
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Night Comet](photos/view_inside_comet_dawn.webp)](photos/view_inside_comet_dawn.webp) | [![Inside: Night Comet](photos/view_inside_comet_day.webp)](photos/view_inside_comet_day.webp) | [![Inside: Night Comet](photos/view_inside_comet_evening.webp)](photos/view_inside_comet_evening.webp) | [![Inside: Night Comet](photos/view_inside_comet_night.webp)](photos/view_inside_comet_night.webp) |
+| `view_inside_comet_dawn` | `view_inside_comet_day` | `view_inside_comet_evening` | `view_inside_comet_night` |
+
+### Inside: Quick Quentin
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Quick Quentin](photos/view_inside_estate_dawn.webp)](photos/view_inside_estate_dawn.webp) | [![Inside: Quick Quentin](photos/view_inside_estate_day.webp)](photos/view_inside_estate_day.webp) | [![Inside: Quick Quentin](photos/view_inside_estate_evening.webp)](photos/view_inside_estate_evening.webp) | [![Inside: Quick Quentin](photos/view_inside_estate_night.webp)](photos/view_inside_estate_night.webp) |
+| `view_inside_estate_dawn` | `view_inside_estate_day` | `view_inside_estate_evening` | `view_inside_estate_night` |
+
+### Inside: Boxy Boris
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Boxy Boris](photos/view_inside_boxy_dawn.webp)](photos/view_inside_boxy_dawn.webp) | [![Inside: Boxy Boris](photos/view_inside_boxy_day.webp)](photos/view_inside_boxy_day.webp) | [![Inside: Boxy Boris](photos/view_inside_boxy_evening.webp)](photos/view_inside_boxy_evening.webp) | [![Inside: Boxy Boris](photos/view_inside_boxy_night.webp)](photos/view_inside_boxy_night.webp) |
+| `view_inside_boxy_dawn` | `view_inside_boxy_day` | `view_inside_boxy_evening` | `view_inside_boxy_night` |
+
+### Inside: Baron Bling
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Baron Bling](photos/view_inside_baron_dawn.webp)](photos/view_inside_baron_dawn.webp) | [![Inside: Baron Bling](photos/view_inside_baron_day.webp)](photos/view_inside_baron_day.webp) | [![Inside: Baron Bling](photos/view_inside_baron_evening.webp)](photos/view_inside_baron_evening.webp) | [![Inside: Baron Bling](photos/view_inside_baron_night.webp)](photos/view_inside_baron_night.webp) |
+| `view_inside_baron_dawn` | `view_inside_baron_day` | `view_inside_baron_evening` | `view_inside_baron_night` |
+
+### Inside: Zippy Zoe
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Zippy Zoe](photos/view_inside_coupe_dawn.webp)](photos/view_inside_coupe_dawn.webp) | [![Inside: Zippy Zoe](photos/view_inside_coupe_day.webp)](photos/view_inside_coupe_day.webp) | [![Inside: Zippy Zoe](photos/view_inside_coupe_evening.webp)](photos/view_inside_coupe_evening.webp) | [![Inside: Zippy Zoe](photos/view_inside_coupe_night.webp)](photos/view_inside_coupe_night.webp) |
+| `view_inside_coupe_dawn` | `view_inside_coupe_day` | `view_inside_coupe_evening` | `view_inside_coupe_night` |
+
+### Inside: Lady Lightning
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Lady Lightning](photos/view_inside_wedge_dawn.webp)](photos/view_inside_wedge_dawn.webp) | [![Inside: Lady Lightning](photos/view_inside_wedge_day.webp)](photos/view_inside_wedge_day.webp) | [![Inside: Lady Lightning](photos/view_inside_wedge_evening.webp)](photos/view_inside_wedge_evening.webp) | [![Inside: Lady Lightning](photos/view_inside_wedge_night.webp)](photos/view_inside_wedge_night.webp) |
+| `view_inside_wedge_dawn` | `view_inside_wedge_day` | `view_inside_wedge_evening` | `view_inside_wedge_night` |
+
 ### Behind the car
 
 | Dawn | Day | Evening | Night |
@@ -932,6 +1053,13 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![On the way with a pizza, with the ring in sight](photos/view_job_dawn.webp)](photos/view_job_dawn.webp) | [![On the way with a pizza, with the ring in sight](photos/view_job_day.webp)](photos/view_job_day.webp) | [![On the way with a pizza, with the ring in sight](photos/view_job_evening.webp)](photos/view_job_evening.webp) | [![On the way with a pizza, with the ring in sight](photos/view_job_night.webp)](photos/view_job_night.webp) |
 | `view_job_dawn` | `view_job_day` | `view_job_evening` | `view_job_night` |
+
+### Police in the mirror
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Police in the mirror](photos/view_mirror_police_dawn.webp)](photos/view_mirror_police_dawn.webp) | [![Police in the mirror](photos/view_mirror_police_day.webp)](photos/view_mirror_police_day.webp) | [![Police in the mirror](photos/view_mirror_police_evening.webp)](photos/view_mirror_police_evening.webp) | [![Police in the mirror](photos/view_mirror_police_night.webp)](photos/view_mirror_police_night.webp) |
+| `view_mirror_police_dawn` | `view_mirror_police_day` | `view_mirror_police_evening` | `view_mirror_police_night` |
 
 ## Other cars
 
@@ -969,6 +1097,43 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![The thief](photos/thief_back_dawn.webp)](photos/thief_back_dawn.webp) | [![The thief](photos/thief_back_day.webp)](photos/thief_back_day.webp) | [![The thief](photos/thief_back_evening.webp)](photos/thief_back_evening.webp) | [![The thief](photos/thief_back_night.webp)](photos/thief_back_night.webp) |
 | `thief_back_dawn` | `thief_back_day` | `thief_back_evening` | `thief_back_night` |
+
+### The thief, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The thief, from the front](photos/thief_front_dawn.webp)](photos/thief_front_dawn.webp) | [![The thief, from the front](photos/thief_front_day.webp)](photos/thief_front_day.webp) | [![The thief, from the front](photos/thief_front_evening.webp)](photos/thief_front_evening.webp) | [![The thief, from the front](photos/thief_front_night.webp)](photos/thief_front_night.webp) |
+| `thief_front_dawn` | `thief_front_day` | `thief_front_evening` | `thief_front_night` |
+
+## Jobs
+
+### Somebody waits for the ambulance
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Somebody waits for the ambulance](photos/job_patient_dawn.webp)](photos/job_patient_dawn.webp) | [![Somebody waits for the ambulance](photos/job_patient_day.webp)](photos/job_patient_day.webp) | [![Somebody waits for the ambulance](photos/job_patient_evening.webp)](photos/job_patient_evening.webp) | [![Somebody waits for the ambulance](photos/job_patient_night.webp)](photos/job_patient_night.webp) |
+| `job_patient_dawn` | `job_patient_day` | `job_patient_evening` | `job_patient_night` |
+
+### A child waits for the school bus
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A child waits for the school bus](photos/job_child_dawn.webp)](photos/job_child_dawn.webp) | [![A child waits for the school bus](photos/job_child_day.webp)](photos/job_child_day.webp) | [![A child waits for the school bus](photos/job_child_evening.webp)](photos/job_child_evening.webp) | [![A child waits for the school bus](photos/job_child_night.webp)](photos/job_child_night.webp) |
+| `job_child_dawn` | `job_child_day` | `job_child_evening` | `job_child_night` |
+
+### A duck on the road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A duck on the road](photos/job_duck_dawn.webp)](photos/job_duck_dawn.webp) | [![A duck on the road](photos/job_duck_day.webp)](photos/job_duck_day.webp) | [![A duck on the road](photos/job_duck_evening.webp)](photos/job_duck_evening.webp) | [![A duck on the road](photos/job_duck_night.webp)](photos/job_duck_night.webp) |
+| `job_duck_dawn` | `job_duck_day` | `job_duck_evening` | `job_duck_night` |
+
+### Water for a house that burns
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Water for a house that burns](photos/job_fire_dawn.webp)](photos/job_fire_dawn.webp) | [![Water for a house that burns](photos/job_fire_day.webp)](photos/job_fire_day.webp) | [![Water for a house that burns](photos/job_fire_evening.webp)](photos/job_fire_evening.webp) | [![Water for a house that burns](photos/job_fire_night.webp)](photos/job_fire_night.webp) |
+| `job_fire_dawn` | `job_fire_day` | `job_fire_evening` | `job_fire_night` |
 
 ## Playing together
 
@@ -1015,6 +1180,83 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![Broken, from inside](photos/crash_inside_dawn.webp)](photos/crash_inside_dawn.webp) | [![Broken, from inside](photos/crash_inside_day.webp)](photos/crash_inside_day.webp) | [![Broken, from inside](photos/crash_inside_evening.webp)](photos/crash_inside_evening.webp) | [![Broken, from inside](photos/crash_inside_night.webp)](photos/crash_inside_night.webp) |
 | `crash_inside_dawn` | `crash_inside_day` | `crash_inside_evening` | `crash_inside_night` |
+
+### Broken: Muddy Buddy, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Muddy Buddy, from the front](photos/crash_pickup_dawn.webp)](photos/crash_pickup_dawn.webp) | [![Broken: Muddy Buddy, from the front](photos/crash_pickup_day.webp)](photos/crash_pickup_day.webp) | [![Broken: Muddy Buddy, from the front](photos/crash_pickup_evening.webp)](photos/crash_pickup_evening.webp) | [![Broken: Muddy Buddy, from the front](photos/crash_pickup_night.webp)](photos/crash_pickup_night.webp) |
+| `crash_pickup_dawn` | `crash_pickup_day` | `crash_pickup_evening` | `crash_pickup_night` |
+
+### Broken: Muddy Buddy, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Muddy Buddy, from behind](photos/crash_pickup_back_dawn.webp)](photos/crash_pickup_back_dawn.webp) | [![Broken: Muddy Buddy, from behind](photos/crash_pickup_back_day.webp)](photos/crash_pickup_back_day.webp) | [![Broken: Muddy Buddy, from behind](photos/crash_pickup_back_evening.webp)](photos/crash_pickup_back_evening.webp) | [![Broken: Muddy Buddy, from behind](photos/crash_pickup_back_night.webp)](photos/crash_pickup_back_night.webp) |
+| `crash_pickup_back_dawn` | `crash_pickup_back_day` | `crash_pickup_back_evening` | `crash_pickup_back_night` |
+
+### Broken: Ice cream van, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Ice cream van, from the front](photos/crash_icecream_dawn.webp)](photos/crash_icecream_dawn.webp) | [![Broken: Ice cream van, from the front](photos/crash_icecream_day.webp)](photos/crash_icecream_day.webp) | [![Broken: Ice cream van, from the front](photos/crash_icecream_evening.webp)](photos/crash_icecream_evening.webp) | [![Broken: Ice cream van, from the front](photos/crash_icecream_night.webp)](photos/crash_icecream_night.webp) |
+| `crash_icecream_dawn` | `crash_icecream_day` | `crash_icecream_evening` | `crash_icecream_night` |
+
+### Broken: Ice cream van, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Ice cream van, from behind](photos/crash_icecream_back_dawn.webp)](photos/crash_icecream_back_dawn.webp) | [![Broken: Ice cream van, from behind](photos/crash_icecream_back_day.webp)](photos/crash_icecream_back_day.webp) | [![Broken: Ice cream van, from behind](photos/crash_icecream_back_evening.webp)](photos/crash_icecream_back_evening.webp) | [![Broken: Ice cream van, from behind](photos/crash_icecream_back_night.webp)](photos/crash_icecream_back_night.webp) |
+| `crash_icecream_back_dawn` | `crash_icecream_back_day` | `crash_icecream_back_evening` | `crash_icecream_back_night` |
+
+### Broken: Rocket, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Rocket, from the front](photos/crash_rocket_dawn.webp)](photos/crash_rocket_dawn.webp) | [![Broken: Rocket, from the front](photos/crash_rocket_day.webp)](photos/crash_rocket_day.webp) | [![Broken: Rocket, from the front](photos/crash_rocket_evening.webp)](photos/crash_rocket_evening.webp) | [![Broken: Rocket, from the front](photos/crash_rocket_night.webp)](photos/crash_rocket_night.webp) |
+| `crash_rocket_dawn` | `crash_rocket_day` | `crash_rocket_evening` | `crash_rocket_night` |
+
+### Broken: Rocket, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Rocket, from behind](photos/crash_rocket_back_dawn.webp)](photos/crash_rocket_back_dawn.webp) | [![Broken: Rocket, from behind](photos/crash_rocket_back_day.webp)](photos/crash_rocket_back_day.webp) | [![Broken: Rocket, from behind](photos/crash_rocket_back_evening.webp)](photos/crash_rocket_back_evening.webp) | [![Broken: Rocket, from behind](photos/crash_rocket_back_night.webp)](photos/crash_rocket_back_night.webp) |
+| `crash_rocket_back_dawn` | `crash_rocket_back_day` | `crash_rocket_back_evening` | `crash_rocket_back_night` |
+
+### Broken: Big Banana, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Big Banana, from the front](photos/crash_bus_dawn.webp)](photos/crash_bus_dawn.webp) | [![Broken: Big Banana, from the front](photos/crash_bus_day.webp)](photos/crash_bus_day.webp) | [![Broken: Big Banana, from the front](photos/crash_bus_evening.webp)](photos/crash_bus_evening.webp) | [![Broken: Big Banana, from the front](photos/crash_bus_night.webp)](photos/crash_bus_night.webp) |
+| `crash_bus_dawn` | `crash_bus_day` | `crash_bus_evening` | `crash_bus_night` |
+
+### Broken: Big Banana, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Big Banana, from behind](photos/crash_bus_back_dawn.webp)](photos/crash_bus_back_dawn.webp) | [![Broken: Big Banana, from behind](photos/crash_bus_back_day.webp)](photos/crash_bus_back_day.webp) | [![Broken: Big Banana, from behind](photos/crash_bus_back_evening.webp)](photos/crash_bus_back_evening.webp) | [![Broken: Big Banana, from behind](photos/crash_bus_back_night.webp)](photos/crash_bus_back_night.webp) |
+| `crash_bus_back_dawn` | `crash_bus_back_day` | `crash_bus_back_evening` | `crash_bus_back_night` |
+
+### Broken: Long Larry, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Long Larry, from the front](photos/crash_limo_dawn.webp)](photos/crash_limo_dawn.webp) | [![Broken: Long Larry, from the front](photos/crash_limo_day.webp)](photos/crash_limo_day.webp) | [![Broken: Long Larry, from the front](photos/crash_limo_evening.webp)](photos/crash_limo_evening.webp) | [![Broken: Long Larry, from the front](photos/crash_limo_night.webp)](photos/crash_limo_night.webp) |
+| `crash_limo_dawn` | `crash_limo_day` | `crash_limo_evening` | `crash_limo_night` |
+
+### Broken: Long Larry, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Broken: Long Larry, from behind](photos/crash_limo_back_dawn.webp)](photos/crash_limo_back_dawn.webp) | [![Broken: Long Larry, from behind](photos/crash_limo_back_day.webp)](photos/crash_limo_back_day.webp) | [![Broken: Long Larry, from behind](photos/crash_limo_back_evening.webp)](photos/crash_limo_back_evening.webp) | [![Broken: Long Larry, from behind](photos/crash_limo_back_night.webp)](photos/crash_limo_back_night.webp) |
+| `crash_limo_back_dawn` | `crash_limo_back_day` | `crash_limo_back_evening` | `crash_limo_back_night` |
+
+### What lies in front of the wall afterwards
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![What lies in front of the wall afterwards](photos/crash_parts_dawn.webp)](photos/crash_parts_dawn.webp) | [![What lies in front of the wall afterwards](photos/crash_parts_day.webp)](photos/crash_parts_day.webp) | [![What lies in front of the wall afterwards](photos/crash_parts_evening.webp)](photos/crash_parts_evening.webp) | [![What lies in front of the wall afterwards](photos/crash_parts_night.webp)](photos/crash_parts_night.webp) |
+| `crash_parts_dawn` | `crash_parts_day` | `crash_parts_evening` | `crash_parts_night` |
 
 ## People
 
@@ -1930,3 +2172,110 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![Out of the window of the driver](photos/rail_inside_dawn.webp)](photos/rail_inside_dawn.webp) | [![Out of the window of the driver](photos/rail_inside_day.webp)](photos/rail_inside_day.webp) | [![Out of the window of the driver](photos/rail_inside_evening.webp)](photos/rail_inside_evening.webp) | [![Out of the window of the driver](photos/rail_inside_night.webp)](photos/rail_inside_night.webp) |
 | `rail_inside_dawn` | `rail_inside_day` | `rail_inside_evening` | `rail_inside_night` |
+
+### The barriers are down
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The barriers are down](photos/rail_crossing_dawn.webp)](photos/rail_crossing_dawn.webp) | [![The barriers are down](photos/rail_crossing_day.webp)](photos/rail_crossing_day.webp) | [![The barriers are down](photos/rail_crossing_evening.webp)](photos/rail_crossing_evening.webp) | [![The barriers are down](photos/rail_crossing_night.webp)](photos/rail_crossing_night.webp) |
+| `rail_crossing_dawn` | `rail_crossing_day` | `rail_crossing_evening` | `rail_crossing_night` |
+
+### The barriers are down, from the side
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The barriers are down, from the side](photos/rail_crossing_side_dawn.webp)](photos/rail_crossing_side_dawn.webp) | [![The barriers are down, from the side](photos/rail_crossing_side_day.webp)](photos/rail_crossing_side_day.webp) | [![The barriers are down, from the side](photos/rail_crossing_side_evening.webp)](photos/rail_crossing_side_evening.webp) | [![The barriers are down, from the side](photos/rail_crossing_side_night.webp)](photos/rail_crossing_side_night.webp) |
+| `rail_crossing_side_dawn` | `rail_crossing_side_day` | `rail_crossing_side_evening` | `rail_crossing_side_night` |
+
+## Surprises
+
+### A cat
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A cat](photos/surprise_cat_dawn.webp)](photos/surprise_cat_dawn.webp) | [![A cat](photos/surprise_cat_day.webp)](photos/surprise_cat_day.webp) | [![A cat](photos/surprise_cat_evening.webp)](photos/surprise_cat_evening.webp) | [![A cat](photos/surprise_cat_night.webp)](photos/surprise_cat_night.webp) |
+| `surprise_cat_dawn` | `surprise_cat_day` | `surprise_cat_evening` | `surprise_cat_night` |
+
+### A cat that did not expect a horn
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A cat that did not expect a horn](photos/surprise_cat_leap_dawn.webp)](photos/surprise_cat_leap_dawn.webp) | [![A cat that did not expect a horn](photos/surprise_cat_leap_day.webp)](photos/surprise_cat_leap_day.webp) | [![A cat that did not expect a horn](photos/surprise_cat_leap_evening.webp)](photos/surprise_cat_leap_evening.webp) | [![A cat that did not expect a horn](photos/surprise_cat_leap_night.webp)](photos/surprise_cat_leap_night.webp) |
+| `surprise_cat_leap_dawn` | `surprise_cat_leap_day` | `surprise_cat_leap_evening` | `surprise_cat_leap_night` |
+
+### The big cat
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The big cat](photos/surprise_big_cat_dawn.webp)](photos/surprise_big_cat_dawn.webp) | [![The big cat](photos/surprise_big_cat_day.webp)](photos/surprise_big_cat_day.webp) | [![The big cat](photos/surprise_big_cat_evening.webp)](photos/surprise_big_cat_evening.webp) | [![The big cat](photos/surprise_big_cat_night.webp)](photos/surprise_big_cat_night.webp) |
+| `surprise_big_cat_dawn` | `surprise_big_cat_day` | `surprise_big_cat_evening` | `surprise_big_cat_night` |
+
+### The big cat, from the side
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The big cat, from the side](photos/surprise_big_cat_side_dawn.webp)](photos/surprise_big_cat_side_dawn.webp) | [![The big cat, from the side](photos/surprise_big_cat_side_day.webp)](photos/surprise_big_cat_side_day.webp) | [![The big cat, from the side](photos/surprise_big_cat_side_evening.webp)](photos/surprise_big_cat_side_evening.webp) | [![The big cat, from the side](photos/surprise_big_cat_side_night.webp)](photos/surprise_big_cat_side_night.webp) |
+| `surprise_big_cat_side_dawn` | `surprise_big_cat_side_day` | `surprise_big_cat_side_evening` | `surprise_big_cat_side_night` |
+
+### The toy railway
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The toy railway](photos/surprise_train_dawn.webp)](photos/surprise_train_dawn.webp) | [![The toy railway](photos/surprise_train_day.webp)](photos/surprise_train_day.webp) | [![The toy railway](photos/surprise_train_evening.webp)](photos/surprise_train_evening.webp) | [![The toy railway](photos/surprise_train_night.webp)](photos/surprise_train_night.webp) |
+| `surprise_train_dawn` | `surprise_train_day` | `surprise_train_evening` | `surprise_train_night` |
+
+### The toy train
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The toy train](photos/surprise_train_near_dawn.webp)](photos/surprise_train_near_dawn.webp) | [![The toy train](photos/surprise_train_near_day.webp)](photos/surprise_train_near_day.webp) | [![The toy train](photos/surprise_train_near_evening.webp)](photos/surprise_train_near_evening.webp) | [![The toy train](photos/surprise_train_near_night.webp)](photos/surprise_train_near_night.webp) |
+| `surprise_train_near_dawn` | `surprise_train_near_day` | `surprise_train_near_evening` | `surprise_train_near_night` |
+
+### Walls of bricks
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Walls of bricks](photos/surprise_bricks_dawn.webp)](photos/surprise_bricks_dawn.webp) | [![Walls of bricks](photos/surprise_bricks_day.webp)](photos/surprise_bricks_day.webp) | [![Walls of bricks](photos/surprise_bricks_evening.webp)](photos/surprise_bricks_evening.webp) | [![Walls of bricks](photos/surprise_bricks_night.webp)](photos/surprise_bricks_night.webp) |
+| `surprise_bricks_dawn` | `surprise_bricks_day` | `surprise_bricks_evening` | `surprise_bricks_night` |
+
+### After a car has been there
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![After a car has been there](photos/surprise_bricks_fallen_dawn.webp)](photos/surprise_bricks_fallen_dawn.webp) | [![After a car has been there](photos/surprise_bricks_fallen_day.webp)](photos/surprise_bricks_fallen_day.webp) | [![After a car has been there](photos/surprise_bricks_fallen_evening.webp)](photos/surprise_bricks_fallen_evening.webp) | [![After a car has been there](photos/surprise_bricks_fallen_night.webp)](photos/surprise_bricks_fallen_night.webp) |
+| `surprise_bricks_fallen_dawn` | `surprise_bricks_fallen_day` | `surprise_bricks_fallen_evening` | `surprise_bricks_fallen_night` |
+
+### The meadow of cubes
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The meadow of cubes](photos/surprise_cubes_dawn.webp)](photos/surprise_cubes_dawn.webp) | [![The meadow of cubes](photos/surprise_cubes_day.webp)](photos/surprise_cubes_day.webp) | [![The meadow of cubes](photos/surprise_cubes_evening.webp)](photos/surprise_cubes_evening.webp) | [![The meadow of cubes](photos/surprise_cubes_night.webp)](photos/surprise_cubes_night.webp) |
+| `surprise_cubes_dawn` | `surprise_cubes_day` | `surprise_cubes_evening` | `surprise_cubes_night` |
+
+### The meadow of cubes, from the south
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The meadow of cubes, from the south](photos/surprise_cubes_south_dawn.webp)](photos/surprise_cubes_south_dawn.webp) | [![The meadow of cubes, from the south](photos/surprise_cubes_south_day.webp)](photos/surprise_cubes_south_day.webp) | [![The meadow of cubes, from the south](photos/surprise_cubes_south_evening.webp)](photos/surprise_cubes_south_evening.webp) | [![The meadow of cubes, from the south](photos/surprise_cubes_south_night.webp)](photos/surprise_cubes_south_night.webp) |
+| `surprise_cubes_south_dawn` | `surprise_cubes_south_day` | `surprise_cubes_south_evening` | `surprise_cubes_south_night` |
+
+### After a car has been there
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![After a car has been there](photos/surprise_cubes_fallen_dawn.webp)](photos/surprise_cubes_fallen_dawn.webp) | [![After a car has been there](photos/surprise_cubes_fallen_day.webp)](photos/surprise_cubes_fallen_day.webp) | [![After a car has been there](photos/surprise_cubes_fallen_evening.webp)](photos/surprise_cubes_fallen_evening.webp) | [![After a car has been there](photos/surprise_cubes_fallen_night.webp)](photos/surprise_cubes_fallen_night.webp) |
+| `surprise_cubes_fallen_dawn` | `surprise_cubes_fallen_day` | `surprise_cubes_fallen_evening` | `surprise_cubes_fallen_night` |
+
+### A yard without a gate
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A yard without a gate](photos/surprise_yard_dawn.webp)](photos/surprise_yard_dawn.webp) | [![A yard without a gate](photos/surprise_yard_day.webp)](photos/surprise_yard_day.webp) | [![A yard without a gate](photos/surprise_yard_evening.webp)](photos/surprise_yard_evening.webp) | [![A yard without a gate](photos/surprise_yard_night.webp)](photos/surprise_yard_night.webp) |
+| `surprise_yard_dawn` | `surprise_yard_day` | `surprise_yard_evening` | `surprise_yard_night` |
+
+### Inside the yard
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside the yard](photos/surprise_yard_inside_dawn.webp)](photos/surprise_yard_inside_dawn.webp) | [![Inside the yard](photos/surprise_yard_inside_day.webp)](photos/surprise_yard_inside_day.webp) | [![Inside the yard](photos/surprise_yard_inside_evening.webp)](photos/surprise_yard_inside_evening.webp) | [![Inside the yard](photos/surprise_yard_inside_night.webp)](photos/surprise_yard_inside_night.webp) |
+| `surprise_yard_inside_dawn` | `surprise_yard_inside_day` | `surprise_yard_inside_evening` | `surprise_yard_inside_night` |

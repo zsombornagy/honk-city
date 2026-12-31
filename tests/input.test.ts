@@ -343,6 +343,13 @@ describe('keys and buttons that the player has changed', () => {
     send('keyup', { code: 'KeyI', key: 'i' });
     expect(input.poll(0.016).gas).toBe(0);
   });
+  it('knows the way out of the plane: a key, or the menu button for whoever has no keys', () => {
+    const input = new Input();
+    input.keyChoices = { reset: 'KeyT' };
+    expect(input.wayOut).toBe('the T key');
+    input.fingers = true;
+    expect(input.wayOut).toBe('☰');
+  });
   it('always drives with the arrow keys and opens the menu with Escape', () => {
     const input = new Input();
     input.keyChoices = { gas: 'KeyI', brake: 'KeyO' };

@@ -177,11 +177,13 @@ direction. A long bridge over a road would need a second map.
 
 ## 25. Photos with names instead of descriptions
 
-`npm run photos` takes over 800 small photos and writes [photos.md](photos.md), where each has a name to copy.
+`npm run photos` takes over 1,100 small photos and writes [photos.md](photos.md), where each has a name to copy.
 **Why.** "The third house looks odd in the evening" is hard to find, `house_c_evening` is not. After a change git shows
 which photos are different, also where nobody expected it.
 **Instead of** a test that fails when a picture changes: most changes of pictures are wanted, and graphics cards round differently.
-**Costs.** About 20 MB in the repository, and more with each change of the light, because then all photos are new. If that
+**Later** the menus got an album of their own, [screens.md](screens.md), in the sizes of a computer and a phone. On its first day it showed six
+places where boxes lay on each other or where a phone talked about a key.
+**Costs.** About 45 MB in the repository, and more with each change of the light, because then all photos are new. If that
 becomes too much, take the photos before a release only.
 
 ## 26. A bigger world drawn by hand and filled in by rules

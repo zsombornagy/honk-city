@@ -112,12 +112,11 @@ export class PlaneTrips implements Trips {
       pose.touched = 0;
     }
     this.sky.update(pose, time);
-    const out = input.controllerButton('reset') ?? `the ${input.keyName('reset')} key`;
     hud.showJob(
       pose.flying ? `✈️ ${Math.round(pose.y)} m high` : '✈️ On the ground',
       pose.flying
         ? `${this.sky.text(pose)}${this.sky.started ? '' : ' · gas: up, brake: down'}`
-        : `Full gas to take off · ${out}: back into the car`,
+        : `Full gas to take off · ${input.wayOut}: back into the car`,
     );
   }
 }
