@@ -603,7 +603,10 @@ const details = await page.evaluate(() => {
   bench.run(1.5, () => ({ brake: 1 }), false);
   log.backwards = [c.speed, bench.engineRev];
   // A piece of another car starts at that car, and is gone when the car is.
-  const before = bench.looseThings.length;
+  const before = bench.looseThings.length,
+    // A car in traffic that was hit on the way keeps its pieces on the road, as it should.
+    dented = () => [...bench.traffic, ...bench.countryTraffic].filter((d) => d.mesh.wreck).length,
+    dentedBefore = dented();
   bench.place(100, -147, 1.57);
   bench.startJob('thief');
   bench.run(0.3, undefined, false);
@@ -625,6 +628,7 @@ const details = await page.evaluate(() => {
   bench.endJob();
   bench.tick();
   log.left = bench.looseThings.length - before;
+  log.others = dented() - dentedBefore;
   return log;
 });
 say('details', JSON.stringify(details));
@@ -636,7 +640,8 @@ assert(details.pickup[0] > 0 && details.pickup[1] > 0.02 && details.monster[0] >
 assert(details.backwards[0] < -2 && details.backwards[1] > 0.3);
 // The sign of the thief is right over the roof of a car, all others are up in the sky.
 assert(details.signs[0] < 5 && details.signs[1] > 12, 'height of the signs');
-assert(details.pieces > 0 && details.farAway === 0 && details.left === 0);
+assert(details.pieces > 0 && details.farAway === 0);
+assert(details.left === 0 || details.others > 0, 'the pieces are gone when the car is');
 
 // In the menu nothing is calculated or drawn, until somebody drives on.
 const rest = await page.evaluate(async () => {

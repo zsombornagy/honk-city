@@ -25,7 +25,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The loading bar runs evenly, also in Safari.
 - [x] Code review, checks, release.
 
-## 2.17.2 · Cars and cameras
+## 2.17.2 · Cars and cameras (released)
 
 - [x] The view from the bonnet is calm on a flat road.
 - [x] The camera on the bonnet tilts with the car, also in the air.
@@ -35,7 +35,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Nothing blocks the view on the left in any car. One sees the road over Flaming Fred’s engine.
 - [x] A tree falls over and does not fly away. The car gets a little damage and is a bit slower, but does not stop.
 - [x] Bricks fly when a car hits them, and do not only fall down.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.17.3 · Cops and robbers your way
 
