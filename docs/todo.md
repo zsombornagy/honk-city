@@ -38,13 +38,12 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] In a room with others the menu does not stop the world.
 - [x] Code review, checks, release.
 
-## 2.18.0 · Real police cars
+## 2.18.0 · Real police cars (released)
 
-- [x] Police cars drive like cars and do not float like a kite. (Found: they turn as fast as they like at any speed, their front wheels do not steer, and
-  nothing leans or slides.) The best way is the physics of the player's car, with an officer at the wheel.
+- [x] Police cars drive like cars and do not float like a kite: with the physics of the player’s car, and an officer at the wheel.
 - [x] Police cars do not drive through other cars.
 - [x] Cars in traffic do not drive into each other.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.18.1 · Through the river
 
