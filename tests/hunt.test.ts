@@ -11,6 +11,7 @@ import { makeGround, makeLayout } from '../src/world/plan';
 vi.mock('../src/vehicles/carMesh', () => ({
   CarMesh: class {
     root = new Group();
+    body = new Group();
     constructor(readonly spec: unknown) {}
     decorate() {}
     repair() {}

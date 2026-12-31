@@ -1,7 +1,7 @@
 import { clamp, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
 import { type CarId, carSpec } from '../vehicles/catalog';
-import { type Contact, circlesOf, type MovingBody } from './motion';
+import { type Contact, circlesOf, type MovingBody, outlineOf } from './motion';
 import type { Point } from './plan';
 
 /** What people drive here. */
@@ -24,6 +24,8 @@ const MENDED = 110;
 const LEVEL = 3;
 /** Further away than this from where it should be, a car is simply put there, in metres. */
 const JUMP = 10;
+/** Two ways cross where cars could meet within so many seconds. The one who is there first goes first. */
+const MEET = 2.4;
 /** Seconds until the computer that drives the traffic has surely heard of a bump. */
 const DEAF = 0.35;
 const short = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
@@ -46,6 +48,11 @@ export interface Company {
   around: readonly Point[];
   /** False when the traffic is driven by another computer. Then it goes on here only until the next news. */
   leads: boolean;
+}
+/** Somebody who does not brake for traffic. `pushes`: a car with a weight of its own, which feels it as well when it hits somebody. */
+export interface Reckless extends Point {
+  y?: number;
+  pushes?: boolean;
 }
 export const ALONE: Company = { others: [], around: [], leads: true };
 
@@ -154,8 +161,57 @@ export class Driver {
   behindAll(car: MovingBody, room: number): number {
     return Math.min(...circlesOf(car).map((o) => this.behind(o, room)));
   }
+  /**
+   * The speed at which somebody whose way crosses the own one goes first: a crossing in the city, or a road that joins. Both see the same, and exactly
+   * one of them waits, so nobody stands there for ever.
+   */
+  givesWay(o: Driver): number {
+    const cross = Math.sin(o.yaw) * Math.cos(this.yaw) - Math.cos(o.yaw) * Math.sin(this.yaw);
+    if (Math.abs(cross) < 0.45 || Math.abs(o.y - this.y) > LEVEL || o.dizzy > 0) return Infinity;
+    const dx = o.x - this.x,
+      dz = o.z - this.z;
+    if (Math.abs(dx) > 34 || Math.abs(dz) > 34) return Infinity;
+    // Metres to the point where the two lines cross, for each of them
+    const mine = (dz * Math.sin(o.yaw) - dx * Math.cos(o.yaw)) / cross,
+      theirs = (dz * Math.sin(this.yaw) - dx * Math.cos(this.yaw)) / cross,
+      own = this.mesh.spec.length / 2 + 2,
+      far = o.mesh.spec.length / 2 + 1.5;
+    // One of them is past it already.
+    if (mine < own - 1 || theirs < -far) return Infinity;
+    const v = Math.max(this.speed, 2),
+      w = Math.max(o.speed, 2),
+      when = mine / v,
+      other = theirs / w;
+    if (when > other + MEET || other > when + MEET) return Infinity;
+    // Whoever is there earlier. When it is close, the one who comes from the right.
+    const goesFirst = Math.abs(when - other) > 0.35 ? other < when : cross > 0;
+    return goesFirst ? Math.max(0, (mine - own - 2.5) * 0.9) : Infinity;
+  }
+  /** Two cars of the traffic that are in one place after a bump part again, each one half of the way. */
+  part(o: Driver) {
+    if (Math.abs(o.x - this.x) > 8 || Math.abs(o.z - this.z) > 8) return;
+    const hit = this.touch(outlineOf(o.mesh.spec, { ...o.place, vx: 0, vz: 0 }));
+    if (!hit) return;
+    const { nx, nz, depth } = hit;
+    o.x += (nx * depth) / 2;
+    o.z += (nz * depth) / 2;
+    this.x -= (nx * depth) / 2;
+    this.z -= (nz * depth) / 2;
+    // Whoever drives at the other one stops.
+    for (const [d, s] of [
+      [this, 1],
+      [o, -1],
+    ] as const)
+      if ((Math.sin(d.yaw) * nx + Math.cos(d.yaw) * nz) * s > 0.4) d.speed = Math.min(d.speed, 1);
+  }
+  private get place() {
+    const { x, y, z, yaw } = this;
+    return { x, y, z, yaw };
+  }
   /** Police and thieves do not brake: whoever is in their way is bumped aside. */
-  bumpedBy(o: Point & { y?: number }): boolean {
+  bumpedBy(o: Reckless): boolean {
+    // It pushes by itself, see `RoadCar.meet`.
+    if (o.pushes) return false;
     const ox = this.x - o.x,
       oz = this.z - o.z,
       gap = Math.hypot(ox, oz) || 0.1;

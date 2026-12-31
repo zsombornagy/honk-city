@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { clockText } from '../core/text';
 import { comfort, huntReward, winHunt } from '../rules/hunt';
 import type { JobDefinition } from '../rules/jobs';
+import type { Driver } from '../world/driver';
 import type { MovingBody } from '../world/motion';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
@@ -23,6 +24,8 @@ export class PoliceSystem {
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
+    /** Calm people on the roads, whom the police drive around. */
+    private readonly traffic: () => readonly Driver[],
   ) {
     game.stage.scene.add(this.police.group);
   }
@@ -33,7 +36,8 @@ export class PoliceSystem {
       body = player.chaseBody;
     // It is gone when the police say how it ended.
     const { hunt, helpers } = police,
-      event = police.update(dt, time, body, this.game);
+      { obstacles, ground, loose } = this.game,
+      event = police.update(dt, time, body, { obstacles, ground, loose, traffic: this.traffic() });
     // In a game with others the referee has the word.
     switch (helpers ? undefined : event) {
       case 'caught':

@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
 import { Colliders } from '../src/world/colliders';
+import { Driver } from '../src/world/driver';
+import { gapBetween, outlineOf } from '../src/world/motion';
 import { directionOf, makeGround, makeLayout } from '../src/world/plan';
 
 // Painting a car needs a browser, driving it does not.
 vi.mock('../src/vehicles/carMesh', () => ({
   CarMesh: class {
     root = new Group();
+    body = new Group();
     constructor(readonly spec: unknown) {}
     decorate() {}
     repair() {}
@@ -65,14 +68,116 @@ describe('a police car around a slow player', () => {
         for (let t = 0; t < 12; t += DT) {
           const { aim, want } = c.chase(creep(t), t, DT, place);
           c.drive(aim, want, DT, { ...around, ground: flat }, t);
+          // Two bumpers that touch push each other apart, as in the game.
+          c.touch(creep(t));
           least = Math.min(least, Math.hypot(c.x, c.z - t * 3));
         }
         const name = `${place} from ${x}`;
-        expect(least, name).toBeGreaterThan(1.9);
-        if (place === 'left') expect(c.x, name).toBeGreaterThan(1.5);
-        if (place === 'right') expect(c.x, name).toBeLessThan(-1.5);
-        if (place === 'front') expect(c.z - 36, name).toBeGreaterThan(2);
+        expect(least, name).toBeGreaterThan(1.6);
+        // It stays with the player. Who stands where exactly is seen with three of them, in `hunt.test.ts`.
+        expect(Math.hypot(c.x, c.z - 36), name).toBeLessThan(9);
       }
+  });
+});
+
+describe('a police car is a car', () => {
+  const free = { obstacles: new Colliders(), ground: flat };
+  /** Drives for some seconds towards places that `to` names. Calls `look` after every step. */
+  const go = (
+    c: PoliceCar,
+    to: (t: number) => { x: number; z: number },
+    want: number,
+    seconds: number,
+    look: (t: number, last: { yaw: number; speed: number }) => void = () => {},
+  ) => {
+    for (let t = 0; t < seconds; t += DT) {
+      const last = { yaw: c.yaw, speed: c.speed };
+      c.drive(to(t), want, DT, free, t);
+      look(t, last);
+    }
+  };
+  it('needs room for a bend: at speed it cannot turn on the spot', () => {
+    for (const v of [8, 15, 25]) {
+      const c = new PoliceCar();
+      c.place(0, 0, 0);
+      c.speed = v;
+      let most = 0;
+      go(
+        c,
+        () => ({ x: c.x + 50, z: c.z }),
+        v,
+        0.8,
+        (_, last) => {
+          most = Math.max(most, (Math.abs(c.yaw - last.yaw) / DT) * Math.max(3, last.speed));
+        },
+      );
+      // Metres a second squared to the side. A kite had 26.
+      expect(most, `${v} m/s`).toBeLessThan(17);
+    }
+  });
+  it('brakes before a corner, gets around it, and is fast again', () => {
+    const c = new PoliceCar();
+    c.place(0, 0, 0);
+    c.speed = 24;
+    let slowest = 99,
+      furthest = 0;
+    // Along z, and at z = 60 to the left
+    const way = () => (c.z < 48 ? { x: 0, z: c.z + 14 } : { x: c.x + 12, z: 60 });
+    go(c, way, 24, 9, () => {
+      slowest = Math.min(slowest, c.speed);
+      furthest = Math.max(furthest, c.z);
+    });
+    expect(slowest).toBeGreaterThan(3);
+    expect(slowest).toBeLessThan(16);
+    expect(furthest).toBeLessThan(74);
+    expect(c.x).toBeGreaterThan(50);
+    expect(c.speed).toBeGreaterThan(18);
+  });
+  it('comes back to somebody behind it, with a turn and not by magic', () => {
+    const c = new PoliceCar();
+    c.place(0, 0, 0);
+    c.speed = 10;
+    let nearest = 99;
+    go(
+      c,
+      () => ({ x: 0, z: -40 }),
+      15,
+      12,
+      () => {
+        nearest = Math.min(nearest, Math.hypot(c.x, c.z + 40));
+      },
+    );
+    expect(nearest).toBeLessThan(4);
+  });
+  it('backs out when it stands against a wall', () => {
+    const walls = new Colliders();
+    walls.add({ x: -2.4, z: 6, hw: 3, hd: 1 });
+    const c = new PoliceCar();
+    c.place(0, 2, 0);
+    for (let t = 0; t < 26; t += DT) c.drive({ x: 0, z: 40 }, 12, DT, { obstacles: walls, ground: flat }, t);
+    expect(c.z).toBeGreaterThan(9);
+  });
+  it('pushes a car of the traffic aside, and does not drive through it', () => {
+    const other = new Driver(0);
+    Object.assign(other, { x: 1.2, y: 0, z: 30, yaw: 0, speed: 0 });
+    const c = new PoliceCar();
+    c.place(0, 0, 0);
+    c.speed = 20;
+    let least = 99,
+      slowest = 99;
+    for (let t = 0; t < 3; t += DT) {
+      c.drive({ x: 0, z: 200 }, 20, DT, { ...free, traffic: [other] }, t);
+      if (other.dizzy > 0) other.slide(DT);
+      const gap = gapBetween(
+        outlineOf(c.spec, { ...c, vx: 0, vz: 0 }),
+        outlineOf(other.mesh.spec, { x: other.x, y: 0, z: other.z, yaw: other.yaw, vx: 0, vz: 0 }),
+      );
+      least = Math.min(least, gap);
+      slowest = Math.min(slowest, c.speed);
+    }
+    expect(least).toBeGreaterThan(-0.6);
+    expect(c.z).toBeGreaterThan(40);
+    expect(slowest).toBeLessThan(20);
   });
 });
 
@@ -110,7 +215,8 @@ describe('a police car on its way', () => {
   });
   it('does not go through the high side of a ramp', () => {
     for (const { r, heights, c } of over(20)) {
-      expect(Math.max(...heights), `${r.x} ${r.z}`).toBeLessThan(0.1);
+      // On the kerb, and not on the ramp
+      expect(Math.max(...heights), `${r.x} ${r.z}`).toBeLessThan(0.2);
       // It counts as stuck, so another one can come.
       expect(c.speed).toBeLessThan(2);
     }

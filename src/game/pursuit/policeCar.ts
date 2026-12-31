@@ -32,8 +32,13 @@ const AROUND: Record<Place, { back: number; side: number }> = {
 const CORNER = { back: 4, side: 2.6 };
 /** Around the player with room between the cars: so far beside it, and so far behind it. */
 const PAST = { back: 6.5, side: 3.6 };
+/** So near to somebody who stands, in metres, it is good enough. */
+const BESIDE = 6.4;
 /** Slower than this, in m/s, they surround the player. */
 const SLOW = 6;
+
+/** A pickup from the shop would never see a fast car again. */
+const TUNED = { power: 13, grip: 15, gears: [11, 18, 25, 32, 38, 44] };
 
 /** What makes a pickup a police car. All of them share these shapes: when friends are chased, their police come and go. */
 function build() {
@@ -88,7 +93,7 @@ export class PoliceCar extends RoadCar {
 
   /** `late` is how many seconds this officer needs to see what the player does. */
   constructor(private readonly late = 0.4) {
-    super('pickup', 0xf4f6f8);
+    super('pickup', 0xf4f6f8, TUNED);
     shared ??= build();
     for (const { shape, piece } of shared.stripes) this.mesh.decorate(shape, trim, piece);
     this.mesh.decorate(shared.bar, trim);
@@ -141,6 +146,8 @@ export class PoliceCar extends RoadCar {
       x = old.x + fx * (passed - this.back) + fz * side,
       z = old.z + fz * (passed - this.back) - fx * side;
     const behind = (x - this.x) * fx + (z - this.z) * fz;
+    // Next to somebody who stands: the officer stops as well. A car cannot turn on the spot to the perfect place.
+    if (speed < 1.5 && Math.hypot(p.x - this.x, p.z - this.z) < BESIDE) return { aim: { x, z }, want: 0 };
     // Whoever overtook has to turn around when the player stops. Too slow for that, it would count as stuck.
     const gap = Math.hypot(x - this.x, z - this.z),
       least = wrongSide ? 0 : speed < 8 ? clamp(gap * 1.4, 3, 14) : 6;

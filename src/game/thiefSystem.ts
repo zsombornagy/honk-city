@@ -1,4 +1,5 @@
 import type { Job } from '../rules/jobs';
+import type { Driver } from '../world/driver';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -16,6 +17,7 @@ export class ThiefSystem {
     private readonly game: GameContext,
     private readonly player: PlayerCar,
     private readonly jobs: JobDirector,
+    private readonly traffic: () => readonly Driver[],
   ) {
     game.stage.scene.add(this.thief.car.mesh.root);
     this.thief.car.visible = false;
@@ -37,7 +39,8 @@ export class ThiefSystem {
     const { car } = this.thief,
       { effects, hud, time } = this.game,
       body = this.player.chaseBody;
-    this.thief.update(dt, time, body, this.game);
+    const { obstacles, ground, loose } = this.game;
+    this.thief.update(dt, time, body, { obstacles, ground, loose, traffic: this.traffic() });
     Object.assign(job.stop.spot, { x: car.x, y: car.y, z: car.z });
     const hard = this.player.hitChaser(car.touch(body), 0.3);
     if (hard > 2 && this.pause < 0) {

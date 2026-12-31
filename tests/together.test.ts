@@ -45,6 +45,7 @@ import { Traffic } from '../src/world/traffic';
 vi.mock('../src/vehicles/carMesh', () => ({
   CarMesh: class {
     root = new Group();
+    body = new Group();
     broken = false;
     damage = 0;
     spec: unknown;

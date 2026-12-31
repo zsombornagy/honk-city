@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math';
-import { ALONE, type Company, Driver, type TrafficContact } from './driver';
+import { ALONE, type Company, Driver, type Reckless, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
 import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind } from './plan';
 
@@ -185,7 +185,7 @@ export class CountryTraffic {
     dt: number,
     time: number,
     car: MovingBody,
-    reckless: readonly (Point & { y?: number })[] = [],
+    reckless: readonly Reckless[] = [],
     yaw = Math.atan2(car.vx, car.vz),
     /** Barriers that are down. */
     closed: readonly Barrier[] = [],
@@ -217,6 +217,7 @@ export class CountryTraffic {
       d.pitch = damp(d.pitch, -Math.atan(clamp(steep, -1, 1)), 10, dt);
       d.y = damp(d.y, land.height(d.x, d.z, d.y + 1.5), 18, dt);
       for (const o of reckless) if (d.bumpedBy(o)) this.onHonk(d.x, d.z);
+      for (const o of this.list) if (o !== d && !o.parked) d.part(o);
       contact = d.touch(car, contact);
       d.show(dt, time, dist, SIGHT);
     }
@@ -226,7 +227,7 @@ export class CountryTraffic {
     d: CountryDriver,
     dt: number,
     car: MovingBody,
-    reckless: readonly (Point & { y?: number })[],
+    reckless: readonly Reckless[],
     closed: readonly Barrier[],
     others: readonly MovingBody[],
   ) {
@@ -256,7 +257,7 @@ export class CountryTraffic {
     if (d.waiting < PATIENT)
       for (const o of this.list) {
         if (o === d || o.parked) continue;
-        const stop = d.behind(o, 6.5);
+        const stop = Math.min(d.behind(o, 6.5), d.givesWay(o));
         want = Math.min(want, stop);
         if (stop < 0.5 && o.queue && o.queue < LONGEST_QUEUE) d.queue ||= o.queue + 1;
       }

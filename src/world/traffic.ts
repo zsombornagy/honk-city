@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { damp, makeRng, pick } from '../core/math';
-import { ALONE, type Company, Driver, type TrafficContact } from './driver';
+import { ALONE, type Company, Driver, type Reckless, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
-import { BLOCKS, type Crossing, inCity, LANE, type Point, roadAt } from './plan';
+import { BLOCKS, type Crossing, inCity, LANE, roadAt } from './plan';
 
 class CityDriver extends Driver {
   /** Crossing it comes from, the one it drives to, and the one after that. */
@@ -85,7 +85,7 @@ export class Traffic {
     dt: number,
     time: number,
     car: MovingBody,
-    reckless: readonly Point[] = [],
+    reckless: readonly Reckless[] = [],
     { others }: Company = ALONE,
   ): TrafficContact | undefined {
     let contact: TrafficContact | undefined;
@@ -108,7 +108,8 @@ export class Traffic {
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
         for (const o of others) want = Math.min(want, d.behindAll(o, 6.5));
         // Two cars that wait for each other for too long simply squeeze past.
-        if (d.waiting < 5) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5));
+        if (d.waiting < 5)
+          for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5), d.givesWay(o));
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
         if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
         d.speed = damp(d.speed, want, want < d.speed ? 5 : 1.2, dt);
@@ -116,6 +117,7 @@ export class Traffic {
         d.z += Math.cos(d.yaw) * d.speed * dt;
       }
       for (const o of reckless) if (d.bumpedBy(o)) this.onHonk(d.x, d.z);
+      for (const o of this.list) if (o !== d) d.part(o);
       contact = d.touch(car, contact);
       d.show(dt, time, Math.hypot(car.x - d.x, car.z - d.z), 260);
     }

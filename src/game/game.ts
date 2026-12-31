@@ -166,8 +166,10 @@ export class Game implements GameContext {
     this.player = new PlayerCar(this);
     this.camera = new CameraRig(this, this.player);
     this.jobs = new JobDirector(this, this.player);
-    this.police = new PoliceSystem(this, this.player);
-    this.thief = new ThiefSystem(this, this.player, this.jobs);
+    // Everybody on the roads who drives calmly
+    const traffic = () => [...this.traffic.cars, ...this.countryTraffic.cars.filter((d) => d.mesh.root.visible)];
+    this.police = new PoliceSystem(this, this.player, traffic);
+    this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
