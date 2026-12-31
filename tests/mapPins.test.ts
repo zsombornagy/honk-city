@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/math';
-import { MAP, spreadPins } from '../src/ui/mapPins';
+import { MAP, spreadPins, withGoal } from '../src/ui/mapPins';
 
 type Pin = { name: string; x: number; y: number; goal?: boolean; drives?: boolean };
 const far = (a: Pin, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -56,5 +56,15 @@ describe('pins on the small map', () => {
       now.forEach((p, i) => expect(far(p, before[i]), `${p.name} in step ${step}`).toBeLessThan(12));
       before = now;
     }
+  });
+  it('show the robber once, although the robber is a player and the goal of the police', () => {
+    const others = [
+        { x: 10, z: 4, icon: '🦝', far: true, drives: true },
+        { x: 40, z: 4, icon: '🚓', far: true, drives: true },
+        { x: 80, z: 4, icon: '🍕' },
+      ],
+      pins = withGoal(others, { x: 11, z: 5, icon: '🦝', far: true });
+    expect(pins.map((p) => p.icon)).toEqual(['🚓', '🍕', '🦝']);
+    expect(pins.at(-1)).toMatchObject({ x: 11, goal: true });
   });
 });

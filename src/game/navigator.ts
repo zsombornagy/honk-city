@@ -1,5 +1,5 @@
 import { MARKER_RADIUS, RoadArrows } from '../effects';
-import type { MapPin } from '../ui/mapPins';
+import { type MapPin, withGoal } from '../ui/mapPins';
 import { type Point, pathLength, Wayfinder } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
@@ -70,7 +70,7 @@ export class Navigator {
     const c = this.player.physics,
       { jobs, police } = this,
       job = jobs.current;
-    const pins: MapPin[] = job
+    let pins: MapPin[] = job
       ? [
           {
             x: job.stop.spot.x,
@@ -91,7 +91,7 @@ export class Navigator {
     // Something that has no ring of its own: a place to find, or a pin that the player has put on the map.
     const { destination } = jobs;
     if (!job && destination && !destination.marker)
-      pins.push({ x: destination.x, z: destination.z, icon: destination.icon, far: true, goal: true });
+      pins = withGoal(pins, { x: destination.x, z: destination.z, icon: destination.icon, far: true });
     if (police.active)
       for (const car of police.cars)
         if (car.visible) pins.push({ x: car.x, z: car.z, icon: '🚓', far: true, drives: true });

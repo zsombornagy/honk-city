@@ -110,7 +110,9 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshSt
       f,
       '#include <lights_fragment_maps>',
       `#include <lights_fragment_maps>
-      radiance = min(radiance, vec3(0.012 * pow(4000.0, airDaylight)));`,
+      // Only its brightness is cut, never its colour, and not before it is dark: the evening sky belongs on the water.
+      float shine = max(radiance.r, max(radiance.g, radiance.b));
+      radiance *= min(1.0, (mix(0.05, 0.9, smoothstep(0.1, 0.38, airDaylight)) + 40.0 * smoothstep(0.45, 0.8, airDaylight)) / max(shine, 1e-4));`,
     );
     shader.fragmentShader = f;
   });

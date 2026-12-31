@@ -464,22 +464,13 @@ export class JobDirector {
     const c = this.player.physics,
       { hud, save, stage } = this.game;
     // From the seat next to the driver, or beside the car: above it, the text would cover the next crossing.
-    const inside = save.view === 'inside',
-      right = this.player.spec.width / 2 + 0.5;
-    hud.say(
-      pick(chat),
-      new THREE.Vector3(),
-      3.4,
-      () =>
-        inside
-          ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(stage.camera.matrixWorld)
-          : new THREE.Vector3()
-              .setFromMatrixColumn(stage.camera.matrixWorld, 0)
-              .multiplyScalar(right)
-              .add(c)
-              .setY(c.y + 1.3),
-      !inside,
-    );
+    const right = this.player.spec.width / 2 + 0.5;
+    hud.say(pick(chat), new THREE.Vector3(), 3.4, () => {
+      const { matrixWorld } = stage.camera;
+      if (save.view === 'inside') return { at: new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(matrixWorld) };
+      const at = new THREE.Vector3().setFromMatrixColumn(matrixWorld, 0).multiplyScalar(right).add(c);
+      return { at: at.setY(c.y + 1.3), beside: true };
+    });
   }
   private showProgress(job: Job) {
     const { hud } = this.game,

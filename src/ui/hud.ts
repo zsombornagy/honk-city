@@ -27,6 +27,12 @@ const SCALE = 2,
 const CITY_ZOOM = 2.1,
   COUNTRY_ZOOM = 1.05;
 
+/** Where a speech bubble belongs. `beside`: the text begins there, instead of being in the middle above it. */
+interface Speaker {
+  at: THREE.Vector3;
+  beside?: boolean;
+}
+
 export class Hud {
   readonly root = h('div', { class: 'hidden' });
   private money = h('div', { class: 'chip' });
@@ -47,13 +53,7 @@ export class Hud {
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });
-  private bubbles: {
-    el: HTMLElement;
-    at: THREE.Vector3;
-    time: number;
-    follow?: () => THREE.Vector3;
-    beside: number;
-  }[] = [];
+  private bubbles: { el: HTMLElement; time: number; follow: () => Speaker; wide: number }[] = [];
   readonly world: WorldMap;
   /** Dots for each metre on the round map. */
   private zoom = CITY_ZOOM;
@@ -204,26 +204,27 @@ export class Hud {
     setTimeout(() => t.remove(), seconds * 1000 + 350);
   }
 
-  /** `beside`: the text begins at its place, instead of being in the middle above it. */
-  say(text: string, at: THREE.Vector3, seconds = 2.6, follow?: () => THREE.Vector3, beside = false) {
+  /** `follow` is asked in every frame: whoever talks moves, and the player may change to another view. */
+  say(text: string, at: THREE.Vector3, seconds = 2.6, follow: () => Speaker = () => ({ at })) {
     if (this.bubbles.length > 3) this.bubbles.shift()!.el.remove();
     const el = h('div', { class: 'chip bubble' }, text);
     this.root.append(el);
     // Its width is asked once: in every frame that would cost the browser a new layout.
-    this.bubbles.push({ el, at: at.clone(), time: seconds, follow, beside: beside ? el.offsetWidth : 0 });
+    this.bubbles.push({ el, time: seconds, follow, wide: el.offsetWidth });
   }
   updateBubbles(camera: THREE.Camera, dt: number) {
     for (const b of this.bubbles) {
       b.time -= dt;
-      const v = (b.follow ? b.follow() : b.at).clone().applyMatrix4(camera.matrixWorldInverse);
+      const { at, beside } = b.follow(),
+        v = at.clone().applyMatrix4(camera.matrixWorldInverse);
       // A camera looks towards -z. Whoever is behind it would be mirrored into the picture.
       const ahead = v.z < 0;
       v.applyMatrix4(camera.projectionMatrix);
       const show = ahead && Math.abs(v.x) < 1.1;
       b.el.style.visibility = show ? 'visible' : 'hidden';
-      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - (b.beside + 10 || 90)),
+      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - (beside ? b.wide + 10 : 90)),
         y = clamp(((1 - v.y) / 2) * innerHeight, 150, innerHeight - 60);
-      b.el.style.transform = `translate(${x}px, ${y}px) translate(${b.beside ? '0, -50%' : '-50%, -100%'})`;
+      b.el.style.transform = `translate(${x}px, ${y}px) translate(${beside ? '0, -50%' : '-50%, -100%'})`;
       if (b.time <= 0) b.el.remove();
     }
     this.bubbles = this.bubbles.filter((b) => b.time > 0);

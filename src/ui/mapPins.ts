@@ -15,6 +15,11 @@ export interface MapPin {
 export const MAP = { edge: 172, pin: 27, apart: 50, arrow: { x: 0, y: 50, room: 46 } };
 const ROUNDS = 16;
 
+/** Adds where the player wants to go. When that is another player, their own pin would be pushed aside, and there would be two of them. */
+export function withGoal(pins: MapPin[], goal: MapPin): MapPin[] {
+  return [...pins.filter((p) => !(p.drives && p.icon === goal.icon)), { ...goal, goal: true }];
+}
+
 /**
  * Where to draw the pins, given where they really are. Several places in the same direction would lie on top of each other at
  * the edge of the map, and nobody could tell what is there, so they make room for each other.
