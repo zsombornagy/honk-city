@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
-import { freshWater, land, makeGround, makeLayout, riverPoints } from '../src/world/plan';
+import { ford, freshWater, land, makeGround, makeLayout, riverPoints } from '../src/world/plan';
 
 const ground = makeGround(makeLayout()),
   DT = 1 / 120,
@@ -58,6 +58,27 @@ describe('the river', () => {
       expect(deepest, spec.id).toBeLessThan(0.75);
       expect(fastest, spec.id).toBeLessThan(16);
     }
+  });
+  it('is deep below a bridge, because no car fits between the gravel and the deck', () => {
+    const tracks = [...land.roads.roads, ...(land.roads.rails ? [land.roads.rails.track] : [])];
+    let below = 0;
+    for (const { points, half } of tracks)
+      for (const [i, p] of points.entries()) {
+        const q = points[i + 1];
+        if (!q || p.over !== 'bridge') continue;
+        const long = Math.hypot(q.x - p.x, q.z - p.z),
+          [rx, rz] = [(q.z - p.z) / long, -(q.x - p.x) / long];
+        for (let s = -half - 5; s <= half + 5; s += 1) {
+          const [x, z] = [p.x + rx * s, p.z + rz * s],
+            // Down there, and not on the deck
+            low = p.y - 6;
+          if (ford(x, z) === undefined || land.roads.near(x, z, 3)) continue;
+          below++;
+          expect(ground.surface(x, z, low), `${x.toFixed(0)} ${z.toFixed(0)}`).not.toBe('ford');
+        }
+      }
+    // It has really looked at the river.
+    expect(below).toBeGreaterThan(100);
   });
   it('is no way through the lake or into the sea: those are deep', () => {
     expect(ground.surface(120, -905)).toBe('water');

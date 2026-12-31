@@ -60,6 +60,7 @@ export { blockAt } from './map';
 export {
   atHonkCity,
   coast,
+  ford,
   freshWater,
   fromCity,
   HONK_CITY,

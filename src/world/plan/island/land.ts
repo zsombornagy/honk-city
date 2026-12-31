@@ -23,7 +23,9 @@ const roof = (d: number) =>
 
 export type GroundKind = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water' | 'ford';
 /** Wheels find firm gravel so many metres below the water of a river. What one sees of its bed is deeper and in the dark. */
-const GRAVEL = 0.55;
+const GRAVEL = 0.55,
+  /** Metres beside a bridge where the river is still as deep as below it. */
+  UNDER_BRIDGE = 6;
 export const SNOW_LINE = 165;
 
 /** The big land around Honk City: heights and what the ground is made of. */
@@ -77,10 +79,18 @@ export class Land {
     const sw = this.corner(i, j + 1);
     return nw + (sw - nw) * b + (se - sw) * a;
   }
+  /**
+   * Height of the water of a river that wheels can cross here. Below a bridge it stays deep: there are two metres between the gravel and the deck, and a car
+   * that waded there would touch the road above, its railings and its piers.
+   */
+  private shallow(x: number, z: number): number | undefined {
+    const river = ford(x, z);
+    return river === undefined || this.roads.overAt(x, z, UNDER_BRIDGE) ? undefined : river;
+  }
   /** The ground without roads, as wheels feel it: in a river they do not sink to its bed. */
   private firm(x: number, z: number): number {
     const h = this.drawn(x, z),
-      river = ford(x, z);
+      river = this.shallow(x, z);
     return river === undefined ? h : Math.max(h, river - GRAVEL);
   }
   /** Ground and roads, but neither bridges nor tunnels. */
@@ -97,8 +107,7 @@ export class Land {
     // At both ends the mountain is lower than the tunnel. Up there one drives over the roof, and does not fall through the ground.
     if (over.over === 'tunnel')
       return y < over.y + TUNNEL_HEIGHT ? over.y : Math.max(this.open(x, z), over.y + roof(over.d));
-    // In the river below one is higher than on its bed, and a small hop there must not end on the bridge.
-    return y > over.y - 1.5 ? over.y : this.open(x, z);
+    return y > over.y - 2.2 ? over.y : this.open(x, z);
   }
   surface(x: number, z: number, y = 1e4): GroundKind {
     const paved = (kind: RoadKind) => (kind === 'dirt' ? 'dirt' : 'road');
@@ -109,7 +118,7 @@ export class Land {
     if (HONK_CITY && onTarmac(x, z)) return 'road';
     const h = this.drawn(x, z);
     // First of all: near its mouth the bed of the river is lower than the sea.
-    const river = ford(x, z);
+    const river = this.shallow(x, z);
     if (river !== undefined && h < river - 0.3) return 'ford';
     if (h < SEA - 0.4) return 'water';
     if (h < (freshWater(x, z) ?? -99) - 0.4) return 'water';

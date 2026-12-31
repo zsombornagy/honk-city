@@ -31,10 +31,10 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Cars in traffic do not drive into each other.
 - [x] Code review, checks, release.
 
-## 2.18.1 · Through the river
+## 2.18.1 · Through the river (released)
 
 - [x] One can drive through rivers, only slower.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.19.0 · Rings, and the chase on the ground
 
