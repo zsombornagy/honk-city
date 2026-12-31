@@ -491,7 +491,9 @@ const other = await page.evaluate(() => {
   bench.place(d.x + Math.sin(d.yaw) * 15, d.z + Math.cos(d.yaw) * 15, d.yaw + Math.PI, 20);
   bench.run(0.8, () => ({ gas: 1 }));
   const log = { dented: d.mesh.wreck !== undefined, mine: bench.damage > 0 };
-  bench.place(-d.x, -d.z, 0);
+  // To the other end of the city. The mirrored place would be too near for a car in the middle.
+  const side = d.x < 0 ? 1 : -1;
+  bench.place(side * 219.4, side * 100, 0);
   bench.run(0.2, undefined, false);
   log.whole = d.mesh.wreck === undefined;
   bench.fix();
