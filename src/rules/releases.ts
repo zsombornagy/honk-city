@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.17.0',
+    date: '2026-12-31',
+    title: 'Off to a quick start',
+    news: [
+      { icon: '⏱️', text: 'The game starts a third faster, and small print in the corner tells where the time goes.' },
+      { icon: '🏘️', text: 'Fewer jerks when you arrive in a town.' },
+      { icon: '📱', text: 'On phones the boxes no longer lie on top of each other, and the map has a way back.' },
+      { icon: '🎮', text: 'The plane and the train tell you the right button to get out.' },
+    ],
+  },
+  {
     version: '2.16.0',
     date: '2026-12-31',
     title: 'A clear view',
