@@ -257,8 +257,10 @@ export class CountryTraffic {
     if (d.waiting < PATIENT)
       for (const o of this.list) {
         if (o === d || o.parked) continue;
-        const stop = Math.min(d.behind(o, 6.5), d.givesWay(o));
+        const stop = d.behind(o, 6.5);
         want = Math.min(want, stop);
+        // Whoever stands in front of a barrier comes to no crossing for a while.
+        if (o.edge !== d.edge && !o.queue) want = Math.min(want, d.givesWay(o));
         if (stop < 0.5 && o.queue && o.queue < LONGEST_QUEUE) d.queue ||= o.queue + 1;
       }
     // At a barrier one waits as long as it takes.

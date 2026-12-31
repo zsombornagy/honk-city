@@ -162,7 +162,8 @@ export class Driver {
     return Math.min(...circlesOf(car).map((o) => this.behind(o, room)));
   }
   /**
-   * The speed at which somebody whose way crosses the own one goes first: a crossing in the city, or a road that joins. Both see the same, and exactly
+   * The speed at which somebody whose way crosses the own one goes first: a crossing in the city, or a road that joins. Not for two on the same bent road:
+   * their lines cross as well, but their lanes do not. Both see the same, and exactly
    * one of them waits, so nobody stands there for ever.
    */
   givesWay(o: Driver): number {

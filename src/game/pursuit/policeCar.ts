@@ -35,7 +35,7 @@ const PAST = { back: 6.5, side: 3.6 };
 /** So near to somebody who stands, in metres, it is good enough. */
 const BESIDE = 6.4;
 /** Slower than this, in m/s, they surround the player. */
-const SLOW = 6;
+export const SLOW = 6;
 
 /** A pickup from the shop would never see a fast car again. */
 const TUNED = { power: 11, grip: 13, gears: [11, 18, 25, 32, 38, 44] };

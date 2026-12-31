@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp } from '../../core/math';
 import { circlesOf } from '../../world/motion';
 import { atHonkCity, BLOCKS, NETWORK, type Point, pathLength, roadAt, route } from '../../world/plan';
-import { type Place, PoliceCar } from './policeCar';
+import { type Place, PoliceCar, SLOW } from './policeCar';
 import type { Around, PlayerBody } from './roadCar';
 
 /** Where a police car may come from: a crossing of the city, or anywhere on a road in the country. */
@@ -170,6 +170,8 @@ export class Police {
         dz = q.z - p.z,
         d = Math.hypot(dx, dz);
       if (d < ENTRY) continue;
+      // Not where a colleague stands already
+      if (this.cars.some((o) => o !== c && o.visible && Math.hypot(o.x - q.x, o.z - q.z) < 9)) continue;
       // They know where the player will be in some seconds: from behind they would never see a fast car again.
       const cost = Math.hypot(dx - p.vx * 4, dz - p.vz * 4) + Math.random() * 15;
       if (cost < best) {
@@ -273,7 +275,8 @@ export class Police {
    */
   private sharePlaces(p: PlayerBody): Map<PoliceCar, Place> {
     const near = this.cars.filter((c) => c.visible && c.distance < CLOSE);
-    if (near.length < 2) {
+    // At speed nobody needs a place, and until the player is slow everything can have changed.
+    if (near.length < 2 || Math.hypot(p.vx, p.vz) > SLOW) {
       this.places.clear();
       return this.places;
     }

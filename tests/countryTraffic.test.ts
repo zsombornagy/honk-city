@@ -89,6 +89,44 @@ describe('a line in front of a barrier', () => {
   });
 });
 
+describe('two on a winding road', () => {
+  it('do not brake for each other in a bend, because their lanes never meet', () => {
+    const a = new Driver(0),
+      b = new Driver(1),
+      traffic = new CountryTraffic(2),
+      list = (traffic as unknown as { list: (Driver & Record<string, unknown>)[] }).list;
+    // The tightest bend of a road without a junction nearby
+    let best = { turn: 0, edge: NETWORK.edges[0], s: 0 };
+    for (const edge of NETWORK.edges)
+      if (edge.road && edge.length > 160 && !edge.road.oneWay && edge.road.kind === 'road')
+        for (let s = 60; s < edge.length - 60; s += 4) {
+          const p = NETWORK.along(edge, s - 14),
+            q = NETWORK.along(edge, s + 14),
+            turn = Math.acos(Math.min(1, p.dx * q.dx + p.dz * q.dz));
+          if (turn > best.turn) best = { turn, edge, s };
+        }
+    expect(best.turn).toBeGreaterThan(0.5);
+    const put = (d: (typeof list)[0], way: 1 | -1) => {
+      const s = best.s - way * 26,
+        { x, y, z, dx, dz } = NETWORK.along(best.edge, s),
+        lane = best.edge.lane * way;
+      Object.assign(d, { edge: best.edge, way, s, parked: false, speed: 9, x: x - dz * lane, y, z: z + dx * lane });
+      d.yaw = Math.atan2(dx * way, dz * way);
+    };
+    put(list[0], 1);
+    put(list[1], -1);
+    // Two lines that cross ahead of them: that is what their headings look like in the bend.
+    Object.assign(a, { x: 0, z: -14, yaw: 0, speed: 8 });
+    Object.assign(b, { x: 14, z: 0, yaw: -Math.PI / 2, speed: 8 });
+    expect(Math.min(a.givesWay(b), b.givesWay(a))).toBeLessThan(10);
+    const asked = vi.spyOn(Driver.prototype, 'givesWay').mockReturnValue(0);
+    for (let t = 0; t < 1; t += 0.05)
+      traffic.update(0.05, t, { x: list[0].x + 60, y: list[0].y, z: list[0].z, vx: 0, vz: 0, r: 1 });
+    expect(asked).not.toHaveBeenCalled();
+    asked.mockRestore();
+  });
+});
+
 describe('a long car', () => {
   /** A bus across the road, 14 m ahead; its middle is `aside` metres beside the lane, and its nose points to the lane. */
   const bus = (aside: number) => ({ x: aside, y: 0, z: 14, vx: 0, vz: 0, r: 1.4, long: { x: -1.9, z: 0 } });

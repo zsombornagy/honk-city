@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { type ChaseEvent, Police } from '../src/game/pursuit/police';
+import type { PoliceCar } from '../src/game/pursuit/policeCar';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
 import { comfort, HUNT_MINUTES, huntReward, winHunt } from '../src/rules/hunt';
 import { newSave } from '../src/rules/save';
@@ -188,6 +189,28 @@ describe('a chase against the clock', () => {
       if (!first.visible) gone += DT;
     }
     expect(gone).toBeGreaterThan(10);
+  });
+  it('decides who goes to the front when the player is slow, and not a minute earlier', () => {
+    const police = new Police(),
+      at = (z: number, v: number): PlayerBody => ({ ...parked, x: 0, z, vz: v });
+    police.help(2, 0.01);
+    const free = { ...around, obstacles: new Colliders() },
+      [a, b] = police.cars;
+    police.update(DT, 0, at(0, 25), free);
+    const put = (c: PoliceCar, z: number, speed: number) => {
+      c.place(2, z, 0);
+      c.speed = speed;
+      c.visible = true;
+    };
+    put(a, 9, 25);
+    put(b, -9, 25);
+    for (const t of [0.1, 0.12, 0.14]) police.update(DT, t, at(0, 25), free);
+    // A minute later they have changed places, and the player brakes.
+    put(a, -9, 4);
+    put(b, 9, 4);
+    for (let t = 0.2; t < 1; t += DT) police.update(DT, t, at(t * 4, 4), free);
+    const { places } = police as unknown as { places: Map<PoliceCar, string> };
+    expect([places.get(a), places.get(b)]).toEqual(['left', 'front']);
   });
   it('is no crowd of ghosts: police cars do not drive through each other', () => {
     const police = new Police(),

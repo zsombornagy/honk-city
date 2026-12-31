@@ -177,6 +177,54 @@ describe('a police car is a car', () => {
   });
 });
 
+describe('police cars and others', () => {
+  const free = { obstacles: new Colliders(), ground: flat };
+  it('two that meet nose to nose stop, and find a way past each other', () => {
+    const a = new PoliceCar(),
+      b = new PoliceCar();
+    a.place(0, 0, 0);
+    b.place(0, 40, Math.PI);
+    a.speed = b.speed = 18;
+    let pressing = 0;
+    for (let t = 0; t < 20; t += DT) {
+      a.drive({ x: 0, z: 90 }, 18, DT, free, t);
+      b.drive({ x: 0, z: -50 }, 18, DT, free, t);
+      a.part(b);
+      // Bumper to bumper, and still with full power
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 5.2 && Math.cos(a.yaw - b.yaw) < -0.8 && a.speed + b.speed > 12)
+        pressing += DT;
+    }
+    expect(pressing).toBeLessThan(0.4);
+    expect(a.z - b.z).toBeGreaterThan(20);
+  });
+  it('do not let go of the player because somebody drives further ahead', () => {
+    const drive = (other: number) => {
+      const c = new PoliceCar(),
+        calm = new Driver(0);
+      Object.assign(calm, { x: 0, y: 0, z: other, yaw: 0 });
+      c.place(0, 0, 0);
+      c.speed = 20;
+      let aside = 0;
+      for (let t = 0; t < 0.6; t += DT) {
+        c.drive({ x: 0, z: c.z + 6 }, 20, DT, { ...free, traffic: [calm] }, t);
+        aside = Math.max(aside, Math.abs(c.x));
+        calm.z += 20 * DT;
+      }
+      return aside;
+    };
+    expect(drive(18)).toBeLessThan(0.3);
+  });
+  it('are put back on the shore when somebody pushes them into the water', () => {
+    const river = { height: () => 0, surface: (x: number) => (x > 4 ? 'water' : 'grass'), hilly: () => false } as never,
+      c = new PoliceCar();
+    c.place(3, 0, 0);
+    c.drive({ x: 3, z: 50 }, 5, DT, { ...free, ground: river }, 0);
+    c.x += 2;
+    for (let t = 0; t < 4; t += DT) c.drive({ x: 60, z: 40 }, 15, DT, { ...free, ground: river }, t);
+    expect(c.x).toBeLessThan(4.5);
+  });
+});
+
 describe('a police car on its way', () => {
   /** Along a ramp from `from` metres before its middle, at 15 m/s; how high it is in every frame. */
   const over = (from: number) =>

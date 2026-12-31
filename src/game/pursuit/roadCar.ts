@@ -79,6 +79,8 @@ export class RoadCar {
   private known = 0;
   /** How a bump sends it away. It counts from the next step on. */
   private blow?: { px: number; pz: number; spin: number };
+  /** The last place on land. */
+  private dry?: Point;
   /** Seconds without getting anywhere, and seconds in which it still backs out. */
   private jammed = 0;
   private backs = -PAST_IT;
@@ -108,7 +110,19 @@ export class RoadCar {
   }
 
   place(x: number, z: number, yaw: number, y = 0) {
-    Object.assign(this, { x, y, z, yaw, speed: 0, dizzy: 0, known: 0, jammed: 0, backs: -PAST_IT, blow: undefined });
+    Object.assign(this, {
+      x,
+      y,
+      z,
+      yaw,
+      speed: 0,
+      dizzy: 0,
+      known: 0,
+      jammed: 0,
+      backs: -PAST_IT,
+      blow: undefined,
+      dry: undefined,
+    });
     this.physics = undefined;
     this.mesh.repair();
   }
@@ -220,7 +234,8 @@ export class RoadCar {
   private passBy(to: Point, traffic: readonly Driver[], v: number): Point {
     const fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw);
-    let first = Math.max(8, v * 1.1),
+    // Nobody is in the way who is further away than the place itself: that may be the bumper of the player.
+    let first = Math.min(Math.max(8, v * 1.1), Math.hypot(to.x - this.x, to.z - this.z) + 2),
       aim = to;
     for (const o of traffic) {
       const dx = o.x - this.x,
@@ -269,8 +284,16 @@ export class RoadCar {
   /** No wheels in the water: along the shore, if that is possible. */
   private stayOnLand(car: CarPhysics, from: Point, ground: WorldGround) {
     const wet = (x: number, z: number) => ground.surface(x, z, car.y) === 'water';
-    // Whoever stands in the wrong place already may drive out of it.
-    if (!wet(car.x, car.z) || wet(from.x, from.z)) return;
+    if (!wet(car.x, car.z)) {
+      this.dry = { x: car.x, z: car.z };
+      return;
+    }
+    if (wet(from.x, from.z)) {
+      // Somebody has pushed it in. Whoever was in the water from the beginning may drive out.
+      if (!this.dry) return;
+      Object.assign(car, this.dry, { vx: 0, vz: 0 });
+      return;
+    }
     if (!wet(car.x, from.z)) {
       car.z = from.z;
       car.vz = 0;
@@ -313,7 +336,7 @@ export class RoadCar {
     }
   }
 
-  /** Two of these cars in one place: each one moves half of the way. Whoever drives into the other one gets no faster than that. */
+  /** Two of these cars in one place: each one moves half of the way. Whoever drives at the other one loses the speed. */
   part(o: RoadCar) {
     if (Math.abs(o.x - this.x) > 9 || Math.abs(o.z - this.z) > 9 || Math.abs(o.y - this.y) > 2) return;
     const ends = (c: RoadCar) =>
@@ -337,12 +360,18 @@ export class RoadCar {
     this.z += (nz * deep) / 2;
     o.x -= (nx * deep) / 2;
     o.z -= (nz * deep) / 2;
-    for (const [me, other, side] of [
-      [this, o, -1],
-      [o, this, 1],
-    ] as const)
-      if ((Math.sin(me.yaw) * nx + Math.cos(me.yaw) * nz) * side > 0.5)
-        me.speed = Math.min(me.speed, Math.max(0, other.speed));
+    // What they lose is how fast they come together, and it is shared by those who drive at the other one.
+    const { vx, vz } = this.velocity,
+      other = o.velocity,
+      into = -((vx - other.vx) * nx + (vz - other.vz) * nz);
+    if (into <= 0) return;
+    const guilty = (
+      [
+        [this, -1],
+        [o, 1],
+      ] as const
+    ).filter(([c, side]) => (Math.sin(c.yaw) * nx + Math.cos(c.yaw) * nz) * side > 0.4 && c.speed > 0);
+    for (const [c] of guilty) c.speed = Math.max(0, c.speed - into / guilty.length);
   }
   /** Pushes both cars apart when they touch: each one half of the way. This one moves here, `depth` is left for the other one. */
   touch(car: PlayerBody): ChaseContact | undefined {
