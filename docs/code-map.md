@@ -28,6 +28,7 @@ Small things that everybody may use. No graphics, no browser.
 | `rhythm.ts` | Something that is done again and again, but not too often |
 | `signal.ts` | Tells several listeners that something happened |
 | `text.ts` | Race times as text, 1:05 |
+| `timings.ts` | Where the time goes while loading: the names of the steps and how long they took |
 
 ## `src/link`
 
@@ -380,6 +381,7 @@ What the player reads and presses.
 | `frameRate.ts` | The box with the frame rate and the graphics card |
 | `hud.ts` | Everything on the screen while driving |
 | `loading.ts` | The loading screen, and what it says when something fails |
+| `loadingTimes.ts` | The small table with the times of loading, in the corner of the loading screen and of the first screen |
 | `mapScreen.ts` | The big map with names |
 | `screens.ts` | All menus, and moving through them without a mouse |
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |

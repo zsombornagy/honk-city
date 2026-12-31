@@ -109,6 +109,24 @@ export class Stage {
     sun.target.position.set(0, 0, 0).addScaledVector(ACROSS, a).addScaledVector(UPWARDS, b).addScaledVector(from, c);
     sun.position.copy(from).multiplyScalar(210).add(sun.target.position);
   }
+  private readonly learnt = new Set<string>();
+  /**
+   * Hands the shaders of all new materials in here to the graphics card, and does not wait: it learns them beside the other work.
+   * The things need not be in the scene yet.
+   */
+  learn(things: THREE.Object3D) {
+    const samples: THREE.Object3D[] = [];
+    things.traverse((o) => {
+      const { material } = o as THREE.Mesh;
+      if (!material) return;
+      const all = Array.isArray(material) ? material : [material],
+        kind = `${all.map((m) => m.uuid)} ${o instanceof THREE.InstancedMesh && !!o.instanceColor} ${o.type}`;
+      if (this.learnt.has(kind)) return;
+      this.learnt.add(kind);
+      samples.push(o);
+    });
+    this.picture.learn(samples, this.camera, this.scene);
+  }
   prepare() {
     return this.picture.prepare(this.scene, this.camera);
   }

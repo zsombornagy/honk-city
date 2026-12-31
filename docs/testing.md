@@ -22,6 +22,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run screens` | Every menu, and what stands on the picture in special moments, on a computer and on a phone: [screens.md](screens.md) | 5 min | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build), with `-- maps/name.json` on that map | 20 s | no |
+| `npm run frames` | What one picture costs in sixteen heavy moments, in milliseconds: the world, handing it to the graphics card, the card itself, and how many draw calls and triangles. Names pick some of them: `npm run frames -- town chase`. Run it alone. See [smooth-frames.md](smooth-frames.md#what-one-picture-costs) | 2 min | no |
 
 The browser tools need `npx playwright install chromium` once. They use the graphics card, which the CI machine does not
 have; that is why they run on the computer of the developer, before a push. Do not run two of them at the same time:
@@ -45,6 +46,7 @@ cannot reach, add it there first and see it fail.
 | `coast.test.ts` | The coast of Honk City: wet where it is drawn, no square, nothing in the sea that stood on land, unchanged at the bridges; the pond in town |
 | `nature.test.ts` | Birds land on dry ground and fly away before a car is there; butterflies and birds sleep at night; none of them takes numbers from the luck of the game; the beam over a ring hangs high |
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
+| `plants.test.ts` | The forest is the same as ever, plant by plant: one number for all of them. When the land changes on purpose, write down the new number |
 | `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |
 | `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; they stay in line at a barrier; others wait for the nose of a long car |
@@ -60,6 +62,7 @@ cannot reach, add it there first and see it fail.
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
+| `timings.test.ts` | The times of loading: nothing is lost, and the same name twice is added up |
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards; no frame without time after a rest |
 | `police.test.ts` | The usual chase: police that do not bounce off, that catch somebody who drives on, that stop them and then drive away; ramps, and no wheels in the water |
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |

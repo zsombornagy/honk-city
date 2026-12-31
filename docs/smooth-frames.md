@@ -69,10 +69,30 @@ set up or buttons are chosen nothing is simplified, because nothing would draw t
 | Graphics card | What the browser uses. A laptop often has two: if the slow one stands here, choose the fast one for the browser in the settings of the system |
 | Size | Pixels that are drawn. Smaller than the window means that quality was given up |
 
+## What one picture costs
+
+`npm run speed` only sees pictures that are late. `npm run frames` measures the work behind each picture in heavy moments (they are in
+`tools/frameList.mjs`), so it also shows how much room is left for a slower computer. At 60 pictures a second there are 16.7 ms.
+
+| Column | Means |
+|---|---|
+| world | Everything that moves and thinks: the car, traffic, people, houses that are built on the way |
+| draw | The processor tells the graphics card what to draw. It grows with the draw calls, and more so on Windows |
+| card | Until the graphics card is done. Includes the waiting itself, so it is never near zero |
+| worst | The longest of a hundred pictures, without the two longest |
+
+What came out of the first round:
+
+- **Shared corners.** `Batch` used to take every shape apart into single triangles. Now they share their corners: 6.3 instead of 9.6
+  million in the whole game, for the same triangles.
+- **Boxes are pulled, not built.** A town is thousands of boxes. `Batch.box` pulls a single one into size, and houses near by
+  are built in two thirds of the time, which are the long pictures when one arrives in a town.
+
 ## Checking a change
 
 - `tests/pace.test.ts` plays pretended screens from 60 to 240 Hz with fast, slow and trembling computers.
 - `npm run controls` measures how evenly the car moves at 72 pictures a second.
 - `npm run speed` measures the built game.
+- `npm run frames` measures what heavy moments cost.
 
 Long frames that remain: the first picture after a jump on the map, up to 0.4 s, while a town is built. The screen is blue then.

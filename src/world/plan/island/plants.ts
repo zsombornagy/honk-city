@@ -19,31 +19,37 @@ export const PLOT = 64;
 /** At most one plant grows on a square of this size. */
 const ROOM = 64 / 9;
 
-/** What nature puts here, if there is room: the chance of every kind. */
-function mix(x: number, z: number, y: number, steep: number): [PlantKind, number][] {
+/**
+ * What nature puts here, if there is room. `most` is the chance that anything grows at all, on the best ground there could be.
+ * It is known without the height of the ground, which takes much longer to find out. `mix` is the chance of every kind.
+ */
+function soil(x: number, z: number) {
   const desert = inRegion('desert', x, z),
     forest = inRegion('forest', x, z),
     mountains = inRegion('mountains', x, z),
     plain = Math.max(0, 1 - desert - forest - mountains),
     // Woods with clearings between them
     grove = smoothstep(0.05, 0.4, hills(x / 85, z / 85, 21)),
-    flat = smoothstep(0.75, 0.4, steep),
-    low = smoothstep(150, 95, y + rough(x / 40, z / 40, 2, 22) * 20);
-  const clearing = smoothstep(-0.62, -0.4, hills(x / 62, z / 62, 23));
-  const road = land.roads.near(x, z, 7) ? 1 : 0;
-  return [
-    ['pine', flat * low * (forest * clearing * 0.5 + mountains * (0.05 + 0.34 * grove) + plain * grove * 0.07)],
-    ['broad', flat * low * (forest * clearing * 0.17 + plain * (0.012 + grove * 0.2 + road * 0.09))],
-    ['bush', flat * low * (forest * 0.13 + plain * (0.02 + grove * 0.1) + mountains * 0.05)],
+    clearing = smoothstep(-0.62, -0.4, hills(x / 62, z / 62, 23));
+  /** `green` is how well trees grow, `flat` how flat the ground is; at a road there are more broad trees. */
+  const chances = (green: number, flat: number, road: number, cliff: number, scree: number): [PlantKind, number][] => [
+    ['pine', green * (forest * clearing * 0.5 + mountains * (0.05 + 0.34 * grove) + plain * grove * 0.07)],
+    ['broad', green * (forest * clearing * 0.17 + plain * (0.012 + grove * 0.2 + road * 0.09))],
+    ['bush', green * (forest * 0.13 + plain * (0.02 + grove * 0.1) + mountains * 0.05)],
     ['cactus', desert * flat * 0.05],
     ['shrub', desert * 0.07],
-    [
-      'rock',
-      desert * (0.015 + 0.1 * smoothstep(0.2, 0.6, steep)) +
-        mountains * (0.02 + 0.06 * smoothstep(0.3, 0.7, steep)) +
-        0.004,
-    ],
+    ['rock', desert * (0.015 + 0.1 * cliff) + mountains * (0.02 + 0.06 * scree) + 0.004],
   ];
+  return {
+    // A hair more, because sums of such numbers are never quite exact.
+    most: chances(1, 1, 1, 1, 1).reduce((sum, [, part]) => sum + part, 1e-9),
+    mix(y: number, steep: number) {
+      const flat = smoothstep(0.75, 0.4, steep),
+        low = smoothstep(150, 95, y + rough(x / 40, z / 40, 2, 22) * 20),
+        road = land.roads.near(x, z, 7) ? 1 : 0;
+      return chances(flat * low, flat, road, smoothstep(0.2, 0.6, steep), smoothstep(0.3, 0.7, steep));
+    },
+  };
 }
 const SIZES: Record<PlantKind, [least: number, more: number]> = {
   pine: [0.95, 1.0],
@@ -68,11 +74,13 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
       let left = chance(gx, gz, 3);
       // Most places stay empty anywhere.
       if (left > 0.8 || fromCity(x, z) < 40) continue;
+      const { most, mix } = soil(x, z);
+      if (left >= most) continue;
       const y = land.drawn(x, z);
       if (y < SEA + 2.6) continue;
       const steep =
         Math.hypot(land.drawn(x + 2, z) - land.drawn(x - 2, z), land.drawn(x, z + 2) - land.drawn(x, z - 2)) / 4;
-      const found = mix(x, z, y, steep).find(([, part]) => {
+      const found = mix(y, steep).find(([, part]) => {
         left -= part;
         return left < 0;
       });

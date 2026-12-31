@@ -42,14 +42,14 @@ export class Island {
   private readonly last = new THREE.Vector3(1e6, 0, 0);
 
   /** Builds it bit by bit and reports how far it is. */
-  *build(): Generator<number> {
+  *build(): Generator<{ done: number; what: string }> {
     this.group.add(this.terrain.group);
-    for (const done of this.terrain.build()) yield done * 0.5;
+    for (const done of this.terrain.build()) yield { done: done * 0.5, what: 'Hills and mountains' };
     this.group.add(this.forest.group, this.meadow.mesh);
-    for (const done of this.forest.build()) yield 0.5 + done * 0.25;
+    for (const done of this.forest.build()) yield { done: 0.5 + done * 0.25, what: 'Planting the forest' };
     this.group.add(this.settlements.group, this.fields.group);
-    for (const done of this.settlements.build()) yield 0.75 + done * 0.15;
-    for (const done of this.fields.build()) yield 0.9 + done * 0.05;
+    for (const done of this.settlements.build()) yield { done: 0.75 + done * 0.15, what: 'Towns and villages' };
+    for (const done of this.fields.build()) yield { done: 0.9 + done * 0.05, what: 'Fields' };
     this.group.add(...makeIslandRoads(), ...makeBridges(), ...makeTunnels(), ...makeWaters());
     if (this.rails) this.group.add(this.rails.mesh);
     if (HONK_CITY) {
@@ -59,7 +59,7 @@ export class Island {
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
     if (tunnel) setTunnel(tunnel.line);
-    yield 1;
+    yield { done: 1, what: 'Roads, rails and water' };
   }
   /** What needs the graphics card. Once, before the first picture. */
   paint(renderer: THREE.WebGLRenderer) {

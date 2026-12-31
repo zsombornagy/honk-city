@@ -38,6 +38,12 @@ const FINE = [120, 165] as const,
 /** A shape lies on its back later, and then its y points to the north. */
 const shapeOf = (points: Point[]) => new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, -p.z)));
 
+/** A step of building: how much is done, 0..1, and what it was. */
+export interface Built {
+  done: number;
+  what: string;
+}
+
 /** Draws the plan: sea, island, roads, and block by block what stands on them. */
 export class City {
   readonly group = new THREE.Group();
@@ -58,7 +64,7 @@ export class City {
   }
 
   /** Builds the city bit by bit and reports how far it is, so that the loading screen can move. */
-  *build(): Generator<number> {
+  *build(): Generator<Built> {
     this.sea();
     if (!HONK_CITY) {
       yield* this.island.build();
@@ -67,18 +73,19 @@ export class City {
     }
     this.terrain();
     this.group.add(...makeRoads(this.decals));
-    yield 0;
+    yield { done: 0, what: 'Roads of the city' };
     for (const [i, b] of this.layout.blocks.entries()) {
       this.block(b);
-      if (i % 3 === 2) yield ((i + 1) / this.layout.blocks.length) * 0.6;
+      if (i % 3 === 2) yield { done: ((i + 1) / this.layout.blocks.length) * 0.6, what: 'Houses of the city' };
     }
-    for (const done of this.island.build()) yield 0.6 + done * 0.4;
+    for (const { done, what } of this.island.build()) yield { done: 0.6 + done * 0.4, what };
     this.group.add(this.island.group);
     this.put(this.decals.mesh(), false);
     if (this.grass) this.group.add(this.grass.mesh);
     const { meshes, trees } = makeGreenery(this.layout, this.gardens);
     this.loose.push(trees);
     this.group.add(...meshes, ...makeRamps(this.layout), makeRocks());
+    yield { done: 1, what: 'Trees of the city' };
   }
 
   private put(mesh: THREE.Mesh | undefined, shadow = true) {

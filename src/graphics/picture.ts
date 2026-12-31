@@ -180,6 +180,12 @@ export class Picture {
     this.glows.forEach((g, i) => g.setSize(...part(4 << i)));
   }
 
+  /** Begins with the shaders of some things that will be in the scene later. */
+  learn(things: readonly THREE.Object3D[], camera: THREE.Camera, scene: THREE.Scene) {
+    this.renderer.setRenderTarget(this.scene);
+    for (const thing of things) this.renderer.compile(thing, camera, scene);
+    this.renderer.setRenderTarget(null);
+  }
   /** Shaders are made for the place they draw to: prepare them for this one. */
   async prepare(scene: THREE.Scene, camera: THREE.Camera) {
     this.renderer.setRenderTarget(this.scene);

@@ -10,6 +10,7 @@ import { CAR_SPECS, type CarSpec } from '../vehicles/catalog';
 import { topSpeed } from '../vehicles/topSpeed';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
+import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { controlsScreen, settingsScreen } from './settingsScreens';
 import { codeScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
@@ -271,6 +272,7 @@ export class Screens {
       h(
         'div',
         { class: 'screen title' },
+        loadingTimes(),
         h(
           'div',
           {},

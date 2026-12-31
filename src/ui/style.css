@@ -517,6 +517,28 @@ button {
 .title .credit a {
   color: var(--sun);
 }
+/* Where the time went while loading. Only where there is room for it. */
+.title .timings {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: rgba(20, 50, 95, 0.62);
+  border-spacing: 8px 0;
+}
+.timings td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1000px), (max-height: 620px) {
+  .title .timings {
+    display: none;
+  }
+}
 /* The way back stays beside the title, also when the title needs two lines. */
 :is(.panel, .places) > .row:first-child {
   flex-wrap: nowrap;

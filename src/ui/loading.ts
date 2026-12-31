@@ -1,3 +1,6 @@
+import { timings } from '../core/timings';
+import { showTimes } from './loadingTimes';
+
 /** The loading screen from index.html: a little car that drives as far as the work has come. */
 const screen = document.querySelector<HTMLElement>('#loading')!;
 const track = screen.querySelector<HTMLElement>('.track')!;
@@ -5,20 +8,32 @@ const text = screen.querySelector('p')!;
 /** The page itself shows it when not even this file arrives: see index.html. */
 const again = screen.querySelector('button')!;
 
-/** Shows the progress and gives the browser a moment to draw it. */
+/** Where the time goes, in small print. */
+const corner = screen.querySelector<HTMLElement>('.timings')!;
+
+/** After so many milliseconds the browser gets a moment to draw. More often would only be waiting: there are dozens of steps. */
+const PATIENCE = 50;
+let shown = 0;
+
+/** Shows the progress, and gives the browser a moment to draw it when the last one was long ago. */
 export async function progress(part: number, message?: string) {
   track.style.transform = `translateX(${part * 100}%)`;
   screen.setAttribute('aria-valuenow', String(Math.round(part * 100)));
   if (message) text.textContent = message;
   // The page may have lost its patience a moment too early.
   again.hidden = true;
+  if (part < 1 && performance.now() - shown < PATIENCE) return;
+  showTimes(corner);
   // Pages in the background get no frames, so do not wait for one there.
   await new Promise<void>((done) => {
     if (document.hidden) setTimeout(done);
     else requestAnimationFrame(() => setTimeout(done));
   });
+  timings.done('Drawing this screen');
+  shown = performance.now();
 }
 export function loaded() {
+  showTimes(corner);
   screen.classList.add('done');
   setTimeout(() => screen.remove(), 500);
 }

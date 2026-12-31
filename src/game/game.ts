@@ -4,6 +4,7 @@ import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
 import { clamp, loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
+import { timings } from '../core/timings';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
@@ -62,7 +63,7 @@ import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
 import { Rides } from './rides';
 import { makeScreenHost } from './screenHost';
-import { Stage } from './stage';
+import type { Stage } from './stage';
 import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
 import { Surprises } from './surprises';
@@ -86,7 +87,6 @@ export class Game implements GameContext {
   readonly ground: ReturnType<typeof makeGround>;
   readonly obstacles: Colliders;
   readonly loose: LooseThings;
-  readonly stage: Stage;
   readonly sound = new Sound(carSpec(this.save.car).engine);
   readonly input = new Input();
   readonly hud: Hud;
@@ -133,7 +133,7 @@ export class Game implements GameContext {
   private hintPause = 0;
 
   constructor(
-    canvas: HTMLCanvasElement,
+    readonly stage: Stage,
     private readonly ui: HTMLElement,
     readonly city: City,
   ) {
@@ -144,7 +144,6 @@ export class Game implements GameContext {
     addIslandColliders(this.obstacles);
     this.nature = new Nature(this.ground, (x, z, r, y) => this.obstacles.hit(x, z, r, y));
     this.loose = new LooseThings(this.obstacles, city.loose, this.ground);
-    this.stage = new Stage(canvas);
     this.hud = new Hud(ui, this.layout);
     this.frameRate = new FrameRate(this.stage.card);
     this.hud.root.append(this.frameRate.root);
@@ -218,13 +217,18 @@ export class Game implements GameContext {
   async start() {
     this.city.island.paint(this.stage.renderer);
     this.advance(1 / 60);
-    // Everything for the first crash, because in the middle of it there is no time.
-    // The other cars in the garage follow when somebody takes them.
-    for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
+    timings.done('First moment of the game');
     const samples = wreckSamples();
     const island = this.city.island.samples();
     this.stage.scene.add(samples, island);
-    await this.stage.prepare();
+    const ready = this.stage.prepare();
+    timings.done('Handing out shaders');
+    // Everything for the first crash, because in the middle of it there is no time. Now, because the graphics card is busy anyway.
+    // The other cars in the garage follow when somebody takes them.
+    for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
+    timings.done('Sawing cars into pieces');
+    await ready;
+    timings.done('Waiting for shaders');
     samples.removeFromParent();
     // Somebody may switch to the view from inside: draw it once now, so that it does not stutter then.
     this.camera.drawMirror();
@@ -232,6 +236,7 @@ export class Game implements GameContext {
     this.camera.draw();
     // Only now, because shadows are learnt while drawing.
     island.removeFromParent();
+    timings.done('First picture');
     this.sound.load();
     this.loop.wake();
   }

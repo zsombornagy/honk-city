@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import { plants } from '../src/world/island';
+import { Plants } from '../src/world/plan';
+
+/** One number for everything that grows. */
+function print() {
+  let sum = 0,
+    count = 0;
+  for (const [i, j] of Plants.squares())
+    for (const p of plants.plot(i, j)) {
+      count++;
+      const part = Math.round(p.x * 100) * 31 + Math.round(p.y * 100) * 17 + Math.round(p.z * 100) * 13;
+      sum = (sum * 33 + part + Math.round(p.size * 1000) * 7 + p.kind.length) % 1_000_000_007;
+    }
+  return { count, sum };
+}
+// Players know where the trees stand, and tests drive between them. A faster way to plant has to plant the same.
+it('plants the same forest as ever', () => {
+  expect(print()).toEqual({ count: 24287, sum: 266389337 });
+});
