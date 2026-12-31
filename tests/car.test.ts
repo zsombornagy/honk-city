@@ -23,6 +23,82 @@ describe('driving', () => {
     expect(Math.abs(car.speed)).toBeLessThan(spec.reverse * 1.1); // stopped, then backwards
   });
 
+  describe('the wheels, which the speedometer listens to,', () => {
+    /** Two seconds in the air, at 15 m/s, after some driving on the ground. */
+    const flight = (input: Partial<CarInput>, mode: 'auto' | 'stick' = 'auto') => {
+      let floor = 0;
+      const car = new CarPhysics(CAR_SPECS[0], { height: () => floor, surface: () => 'road' });
+      car.gearbox.mode = mode;
+      car.vz = 15;
+      run(car, { gas: 0.6 }, 1);
+      const before = { speed: car.speed, wheels: car.wheels, gear: car.gearbox.gear };
+      floor = -200;
+      run(car, input, 2);
+      expect(car.airborne).toBe(true);
+      return { car, before };
+    };
+    it('turn as fast as the car drives', () => {
+      const { before } = flight({});
+      expect(before.wheels).toBeCloseTo(before.speed, 0);
+    });
+    it('race in the air at full gas, and the engine howls', () => {
+      const { car, before } = flight({ gas: 1 });
+      expect(car.wheels).toBeGreaterThan(before.wheels * 1.2);
+      expect(car.gearbox.rev).toBeGreaterThan(0.95);
+      // The car itself gets no faster up there, and the automatic gearbox waits for the road.
+      expect(car.speed).toBeCloseTo(before.speed, 1);
+      expect(car.gearbox.gear).toBe(before.gear);
+    });
+    it('stand still in the air when somebody brakes', () => {
+      expect(Math.abs(flight({ brake: 1 }).car.wheels)).toBeLessThan(0.5);
+      expect(Math.abs(flight({ handbrake: true }).car.wheels)).toBeLessThan(0.5);
+    });
+    it('roll out slowly when nobody touches a pedal', () => {
+      const { car, before } = flight({});
+      expect(car.wheels).toBeLessThan(before.wheels);
+      expect(car.wheels).toBeGreaterThan(before.wheels * 0.5);
+    });
+  });
+
+  describe('a jump from hill to hill', () => {
+    /** Rolling hills, `high` metres up and down every 60 m, with half gas for 8 seconds. */
+    const over = (high: number, speed: number) => {
+      const car = new CarPhysics(CAR_SPECS[0], {
+        height: (_, z) => (high * (1 - Math.cos((z / 60) * 2 * Math.PI))) / 2,
+        surface: () => 'road',
+        hilly: () => true,
+      });
+      car.vz = speed;
+      let air = 0,
+        lost = 0,
+        steepest = 0;
+      for (let t = 0; t < 8; t += 1 / 120) {
+        const { airborne, speed: before, vy } = car;
+        car.step({ ...idle, gas: 0.5 }, 1 / 120);
+        if (car.airborne) air += 1 / 120;
+        if (car.airborne && car.airTime > 0.4) {
+          // The nose follows the flight: it never points up while the car falls fast.
+          if (car.vy < -8) steepest = Math.min(steepest, car.pitch);
+        }
+        if (airborne && !car.airborne && car.vy > 2) lost = Math.max(lost, before - car.speed);
+        expect(car.speed, `${vy}`).toBeGreaterThan(0);
+      }
+      return { air, lost, steepest };
+    };
+    it('does not go on and on, because a slope that is hit takes speed', () => {
+      const { air, lost } = over(8, 40);
+      expect(air).toBeGreaterThan(1.5);
+      expect(air).toBeLessThan(5);
+      expect(lost).toBeGreaterThan(2);
+    });
+    it('comes down with the nose down', () => {
+      expect(over(8, 40).steepest).toBeGreaterThan(-0.05);
+    });
+    it('does not happen at all at an ordinary speed', () => {
+      expect(over(4, 22).air).toBe(0);
+    });
+  });
+
   it('turns right when the wheel goes right', () => {
     const car = new CarPhysics(CAR_SPECS[0], flat);
     run(car, { gas: 0.5, steer: 1 }, 1.5);

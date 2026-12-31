@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RELEASES } from '../src/rules/releases';
 import { newSave } from '../src/rules/save';
 import { allFound, discover, foundSurprises, SURPRISE_REWARD, SURPRISES } from '../src/rules/surprises';
@@ -99,6 +99,32 @@ describe('loose blocks', () => {
     expect(wall.deepest).toBeLessThan(0.05);
     wall.update(DT, car(x, z - 200));
     expect(wall.fallen).toBe(0);
+  });
+  it('fly when a car hits them, and do not only fall down', () => {
+    // The same chance in every run
+    let n = 1;
+    const chance = vi.spyOn(Math, 'random').mockImplementation(() => {
+      n = (n * 16807) % 2147483647;
+      return n / 2147483647;
+    });
+    const wall = makeBricks(),
+      { x, z } = HIDEOUTS.bricks;
+    let high = 0,
+      through = 0;
+    drive(
+      (dt, c) => {
+        wall.update(dt, c);
+        high = Math.max(high, wall.thrown.high);
+        through += wall.inside(c);
+      },
+      x,
+      z,
+    );
+    expect(wall.thrown.far).toBeGreaterThan(5);
+    expect(high).toBeGreaterThan(3);
+    // Nothing that flies is driven through.
+    expect(through).toBeLessThan(10);
+    chance.mockRestore();
   });
   it('slow a car down, but do not stop it', () => {
     const wall = makeBricks(),

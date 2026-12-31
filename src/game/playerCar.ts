@@ -31,6 +31,8 @@ const HARMLESS = 4.5;
 const ALOFT = 25;
 /** What is left of the speed of the car after it has knocked something away. */
 const KNOCKED = 0.985;
+/** A tree is heavier than a fence: what is left of the speed, how hard it hits for each m/s, and the damage that trees can do at most. Alone they never stop a car. */
+const TREE = { keeps: 0.92, hits: 0.6, harm: 0.35, most: 0.9 };
 const REPAIR_SECONDS = 1.4,
   /** The pieces are back on the car when this much of it is left. */
   WHOLE_AGAIN = 0.45;
@@ -46,6 +48,8 @@ interface Hit {
   end?: number;
   /** How much of the usual damage it does. */
   harm?: number;
+  /** The damage of the car never gets higher than this because of it. */
+  most?: number;
 }
 
 /** The car of the player: how it moves, what it hits, how it breaks and how it is mended. */
@@ -389,8 +393,24 @@ export class PlayerCar {
       { loose, sound, input, effects } = this.game,
       hit = loose.knock(thing, c);
     if (!hit) return;
-    c.vx *= KNOCKED;
-    c.vz *= KNOCKED;
+    if (hit.falls && !this.ride) {
+      const speed = this.velocity;
+      c.vx *= TREE.keeps;
+      c.vz *= TREE.keeps;
+      // From where it came
+      const far = Math.hypot(c.vx, c.vz) || 1;
+      this.bump({
+        speed: speed * TREE.hits,
+        nx: -c.vx / far,
+        nz: -c.vz / far,
+        end: c.speed < 0 ? -1 : 1,
+        harm: TREE.harm,
+        most: TREE.most,
+      });
+    } else {
+      c.vx *= KNOCKED;
+      c.vz *= KNOCKED;
+    }
     this.shake = Math.max(this.shake, 0.2);
     sound.knock(false);
     input.rumble(0.3, 0.3, 0.12);
@@ -472,7 +492,7 @@ export class PlayerCar {
     this.bumped.emit(hit.speed, this.broken);
   }
   /** Dents, pieces that come off, and in the end a car that does not go any more. */
-  private crash({ speed, nx, nz, end, harm = 1 }: Hit) {
+  private crash({ speed, nx, nz, end, harm = 1, most = 1 }: Hit) {
     const force = (speed - HARMLESS) * harm;
     if (force <= 0 || this.repairing) return;
     const { effects, hud, sound } = this.game,
@@ -480,7 +500,7 @@ export class PlayerCar {
       before = this.damage,
       crash = crashAt(this.spec, c.yaw, { nx, nz, end }, force);
     this.mesh.crash(crash, c.vx, c.vz, this.around);
-    this.damage = Math.min(1, before + crash.harm);
+    this.damage = Math.max(before, Math.min(most, before + crash.harm));
     this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
     effects.debris.burst(
       SCRATCH.x,
@@ -644,8 +664,9 @@ export class PlayerCar {
     root.rotation.set(c.pitch, c.yaw, c.lean, 'YXZ');
     const { tilt } = this.mesh;
     body.rotation.set(tilt.x, 0, c.roll + tilt.y);
-    body.position.y =
-      tilt.z - this.squash * Math.cos(time * 22) * 0.8 + Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
+    // The engine makes it tremble. The camera on the bonnet stands still, and the bonnet right in front of it would dance up and down.
+    const hum = this.game.save.view === 'bonnet' ? 0 : Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
+    body.position.y = tilt.z - this.squash * Math.cos(time * 22) * 0.8 + hum;
     this.mesh.sitInside(sitting);
   }
 }

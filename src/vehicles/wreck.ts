@@ -6,8 +6,20 @@ import { patch } from '../graphics/shaders';
 import type { CarSpec } from './catalog';
 import { crackWeb } from './cracks';
 import { type DentedShape, Dents } from './dents';
+import { closed } from './loft';
 import { Flight, type Surroundings } from './looseMotion';
-import { dark, detail, edges, glass, headliner, lamps, nothing, PAINT_FINISH, plateMaterial, shiny } from './materials';
+import {
+  dark,
+  detail,
+  glass,
+  LINING,
+  type Lining,
+  lamps,
+  nothing,
+  PAINT_FINISH,
+  plateMaterial,
+  shiny,
+} from './materials';
 import { type PieceId, type PieceShapes, type Shapes, type Side, wreckParts } from './wreckParts';
 
 /** A crash in the space of the car: x to its left, z to the front. */
@@ -163,6 +175,7 @@ export class Wreck {
   /** Part of the body of the car. */
   readonly group = new THREE.Group();
   private readonly windows: THREE.Object3D[] = [];
+  private readonly lining: Lining[] = [];
   /** The glass of one side: in the body, in a door, or both. `shatter` shows the cracks. */
   private readonly panes = new Map<Side, { strain: number; broken: boolean; shatter: (() => void)[] }>();
   private readonly pieces: Piece[];
@@ -212,17 +225,15 @@ export class Wreck {
       };
       for (const s of shapes.skins) {
         const g = take(s, true, piece === 'bonnet' ? 0.35 : 1);
-        const outside = put(g, [this.paint, glass, dark], true)!;
-        if (!piece) {
-          put(g, [headliner, nothing, edges]);
-          continue;
-        }
-        const within = put(g, [lined, nothing, lined])!;
+        const outside = put(closed(g), [this.paint, glass, dark], true)!,
+          within = put(closed(g), piece ? [lined, nothing, lined, nothing] : LINING)!;
+        this.lining.push({ mesh: within, open: g });
+        if (!piece) continue;
         // The window of a door breaks with the other windows on its side.
         if (piece.startsWith('door'))
           onShatter(piece === 'doorLeft' ? 'left' : 'right', () => {
             outside.material = [this.paint, shatteredGlass(), dark];
-            within.material = [lined, crackedPane(), lined];
+            within.material = [lined, crackedPane(), lined, nothing];
           });
       }
       const small = (g?: THREE.BufferGeometry) => g && take(g, false);
@@ -392,6 +403,7 @@ export class Wreck {
 
   sitInside(on: boolean) {
     for (const m of this.windows) m.visible = !on;
+    for (const { mesh, open } of this.lining) mesh.geometry = on ? open : closed(open);
   }
   setColor(color: THREE.Color) {
     this.paint.color.copy(color);

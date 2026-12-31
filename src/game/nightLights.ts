@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeRng } from '../core/math';
+import { clamp, makeRng } from '../core/math';
 import type { Glow, Lamp } from '../graphics/lamplight';
 import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
@@ -63,6 +63,9 @@ interface Area {
 }
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
+
+/** How much of the light of a car still falls onto the road ahead when its nose points so much higher than the road, in radians: before a landing, or up into the air. */
+export const lightOnRoad = (above: number) => clamp(1.1 - Math.abs(above) * 3.5, 0.12, 1);
 
 /** Collects every lamp in town: street lamps and shops once, cars, police, fire and rings in every frame. */
 export class NightLights {
@@ -162,8 +165,17 @@ export class NightLights {
       glows: Glow[] = HONK_CITY
         ? this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows)
         : [...this.nearGlows];
-    const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0, bright = 1) => {
+    /** `pitch` is how far the nose points down, and `onRoad` how much of the light still falls onto the ground ahead. */
+    const car = (
+      spec: CarSpec,
+      p: { x: number; z: number; yaw: number; mesh?: { root: { rotation: { x: number } } } },
+      y = 0,
+      bright = 1,
+      pitch = p.mesh?.root.rotation.x ?? 0,
+      onRoad = 1,
+    ) => {
       const { head, tail } = lampSpots(spec),
+        rise = Math.tan(-pitch),
         fx = Math.sin(p.yaw),
         fz = Math.cos(p.yaw);
       lamps.push({
@@ -171,9 +183,10 @@ export class NightLights {
         y: y + 3,
         z: p.z + fz * head.z,
         above: 3,
-        color: times(HEAD, bright),
+        color: times(HEAD, bright * onRoad),
         reach: 44,
         yaw: p.yaw,
+        rise,
       });
       lamps.push({
         x: p.x + fx * (tail.z - 0.5),
@@ -187,7 +200,7 @@ export class NightLights {
         const at = (l: typeof head, color: Rgb, size: number, yaw: number) =>
           glows.push({
             x: p.x + fx * l.z + fz * l.side * s,
-            y: y + l.y,
+            y: y + l.y + l.z * rise,
             z: p.z + fz * l.z - fx * l.side * s,
             color,
             size,
@@ -202,7 +215,12 @@ export class NightLights {
     this.lightStations(own, lamps, glows);
     if (player.ride) this.lightRide(player.ride, lamps, glows);
     if (train && train !== player.ride) this.lightRide(train, lamps, glows);
-    if (!player.ride && !player.broken) car(player.spec, own, own.y);
+    if (!player.ride && !player.broken) {
+      const ahead = (metres: number) =>
+          this.game.ground.height(own.x + Math.sin(own.yaw) * metres, own.z + Math.cos(own.yaw) * metres, own.y + 2),
+        road = Math.atan2(ahead(16) - ahead(3), 13);
+      car(player.spec, own, own.y, 1, own.pitch, lightOnRoad(-own.pitch - road));
+    }
     for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);
     const flashing = (c: { x: number; y: number; z: number }) => {

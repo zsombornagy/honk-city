@@ -11,6 +11,9 @@ import { makeGround, makeLayout } from '../src/world/plan';
 vi.mock('../src/vehicles/carMesh', () => ({
   CarMesh: class {
     root = new THREE.Object3D();
+    body = new THREE.Object3D();
+    tilt = new THREE.Vector3();
+    sitInside() {}
   },
 }));
 
@@ -60,6 +63,67 @@ describe('the picture of the car', () => {
     });
     expect(car.physics.x).toBeCloseTo(2, 2);
     expect(shown).toBeCloseTo(2, 2);
+  });
+});
+
+describe('the engine', () => {
+  it('makes the body tremble, but not for somebody who looks from the bonnet', () => {
+    const moves = (view: string) => {
+      const car = player('bean', flat, new Colliders()),
+        { game } = car as unknown as { game: { save: { view: string }; time: number } },
+        heights = new Set<number>();
+      game.save.view = view;
+      for (let i = 0; i < 30; i++) {
+        game.time = i / 60;
+        car.pose(1 / 60, false);
+        heights.add(car.mesh.body.position.y);
+      }
+      return Math.max(...heights) - Math.min(...heights);
+    };
+    expect(moves('behind')).toBeGreaterThan(0.005);
+    expect(moves('bonnet')).toBe(0);
+  });
+});
+
+describe('a car that drives through a wood', () => {
+  /** Knocks over so many trees, one after the other, always at the same speed. */
+  const through = (id: string, trees: number, speed: number, falls = true) => {
+    const car = player(id, flat, new Colliders()),
+      parts = car as unknown as { game: Record<string, unknown>; knockAway?: (thing: object) => void },
+      nothing = () => {};
+    // The real ones again: `player` has switched them off.
+    delete parts.knockAway;
+    delete (car as unknown as { bump?: unknown }).bump;
+    Object.assign(parts.game, {
+      loose: { knock: () => ({ x: 0, y: 0, z: 2, falls }) },
+      sound: { knock: nothing, crash: nothing, breakDown: nothing },
+      input: { rumble: nothing },
+      effects: { puffs: { add: nothing }, debris: { burst: nothing } },
+      hud: { toast: nothing },
+    });
+    Object.assign(car.mesh, { crash: nothing, breakDown: nothing });
+    let slowest = 1;
+    for (let i = 0; i < trees; i++) {
+      Object.assign(car.physics, { vx: 0, vz: speed });
+      parts.knockAway!({});
+      slowest = Math.min(slowest, car.physics.vz / speed);
+      Object.assign(car, { bumpPause: 0 });
+    }
+    return { damage: car.damage, slowest };
+  };
+  it('gets a little damage from a tree, and is a little slower', () => {
+    const { damage, slowest } = through('bean', 1, 20);
+    expect(damage).toBeGreaterThan(0.02);
+    expect(damage).toBeLessThan(0.15);
+    expect(slowest).toBeGreaterThan(0.85);
+    expect(slowest).toBeLessThan(0.97);
+  });
+  it('is never stopped by them, however many there are', () => {
+    for (const { id } of CAR_SPECS) expect(through(id, 60, 30).damage, id).toBeLessThan(1);
+  });
+  it('does not mind a gentle push, or a fence', () => {
+    expect(through('bean', 1, 5).damage).toBe(0);
+    expect(through('bean', 20, 25, false).damage).toBe(0);
   });
 });
 

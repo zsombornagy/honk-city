@@ -27,6 +27,12 @@ const DOWNHILL = 8;
 const LEAVE = 1.75,
   /** Soft springs and big wheels stay on rough ground for longer. */
   LEAVE_ROUGH = 3.2;
+/** Seconds after a landing in which the springs are still busy: the car sticks to the ground so many times better, or it would hop from hill to hill. */
+const SETTLES = 0.6,
+  STICKS = 2.5;
+/** Whatever hill somebody lands on, so much of the speed is left at least. And the way down gives no more than so much. */
+const KEEPS = 0.6,
+  GAINS = 1.1;
 /**
  * With the gas pressed, a hill holds nobody back by more than this part of the power of the engine. So every car gets up every
  * hill, also the small ones: being stuck halfway is no fun.
@@ -65,11 +71,15 @@ export class CarPhysics {
   /** How the ground leans sideways, in radians. */
   lean = 0;
   airborne = false;
+  /** How fast the wheels turn, as metres a second at the tyre. In the air that has nothing to do with how fast the car is. */
+  wheels = 0;
   /** Sideways speed of the tyres, for smoke and noise. */
   slip = 0;
   /** Strength of the last landing, read and cleared by the game. */
   landed = 0;
   airTime = 0;
+  /** Seconds until the springs are quiet again after a landing. */
+  private settling = 0;
   /** Set when the car ran into the side of a ramp. */
   bumped = 0;
   readonly gearbox = new Gearbox();
@@ -93,7 +103,7 @@ export class CarPhysics {
     this.y = this.ground.height(x, z, y);
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = this.lean = 0;
     this.airborne = false;
-    this.airTime = 0;
+    this.airTime = this.wheels = this.settling = 0;
     this.good = { x, y: this.y, z };
     this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
   }
@@ -107,7 +117,7 @@ export class CarPhysics {
     let forward = this.vx * fx + this.vz * fz;
     // Right of the car, seen from above.
     let side = -this.vx * fz + this.vz * fx;
-    const drive = this.gearbox.step(spec, forward, input, dt);
+    const drive = this.gearbox.step(spec, forward, input, dt, this.airborne ? this.wheels : forward);
     const hills = this.ground.hilly?.(this.x, this.z) ?? false;
 
     if (!this.airborne) {
@@ -143,6 +153,8 @@ export class CarPhysics {
       this.slip = 0;
       this.yawRate = damp(this.yawRate, 0, 0.8, dt);
     }
+    if (this.airborne) this.spinFreely(drive.brake, input.handbrake, dt);
+    else this.wheels = damp(this.wheels, forward, 25, dt);
 
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
     if (hills) this.moveOverHills(dt);
@@ -166,8 +178,22 @@ export class CarPhysics {
       this.roll = damp(this.roll, clamp(-this.yawRate * forward * 0.009, -0.12, 0.12), 8, dt);
       this.lean = damp(this.lean, hills ? Math.atan(this.slopeTo(fz, -fx, spec.width * 0.5)) : 0, 12, dt);
     } else {
-      this.pitch = damp(this.pitch, 0.12, 0.9, dt);
+      // The nose follows the flight, a little late.
+      const flight = Math.atan2(this.vy, Math.max(6, Math.hypot(this.vx, this.vz)));
+      this.pitch = damp(this.pitch, clamp(-flight * 0.8, -0.5, 0.6), 1.8, dt);
     }
+  }
+
+  /** No road holds the wheels: the engine makes them race, up to the red line of the gear, and the brake stops them at once. */
+  private spinFreely(brake: number, handbrake: boolean, dt: number) {
+    const { gear, throttle } = this.gearbox,
+      { spec } = this,
+      top = gear < 0 ? -spec.reverse : gear > 0 ? spec.gears[gear - 1] * 1.05 : 0;
+    if (brake > 0.05 || handbrake) this.wheels = damp(this.wheels, 0, handbrake ? 8 : brake * 8, dt);
+    else if (throttle > 0.05 && gear) {
+      const more = top * throttle - this.wheels;
+      if (more * gear > 0) this.wheels += Math.sign(more) * Math.min(Math.abs(more), throttle * spec.power * 3 * dt);
+    } else this.wheels = damp(this.wheels, 0, 0.15, dt);
   }
 
   /**
@@ -256,11 +282,20 @@ export class CarPhysics {
       // Coming down along a slope is soft.
       this.landed = Math.max(0.01, (climb - this.vy) / Math.hypot(1, climb / Math.max(v, 1)));
       this.y = ground;
-      this.vy = climb;
+      // What goes straight into the slope is gone, and only what goes along it is left. Uphill that is less, downhill a little more.
+      const slope = climb / Math.max(v, 1),
+        along = (v + this.vy * slope) / (1 + slope * slope),
+        kept = v > 1 ? clamp(along / v, KEEPS, GAINS) : 1;
+      this.vx *= kept;
+      this.vz *= kept;
+      this.vy = climb * kept;
+      this.settling = SETTLES;
       this.airborne = false;
       return;
     }
-    if (this.vy - climb > (this.spec.offroad ? LEAVE_ROUGH : LEAVE) || ground < this.y - 0.7) {
+    this.settling = Math.max(0, this.settling - dt);
+    const leave = (this.spec.offroad ? LEAVE_ROUGH : LEAVE) * (this.settling > 0 ? STICKS : 1);
+    if (this.vy - climb > leave || ground < this.y - 0.7) {
       this.airborne = true;
       this.airTime = 0;
       this.y += this.vy * dt;

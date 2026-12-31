@@ -44,6 +44,13 @@ interface Item {
 const AWAY = 80;
 /** Part of its speed that a car loses for each block. */
 const SLOWS = 0.02;
+/**
+ * A car is so much heavier than a block that the block leaves faster than the car comes, as a ball leaves a racket. Slower than the car, it would
+ * be driven through while it still flies, and look as if nobody had touched it.
+ */
+const FASTER = { least: 1.05, more: 0.4 };
+/** Metres a second upwards for each metre a second of the car, and at most. */
+const UP_AGAIN = { least: 0.12, more: 0.34, most: 12 };
 
 /** Walls and hills out of blocks. A car drives through them, and what lay on top comes down. */
 export class LooseBlocks {
@@ -127,6 +134,23 @@ export class LooseBlocks {
         !this.items.some((o) => o.state === 'built' && o.above.includes(i)),
     ).length;
   }
+  /** How far the loose ones are from their places on average, and how high the highest is over the ground, in metres. For the tests. */
+  get thrown() {
+    const loose = this.items.filter((i) => i.state !== 'built');
+    return {
+      far: loose.reduce((sum, i) => sum + Math.hypot(i.x - i.block.x, i.z - i.block.z), 0) / (loose.length || 1),
+      high: Math.max(0, ...loose.map((i) => i.y - this.floor(i))),
+    };
+  }
+  get blocks() {
+    return this.items.map((i) => i.block);
+  }
+  /** How many are in the middle of the car now, although they fly. For the tests. */
+  inside(car: MovingBody) {
+    return this.items.filter(
+      (i) => i.state === 'flying' && Math.hypot(i.x - car.x, i.z - car.z) < 0.8 && i.y < car.y + 1.2,
+    ).length;
+  }
   /** The deepest that a block is in the ground. For the tests. */
   get deepest() {
     return Math.max(...this.items.filter((i) => i.state === 'lying').map((i) => this.floor(i) - i.y), 0);
@@ -165,11 +189,14 @@ export class LooseBlocks {
           dz = i.z - hit.z,
           d = Math.hypot(dx, dz) || 0.1;
         if (i.state === 'built') this.onHit(i.block, speed);
+        const push = FASTER.least + Math.random() * FASTER.more,
+          // Apart to the sides, those at the edge more
+          aside = 1 + speed * 0.22;
         this.fly(
           i,
-          car.vx * (0.5 + Math.random() * 0.45) + (dx / d) * (1 + speed * 0.12),
-          Math.min(7, 1 + speed * 0.22 * Math.random()),
-          car.vz * (0.5 + Math.random() * 0.45) + (dz / d) * (1 + speed * 0.12),
+          car.vx * push + (dx / d) * aside,
+          Math.min(UP_AGAIN.most, 1 + speed * (UP_AGAIN.least + Math.random() * UP_AGAIN.more)),
+          car.vz * push + (dz / d) * aside,
         );
       }
       if (i.state === 'flying') this.move(i, dt);
@@ -191,8 +218,16 @@ export class LooseBlocks {
     return Math.hypot(a - clamp(a, -w / 2, w / 2), b - clamp(b, -d / 2, d / 2)) < car.r;
   }
   private fly(i: Item, vx: number, vy: number, vz: number) {
-    const falls = i.state === 'built';
-    Object.assign(i, { vx, vy, vz, state: 'flying', time: 0, spin: Math.min(9, 1 + Math.hypot(vx, vz) * 0.4) });
+    const falls = i.state === 'built',
+      speed = Math.hypot(vx, vz);
+    Object.assign(i, {
+      vx,
+      vy,
+      vz,
+      state: 'flying',
+      time: 0,
+      spin: Math.min(14, 1 + speed * (0.3 + Math.random() * 0.5)),
+    });
     i.axis.set(vz, (Math.random() - 0.5) * 4, -vx).normalize();
     this.messy = true;
     if (falls) this.onLoose(i.block);
@@ -200,7 +235,7 @@ export class LooseBlocks {
     if (falls)
       for (const o of i.above)
         if (o.state === 'built')
-          this.fly(o, vx * 0.35 + Math.random() - 0.5, Math.random() * 0.8, vz * 0.35 + Math.random() - 0.5);
+          this.fly(o, vx * 0.5 + jitter(speed), vy * (0.2 + Math.random() * 0.5), vz * 0.5 + jitter(speed));
   }
   private move(i: Item, dt: number) {
     i.time += dt;
@@ -234,6 +269,8 @@ export class LooseBlocks {
     this.write(i);
   }
 }
+/** Not all the same way. */
+const jitter = (speed: number) => (Math.random() - 0.5) * (1 + speed * 0.3);
 const M = new THREE.Matrix4(),
   P = new THREE.Vector3(),
   Q = new THREE.Quaternion(),

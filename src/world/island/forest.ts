@@ -133,6 +133,8 @@ function shrubShape() {
   return b.geometry()!;
 }
 
+/** A stone flies when a car hits it, everything that grows falls over. */
+export const topples = (kind: Plant['kind']) => kind !== 'rock';
 /** All that grows outside of Honk City, and the stones between it. */
 export class Forest implements Owner {
   readonly group = new THREE.Group();
@@ -200,6 +202,7 @@ export class Forest implements Owner {
         parts: [{ shape, material: material as THREE.Material, tint: tintOf(plant, rock ? STONES : CACTI) }],
         turn: turnOf(plant),
         middle: rock ? 0.15 * size : 1.8 * size,
+        falls: topples(plant.kind),
       };
     }
     const kind = this.kinds[this.speciesOf(plant)],
@@ -212,6 +215,7 @@ export class Forest implements Owner {
       ],
       turn: new THREE.Quaternion().setFromAxisAngle(UP, luck * 40),
       middle: 2.8 * size,
+      falls: true,
     };
   }
   show(thing: object, on: boolean) {

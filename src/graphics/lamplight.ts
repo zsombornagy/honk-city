@@ -13,6 +13,8 @@ export interface Lamp {
   reach: number;
   /** Shines only this way, like the two lamps of a car. */
   yaw?: number;
+  /** Metres that such a light climbs for each metre ahead: uphill it has to reach what is higher than the lamp. */
+  rise?: number;
   /** Height over the ground, where the ground is not at 0. */
   above?: number;
 }
@@ -115,8 +117,8 @@ class LampMap {
   readonly frame = new THREE.Vector3();
   private readonly places = new THREE.InstancedBufferAttribute(new Float32Array(MOST_LAMPS * 4), 4);
   private readonly colors = new THREE.InstancedBufferAttribute(new Float32Array(MOST_LAMPS * 3), 3);
-  /** The direction, and the height over the ground. */
-  private readonly ways = new THREE.InstancedBufferAttribute(new Float32Array(MOST_LAMPS * 3), 3);
+  /** The direction, the height over the ground, and how it climbs. */
+  private readonly ways = new THREE.InstancedBufferAttribute(new Float32Array(MOST_LAMPS * 4), 4);
   private readonly quads = new THREE.InstancedBufferGeometry();
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera();
@@ -153,30 +155,31 @@ class LampMap {
         side: THREE.DoubleSide,
         uniforms: { frame: { value: this.frame }, fadeFrom: { value: fadeFrom } },
         vertexShader: `
-        in vec4 place; in vec3 light; in vec3 way;
+        in vec4 place; in vec3 light; in vec4 way;
         uniform vec3 frame;
-        out float above; out vec2 off; out vec2 inMap; out vec3 lit; out vec2 ahead; out float high; out float reach;
+        out float above; out vec2 off; out vec2 inMap; out vec3 lit; out vec2 ahead; out float high; out float reach; out float rise;
         void main(){
           off = position.xy * place.w;
-          lit = light; ahead = way.xy; above = way.z; high = place.y; reach = place.w;
+          lit = light; ahead = way.xy; above = way.z; high = place.y; reach = place.w; rise = way.w;
           inMap = (place.xz + off - frame.xy) / frame.z;
           gl_Position = vec4(inMap, 0.0, 1.0);
         }`,
         fragmentShader: `
-        in float above; in vec2 off; in vec2 inMap; in vec3 lit; in vec2 ahead; in float high; in float reach;
+        in float above; in vec2 off; in vec2 inMap; in vec3 lit; in vec2 ahead; in float high; in float reach; in float rise;
         uniform float fadeFrom;
         layout(location = 0) out vec4 color;
         layout(location = 1) out vec4 there;
         void main(){
-          float d = length(off), rim = max(0.0, 1.0 - d * d / (reach * reach)), power;
+          float d = length(off), rim = max(0.0, 1.0 - d * d / (reach * reach)), power, top = high;
           if (dot(ahead, ahead) > 0.0) {
             float along = dot(off, ahead), side = dot(off, vec2(ahead.y, -ahead.x)) / (0.9 + max(along, 0.0) * 0.3);
+            top += max(along, 0.0) * rise;
             power = exp(-side * side * 1.3) * smoothstep(0.0, 6.0, along) * rim * rim / (1.0 + along * 0.05);
           } else power = rim * rim / (1.0 + d * d / (above * above + 1.0));
           if (fadeFrom < 1.0) power *= 1.0 - smoothstep(fadeFrom, 1.0, max(abs(inMap.x), abs(inMap.y)));
           color.rgb = lit * power;
           color.a = dot(color.rgb, vec3(0.34));
-          there = vec4(vec3(-off.x, high, -off.y) * color.a, 1.0);
+          there = vec4(vec3(-off.x, top, -off.y) * color.a, 1.0);
         }`,
       }),
     );
@@ -193,8 +196,8 @@ class LampMap {
       places.setXYZW(i, l.x, l.y, l.z, l.reach);
       colors.setXYZ(i, ...l.color);
       const above = l.above ?? l.y;
-      if (l.yaw === undefined) ways.setXYZ(i, 0, 0, above);
-      else ways.setXYZ(i, Math.sin(l.yaw), Math.cos(l.yaw), above);
+      if (l.yaw === undefined) ways.setXYZW(i, 0, 0, above, 0);
+      else ways.setXYZW(i, Math.sin(l.yaw), Math.cos(l.yaw), above, l.rise ?? 0);
     }
     places.needsUpdate = colors.needsUpdate = ways.needsUpdate = true;
     this.quads.instanceCount = n;

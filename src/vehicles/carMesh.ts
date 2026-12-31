@@ -3,16 +3,16 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
+import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
 import {
   brakeMaterial,
   dark,
   detail,
-  edges,
   glass,
-  headliner,
+  LINING,
+  type Lining,
   lamps,
-  nothing,
   PAINT_FINISH,
   plateMaterial,
   shiny,
@@ -23,6 +23,8 @@ import type { PieceId } from './wreckParts';
 
 export interface CarMotion {
   speed: number;
+  /** How fast the wheels turn, if that is not the speed of the car. */
+  wheels?: number;
   steer: number;
   braking: boolean;
   yawRate?: number;
@@ -63,7 +65,7 @@ export class CarMesh {
   private lost?: THREE.Group;
   private sag = 0;
   private sitting = false;
-  private readonly lining: THREE.Object3D[] = [];
+  private readonly lining: Lining[] = [];
   private readonly outside: THREE.Object3D[] = [];
   private readonly interior: THREE.Mesh;
   private readonly spot: THREE.Mesh;
@@ -85,16 +87,16 @@ export class CarMesh {
       this.whole.push(mesh);
       this.body.add(mesh);
     };
-    put(p.shell, skin, true);
-    put(p.cabin, skin, true);
+    put(p.shell && closed(p.shell), skin, true);
+    put(p.cabin && closed(p.cabin), skin, true);
     put(p.painted, this.paint);
     put(p.detail, detail, true);
     this.seat = p.seat;
     // The same shell seen from within: pillars, roof and doors. Glass is left out.
     for (const g of [p.shell, p.cabin])
       if (g) {
-        const m = new THREE.Mesh(g, [headliner, nothing, edges]);
-        this.lining.push(m);
+        const m = new THREE.Mesh(closed(g), LINING);
+        this.lining.push({ mesh: m, open: g });
         this.body.add(m);
       }
     if (p.windows) {
@@ -156,7 +158,10 @@ export class CarMesh {
     const { sitting, wreck } = this;
     for (const m of this.whole) m.visible = !wreck;
     // The windows are clear, so the inside of the roof is also seen from outside.
-    for (const m of this.lining) m.visible = !wreck;
+    for (const { mesh, open } of this.lining) {
+      mesh.visible = !wreck;
+      mesh.geometry = sitting ? open : closed(open);
+    }
     // Whoever drove a broken car has got out.
     this.interior.visible = !sitting && !wreck?.broken;
     for (const m of this.outside) m.visible = !sitting && !wreck;
@@ -217,10 +222,10 @@ export class CarMesh {
     this.showParts();
   }
 
-  update({ speed, steer, braking, yawRate = 0, high = false }: CarMotion, dt: number, time: number) {
+  update({ speed, wheels = speed, steer, braking, yawRate = 0, high = false }: CarMotion, dt: number, time: number) {
     const broken = this.broken;
     this.wheels.forEach(({ hub, spin, front }, i) => {
-      spin.rotation.x += (speed / this.spec.wheelRadius) * dt;
+      spin.rotation.x += (wheels / this.spec.wheelRadius) * dt;
       if (front) hub.rotation.y = -steer * 0.5;
       // The wheels of a wreck point in all directions.
       const side = Math.sign(hub.position.x);

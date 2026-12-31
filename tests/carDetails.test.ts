@@ -108,6 +108,26 @@ describe.each(CAR_SPECS.map((s) => [s.id] as const))('the seat of %s', (id) => {
   it('has a windscreen that shows more than a slit', () => {
     expect(up(roof, header)).toBeGreaterThan(20);
   });
+  it('has thin pillars: nothing wide is in the way on the left', () => {
+    const { shell, cabin } = drawCar(carSpec(id)),
+      from = new THREE.Vector3(...eye),
+      skins = [shell, cabin].flatMap((g) => {
+        if (!g) return [];
+        const all = Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+        return [new THREE.Mesh(g, all)];
+      });
+    const dark: number[] = [];
+    // From straight ahead to where the picture ends, at the height where cars and houses are
+    for (let degrees = 0; degrees <= 46; degrees++) {
+      const a = (degrees * Math.PI) / 180,
+        ray = new THREE.Raycaster(from, new THREE.Vector3(Math.sin(a), 0.05, Math.cos(a)).normalize(), 0, 4),
+        first = ray
+          .intersectObjects(skins)
+          .filter((h) => h.face!.materialIndex === 0 || h.face!.materialIndex === 2)[0];
+      if (first && first.distance < 2.2) dark.push(degrees);
+    }
+    expect(dark.length, dark.join()).toBeLessThan(10);
+  });
   it('has a mirror that hangs above the road ahead', () => {
     const at = mirrorPlace(seat);
     // Half of the glass is about 4 degrees high.

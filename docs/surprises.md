@@ -13,7 +13,7 @@ version says at most that they exist. They are for people who leave the road bec
 | `cat` | Beside the door of some houses, on the lawn or close to the wall in a narrow lane, in the city and in all towns and villages | Leaps into the air at a honk or when a car comes too fast, lands, turns its back on the driver, and walks home. Says "Mew?" to a car that stops beside it |
 | `bigCat` | On top of Sheep Hill | As big as a house. Breathes, snores, purrs next to a car that stands still, and opens its eyes at a honk |
 | `train` | In the meadow east of Tootopolis | A toy train as big as a car, with a cat as driver. Stops at Clack Junction, whistles back at a horn, and brakes for whoever stands on the rails |
-| `bricks` | South of Tootopolis | Walls and towers of giant toy bricks. A car goes through them |
+| `bricks` | South of Tootopolis | Walls and towers of giant toy bricks. A car goes through them, and they fly in all directions |
 | `cubes` | In the meadows west of Cabbage Corner | Hills, trees, clouds, pigs and sheep, all made of cubes |
 | `gem` | Inside the highest hill of `cubes` | One cube is not a stone |
 | `wall` | A yard without a gate, outside of the wall of Old Crumbleton. The sign says 7½ | Tyre tracks lead into the wall, and there it is no wall |
@@ -55,7 +55,7 @@ On the map of a real place there are only the cats and the mail.
 (`src/world/island/index.ts`), and `Meadow` leaves out the paving of the yard. A test checks that no road, house or tree
 is in the way and that the ground is flat enough.
 
-**Loose blocks** (`looseBlocks.ts`). Each block knows which ones lie on it. When one goes, they fall, and those on them. Leaves have
+**Loose blocks** (`looseBlocks.ts`). A block that is hit leaves faster than the car comes (`FASTER`), or the car would drive through it in the air. Each block knows which ones lie on it. When one goes, they fall, and those on them. Leaves have
 nothing below them, so they name the block that holds them (`heldBy`).
 A block that lands turns onto the side that is lowest already. There is no pushing between blocks: nobody misses it while
 driving, and 236 of them cost next to nothing. When the player is 80 m away, everything is built up again.

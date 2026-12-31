@@ -309,7 +309,9 @@ a child it is only annoying.
 
 ## 40. Trees and fences do not stop a car
 
-A car knocks away trees, stones, cacti and guard rails (`src/world/looseThings.ts`), without damage and with nearly all of its speed.
+A car knocks away stones and guard rails (`src/world/looseThings.ts`), without damage and with nearly all of its speed. A tree falls over and stays
+lying for some seconds. It costs a little speed and does a little damage, but trees alone never break a car (`TREE` in `playerCar.ts`).
+Up to version 2.17.1 trees flew away like everything else, and that looked as if they were made of paper.
 Every car climbs every hill. Houses, bridges and the tunnel are still solid.
 **Why.** The players are children who want to drive up the mountain and smash cacti on the way. Being thrown back by a small stone,
 or stuck at a fence that one hardly sees, was the most annoying part of the game. Only one kind of car could climb, and the police

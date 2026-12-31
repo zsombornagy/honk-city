@@ -355,6 +355,7 @@ class CityTrees implements Owner {
       turn: standing(x, z).clone(),
       size: new THREE.Vector3(size, size, size),
       middle: 2.8 * size,
+      falls: true,
     };
   }
   show(thing: object, on: boolean) {

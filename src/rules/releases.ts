@@ -12,6 +12,22 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.17.2',
+    date: '2026-12-31',
+    title: 'Out of the window',
+    news: [
+      {
+        icon: '👀',
+        text: 'From the driver’s seat you now see to the left: no more thick pillars in the way, in any car.',
+      },
+      { icon: '🎥', text: 'The camera on the bonnet is calm, and it tilts with the car when you jump.' },
+      { icon: '⛰️', text: 'After a big jump the car stays on the ground and does not hop from hill to hill.' },
+      { icon: '🌳', text: 'Trees fall over when you hit them. That costs a little speed and a small dent.' },
+      { icon: '🛞', text: 'In the air the wheels race when you press the gas, and the speedometer shows it.' },
+      { icon: '🔦', text: 'Headlights shine where the nose of the car points.' },
+    ],
+  },
+  {
     version: '2.17.1',
     date: '2026-12-31',
     title: 'Drive as fast as you like',

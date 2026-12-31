@@ -111,6 +111,9 @@ three sizes. City and country use the same lines, so nobody sees where one ends.
 
 Bushes are not in the way of a car: they hug the walls, and their shader bends the leaves aside when the player brushes past.
 
+A tree that a car hits falls over, away from the car and to the side, and lies there for some seconds (`topple` in `src/world/looseThings.ts`). Stones and
+guard rails fly. All of them are back when nobody is looking.
+
 ## Light and air
 
 | File | How it works |
@@ -165,7 +168,8 @@ puts it into `EVERYWHERE` in `shaders.ts`. One change is seen by all of them at 
 paints the light of all lamps into a map of the ground, seen from above, and every surface looks up its own place.
 A second texture remembers where the light comes from, so walls, cars and people are lit from the right side. There are two such
 maps: one of the town, painted again only when a street lamp falls or stands up, and a sharper one ahead of the camera for
-everything that moves, which fades out towards its rim. The price: these lamps throw no shadows, and light goes through walls.
+everything that moves, which fades out towards its rim. The price: these lamps throw no shadows, and light goes through walls. The light of a car climbs with its nose (`Lamp.rise`), or
+the road uphill would be higher than the lamp and stay dark. When the nose points away from the road, in a jump, less of the light falls onto it (`lightOnRoad`).
 
 **Windows** light up one by one at dusk, because each room compares a number of its own with `townAwake`.
 

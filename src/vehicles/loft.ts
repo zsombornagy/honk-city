@@ -4,7 +4,9 @@ import { clamp } from '../core/math';
 /** Which material a piece of the surface gets. */
 export const PAINT = 0,
   GLASS = 1,
-  DARK = 2;
+  DARK = 2,
+  /** Paint beside the windscreen. For whoever sits inside it is not there: it would hide a third of the picture. See `closed`. */
+  PILLAR = 3;
 type Curve = [number, number][];
 
 /** Smooth curve through the points without overshooting them (monotone cubic). */
@@ -39,7 +41,7 @@ export function curve(points: Curve): (x: number) => number {
 /** Collects a grid of points and sorts its faces by material. */
 class Skin {
   private pos: number[] = [];
-  private faces: number[][] = [[], [], []];
+  private faces: number[][] = [[], [], [], []];
   point(x: number, y: number, z: number) {
     this.pos.push(x, y, z);
     return this.pos.length / 3 - 1;
@@ -72,15 +74,41 @@ class Skin {
       for (const f of this.faces) for (let i = 0; i < f.length; i += 3) [f[i + 1], f[i + 2]] = [f[i + 2], f[i + 1]];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setIndex(this.faces.flat());
+    // Paint and pillars beside each other, so that `closed` can make one group of them.
+    const order = [PAINT, PILLAR, GLASS, DARK];
+    g.setIndex(order.flatMap((mat) => this.faces[mat]));
     let at = 0;
-    this.faces.forEach((f, i) => {
-      if (f.length) g.addGroup(at, f.length, i);
-      at += f.length;
-    });
+    for (const mat of order) {
+      const { length } = this.faces[mat];
+      if (length) g.addGroup(at, length, mat);
+      at += length;
+    }
     g.computeVertexNormals();
     return g;
   }
+}
+
+const whole = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/**
+ * The same shell with its pillars as a part of the paint: what everybody sees who does not sit inside. It shares all numbers with the
+ * other one, so a dent is in both, and it is drawn in one go less.
+ */
+export function closed(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.groups.some((p) => p.materialIndex === PILLAR)) return g;
+  let one = whole.get(g);
+  if (!one) {
+    one = new THREE.BufferGeometry();
+    for (const [name, values] of Object.entries(g.attributes)) one.setAttribute(name, values);
+    one.setIndex(g.index);
+    for (const { start, count, materialIndex } of g.groups) {
+      const mat = materialIndex === PILLAR ? PAINT : materialIndex,
+        last = one.groups.at(-1);
+      if (last && last.materialIndex === mat) last.count += count;
+      else one.addGroup(start, count, mat);
+    }
+    whole.set(g, one);
+  }
+  return one;
 }
 
 export interface BodyShape {
@@ -221,6 +249,18 @@ export function bodyGeometry(s: BodyShape): THREE.BufferGeometry {
         skin.y(p) < s.window[3]
       )
         mat = GLASS;
+      // From just before the side window to the windscreen, and beside that also the round corner. Down to where the inside of the door
+      // hides the edge, because the rows of the side do not run level there.
+      const below = s.window && s.window[2] - 0.2;
+      if (
+        below &&
+        mat === PAINT &&
+        z > s.window![1] + 0.04 &&
+        (k > TOP + CORNER || (k > TOP && s.cover?.(z, 0) === GLASS)) &&
+        skin.y(p) > below &&
+        skin.y(rows[i + 1][j]) > below
+      )
+        mat = PILLAR;
       skin.quad(mat, p, rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]);
     }
   }
@@ -342,6 +382,13 @@ export function cabinGeometry(s: CabinShape): THREE.BufferGeometry {
               : s.windows.map(([p, q]) => [p, q, E]);
         for (const [p, q, e] of spans)
           if (f > p && f < q) mat = f < p + e || f > q - e || h < 0.09 || h > 0.88 ? DARK : GLASS;
+      }
+      // What is left between two thin posts: the frame of the windscreen and that of the first side window
+      if (mat === PAINT && h > 0.05 && h < 0.92) {
+        const front = (p: P) => (p.side === 1 ? p.f : p.side === 3 ? 1 - p.f : p.side ? 1 : 0),
+          corner = a.side !== b.side && Math.max(front(a), front(b)) === 0;
+        if (corner || (a.side % 2 && a.side === b.side && Math.max(front(a), front(b)) <= s.windows[0][0] + 0.001))
+          mat = PILLAR;
       }
       skin.quad(mat, rows[i][j], rows[i][n], rows[i + 1][n], rows[i + 1][j]);
     }

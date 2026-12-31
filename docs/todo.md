@@ -27,14 +27,29 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.17.2 · Cars and cameras
 
-- [ ] The view from the bonnet is calm on a flat road. (Found: the engine makes the body of the car tremble, and up there one sees it.)
-- [ ] Nothing blocks the view on the left in any car. Flaming Fred’s engine hides the road.
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it.
-- [ ] Bricks fly when a car hits them, and do not only fall down.
+- [x] The view from the bonnet is calm on a flat road.
+- [x] The camera on the bonnet tilts with the car, also in the air.
+- [x] The light of the headlights goes where the nose of the car points, also up and down.
+- [x] The speedometer shows how fast the wheels turn, not how fast the car flies.
+- [x] After a jump into the next hill the car does not hop on and on: a landing takes speed, and a slope gives none for free.
+- [x] Nothing blocks the view on the left in any car. One sees the road over Flaming Fred’s engine.
+- [x] A tree falls over and does not fly away. The car gets a little damage and is a bit slower, but does not stop.
+- [x] Bricks fly when a car hits them, and do not only fall down.
+- [~] Code review, checks, release.
+
+## 2.17.3 · Cops and robbers your way
+
+- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
+  with the same browser engine; waits for an answer from the Mac.)
+- [ ] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
+- [ ] The others are asked, and can say yes or no, before a game begins.
+- [ ] Extra police cars that the computer drives can help the police.
 - [ ] In a room with others the menu does not stop the world.
 
-## 2.18.0 · Traffic and water
+## 2.18.0 · Real police cars, traffic and water
 
+- [ ] Police cars drive like cars and do not float like a kite. (Found: they turn as fast as they like at any speed, their front wheels do not steer, and
+  nothing leans or slides.) The best way is the physics of the player's car, with an officer at the wheel.
 - [ ] Police cars do not drive through other cars.
 - [ ] Cars in traffic do not drive into each other.
 - [ ] One can drive through rivers, only slower.

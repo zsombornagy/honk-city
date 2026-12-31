@@ -37,6 +37,13 @@ An arcade car in about 160 lines instead of a physics library:
   `PlayerCar.drive` calls `outOfTheGround()` before it measures a step, or the way back would count as movement and the picture would tremble.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than
   gravity pulls. Kerbs are too steep to count as ramps.
+- **A landing takes speed.** What goes straight into a slope is gone, and only what goes along it is left (`KEEPS`, `GAINS`). For a moment afterwards the
+  springs hold the car on the ground (`SETTLES`). Before, a car kept all of its speed when it hit the next hill, and hopped from hill to hill: over
+  steep ones at 140 km/h it was in the air for seven of eight seconds.
+- **The nose follows the flight** in the air, a little late.
+- **The wheels have a speed of their own** (`wheels`). On the ground it is that of the car. In the air the engine makes them race up to the red line, and the
+  brake stops them at once. The speedometer, the engine and the turning wheels in the picture go by it. An automatic gearbox goes by the car,
+  or it would land in the wrong gear.
 
 It runs in fixed steps of 1/120 s, whatever the frame rate is. The same input gives the same drive on every computer,
 which is also what makes recorded test drives possible. A fast
@@ -198,7 +205,9 @@ looking through a house. `Leash` (`src/game/leash.ts`) says how close: it finds 
 ahead, moves like a spring, and waits a moment before it goes back. It looks over low walls and past trees. Before, the camera
 took half a metre at a time and up to 11 m in one frame, which trembled along every house. For the fifth of a second that the spring needs, one may
 see through the corner of a house; that is the smaller evil. Inside, the eyes are fixed to the car and the wheel on the screen turns exactly as far as the
-real one. The mirror is a second, small picture of the city. It costs about a sixth of the big one, so
+real one. The camera on the bonnet is screwed to the car: it tilts with it uphill, sideways and in a jump. The engine makes the body of the car tremble by a few
+millimetres, but not in this view, because the bonnet right in front of the camera would dance up and down.
+The mirror is a second, small picture of the city. It costs about a sixth of the big one, so
 it is drawn in every frame: at half the rhythm it jerks, and the frames are not even. Only a computer that has no other quality left to give up
 (`Stage.simplest`) draws it every other frame.
 
@@ -209,6 +218,9 @@ it is drawn in every frame: at half the rhythm it jerks, and the frames are not 
   speed is also a number between the two dials, because in a corner a spoke of the steering wheel is in front of the needle.
 - **The mirror** hangs at the upper edge of the windscreen, partly in front of the roof (`mirrorPlace`). In the middle of the windscreen of a low car it
   covered the next crossing. It hangs nearer to the eyes than the glass and is smaller, so it looks the same size.
+- **The pillars** beside the windscreen are not there for whoever sits inside, only the thin frames of the windows. They hid up to a third of the picture on
+  the left. In the shell they are a part of their own (`PILLAR` in `loft.ts`); everybody else sees `closed(shell)`, where they are painted like the rest.
+  A dented car has the same. A test sends rays from the eyes to the left: less than 10 of 46 degrees may be dark.
 - **The windscreen** begins at least 24 degrees above the eyes. Under a very low roof the driver leans forward until that is true.
 
 **Looking around.** `Input.look` says what the player wants, and the rig turns it into an angle to the left (`look`) and up or

@@ -19,6 +19,7 @@ const UNDER_ROOF = 5.6;
 const TURN = new THREE.Quaternion(),
   HEAD_TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
+type Point3 = [x: number, y: number, z: number];
 
 /** Where the player looks from: behind the car, inside, on the bonnet, or flying over the city before the start. */
 export class CameraRig {
@@ -107,38 +108,32 @@ export class CameraRig {
     this.game.stage.setFieldOfView(lerp(slow, fast, clamp(Math.abs(this.player.physics.speed) / top, 0, 1)));
   }
 
+  /** Screwed to the car: uphill, in a jump and on a slope it tilts with it. */
   private standOnBonnet() {
-    const c = this.player.physics,
-      { camera } = this.game.stage,
-      { height, forward } = this.player.spec.bonnetView;
-    const fx = Math.sin(c.yaw),
-      fz = Math.cos(c.yaw);
-    camera.position.set(c.x + fx * forward, c.y + height + this.jolt * 0.4, c.z + fz * forward);
-    const way = c.yaw + this.around,
-      ahead = Math.cos(this.around),
-      far = 12 - forward;
-    camera.lookAt(
-      c.x + fx * forward + Math.sin(way) * far,
-      c.y + height - 0.75 - c.pitch * 8 * ahead - this.tilt * far,
-      c.z + fz * forward + Math.cos(way) * far,
-    );
+    const { height, forward } = this.player.spec.bonnetView,
+      { x, y, z, yaw, pitch, lean } = this.player.physics;
+    this.ride(TURN.setFromEuler(EULER.set(pitch, yaw, lean, 'YXZ')), { x, y, z }, [0, height, forward], 0.4);
     this.widen(68, 82, 45);
   }
   /** The eyes of a pilot. They lean with the plane. */
   private sitInRide({ eyes }: Ride, view: 'inside' | 'bonnet') {
     const { x, y, z, yaw, pitch, roll } = this.player.physics,
-      { camera } = this.game.stage,
       { up, ahead, left = 0 } = eyes[view];
-    TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ'));
-    camera.position.set(left, up, ahead).applyQuaternion(TURN);
-    camera.position.x += x;
-    camera.position.y += y + this.jolt * 0.3;
-    camera.position.z += z;
+    this.ride(TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ')), { x, y, z }, [left, up, ahead], 0.3);
+    this.widen(64, 76, 60);
+  }
+  /** Puts the camera onto something that is turned like this, `from` its middle, and lets the head turn there. */
+  private ride(turn: THREE.Quaternion, at: { x: number; y: number; z: number }, from: Point3, shaky: number) {
+    const { camera } = this.game.stage;
+    camera.position
+      .set(...from)
+      .applyQuaternion(turn)
+      .add(at);
+    camera.position.y += this.jolt * shaky;
     // It looks along +z and a camera along -z: half a turn.
     camera.quaternion
-      .copy(TURN)
-      .multiply(HEAD_TURN.setFromEuler(EULER.set(-0.06 - this.tilt, Math.PI + this.around, 0)));
-    this.widen(64, 76, 60);
+      .copy(turn)
+      .multiply(HEAD_TURN.setFromEuler(EULER.set(-0.06 - this.tilt, Math.PI + this.around, 0, 'YXZ')));
   }
   private follow(dt: number, far: boolean) {
     const c = this.player.physics,
@@ -195,7 +190,7 @@ export class CameraRig {
     inside.update(
       {
         angle: (c.steer * turn * Math.PI) / 180,
-        kmh: Math.abs(c.speed) * 3.6,
+        kmh: Math.abs(c.wheels) * 3.6,
         top: c.spec.gears.at(-1)! * 3.6,
         rev: c.gearbox.rev,
         gear: c.gearbox.gear,

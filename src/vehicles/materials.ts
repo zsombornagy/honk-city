@@ -180,6 +180,13 @@ export const edges = new THREE.MeshStandardMaterial({
 });
 /** Glass, seen from inside. */
 export const nothing = new THREE.MeshBasicMaterial({ visible: false });
+/** The shell of a car from within, for the parts paint, glass, dark and pillar. */
+export const LINING: THREE.Material[] = [headliner, nothing, edges, nothing];
+/** `open` is the shell without the pillars beside the windscreen, for whoever sits inside. */
+export interface Lining {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
+  open: THREE.BufferGeometry;
+}
 let plate: THREE.MeshStandardMaterial | undefined;
 /** Made late, because the font has to be there first. */
 export const plateMaterial = () =>

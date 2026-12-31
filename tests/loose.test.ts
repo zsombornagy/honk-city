@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Colliders } from '../src/world/colliders';
 import { plants } from '../src/world/island';
-import { plantColliders } from '../src/world/island/forest';
+import { plantColliders, topples } from '../src/world/island/forest';
 import { Rails, railWalls } from '../src/world/island/rails';
 import { type Look, LooseThings, type Owner } from '../src/world/looseThings';
 
 const tree = { name: 'tree' };
 /** One tree at 10, 0 in a flat world, and what the picture shows of it. */
-function world() {
+function world(falls = false) {
   const obstacles = new Colliders(),
     shown = new Set<object>([tree]);
   obstacles.add({ x: 10, z: 0, hw: 0.4, hd: 0.4, r: 0.4, loose: tree });
@@ -25,6 +25,7 @@ function world() {
             turn: new THREE.Quaternion(),
             size: new THREE.Vector3(1, 1, 1),
             middle: 2,
+            falls,
           }
         : undefined,
     show: (thing, on) => void (on ? shown.add(thing) : shown.delete(thing)),
@@ -75,6 +76,39 @@ describe('things that a car knocks away', () => {
       // The tree stood ahead of the car, which drives on.
       if (t > 0.4) expect(Math.hypot(middle.x - (8 + 15 * t), middle.z), `after ${t.toFixed(1)} s`).toBeGreaterThan(2);
     }
+  });
+  it('fall over and stay lying for a while if they are trees', () => {
+    const { loose } = world(true),
+      m = new THREE.Matrix4(),
+      foot = new THREE.Vector3(),
+      top = new THREE.Vector3();
+    loose.knock(tree, car);
+    let highest = 0,
+      furthest = 0,
+      lies = 0;
+    for (let t = 0.05; t < 5; t += 0.05) {
+      loose.update(0.05, car);
+      (loose.group.children[0] as THREE.InstancedMesh).getMatrixAt(0, m);
+      foot.set(0, 0, 0).applyMatrix4(m);
+      top.set(0, 4, 0).applyMatrix4(m);
+      highest = Math.max(highest, foot.y, top.y);
+      furthest = Math.max(furthest, Math.hypot(foot.x - 10, foot.z));
+      if (top.y < 0.9) lies += 0.05;
+    }
+    expect(highest).toBeLessThan(4.01);
+    expect(furthest).toBeLessThan(0.1);
+    expect(lies).toBeGreaterThan(2);
+    // Away from the car, and beside its way
+    expect(top.x).toBeGreaterThan(11);
+    expect(Math.abs(top.z)).toBeGreaterThan(1);
+    wait(loose, 4, 10);
+    expect(visible(loose)).toBe(0);
+  });
+  it('are trees and cacti when they fall, stones and guard rails fly', () => {
+    const kinds = new Map(plantColliders(plants).map((c) => [(c.loose as { kind: string }).kind, c.loose!]));
+    expect(new Set([...kinds.keys()].filter((k) => topples(k as never)))).toEqual(
+      new Set([...kinds.keys()].filter((k) => k !== 'rock')),
+    );
   });
   it('come back later, but not in front of the player', () => {
     const { obstacles, shown, loose } = world();

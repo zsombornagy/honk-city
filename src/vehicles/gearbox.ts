@@ -38,8 +38,11 @@ export class Gearbox {
     return this.cool > 0;
   }
 
-  /** Returns the push along the car in m/s² and how hard to brake (0..1). */
-  step(spec: CarSpec, speed: number, input: DriveInput, dt: number): { accel: number; brake: number } {
+  /**
+   * Returns the push along the car in m/s² and how hard to brake (0..1). `wheels` is how fast those turn when that is not the speed of the car:
+   * the engine hangs on the wheels, but in the air an automatic gearbox does not change up because they race.
+   */
+  step(spec: CarSpec, speed: number, input: DriveInput, dt: number, wheels = speed): { accel: number; brake: number } {
     this.grind = this.shifted = false;
     this.cool = Math.max(0, this.cool - dt);
     let { gas, brake } = input;
@@ -63,7 +66,7 @@ export class Gearbox {
 
     const grip = this.mode === 'clutch' ? 1 - input.clutch : 1;
     const top = this.gear < 0 ? spec.reverse : spec.gears[Math.max(0, this.gear - 1)];
-    const wheelRev = this.gear === 0 ? 0 : Math.max(0, (this.gear < 0 ? -speed : speed) / top);
+    const wheelRev = this.gear === 0 ? 0 : Math.max(0, (this.gear < 0 ? -wheels : wheels) / top);
     const freeRev = gas * 0.95;
     const target = this.gear === 0 ? freeRev : lerp(freeRev, wheelRev, grip);
     this.rev = damp(this.rev, clamp(target, 0, 1.15), 14, dt);

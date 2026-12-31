@@ -793,6 +793,7 @@ export class Game implements GameContext {
     player.mesh.update(
       {
         speed: c.speed,
+        wheels: c.wheels,
         steer: c.steer,
         braking: controls.brake > 0.1,
         yawRate: c.yawRate,
@@ -815,11 +816,11 @@ export class Game implements GameContext {
     this.hud.purse(this.save.money, this.stars.found, this.stars.count);
   }
   private drawGears() {
-    const { speed, gearbox } = this.player.physics,
+    const { wheels, gearbox } = this.player.physics,
       { gear, rev, mode } = gearbox,
       // Time for the next gear
       flash = mode !== 'auto' && gear > 0 && rev > 0.92 && Math.sin(this.time * 18) > 0;
-    this.hud.drawDash(Math.abs(speed) * 3.6, rev, gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), flash);
+    this.hud.drawDash(Math.abs(wheels) * 3.6, rev, gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), flash);
   }
   /** Cars that do not stop for anybody. */
   private get recklessCars() {

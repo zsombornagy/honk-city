@@ -13,6 +13,8 @@ export interface Look {
   size: THREE.Vector3;
   /** Metres from its foot to its middle: it turns around that in the air. */
   middle: number;
+  /** It falls over and stays where its foot is, like a tree. Everything else flies. */
+  falls?: boolean;
 }
 /** Whoever draws such things: the forest, the guard rails, the trees of the city. */
 export interface Owner {
@@ -34,11 +36,22 @@ interface Flying {
   axis: THREE.Vector3;
   spin: number;
   time: number;
+  /** Seconds until it is gone. */
+  stays: number;
+  /** Of a tree: how far it has tilted, in radians, and how far it can until it lies on the ground. */
+  tilt?: { angle: number; most: number; upright: THREE.Quaternion };
 }
 
 /** Seconds that a thing flies, and at the end of them it gets smaller until it is gone. */
 const FLIES = 2.4,
-  SHRINKS = 0.5;
+  SHRINKS = 0.5,
+  /** So long a tree is there, most of the time lying on the ground. */
+  LIES = 7;
+/** How a tree falls: radians a second at the beginning, more for a faster car, and how much faster it gets on the way. */
+const TIPS = { least: 0.7, more: 0.05, most: 2.4 },
+  HEAVY = 5;
+/** Branches keep the trunk so far off the ground, in radians. */
+const BRANCHES = 0.12;
 /** It grows again after so many seconds, and only when the player is so many metres away. */
 const RETURNS = { after: 40, away: 220 };
 /** So many fly at the same time. In a thick forest the oldest one disappears earlier. */
@@ -46,7 +59,7 @@ const MOST = 32;
 const GRAVITY = 16;
 
 /**
- * Trees, stones, cacti and guard rails do not stop a car: they fly away, disappear, and are back when nobody is looking.
+ * Trees, stones, cacti and guard rails do not stop a car: trees fall over, the others fly away. They disappear, and are back when nobody is looking.
  * Being stopped by a fence halfway up a mountain is no fun.
  */
 export class LooseThings {
@@ -81,13 +94,18 @@ export class LooseThings {
       ax = v > 0.1 ? by.vx / v : 0,
       az = v > 0.1 ? by.vz / v : 1,
       side = Math.sign((look.x - by.x) * az - (look.z - by.z) * ax) || 1;
+    if (this.flying.length >= MOST) this.flying.shift();
+    if (look.falls) {
+      this.flying.push(this.topple(look, ax + az * side * 0.7, az - ax * side * 0.7, v));
+      return;
+    }
     // Faster than the car and to the side, or it would come down on the roof.
     const ahead = v * 1.2 + 4,
       aside = (v * 0.35 + 5) * side,
       speed = new THREE.Vector3(ax * ahead + az * aside, Math.min(13, 7 + v * 0.25), az * ahead - ax * aside);
-    if (this.flying.length >= MOST) this.flying.shift();
     this.flying.push({
       look,
+      stays: FLIES,
       at: new THREE.Vector3(look.x, look.y + look.middle, look.z),
       speed,
       turn: look.turn.clone(),
@@ -95,6 +113,26 @@ export class LooseThings {
       spin: Math.min(9, 2 + v * 0.25),
       time: 0,
     });
+  }
+
+  /** Begins to fall in this direction. */
+  private topple(look: Look, dx: number, dz: number, v: number): Flying {
+    const long = Math.hypot(dx, dz),
+      [ux, uz] = [dx / long, dz / long],
+      reach = look.middle * 1.6,
+      // Uphill it lies sooner than downhill.
+      slope = Math.atan2(this.ground.height(look.x + ux * reach, look.z + uz * reach, look.y + reach) - look.y, reach);
+    return {
+      look,
+      stays: LIES,
+      at: new THREE.Vector3(look.x, look.y + look.middle, look.z),
+      speed: new THREE.Vector3(),
+      turn: look.turn.clone(),
+      axis: new THREE.Vector3(uz, 0, -ux),
+      spin: Math.min(TIPS.most, TIPS.least + v * TIPS.more),
+      time: 0,
+      tilt: { angle: 0, most: Math.PI / 2 - BRANCHES - Math.max(-0.5, Math.min(1, slope)), upright: look.turn.clone() },
+    };
   }
 
   update(dt: number, player: Point) {
@@ -106,11 +144,26 @@ export class LooseThings {
       return false;
     });
     for (const f of this.flying) this.fly(f, dt);
-    this.flying = this.flying.filter((f) => f.time < FLIES);
+    this.flying = this.flying.filter((f) => f.time < f.stays);
     this.draw();
   }
   private fly(f: Flying, dt: number) {
     f.time += dt;
+    if (f.tilt) {
+      const { look, tilt } = f;
+      f.spin += Math.sin(tilt.angle) * HEAVY * dt;
+      tilt.angle += f.spin * dt;
+      if (tilt.angle > tilt.most) {
+        tilt.angle = tilt.most;
+        // The branches give a little.
+        f.spin = f.spin > 0.5 ? f.spin * -0.22 : 0;
+      }
+      f.turn.setFromAxisAngle(f.axis, tilt.angle).multiply(tilt.upright);
+      // Its foot stays where it was.
+      f.at.copy(P.set(0, look.middle, 0).applyQuaternion(f.turn));
+      f.at.set(f.at.x + look.x, f.at.y + look.y, f.at.z + look.z);
+      return;
+    }
     f.speed.y -= GRAVITY * dt;
     f.at.addScaledVector(f.speed, dt);
     f.turn.premultiply(Q.setFromAxisAngle(f.axis, f.spin * dt));
@@ -124,8 +177,8 @@ export class LooseThings {
   }
   private draw() {
     for (const mesh of this.pools.values()) mesh.count = 0;
-    for (const { look, at, turn, time } of this.flying) {
-      const left = Math.min(1, (FLIES - time) / SHRINKS);
+    for (const { look, at, turn, time, stays } of this.flying) {
+      const left = Math.min(1, (stays - time) / SHRINKS);
       S.copy(look.size).multiplyScalar(left);
       P.set(0, -look.middle * left, 0)
         .applyQuaternion(turn)
