@@ -315,6 +315,7 @@ What flies, burns and glows.
 | `index.ts` | All effects in one object |
 | `marker.ts` | The glowing ring where one has to stop, with its picture and its beam of light high in the sky |
 | `puffs.ts` | Smoke, steam and dust |
+| `spray.ts` | Drops from wheels in a river |
 | `roadArrows.ts` | The arrows on the road that show the way |
 | `shapes.ts` | The star |
 

@@ -18,6 +18,8 @@ export interface Nature {
   roadBed(x: number, z: number): number;
   /** Height of a lake or a river here, or undefined where there is neither. */
   freshWater(x: number, z: number): number | undefined;
+  /** Height of the water of a river that one can drive through, or undefined. Lakes, ponds and the sea are deep. */
+  ford(x: number, z: number): number | undefined;
   /** Metres to the island of Honk City: negative on it. Endless on maps that do not have it. */
   fromCity(x: number, z: number): number;
 }
@@ -34,7 +36,7 @@ const chosen: Nature = (placeWaters as PlaceNature | undefined) ?? {
 
 /** Whether Honk City is on this map, with its grid of streets, its beaches and its big island. */
 export const HONK_CITY = !place;
-export const { WORLD, coast, inRegion, wildHeight, roadBed, freshWater, fromCity } = chosen;
+export const { WORLD, coast, inRegion, wildHeight, roadBed, freshWater, ford, fromCity } = chosen;
 
 /** On the island of Honk City, or in the water close around it. There the plan of the city counts. */
 export const atHonkCity = (x: number, z: number) => fromCity(x, z) < 34;

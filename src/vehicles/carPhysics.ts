@@ -11,7 +11,9 @@ export interface Ground {
   /** Slopes pull at the car here. Without it the world is flat, apart from ramps. */
   hilly?(x: number, z: number): boolean;
 }
-type SurfaceUnderWheel = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water';
+type SurfaceUnderWheel = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water' | 'ford';
+/** What a plane cannot stand on. */
+export const isWet = (kind: string) => kind === 'water' || kind === 'ford';
 /** How much of its grip a normal car keeps, and what holds it back in m/s². Cars for rough ground do not care. */
 const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
   road: { grip: 1, drag: 0 },
@@ -20,7 +22,10 @@ const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
   grass: { grip: 0.72, drag: 1.6 },
   sand: { grip: 0.64, drag: 1.9 },
   snow: { grip: 0.46, drag: 0.7 },
+  ford: { grip: 0.6, drag: 1.4 },
 };
+/** A river holds back all cars, also those for rough ground, and more the faster they are: so much for the square of the speed. */
+const WADES = 0.035;
 /** Part of its weight that pulls a car downhill, in m/s². Less than in reality: hills are for fun. */
 const DOWNHILL = 8;
 /** How much faster than the ground a car has to rise until it leaves it, in m/s. */
@@ -75,6 +80,8 @@ export class CarPhysics {
   wheels = 0;
   /** Sideways speed of the tyres, for smoke and noise. */
   slip = 0;
+  /** In a river. */
+  wading = false;
   /** Strength of the last landing, read and cleared by the game. */
   landed = 0;
   airTime = 0;
@@ -121,7 +128,9 @@ export class CarPhysics {
     const hills = this.ground.hilly?.(this.x, this.z) ?? false;
 
     if (!this.airborne) {
-      const under = UNDER_WHEEL[spec.offroad ? 'road' : this.ground.surface(this.x, this.z, this.y)];
+      const kind = this.ground.surface(this.x, this.z, this.y),
+        under = UNDER_WHEEL[spec.offroad && kind !== 'ford' ? 'road' : kind];
+      this.wading = kind === 'ford';
       const grip = spec.grip * under.grip;
       if (hills) {
         const pull = this.pullOfTheSlope(input, forward);
@@ -130,7 +139,7 @@ export class CarPhysics {
       }
 
       forward += drive.accel * dt;
-      const drag = 0.25 + under.drag + 0.0015 * forward * forward;
+      const drag = 0.25 + under.drag + (this.wading ? WADES : 0.0015) * forward * forward;
       const stop =
         drive.brake * 13 +
         (input.handbrake ? 5 : 0) +
@@ -150,6 +159,7 @@ export class CarPhysics {
       this.vx = forward * fx - side * fz;
       this.vz = forward * fz + side * fx;
     } else {
+      this.wading = false;
       this.slip = 0;
       this.yawRate = damp(this.yawRate, 0, 0.8, dt);
     }

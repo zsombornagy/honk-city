@@ -11,6 +11,10 @@ export class Stunts {
   /** The car is in the water and has to be put back on the road. */
   onSwim: () => void = () => {};
   private takeOff?: Point;
+  /** In the river since the last splash, drops that are due, and seconds on dry land. */
+  private wet = false;
+  private spray = 0;
+  private dry = 0;
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
@@ -31,12 +35,44 @@ export class Stunts {
       this.smokeTyres();
     }
     if (!c.airborne && this.deep) this.splash();
+    this.wade(dt, speed);
   }
   /** In the sea, or in the lake; not on the wet edge of the beach. */
   private get deep() {
     const { x, y, z } = this.player.physics,
       s = fromCity(x, z);
     return this.game.ground.surface(x, z, y) === 'water' && (s > 1 || s < -20);
+  }
+
+  /** Through a river: water to both sides, the more the faster. */
+  private wade(dt: number, speed: number) {
+    const c = this.player.physics,
+      { sound, effects } = this.game;
+    this.dry = c.wading ? 0 : this.dry + dt;
+    if (!c.wading) {
+      // At the edge one is in and out again in the same moment, and that is one splash.
+      if (this.dry > 0.6) this.wet = false;
+      return;
+    }
+    if (!this.wet) sound.splash(Math.min(0.9, 0.2 + speed * 0.05));
+    this.wet = true;
+    // Drops for each metre, so that a slow computer shows as many as a fast one
+    this.spray += Math.min(9, dt * speed * 11);
+    const fx = Math.sin(c.yaw),
+      fz = Math.cos(c.yaw),
+      { length, width } = c.spec;
+    for (; this.spray > 1; this.spray--)
+      for (const s of [-1, 1]) {
+        const at = (Math.random() < 0.7 ? 0.36 : -0.3) * length;
+        effects.spray.add(
+          c.x + fx * at + (fz * s * width) / 2,
+          c.y + 0.6,
+          c.z + fz * at - (fx * s * width) / 2,
+          { x: fz * s, z: -fx * s },
+          c,
+          speed,
+        );
+      }
   }
 
   private land() {

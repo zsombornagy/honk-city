@@ -21,6 +21,8 @@ export interface Water {
   /** Metres to the edge of the water: negative in it. */
   off: number;
   level: number;
+  /** A river, and no pond. */
+  flows?: boolean;
 }
 export interface RiverBed {
   wide: number;
@@ -128,7 +130,7 @@ export function placeNature(map: PlaceMap): PlaceNature {
         b = river.points[i],
         { d, t } = nearestOn(a.x, a.z, b.x, b.z, x, z),
         off = d - river.wide / 2;
-      if (off < (best?.off ?? BANK)) best = { off, level: lerp(a.level, b.level, t) };
+      if (off < (best?.off ?? BANK)) best = { off, level: lerp(a.level, b.level, t), flows: true };
     }
     for (const { shape, around, level } of ponds) {
       if (x < around.west - BANK || x > around.east + BANK || z < around.north - BANK || z > around.south + BANK)
@@ -176,6 +178,10 @@ export function placeNature(map: PlaceMap): PlaceNature {
     freshWater(x, z) {
       const w = water(x, z);
       return w && w.off < 1.5 && w.level > SEA + 0.05 ? w.level : undefined;
+    },
+    ford(x, z) {
+      const w = water(x, z);
+      return w?.flows && w.off < 1.5 && coast(x, z) > 25 ? w.level : undefined;
     },
     fromCity: () => Infinity,
   };

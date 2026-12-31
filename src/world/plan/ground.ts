@@ -48,7 +48,8 @@ export function makeGround(layout: Layout) {
       const over = land.roads.overAt(x, z, 0.6);
       if (over?.over === 'bridge' && y > over.y - 0.7) return { y: over.y, water: false };
       // Far below every bridge, so that none of them counts
-      const water = ground.surface(x, z, -1e3) === 'water',
+      const kind = ground.surface(x, z, -1e3),
+        water = kind === 'water' || kind === 'ford',
         h = HONK_CITY && atHonkCity(x, z) ? ground.height(x, z, y) : land.open(x, z);
       return { y: water ? Math.max(h, freshWater(x, z) ?? SEA) : h, water };
     },

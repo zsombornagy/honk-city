@@ -78,7 +78,8 @@ describe('the big island', () => {
     const bridge = roads.find((r) => r.name === 'River Road')!.points.filter((p) => p.over === 'bridge'),
       b = bridge[Math.floor(bridge.length / 2)];
     expect(ground.height(b.x, b.z, b.y)).toBeCloseTo(b.y, 1);
-    expect(ground.height(b.x, b.z, b.y - 4)).toBeLessThan(b.y - 3);
+    // In the river, also after a small hop
+    for (const hop of [4, 2.4, 1.8]) expect(ground.height(b.x, b.z, b.y - hop)).toBeLessThan(b.y - 2.2);
     const tunnel = roads.find((r) => r.name === 'Mole Tunnel')!.points.filter((p) => p.over === 'tunnel'),
       t = tunnel[Math.floor(tunnel.length / 2)];
     expect(ground.height(t.x, t.z, t.y)).toBeCloseTo(t.y, 1);

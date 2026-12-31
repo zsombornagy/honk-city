@@ -29,7 +29,7 @@ export class Nature {
   ) {
     const free = (x: number, z: number, only?: 'grass') => {
       const what = ground.surface(x, z);
-      if (what === 'water' || (only && what !== only)) return undefined;
+      if (what === 'water' || what === 'ford' || (only && what !== only)) return undefined;
       const y = ground.height(x, z);
       return y > -0.2 && y < SNOW_LINE && !solid(x, z, 0.7, y + 0.5) ? y : undefined;
     };

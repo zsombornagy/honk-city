@@ -4,20 +4,6 @@ What was noticed while playing, and what an outside look at all pictures found, 
 release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits. What is released
 tells about itself in the news, and its group goes away here some versions later. Ideas without a date are in [future-plans.md](future-plans.md).
 
-## 2.17.1 · Drive as fast as you like (released)
-
-- [x] The police chase nobody for driving fast. A chase begins in the menu and nowhere else.
-- [x] When a chase is lost, “Get away! 4:47” and “Drive!” do not stay beside “Got you!”.
-- [x] No starter motor a while after the game has opened: it played whenever the sound files happened to be ready.
-- [x] The car begins on the right side of the road, looking along its lane.
-- [x] Arrows on the road fade in and out and never change their size.
-- [x] Up and down in a menu go to the row above and below.
-- [x] The night mail does not come in the middle of a city.
-- [x] “View: Behind the car” is now called “Camera”.
-- [x] No “Built with AI by …” on the title.
-- [x] The loading bar runs evenly, also in Safari.
-- [x] Code review, checks, release.
-
 ## 2.17.2 · Cars and cameras (released)
 
 - [x] The view from the bonnet is calm on a flat road.
@@ -47,12 +33,13 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.18.1 · Through the river
 
-- [ ] One can drive through rivers, only slower.
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
-  with the same browser engine; waits for an answer from the Mac.)
+- [x] One can drive through rivers, only slower.
+- [~] Code review, checks, release.
 
 ## 2.19.0 · Rings, and the chase on the ground
 
+- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
+  with the same browser engine; waits for an answer from the Mac.)
 - [ ] The rings where a job begins are easy to stay in, fill up in a way that one sees and feels, and forgive a small mistake.
 - [ ] The picture of a job is printed on the ground in its ring, and does not float at the beam.
 - [ ] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.

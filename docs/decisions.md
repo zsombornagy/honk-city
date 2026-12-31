@@ -420,3 +420,11 @@ stood still from one moment to the next, and drove through the traffic and throu
 hills, jumps. All of that was there already, and tested.
 **Costs.** They are not where they want to be, but where a car can be. The plan around a slow car had to become patient (`Police.sharePlaces`), and how fast they catch up had to be
 tuned again until a robot was caught as often as before.
+
+## 50. One can drive through a river
+
+**Why.** A river was a wall: one got a splash, a dark screen and a place on the next road. Somebody who follows a friend, or flees from the police across the meadows, does not want to look for a bridge.
+**How.** Only the wheels know about it. The land is drawn as before, with a deep bed, and `Land.open` gives no height lower than 55 cm under the water of a river.
+**Instead of** a bed that is really shallow. It would look like a puddle from the bank, and all heights of the land would change, with every tree and stone beside the river.
+**Not** the lake and the sea: they would be parking places without an end, and the police boat would have nothing to do.
+**Costs.** Police and thief get through as well. Somebody who stands in the river and looks down sees no gravel, only dark water.

@@ -316,9 +316,9 @@ export class Sound {
       this.tone('sine', 620, 260, 0.2, 0.22 * quiet, 0.15);
     }
   }
-  splash() {
-    if (!this.play('splash', 0.9)) this.burst(1800, 0.9, 0.7);
-    this.tone('sine', 300, 70, 0.5, 0.2);
+  splash(volume = 0.9) {
+    if (!this.play('splash', volume)) this.burst(1800, 0.9, 0.7);
+    this.tone('sine', 300, 70, 0.5, volume * 0.22);
   }
   grind() {
     this.burst(3200, 0.28, 0.35, 'bandpass');

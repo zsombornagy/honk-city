@@ -182,3 +182,9 @@ export function freshWater(x: number, z: number): number | undefined {
   const r = river(x, z);
   return r && r.d < RIVER.width + 3 ? r.level : undefined;
 }
+/** The river, but not where the lake or the sea is deep already. */
+export function ford(x: number, z: number): number | undefined {
+  if (toLake(x, z) < 4 || coast(x, z) < 25) return undefined;
+  const r = river(x, z);
+  return r && r.d < RIVER.width + 3 ? r.level : undefined;
+}

@@ -113,7 +113,7 @@ stateDiagram-v2
   drive away, and are gone when they are 60 m away.
 - A touch does not throw a police car aside (`RoadCar.steady`), and does not make the player faster. Only a crash at more than
   8 m/s sends it sliding.
-- **The water is no way out.** Somebody who drives into it is put back on a road, which would shake off everybody. So the police boat has
+- **The water is no way out.** Somebody who drives into the lake or the sea is put back on a road, which would shake off everybody. So the police boat has
   them (`PoliceSystem.swim`), and the chase is over. For the same reason *back to the road*,
   as a button and in the menu, says no while the police have a hold of the car (`Game.backToRoad`).
 - The siren is loud when they come, softer with distance, and after some seconds it goes to the back by itself.

@@ -1,6 +1,6 @@
 import type { CarInput } from '../core/controls';
 import { clamp, damp, lerp, wrapAngle } from '../core/math';
-import type { Ground } from './carPhysics';
+import { type Ground, isWet } from './carPhysics';
 
 /** Speeds in m/s: it leaves the ground, flies without any pedal, with the gas, and with the brake. */
 const TAKE_OFF = 27,
@@ -110,7 +110,7 @@ export class PlanePhysics {
     this.rolling = 0;
     this.forward(dt);
     const floor = ground.height(this.x, this.z, this.y + 1),
-      wet = ground.surface(this.x, this.z, this.y) === 'water';
+      wet = isWet(ground.surface(this.x, this.z, this.y));
     if (floor < this.y - 1.5 || wet || (this.speed > TAKE_OFF && input.gas > 0.15)) {
       // Over an edge, or fast enough. Over water it hops up again: nobody has to swim.
       this.flying = this.tookOff = true;

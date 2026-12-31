@@ -1,6 +1,6 @@
 {
   "name": "honk-city",
-  "version": "2.18.0",
+  "version": "2.18.1",
   "private": true,
   "type": "module",
   "description": "A silly little city to drive around in, made for steering wheels.",
