@@ -12,6 +12,7 @@ import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { controlsScreen, settingsScreen } from './settingsScreens';
+import { codeScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
 
 export interface Task {
   icon: string;
@@ -98,6 +99,8 @@ export interface ScreenHost {
   surprises(): { found: { icon: string; name: string; text: string }[]; all: boolean } | undefined;
   /** Lets it shake once, to try it. */
   rumble(): void;
+  /** Undefined on maps of real places: those never leave this computer. */
+  together?: TogetherView;
 }
 
 /** How far the pin goes over the map with each press of a key, and in a second with the wheel turned all the way. */
@@ -142,8 +145,10 @@ export class Screens {
   }
   /** A controller was plugged in or is gone, and the screen speaks of it. */
   devicesChanged?: () => void;
+  /** Somebody has come or left, or there is something to say about it. */
+  togetherChanged?: () => void;
   close() {
-    this.devicesChanged = undefined;
+    this.devicesChanged = this.togetherChanged = undefined;
     this.el?.remove();
     this.el = undefined;
     this.aiming = undefined;
@@ -282,6 +287,7 @@ export class Screens {
               'div',
               { class: 'row' },
               button('🎮 Controls', () => this.controls(() => this.title())),
+              !!this.host.together && button('👥 Play together', () => this.together(() => this.title())),
               button('🌍 Maps', () => this.maps(() => this.title())),
               button('🏆 Goals', () => this.goals(() => this.title())),
               button('🎁 What’s new', () => this.news(() => this.title())),
@@ -341,6 +347,7 @@ export class Screens {
             tile('📋', 'Things to do', () => this.tasks(again)),
             tile('🚗', 'Cars', () => this.host.garage(), closed),
             tile('🚨', 'Police chase', () => this.hunt(again), closed),
+            !!this.host.together && tile('👥', 'Play together', () => this.together(again)),
             tile('🏆', 'Goals', () => this.goals(again)),
             !!this.host.surprises() && tile('🔎', 'Surprises', () => this.surprises(again)),
             tile('⚙️', 'Settings', () => this.settings(again)),
@@ -351,6 +358,32 @@ export class Screens {
       ),
       back,
     );
+  }
+  /** Several computers in one city. It draws itself again when somebody comes. */
+  together(back: () => void, focus = 1) {
+    const { together } = this.host;
+    if (!together) return;
+    const again = () => this.together(back),
+      play = () => this.host.play();
+    this.show(
+      togetherScreen(together, {
+        back,
+        type: () =>
+          this.show(
+            codeScreen(again, (code) => {
+              again();
+              together.join(code);
+            }),
+            again,
+            1,
+          ),
+        race: () => this.show(raceScreen(together, again, again), again, 1),
+        play,
+      }),
+      back,
+      focus,
+    );
+    this.togetherChanged = () => this.together(back, this.focus);
   }
   settings(back: () => void) {
     this.show(

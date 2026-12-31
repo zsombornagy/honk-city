@@ -22,6 +22,11 @@ const COLORS = [0xf2f2f2, 0x4a7fb5, 0x59a96a, 0xe0a030, 0x9a6fb0, 0x707884, 0x3f
 const MENDED = 110;
 /** Cars on a bridge have nothing to do with those below it. */
 const LEVEL = 3;
+/** Further away than this from where it should be, a car is simply put there, in metres. */
+const JUMP = 10;
+/** Seconds until the computer that drives the traffic has surely heard of a bump. */
+const DEAF = 0.35;
+const short = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
 
 /** `vx`, `vz` is how fast the other car was; `push` sends it sliding away. */
 export interface TrafficContact extends Contact {
@@ -32,6 +37,15 @@ export interface TrafficContact extends Contact {
   mesh: CarMesh;
   yaw: number;
 }
+
+/** Who else is on the road, when several computers play together. */
+export interface Company {
+  /** The cars of the others. Traffic brakes for them, but only their own computers know when they bump into it. */
+  others: readonly MovingBody[];
+  /** False when the traffic is driven by another computer. Then it goes on here only until the next news. */
+  leads: boolean;
+}
+export const ALONE: Company = { others: [], leads: true };
 
 /** A car that is driven by somebody calm, in the city or in the country. */
 export class Driver {
@@ -50,9 +64,57 @@ export class Driver {
   private px = 0;
   private pz = 0;
   private spin = 0;
+  /** The player has just sent it sliding. Whoever drives the traffic for others has to hear of it, see `takePush`. */
+  private pushed = false;
+  /** Seconds in which news about this car is not believed: whoever sends it did not know yet that it was hit here. */
+  private deaf = 0;
+  /** How far it is from where it should be, when another computer drives it. */
+  private wrong = { x: 0, z: 0, yaw: 0 };
 
   constructor(number: number) {
     this.mesh = new CarMesh(carSpec(ON_THE_ROAD[number % ON_THE_ROAD.length]), COLORS[number % COLORS.length]);
+  }
+
+  // ---- Driven by another computer ---------------------------------------------------------------
+
+  /** All that somebody else needs to go on from here, as a row of numbers. */
+  pack(): number[] {
+    const row = [short(this.x), short(this.y), short(this.z), short(this.yaw, 3), short(this.speed)];
+    return this.dizzy > 0
+      ? [...row, short(this.dizzy), short(this.px), short(this.pz), short(this.spin)]
+      : [...row, 0, 0, 0, 0];
+  }
+  /** Goes on from such a row. Returns false when it knows better. */
+  follow([x, y, z, yaw, speed, dizzy, px, pz, spin]: number[]): boolean {
+    if (this.deaf > 0) return false;
+    Object.assign(this, { speed, dizzy, px, pz, spin });
+    const wrong = { x: x - this.x, z: z - this.z, yaw: wrapAngle(yaw - this.yaw) };
+    if (Math.hypot(wrong.x, wrong.z) > JUMP) {
+      Object.assign(this, { x, y, z, yaw });
+      this.wrong = { x: 0, z: 0, yaw: 0 };
+    } else this.wrong = wrong;
+    return true;
+  }
+  /** A little closer to where it should be, so that nobody sees it jump. */
+  settle(dt: number) {
+    this.deaf -= dt;
+    const { wrong } = this,
+      part = 1 - Math.exp(-6 * dt);
+    if (!wrong.x && !wrong.z && !wrong.yaw) return;
+    this.x += wrong.x * part;
+    this.z += wrong.z * part;
+    this.yaw = wrapAngle(this.yaw + wrong.yaw * part);
+    for (const k of ['x', 'z', 'yaw'] as const) wrong[k] = Math.abs(wrong[k]) < 1e-3 ? 0 : wrong[k] * (1 - part);
+  }
+  /** How the player has just sent it sliding, once. */
+  takePush(): number[] | undefined {
+    if (!this.pushed) return undefined;
+    this.pushed = false;
+    return [this.px, this.pz, this.spin];
+  }
+  /** Somebody else has hit it. */
+  pushAside([px = 0, pz = 0, spin = 0]: number[]) {
+    Object.assign(this, { px, pz, spin, dizzy: 1.6 });
   }
 
   slide(dt: number) {
@@ -130,6 +192,9 @@ export class Driver {
               this.pz = pz;
               this.spin = clamp((ox * pz - oz * px) * 0.12 * s, -4, 4);
               this.dizzy = 1.6;
+              this.pushed = true;
+              this.deaf = DEAF;
+              this.wrong = { x: 0, z: 0, yaw: 0 };
             },
           };
         }

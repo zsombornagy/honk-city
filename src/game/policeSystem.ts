@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { clockText } from '../core/text';
 import { comfort, huntReward, winHunt } from '../rules/hunt';
 import type { JobDefinition } from '../rules/jobs';
+import type { MovingBody } from '../world/motion';
 import { inTownTraffic } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
@@ -77,14 +78,20 @@ export class PoliceSystem {
     hud.showLimit(!near ? 'off' : speed > SPEED_LIMIT ? 'over' : 'near');
     for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35, false);
   }
-  /** Loud when they come. After some seconds everybody has heard it, and it goes to the back of the music. */
-  soundSiren(dt: number, job?: JobDefinition) {
+  /** Those that chase this player do not drive through the others. */
+  giveWay(others: readonly MovingBody[]) {
+    for (const car of this.police.cars) if (car.visible) car.giveWay(others);
+  }
+  /** `others` is how far away the next siren is that howls for somebody else. Loud when they come. After some seconds everybody has heard it, and it goes to the back of the music. */
+  soundSiren(dt: number, job?: JobDefinition, others = Infinity) {
     const { police } = this,
       howls = police.active && !police.arrest && police.nearest < 900;
     this.heard = howls ? this.heard + dt : 0;
     const near = clamp(1.05 - police.nearest / 140, 0.06, 1),
       used = 1 - 0.6 * clamp((this.heard - 3) / 5, 0, 1);
-    this.game.sound.level('siren', howls ? SIREN * near ** 1.5 * used : job?.siren ? 0.05 : 0, dt);
+    const own = howls ? SIREN * near ** 1.5 * used : job?.siren ? 0.05 : 0,
+      theirs = SIREN * 0.6 * clamp(1 - others / 140, 0, 1) ** 1.5;
+    this.game.sound.level('siren', Math.max(own, theirs), dt);
   }
   /** The car is in the water. That is no way out: the police have a boat. */
   swim() {

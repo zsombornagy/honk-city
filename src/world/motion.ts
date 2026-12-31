@@ -15,6 +15,25 @@ export function circlesOf(body: MovingBody): MovingBody[] {
   if (!long) return [body];
   return [0, 1, -1].map((end) => ({ ...body, x: x + long.x * end, z: z + long.z * end, long: undefined }));
 }
+/** Longer cars than this, in metres, need more than one circle for their shape. */
+const LONG = 5;
+/** What others can touch of a car. A bus is more than its middle. */
+export function outlineOf(
+  { length, width }: { length: number; width: number },
+  { x, y, z, vx, vz, yaw }: Omit<MovingBody, 'r' | 'long'> & { yaw: number },
+): MovingBody {
+  const r = width * 0.6,
+    reach = length / 2 - r;
+  return {
+    x,
+    y,
+    z,
+    vx,
+    vz,
+    r,
+    long: length > LONG ? { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } : undefined,
+  };
+}
 /** The part of a car that is nearest to a place. */
 export const nearestTo = (circles: MovingBody[], x: number, z: number): MovingBody =>
   circles.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));

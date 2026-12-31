@@ -1,0 +1,87 @@
+import { later } from '../../core/clock';
+import { short, type WorldState } from '../../link/messages';
+import type { CountryTraffic } from '../../world/countryTraffic';
+import type { Traffic } from '../../world/traffic';
+import type { TrainTrips } from '../trainTrips';
+
+/** News about the world so many times a second. In between, everybody lets it go on by the same rules. */
+const EVERY = 0.1;
+/** Cars on the roads of the island for the first player, and for each one more. */
+const CARS = 18,
+  CARS_EACH = 6;
+
+interface Parts {
+  traffic: Traffic;
+  countryTraffic: CountryTraffic;
+  train?: TrainTrips;
+}
+
+/**
+ * What all players see together: the other cars, the train and the time of day. One computer leads: it decides, and tells the others.
+ * The others do not just show that. They drive the same cars by the same rules and are put right ten times a second. So every car moves
+ * smoothly, and any of them can take the lead in a moment when the leader opens a menu.
+ */
+export class SharedWorld {
+  /** This computer decides. */
+  leads = true;
+  hour = 12;
+  passes = true;
+  private pause = 0;
+  /** Of the news: when it was sent, and by whom. */
+  private last = -Infinity;
+  private leader = -1;
+
+  constructor(private readonly parts: Parts) {}
+
+  /** The room is open, with the sky of whoever has opened it. */
+  begin(hour: number, passes: boolean) {
+    Object.assign(this, { hour, passes, leads: true, last: -Infinity });
+  }
+  /** `players` are all together. */
+  prepare(players: number) {
+    this.parts.countryTraffic.grow(CARS + CARS_EACH * (players - 1));
+  }
+
+  receive(from: number, state: WorldState) {
+    // Every computer counts its seconds from another moment.
+    if (from !== this.leader) this.last = -Infinity;
+    this.leader = from;
+    if (state.t <= this.last || this.leads) return;
+    this.last = state.t;
+    const { traffic, countryTraffic, train } = this.parts;
+    traffic.follow(state.city);
+    countryTraffic.follow(state.country);
+    this.hour = ((state.hour % 24) + 24) % 24;
+    this.passes = state.passes;
+    if (train?.elsewhere && !this.driven) this.moveTrain(state.train);
+  }
+  /** Another player sits in the train. */
+  driven = false;
+  moveTrain([s, speed, throttle]: number[]) {
+    if (throttle !== undefined) this.parts.train?.train.pose.follow(s, speed, throttle);
+  }
+  get trainRow(): number[] {
+    const pose = this.parts.train?.train.pose;
+    return pose ? [short(pose.s), short(pose.speed), short(pose.throttle)] : [];
+  }
+
+  update(dt: number) {
+    if (this.passes) this.hour = later(this.hour, dt);
+  }
+  /** What the others have to hear now, if anything. */
+  news(dt: number, now: number): WorldState | undefined {
+    this.pause -= dt;
+    if (!this.leads || this.pause > 0) return undefined;
+    this.pause = EVERY;
+    const { traffic, countryTraffic } = this.parts;
+    return {
+      kind: 'world',
+      t: now,
+      hour: short(this.hour, 4),
+      passes: this.passes,
+      city: traffic.pack(),
+      country: countryTraffic.pack(),
+      train: this.trainRow,
+    };
+  }
+}

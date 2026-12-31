@@ -58,6 +58,8 @@ export class TrainTrips implements Trips {
   private standing = 0;
   private bellIn = 0;
   private wispIn = 0;
+  /** Another computer moves it: somebody else is the driver, or has the traffic of all players. */
+  elsewhere = false;
 
   constructor(
     private readonly game: GameContext,
@@ -130,6 +132,12 @@ export class TrainTrips implements Trips {
     this.driver.takeOver();
     this.game.sound.door();
     this.game.hud.toast('🚗 Back in the car', `It was waiting at ${station.name} Station.`);
+  }
+  /** Who drives it now? The driver goes on from wherever the train is. */
+  setElsewhere(on: boolean) {
+    if (on === this.elsewhere) return;
+    this.elsewhere = on;
+    if (!on) this.driver.takeOver(this.train.pose.speed ? 0 : 4);
   }
   whistle(volume = 1) {
     this.game.sound.whistle(volume, 0.62);
@@ -212,7 +220,8 @@ export class TrainTrips implements Trips {
     const { train, world, game } = this,
       { pose } = train;
     if (!this.aboard) {
-      train.step(this.driver.drive(this.freeRails(), dt), dt);
+      if (this.elsewhere) train.glide(dt);
+      else train.step(this.driver.drive(this.freeRails(), dt), dt);
       train.show(pose, 0);
     }
     const far = this.toMark,

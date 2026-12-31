@@ -11,7 +11,7 @@ import type { Ride } from '../vehicles/ride';
 import { crashAt } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
-import type { Contact, MovingBody } from '../world/motion';
+import { type Contact, type MovingBody, outlineOf } from '../world/motion';
 import type { GameContext } from './context';
 import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
@@ -105,14 +105,7 @@ export class PlayerCar {
   /** What other cars can touch. A bus is more than its middle. */
   get outline(): MovingBody {
     if (this.ride) return this.rideBody(this.ride);
-    const { length, width } = this.spec,
-      { yaw } = this.physics,
-      r = width * 0.6,
-      reach = length / 2 - r;
-    return {
-      ...this.body(r),
-      long: length > LONG ? { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } : undefined,
-    };
+    return outlineOf(this.spec, this.physics);
   }
   /** What knocks over cones and makes people jump. In front of a long car that is its nose, and not the middle. */
   get nose(): MovingBody {
@@ -406,6 +399,15 @@ export class PlayerCar {
     c.vx += nx * into * 1.25;
     c.vz += nz * into * 1.25;
     this.bump({ speed: into, nx, nz, harm: 0.7 });
+  }
+  /** The car of another player. Each computer pushes only its own car: `vx` and `vz` are what this one gets. */
+  hitPlayer({ nx, nz, depth, vx, vz, speed }: Contact & { vx: number; vz: number; speed: number }) {
+    const c = this.physics;
+    c.x += nx * depth;
+    c.z += nz * depth;
+    c.vx += vx;
+    c.vz += vz;
+    this.bump({ speed, nx, nz, harm: 0.5 });
   }
   /** Police or thief; returns how fast they hit each other. Being hit from behind makes the car faster only if `pushes`. */
   hitChaser(hit: ChaseContact | undefined, harm: number, pushes = true): number {

@@ -50,7 +50,26 @@ export class TrainPhysics implements Pose {
     this.s = s;
     this.speed = this.throttle = 0;
     this.released = false;
-    this.follow();
+    this.settle();
+  }
+  /** Metres between here and where it should be, when another computer drives it. */
+  private wrong = 0;
+  /** Somebody else drives it: this is where it is now, how fast it goes, and what the engine gives. */
+  follow(s: number, speed: number, throttle: number) {
+    const { length } = this.line,
+      off = ((((s - this.s) % length) + length * 1.5) % length) - length / 2;
+    if (Math.abs(off) > 25) this.place(((s % length) + length) % length);
+    this.wrong = Math.abs(off) > 25 ? 0 : off;
+    this.speed = clamp(speed, -BACKWARDS, TOP_SPEED);
+    this.throttle = clamp(throttle, 0, 1);
+  }
+  /** Rolls on like that until the next news. */
+  glide(dt: number) {
+    const { length } = this.line,
+      part = this.wrong * (1 - Math.exp(-6 * dt));
+    this.wrong -= part;
+    this.s = (((this.s + this.speed * dt + part) % length) + length) % length;
+    this.settle();
   }
   step({ gas, brake, handbrake }: CarInput, dt: number) {
     const { length } = this.line;
@@ -75,7 +94,7 @@ export class TrainPhysics implements Pose {
     if (before * speed < 0) speed = 0;
     this.speed = clamp(speed, -BACKWARDS, TOP_SPEED);
     this.s = (((this.s + this.speed * dt) % length) + length) % length;
-    this.follow();
+    this.settle();
   }
   /** Where a car of the train is, so many metres in front of the engine or behind it, and so long. */
   carAt(ahead: number, half: number): Pose {
@@ -94,7 +113,7 @@ export class TrainPhysics implements Pose {
       speed: this.speed,
     };
   }
-  private follow() {
+  private settle() {
     const { x, y, z, yaw, pitch } = this.carAt(0, this.half);
     Object.assign(this, { x, y, z, yaw, pitch });
   }

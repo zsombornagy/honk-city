@@ -610,6 +610,28 @@ kbd {
 .focus.holding {
   outline-color: var(--green);
 }
+/* The number of a room: read from the other end of the living room */
+.room-code {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 8px 0 14px;
+}
+.room-code b {
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+}
+.digits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  gap: 10px;
+}
+.digits .btn {
+  padding: 9px 0;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

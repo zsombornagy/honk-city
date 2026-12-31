@@ -168,7 +168,8 @@ export class People {
       }
   }
 
-  update(dt: number, time: number, car: MovingBody) {
+  /** `others` are cars of other players near by. */
+  update(dt: number, time: number, car: MovingBody, others: readonly MovingBody[] = []) {
     const speed = Math.hypot(car.vx, car.vz);
     for (const p of this.list) {
       const dx = p.x - car.x,
@@ -186,6 +187,7 @@ export class People {
         Math.abs(car.y - p.floor) < 2
       )
         this.dodge(p, dx, dz, d, car, speed);
+      for (const o of others) this.dodgeOther(p, o);
 
       const m = p.mesh,
         r = m.rotation;
@@ -259,6 +261,13 @@ export class People {
     }
   }
 
+  private dodgeOther(p: Walker, o: MovingBody) {
+    const speed = Math.hypot(o.vx, o.vz),
+      dx = p.x - o.x,
+      dz = p.z - o.z;
+    if (!(p.state === 'walk' || p.state === 'cheer' || p.state === 'stare')) return;
+    if (speed > 3 && Math.abs(o.y - p.floor) < 2) this.dodge(p, dx, dz, Math.hypot(dx, dz), o, speed);
+  }
   private dodge(p: Walker, dx: number, dz: number, d: number, car: MovingBody, speed: number) {
     const along = (dx * car.vx + dz * car.vz) / speed,
       across = (dx * -car.vz + dz * car.vx) / speed;

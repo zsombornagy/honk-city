@@ -3,6 +3,7 @@ import type { CarInput } from '../core/controls';
 import type { Game } from '../game/game';
 import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
+import { testServer } from '../link/peer';
 import { JOBS, jobById } from '../rules/jobs';
 import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
@@ -10,6 +11,7 @@ import { moveGrass } from '../world/grassField';
 import { moveLeaves } from '../world/greenery';
 import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, type Stand } from '../world/plan';
 import { moveWater } from '../world/water';
+import { Friend } from './friends';
 
 /** One picture as numbers, from the lower left corner. */
 export interface Pixels {
@@ -140,6 +142,26 @@ export class TestBench {
   }
   startHunt(minutes: number) {
     this.game.startHunt(minutes);
+  }
+  /** Rooms with other computers. */
+  get together() {
+    return this.game.together;
+  }
+  /** Every car of the island traffic by its number, also those that are not there. */
+  get everyCountryCar() {
+    return this.game.countryTraffic.everyCar;
+  }
+  /** The time of day that is seen. */
+  get hour() {
+    return this.game.hour;
+  }
+  /** Somebody who pretends to play too, without a second computer. */
+  friend() {
+    return new Friend(this.game.together);
+  }
+  /** Rooms are opened with the help of a server on this computer, so a test needs no internet. */
+  usePeerServer(port: number) {
+    testServer.use = { host: '127.0.0.1', port, path: '/', secure: false };
   }
   get path() {
     return this.game.navigator.path;
@@ -297,6 +319,7 @@ export class TestBench {
   setHour(hour: number) {
     const { stage, time } = this.game;
     this.save.hour = hour;
+    this.game.together.setDay(hour, false);
     stage.setHour(hour, time);
     stage.lightAround(this.car.x, this.car.y, this.car.z);
     this.game.nightLights.update();

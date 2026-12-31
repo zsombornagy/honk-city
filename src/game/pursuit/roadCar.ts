@@ -143,6 +143,33 @@ export class RoadCar {
     this.pitch = damp(this.pitch, floor > 0 || this.y > 0 ? -rise : 0, 8, dt);
   }
 
+  /** How it slides after a bump. */
+  get slide(): number[] {
+    return [this.px, this.pz, this.spin];
+  }
+  /** Somebody at another computer has hit it. */
+  pushAside([px = 0, pz = 0, spin = 0]: number[]) {
+    Object.assign(this, { px, pz, spin, dizzy: 0.9 });
+  }
+  /** Nobody drives through the cars of other players. They are not pushed: that is up to their own computers. */
+  giveWay(others: readonly MovingBody[]) {
+    for (const body of others) {
+      if (Math.abs(body.y - this.y) > 2) continue;
+      for (const { x, z, r } of circlesOf(body)) {
+        const ox = this.x - x,
+          oz = this.z - z,
+          d = Math.hypot(ox, oz) || 0.01,
+          depth = r + this.spec.width * 0.6 - d;
+        if (depth <= 0) continue;
+        this.x += (ox / d) * depth;
+        this.z += (oz / d) * depth;
+        // As much slower as it drives straight at them
+        const into = Math.max(0, -(Math.sin(this.yaw) * ox + Math.cos(this.yaw) * oz) / d);
+        this.speed *= 1 - into * 0.5;
+      }
+    }
+  }
+
   /** Pushes both cars apart when they touch. */
   touch(car: PlayerBody): ChaseContact | undefined {
     if (car.y - this.y > 1.5 || this.y - car.y > 3) return undefined;

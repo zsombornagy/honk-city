@@ -22,7 +22,10 @@ export function makeScreenHost(game: Game): ScreenHost {
       show: there
         ? undefined
         : () => leadTo({ x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint }),
-      jump: found && !game.police.police.active && !player.ride ? () => game.jumpTo(p.arrive) : undefined,
+      jump:
+        found && !game.police.police.active && !player.ride && !game.together.match.playing
+          ? () => game.jumpTo(p.arrive)
+          : undefined,
     };
   };
   const leadTo = (to: Destination) => {
@@ -82,13 +85,15 @@ export function makeScreenHost(game: Game): ScreenHost {
     places: () => explorer.places.map(place),
     pick,
     noJump: () =>
-      player.ride
-        ? `Get out of the ${player.ride.name} first. Then you can jump to places again.`
-        : game.police.police.hunt
-          ? 'No jumping in a chase! Win it, or give up in the menu.'
-          : game.police.police.active
-            ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
-            : undefined,
+      game.together.match.playing
+        ? 'No jumping in a game with others!'
+        : player.ride
+          ? `Get out of the ${player.ride.name} first. Then you can jump to places again.`
+          : game.police.police.hunt
+            ? 'No jumping in a chase! Win it, or give up in the menu.'
+            : game.police.police.active
+              ? 'Lose the police first, or stop and pay. Then you can jump to places again.'
+              : undefined,
     target: () => {
       const { destination } = jobs;
       return destination && !jobs.current
@@ -113,6 +118,7 @@ export function makeScreenHost(game: Game): ScreenHost {
         ...explorer.places.map((p) =>
           explorer.isFound(p) ? { x: p.x, z: p.z, icon: p.icon, name: p.name } : { x: p.x, z: p.z, icon: '❓' },
         ),
+        ...game.together.pins.map(({ x, z, icon }) => ({ x, z, icon })),
         ...(jobs.destination?.pin && !jobs.current ? [jobs.destination].map(({ x, z, icon }) => ({ x, z, icon })) : []),
       ],
     }),
@@ -136,7 +142,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     startHunt: (minutes) => game.startHunt(minutes),
     giveUp: () => (game.police.police.hunt ? () => game.police.giveUp() : undefined),
     jobName: () => jobs.current?.definition.name,
-    cancelJob: () => (jobs.current ? () => jobs.end('Job cancelled') : undefined),
+    cancelJob: () => (jobs.current && !game.together.match.playing ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.backToRoad(),
     riding: () => !!player.ride,
     setVolume: (v) => sound.setVolume(v),
@@ -166,5 +172,6 @@ export function makeScreenHost(game: Game): ScreenHost {
     onlyFingers: () => game.input.fingers,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
+    together: HONK_CITY ? game.together : undefined,
   };
 }

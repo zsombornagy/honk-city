@@ -74,6 +74,11 @@ export class Train implements Ride {
     this.pose.step(input, dt);
     this.rolled += this.pose.speed * dt;
   }
+  /** Another computer drives it. */
+  glide(dt: number) {
+    this.pose.glide(dt);
+    this.rolled += this.pose.speed * dt;
+  }
   show(at: Omit<Pose, 'speed'>, ahead: number) {
     const further = this.pose.speed * ahead;
     this.mesh.show(

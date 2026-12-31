@@ -14,6 +14,7 @@ import type { PlayerCar } from './playerCar';
 import type { PoliceSystem } from './policeSystem';
 import type { Rides } from './rides';
 import type { ThiefSystem } from './thiefSystem';
+import type { Together } from './together/together';
 
 type Rgb = readonly [number, number, number];
 const STREET: Rgb = [9, 5.7, 2.7],
@@ -81,6 +82,7 @@ export class NightLights {
       thief: ThiefSystem;
       jobs: JobDirector;
       rides?: Rides;
+      together: Together;
     },
   ) {
     const { buildings, blocks } = game.layout,
@@ -160,7 +162,7 @@ export class NightLights {
       glows: Glow[] = HONK_CITY
         ? this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows)
         : [...this.nearGlows];
-    const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0) => {
+    const car = (spec: CarSpec, p: { x: number; z: number; yaw: number }, y = 0, bright = 1) => {
       const { head, tail } = lampSpots(spec),
         fx = Math.sin(p.yaw),
         fz = Math.cos(p.yaw);
@@ -169,7 +171,7 @@ export class NightLights {
         y: y + 3,
         z: p.z + fz * head.z,
         above: 3,
-        color: HEAD,
+        color: times(HEAD, bright),
         reach: 44,
         yaw: p.yaw,
       });
@@ -203,13 +205,23 @@ export class NightLights {
     if (!player.ride && !player.broken) car(player.spec, own, own.y);
     for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);
-    for (const c of police.police.cars) {
-      if (!c.visible) continue;
-      car(c.spec, c, c.y);
+    const flashing = (c: { x: number; y: number; z: number }) => {
       const blue = Math.sin(time * 15) > 0,
         color: Rgb = blue ? [0.5, 1.4, 9] : [9, 0.7, 0.6];
       lamps.push({ x: c.x, y: c.y + 3.4, z: c.z, above: 3.4, color, reach: 24 });
       glows.push({ x: c.x, y: c.y + 2.1, z: c.z, color: times(color, 0.16), size: 5 });
+    };
+    for (const c of police.police.cars) {
+      if (!c.visible) continue;
+      car(c.spec, c, c.y);
+      flashing(c);
+    }
+    const { lit } = this.others.together,
+      squad = Math.max(1, lit.filter((c) => c.beacon).length);
+    for (const c of lit) {
+      // Three police cars at the bumper would light up the robber like a lamp. All together they are as bright as one.
+      car(c.spec, c, c.y, c.beacon ? 1 / squad : 1);
+      if (c.beacon) flashing(c);
     }
     if (effects.fire.group.visible) {
       const p = effects.fire.center,

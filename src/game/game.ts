@@ -67,6 +67,7 @@ import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
 import { Surprises } from './surprises';
 import { ThiefSystem } from './thiefSystem';
+import { Together } from './together/together';
 
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
@@ -111,6 +112,8 @@ export class Game implements GameContext {
   readonly surprises: Surprises;
   /** Only where there are an airport and a railway. */
   readonly rides?: Rides;
+  /** Other computers that play in the same world. Does nothing until somebody opens a room. */
+  readonly together: Together;
   /** Leaves in the wind, butterflies and birds. */
   readonly nature: Nature;
   readonly screens: Screens;
@@ -176,12 +179,13 @@ export class Game implements GameContext {
       this.rides = new Rides(this, this.player, {
         crossings: city.island.crossings,
         cars: () =>
-          [
-            ...this.countryTraffic.cars,
-            ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible),
-          ].map(({ x, y, z, yaw, mesh: { spec } }) => ({ x, y, z, yaw, length: spec.length, width: spec.width })),
+          [...this.countryTraffic.cars, ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible)]
+            .map(({ x, y, z, yaw, mesh: { spec } }) => ({ x, y, z, yaw, length: spec.length, width: spec.width }))
+            .concat(this.together.onRails),
       });
+    this.together = new Together(this, this.togetherParts());
     this.screens = new Screens(ui, makeScreenHost(this));
+    this.together.onChange = () => this.screens.togetherChanged?.();
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
       // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
@@ -257,7 +261,17 @@ export class Game implements GameContext {
     this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
     this.frameRate.show(this.save.showFrames);
-    this.save.hour = DAY_MODES[this.save.dayMode]?.hour ?? this.save.hour;
+    const { save, together } = this,
+      hour = DAY_MODES[save.dayMode]?.hour;
+    save.hour = hour ?? save.hour;
+    // Whoever has opened the room has the time of day of everybody.
+    if (save.dayMode !== this.chosenDay) together.setDay(hour ?? together.hour ?? save.hour, save.dayMode === 'passes');
+    this.chosenDay = save.dayMode;
+  }
+  private chosenDay = this.save.dayMode;
+  /** What is seen in the sky: that of everybody who plays together, or the own one. */
+  get hour() {
+    return this.together.hour ?? this.save.hour;
   }
 
   // ---- Connections ------------------------------------------------------------------------------
@@ -272,12 +286,18 @@ export class Game implements GameContext {
         this.police.hide('Cars cannot fly.');
         this.rides?.plane.board();
       });
-    jobs.onTrain = (station) =>
+    jobs.onTrain = (station) => {
+      const { trainDriver } = this.together;
+      if (trainDriver) {
+        hud.toast('🚂 The train has a driver already', `It is the ${trainDriver}.`);
+        return;
+      }
       this.changeSeat(() => {
         this.police.hide('Cars cannot drive on rails.');
         this.rides?.train.board(station);
       });
-    this.navigator.extraPins = () => this.rides?.pins ?? [];
+    };
+    this.navigator.extraPins = () => [...(this.rides?.pins ?? []), ...this.together.pins];
     jobs.onGarage = () => {
       this.atGarage = true;
     };
@@ -287,6 +307,7 @@ export class Game implements GameContext {
       else navigator.clear();
     };
     this.stunts.onSwim = () => {
+      this.together.swam();
       this.police.swim();
       this.rescue();
     };
@@ -297,6 +318,24 @@ export class Game implements GameContext {
     };
     this.props.onKnock = (kind) => this.knock(kind);
     this.traffic.onHonk = this.countryTraffic.onHonk = () => sound.horn('beep', 0.35);
+  }
+  /** What playing together needs from the rest of the game. */
+  private togetherParts() {
+    const game = this;
+    return {
+      player: this.player,
+      jobs: this.jobs,
+      police: this.police,
+      traffic: this.traffic,
+      countryTraffic: this.countryTraffic,
+      train: this.rides?.train,
+      get playing() {
+        return game.playing;
+      },
+      gather: (place: Stand) => this.gather(place),
+      leaveRide: () => this.rides?.leave(),
+      cheer: (x: number, z: number) => this.people.cheer(x, z),
+    };
   }
   private knock(kind: PropKind) {
     const {
@@ -522,6 +561,7 @@ export class Game implements GameContext {
   /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
   get garageClosed(): string | undefined {
     if (this.jobs.current) return 'after this job';
+    if (this.together.match.playing) return 'after this game';
     if (this.player.ride) return `not in a ${this.player.ride.name}`;
     if (this.police.police.active) return 'not in a police chase';
     return this.rescuing ? 'in a moment' : undefined;
@@ -536,7 +576,7 @@ export class Game implements GameContext {
   /** Because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
     if (this.player.ride) this.changeSeat(() => this.rides?.leave());
-    else if (this.police.police.caught > 0) this.hud.toast('👮 Not while they have you!');
+    else if (this.police.police.caught > 0 || this.together.match.held) this.hud.toast('👮 Not while they have you!');
     else this.rescue();
   }
   /** From the car into something else, or back, behind a dark screen. */
@@ -575,12 +615,26 @@ export class Game implements GameContext {
       this.land();
     });
   }
+  /** A game with others begins: out of whatever this player does, and to the start. */
+  private gather(place: Stand) {
+    const { player, jobs, police } = this;
+    // Nobody drives while another window is in front. The car is brought there all the same.
+    if (!this.playing && !document.hidden) this.play();
+    if (jobs.current) jobs.end('Job cancelled');
+    jobs.destination = undefined;
+    police.hide('They want to watch the game.');
+    if (player.ride) this.rides?.leave();
+    player.repairAtOnce();
+    this.rescuing = false;
+    this.jumpTo(place, true);
+  }
   /** From the map to a place that was found. */
-  jumpTo({ x, y, z, yaw }: Stand) {
+  jumpTo({ x, y, z, yaw }: Stand, brought = false) {
     if (this.rescuing) return;
     this.rescuing = true;
     void this.hud.blink(() => {
       this.player.physics.place(x, z, yaw, y + 0.3);
+      if (brought) this.explorer.brought();
       this.land();
     });
   }
@@ -622,6 +676,7 @@ export class Game implements GameContext {
     } else if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
     else if (pressed.has('horn')) {
       this.sound.horn(save.horn);
+      this.together.honked();
       const c = player.physics,
         over = land.roads.overAt(c.x, c.z);
       if (over?.over === 'tunnel' && Math.abs(over.y - c.y) < 4) {
@@ -677,21 +732,27 @@ export class Game implements GameContext {
     const { ride } = player;
     // Whoever is caught has nothing to steer until the police are done.
     if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
+    const { together } = this;
+    controls = together.control(controls);
+    together.before(dt);
     player.drive(controls, dt);
     const speed = player.velocity,
       job = jobs.current?.definition;
 
     const body = player.outline,
-      reckless = this.recklessCars;
+      reckless = this.recklessCars,
+      { company } = together,
+      closed = this.city.island.crossings?.closed;
     for (const contact of [
-      this.traffic.update(dt, this.time, body, reckless),
-      this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw, this.city.island.crossings?.closed),
+      this.traffic.update(dt, this.time, body, reckless, company),
+      this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw, closed, company),
     ])
       if (contact) player.hitTraffic(contact);
-    police.update(dt, speed, job, !!ride);
-    jobs.closed = !!(police.police.hunt || police.police.arrest || ride);
+    const { playing: match } = together.match;
+    police.update(dt, speed, job, !!ride || match);
+    jobs.closed = !!(police.police.hunt || police.police.arrest || ride || match);
     this.thief.update(dt);
-    police.soundSiren(dt, job);
+    police.soundSiren(dt, job, together.siren);
     player.updateDamage(dt);
     this.knockThingsOver(dt);
     this.bowling.update(dt);
@@ -703,6 +764,7 @@ export class Game implements GameContext {
     jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();
+    together.after(dt, controls.brake > 0.1);
     this.claimGoals();
     if (!ride) this.hintAtNeutral(controls.gas, speed, dt);
 
@@ -721,7 +783,7 @@ export class Game implements GameContext {
       this.time,
     );
     hud.purse(save.money, this.stars.found, this.stars.count);
-    hud.clock(save.hour);
+    hud.clock(this.hour);
     if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, ride.dial);
     else this.drawGears();
     if (this.atGarage) {
@@ -739,9 +801,10 @@ export class Game implements GameContext {
   /** Cars that do not stop for anybody. */
   private get recklessCars() {
     const { rides } = this,
-      cars: { x: number; y: number; z: number }[] = [...this.police.police.cars, this.thief.thief.car].filter(
-        (c) => c.visible,
-      );
+      cars: { x: number; y: number; z: number }[] = [
+        ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible),
+        ...this.together.reckless,
+      ];
     // In the train the player bumps them.
     return rides && !rides.train.aboard ? [...cars, rides.train.nose] : cars;
   }
@@ -749,13 +812,15 @@ export class Game implements GameContext {
   private knockThingsOver(dt: number) {
     const { player } = this,
       c = player.physics,
-      body = player.nose;
-    const keep = this.props.update(dt, body);
+      body = player.nose,
+      { near } = this.together;
+    const keep = this.props.update(dt, body, near);
     c.vx *= keep;
     c.vz *= keep;
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
+    for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
-    this.people.update(dt, this.time, body);
+    this.people.update(dt, this.time, body, near);
   }
   private claimGoals() {
     const goals = claim(this.save);
@@ -806,7 +871,7 @@ export class Game implements GameContext {
     player.pose(dt, sitting);
     this.hud.sitInside(sitting);
     this.camera.update(dt);
-    stage.setHour(this.save.hour, time);
+    stage.setHour(this.hour, time);
     stage.lightAround(c.x, c.y, c.z);
     this.nightLights.update();
   }

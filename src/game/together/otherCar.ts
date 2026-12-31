@@ -1,0 +1,200 @@
+import * as THREE from 'three';
+import { emojiPicture, SMOKE } from '../../effects';
+import type { CarState } from '../../link/messages';
+import { Track } from '../../link/track';
+import { HORNS, PAINTS } from '../../rules/shop';
+import { CarMesh } from '../../vehicles/carMesh';
+import { type CarSpec, carSpec } from '../../vehicles/catalog';
+import type { Surroundings } from '../../vehicles/looseMotion';
+import { Plane } from '../../vehicles/plane';
+import { crashAt } from '../../vehicles/wreck';
+import { type MovingBody, outlineOf } from '../../world/motion';
+import type { GameContext } from '../context';
+import { Beacon } from './beacon';
+import type { Bumper } from './contact';
+
+/** One does not see a car that is further away, in metres. */
+const SIGHT = 900;
+/** One hears its horn from so far away. */
+const HEARD = 160;
+/** Metres over the road at which the little picture floats. */
+const SIGN = 3.6;
+/** So much damage at once looks like a crash of so many m/s. */
+const CRASH_SPEED = 26;
+
+/** "Red Bean": nobody has to type a name, and everybody sees at once who that is. */
+export function nameOf(car: string, paint: number): string {
+  const name = carSpec(car).name.replace(/^The /, ''),
+    color = PAINTS.find((p) => p.color === paint)?.name,
+    // The "Red Rocket" can be painted blue.
+    plain = PAINTS.reduce((n, p) => n.replace(new RegExp(`^${p.name} `), ''), name);
+  return color ? `${color} ${plain}` : name;
+}
+
+/** The car of another player. It is where its own computer says, and this class only shows it. */
+export class OtherCar {
+  readonly track = new Track();
+  state?: CarState;
+  x = 0;
+  y = 0;
+  z = 0;
+  yaw = 0;
+  /** Of a game: 🦝 for the robber, 🚓 for the police. */
+  badge = '';
+  private mesh?: CarMesh;
+  private paint = -1;
+  private plane?: Plane;
+  private readonly beacon = new Beacon();
+  private readonly sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+  private readonly pictures = new Map<string, THREE.Texture>();
+  private smoke = 0;
+  private shown = { damage: 0, honks: -1 };
+  private readonly around: Surroundings;
+
+  constructor(private readonly game: GameContext) {
+    this.around = {
+      scene: game.stage.scene,
+      ground: (x, z) => game.ground.height(x, z, this.y + 1),
+      wall: (x, z, radius) => game.obstacles.hit(x, z, radius, this.y + 0.5),
+    };
+    this.sign.scale.setScalar(1.9);
+    this.sign.visible = false;
+    game.stage.scene.add(this.sign);
+  }
+  get here() {
+    return !!this.state && this.track.known;
+  }
+  get spec(): CarSpec {
+    return carSpec(this.state?.car ?? '');
+  }
+  get name() {
+    return this.state ? nameOf(this.state.car, this.state.paint) : 'Somebody';
+  }
+  get paused() {
+    return this.state?.paused ?? false;
+  }
+  /** On wheels, and not in a plane or a train. */
+  get driving() {
+    return this.here && !this.state!.ride;
+  }
+  get speed() {
+    return this.state ? Math.hypot(this.state.vx, this.state.vz) : 0;
+  }
+  /** What the own car, people and other traffic can touch. */
+  get body(): Bumper {
+    const { vx = 0, vz = 0 } = this.state ?? {};
+    return {
+      ...outlineOf(this.spec, { x: this.x, y: this.y, z: this.z, vx, vz, yaw: this.yaw }),
+      mass: this.spec.mass,
+    };
+  }
+  get outline(): MovingBody {
+    return this.body;
+  }
+
+  /** News. Late news about where it is does not count, and everything else is said again in the next message. */
+  receive(state: CarState, now: number) {
+    if (this.track.receive(state, now)) this.state = state;
+  }
+
+  update(dt: number, now: number, onHonk: (x: number, z: number) => void) {
+    const { state } = this;
+    if (!state || !this.track.known) return;
+    Object.assign(this, this.track.at(now));
+    this.dress(state);
+    const { stage, time } = this.game,
+      mesh = this.mesh!,
+      eye = stage.camera.position,
+      near = Math.hypot(this.x - eye.x, this.z - eye.z) < SIGHT,
+      speed = state.vx * Math.sin(this.yaw) + state.vz * Math.cos(this.yaw);
+    mesh.root.visible = near && !state.ride;
+    if (mesh.root.visible) {
+      mesh.root.position.set(this.x, this.y + 0.08, this.z);
+      mesh.root.rotation.set(state.pitch, this.yaw, 0, 'YXZ');
+      mesh.body.rotation.set(mesh.tilt.x, 0, state.roll + mesh.tilt.y);
+      mesh.body.position.y = mesh.tilt.z;
+      this.showDamage(state, mesh, dt);
+      const high = this.y - this.game.ground.height(this.x, this.z, this.y) > 0.6;
+      mesh.update({ speed, steer: state.steer, braking: state.braking, yawRate: state.turn, high }, dt, time);
+    }
+    this.fly(state, near, dt);
+    this.beacon.put(this.badge === '🚓' ? mesh : undefined);
+    this.beacon.flash(time);
+    this.showSign(state.paused ? '⏸️' : this.badge, near && state.ride !== 'train');
+    if (this.shown.honks >= 0 && state.honks > this.shown.honks) {
+      const c = HORNS.find((h) => h.id === state.horn) ?? HORNS[0],
+        loud = 1 - Math.hypot(this.x - eye.x, this.z - eye.z) / HEARD;
+      if (loud > 0) this.game.sound.horn(c.id, loud);
+      onHonk(this.x, this.z);
+    }
+    this.shown.honks = state.honks;
+  }
+  /** Another car, or another colour. */
+  private dress({ paint }: CarState) {
+    if (this.mesh?.spec !== this.spec) {
+      this.mesh?.dispose();
+      this.mesh = new CarMesh(this.spec, paint);
+      this.game.stage.scene.add(this.mesh.root);
+      this.shown.damage = 0;
+    } else if (paint !== this.paint) this.mesh.setColor(paint);
+    this.paint = paint;
+  }
+  /** Dents are not sent, only how broken it is. So the same crash looks a little different on every computer. */
+  private showDamage({ damage, vx, vz }: CarState, mesh: CarMesh, dt: number) {
+    const worse = damage - this.shown.damage;
+    if (damage === 0 && this.shown.damage > 0) mesh.repair();
+    else if (worse > 0.02) {
+      const way = Math.hypot(vx, vz) > 1 ? Math.atan2(vx, vz) : this.yaw,
+        crash = crashAt(this.spec, this.yaw, { nx: -Math.sin(way), nz: -Math.cos(way) }, worse * CRASH_SPEED);
+      mesh.crash(crash, vx, vz, this.around);
+      if (damage >= 1) mesh.breakDown(crash.left, vx, vz);
+    }
+    this.shown.damage = damage;
+    this.smoke -= dt;
+    if (damage < 0.6 || this.smoke > 0) return;
+    this.smoke = 0.12;
+    const front = this.spec.length * 0.4;
+    this.game.effects.puffs.add(
+      this.x + Math.sin(this.yaw) * front,
+      this.y + this.spec.smokeHeight,
+      this.z + Math.cos(this.yaw) * front,
+      0.6 + damage * 0.8,
+      SMOKE,
+      1.4,
+    );
+  }
+  /** Everybody has a plane of their own: the one at the airport stays where it is. */
+  private fly({ ride, pitch, roll }: CarState, near: boolean, dt: number) {
+    const flies = ride === 'plane';
+    if (!flies && !this.plane) return;
+    if (!this.plane) {
+      const nowhere = { west: -1e6, east: 1e6, north: -1e6, south: 1e6 };
+      this.plane = new Plane(this.game.ground, nowhere);
+      this.plane.running = true;
+      this.game.stage.scene.add(this.plane.root);
+    }
+    this.plane.root.visible = flies && near;
+    if (flies) this.plane.show({ x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch, roll }, 0, dt);
+  }
+  private showSign(icon: string, near: boolean) {
+    this.sign.visible = !!icon && near;
+    if (!this.sign.visible) return;
+    if (!this.pictures.has(icon)) this.pictures.set(icon, emojiPicture(icon));
+    const map = this.pictures.get(icon)!;
+    if (this.sign.material.map !== map) {
+      this.sign.material.map = map;
+      this.sign.material.needsUpdate = true;
+    }
+    this.sign.position.set(this.x, this.y + SIGN + Math.sin(this.game.time * 2.5) * 0.15, this.z);
+  }
+
+  /** It has left the room. */
+  dispose() {
+    this.beacon.put(undefined);
+    this.mesh?.dispose();
+    this.plane?.root.removeFromParent();
+    this.sign.removeFromParent();
+    this.sign.material.dispose();
+    for (const p of this.pictures.values()) p.dispose();
+  }
+}

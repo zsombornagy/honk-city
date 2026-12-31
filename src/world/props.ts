@@ -135,8 +135,8 @@ export class Props {
     i.mesh.instanceMatrix.needsUpdate = true;
   }
 
-  /** Returns how much of its speed the car keeps. */
-  update(dt: number, car: MovingBody): number {
+  /** Returns how much of its speed the car keeps. `others` are cars of other players near by. */
+  update(dt: number, car: MovingBody, others: readonly MovingBody[] = []): number {
     let keep = 1;
     const speed = Math.hypot(car.vx, car.vz);
     for (const i of this.items) {
@@ -150,15 +150,14 @@ export class Props {
           if (k.sprays) this.jets.push({ x: i.x, y: i.floor, z: i.z, t: 0 });
           keep *= 1 - k.slows;
         }
-        const n = Math.max(d, 0.1);
-        i.vx = car.vx * 1.05 + (dx / n) * (1.5 + speed * 0.2);
-        i.vz = car.vz * 1.05 + (dz / n) * (1.5 + speed * 0.2);
-        i.vy = Math.min(9, 1.5 + speed * 0.28) * (k.lift ?? 1);
-        i.axis.set(i.vz, (Math.random() - 0.5) * speed, -i.vx).normalize();
-        i.spin = Math.min(14, 2 + speed * 0.5) * (k.spin ?? 1);
-        i.state = 'flying';
-        i.time = 0;
-        if (i.kind === 'lamp') this.lampChanges++;
+        this.launch(i, car, speed);
+      }
+      for (const o of others) {
+        const fast = Math.hypot(o.vx, o.vz);
+        if (i.state === 'flying' || fast <= 1 || Math.abs(o.y - i.floor) >= 1.6) continue;
+        if (Math.hypot(i.x - o.x, i.z - o.z) >= k.radius + o.r) continue;
+        if (i.state === 'home' && k.sprays) this.jets.push({ x: i.x, y: i.floor, z: i.z, t: 0 });
+        this.launch(i, o, fast);
       }
       if (i.state === 'flying') {
         i.time += dt;
@@ -190,6 +189,22 @@ export class Props {
     }
     this.water(dt);
     return keep;
+  }
+
+  /** It flies away from a car that has hit it. */
+  private launch(i: Item, car: MovingBody, speed: number) {
+    const dx = i.x - car.x,
+      dz = i.z - car.z,
+      n = Math.max(Math.hypot(dx, dz), 0.1),
+      k = PROPS[i.kind];
+    i.vx = car.vx * 1.05 + (dx / n) * (1.5 + speed * 0.2);
+    i.vz = car.vz * 1.05 + (dz / n) * (1.5 + speed * 0.2);
+    i.vy = Math.min(9, 1.5 + speed * 0.28) * (k.lift ?? 1);
+    i.axis.set(i.vz, (Math.random() - 0.5) * speed, -i.vx).normalize();
+    i.spin = Math.min(14, 2 + speed * 0.5) * (k.spin ?? 1);
+    i.state = 'flying';
+    i.time = 0;
+    if (i.kind === 'lamp') this.lampChanges++;
   }
 
   /** A flying pin takes the pins next to it along. */

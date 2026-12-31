@@ -5,7 +5,8 @@ import type { WorldGround } from '../world/plan';
 
 export const MARKER_RADIUS = 4.6;
 
-const picture = (emoji: string) =>
+/** A little picture that can float over something. */
+export const emojiPicture = (emoji: string) =>
   canvasTexture(128, 128, (c) => {
     c.font = '96px system-ui';
     c.textAlign = 'center';
@@ -139,7 +140,7 @@ export class Marker {
         },
       ),
     );
-    const tex = picture(emoji);
+    const tex = emojiPicture(emoji);
     this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     this.icon.scale.setScalar(3.4);
     this.group.add(this.ring, this.beam, this.icon);
@@ -155,7 +156,7 @@ export class Marker {
     this.group.scale.set(size, 1, size);
     if (emoji === this.shown) return;
     this.shown = emoji;
-    if (!this.pictures.has(emoji)) this.pictures.set(emoji, picture(emoji));
+    if (!this.pictures.has(emoji)) this.pictures.set(emoji, emojiPicture(emoji));
     this.icon.material.map = this.pictures.get(emoji)!;
   }
   /** Lays the ring on the ground at this place: `y` is its height there, to find a bridge or a tunnel. */

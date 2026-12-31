@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { damp, makeRng, pick } from '../core/math';
-import { Driver, type TrafficContact } from './driver';
+import { ALONE, type Company, Driver, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
 import { BLOCKS, type Crossing, inCity, LANE, type Point, roadAt } from './plan';
 
@@ -60,12 +60,37 @@ export class Traffic {
     return this.list;
   }
 
+  /** For another computer: every car, and the crossings of its way. */
+  pack(): number[][] {
+    return this.list.map((d) => [...d.pack(), ...d.from, ...d.to, ...d.next]);
+  }
+  follow(rows: readonly number[][]) {
+    rows.forEach((row, i) => {
+      const d = this.list[i],
+        [a, b, c, e, f, g] = row.slice(9),
+        way = [
+          [a, b],
+          [c, e],
+          [f, g],
+        ] as Crossing[];
+      if (!d || row.length !== 15 || !way.every((n) => n.every(Number.isInteger) && inCity(n))) return;
+      if (d.follow(row)) [d.from, d.to, d.next] = way;
+    });
+  }
+
   /**
    * `reckless` are cars that brake for nobody: police and thieves. Returns the car that the player touches.
    */
-  update(dt: number, time: number, car: MovingBody, reckless: readonly Point[] = []): TrafficContact | undefined {
+  update(
+    dt: number,
+    time: number,
+    car: MovingBody,
+    reckless: readonly Point[] = [],
+    { others }: Company = ALONE,
+  ): TrafficContact | undefined {
     let contact: TrafficContact | undefined;
     for (const d of this.list) {
+      d.settle(dt);
       if (d.dizzy > 0) d.slide(dt);
       else {
         const line = this.lane(d, 0);
@@ -81,6 +106,7 @@ export class Traffic {
         const turn = d.steer({ x: l.x - l.dx * (remaining - 7), z: l.z - l.dz * (remaining - 7) }, dt);
         let want = Math.min(Math.abs(turn) > 0.35 ? 4.5 : 9.5, d.behindAll(car, 6.5));
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
+        for (const o of others) want = Math.min(want, d.behindAll(o, 6.5));
         // Two cars that wait for each other for too long simply squeeze past.
         if (d.waiting < 5) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5));
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
