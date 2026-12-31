@@ -189,13 +189,6 @@ export function codeScreen(back: () => void, enter: (code: string) => void) {
   return screen;
 }
 
-const TIMES: Record<string, string> = {
-  0: 'What fits',
-  60: '1 minute',
-  120: '2 minutes',
-  180: '3 minutes',
-  300: '5 minutes',
-};
 const GRIPS: Record<string, string> = { 1.7: 'Gentle', 1: 'Normal', 0.6: 'Strict' };
 /** How cops and robbers goes this time. */
 export function copsScreen(together: TogetherView, back: () => void, begin: () => void) {
@@ -215,10 +208,7 @@ export function copsScreen(together: TogetherView, back: () => void, begin: () =
     '🚓 Cops and robbers',
     back,
     h('p', {}, 'One drives away, all others try to stay at the bumper. Everybody is the robber once.'),
-    row('Time to get away', 'seconds', (v) => TIMES[v]),
-    row('Head start', 'headStart', (v) => `${v} seconds`),
-    row('The police are', 'grip', (v) => GRIPS[v]),
-    row('Extra police cars', 'helpers', (v) => (v ? String(v) : 'None')),
+    // First of all: on a phone the end of the page is out of sight.
     h(
       'div',
       { class: 'row start' },
@@ -231,6 +221,10 @@ export function copsScreen(together: TogetherView, back: () => void, begin: () =
         'main',
       ),
     ),
+    row('Minutes to get away', 'seconds', (v) => (v ? String(v / 60) : 'As it fits')),
+    row('Head start in seconds', 'headStart', String),
+    row('The police are', 'grip', (v) => GRIPS[v]),
+    row('Extra police cars', 'helpers', (v) => (v ? String(v) : 'None')),
   );
 }
 

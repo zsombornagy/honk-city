@@ -63,7 +63,7 @@ end of a jump, stars in hidden places, and 53 goals. *Menu → Things to do* lis
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay
   at the time of day you like best.
-- **In the menu the game stops completely** and saves, so it can stay open for days.
+- **In the menu the game stops completely** and saves, so it can stay open for days. Only with friends in the room the city goes on.
 
 ![The police are coming](docs/images/police.jpg)
 

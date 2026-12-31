@@ -278,6 +278,27 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/together_room_computer.webp"><img src="screens/together_room_computer.webp" alt="Four in one room" width="520"></a> | <a href="screens/together_room_phone.webp"><img src="screens/together_room_phone.webp" alt="Four in one room" width="400"></a> | <a href="screens/together_room_upright.webp"><img src="screens/together_room_upright.webp" alt="Four in one room" width="150"></a> |
 | `together_room_computer` | `together_room_phone` | `together_room_upright` |
 
+### Cops and robbers: how it goes
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_rules_computer.webp"><img src="screens/together_rules_computer.webp" alt="Cops and robbers: how it goes" width="520"></a> | <a href="screens/together_rules_phone.webp"><img src="screens/together_rules_phone.webp" alt="Cops and robbers: how it goes" width="400"></a> | <a href="screens/together_rules_upright.webp"><img src="screens/together_rules_upright.webp" alt="Cops and robbers: how it goes" width="150"></a> |
+| `together_rules_computer` | `together_rules_phone` | `together_rules_upright` |
+
+### Somebody asks whether one plays
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_question_computer.webp"><img src="screens/together_question_computer.webp" alt="Somebody asks whether one plays" width="520"></a> | <a href="screens/together_question_phone.webp"><img src="screens/together_question_phone.webp" alt="Somebody asks whether one plays" width="400"></a> | <a href="screens/together_question_upright.webp"><img src="screens/together_question_upright.webp" alt="Somebody asks whether one plays" width="150"></a> |
+| `together_question_computer` | `together_question_phone` | `together_question_upright` |
+
+### One has asked the others
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_asked_computer.webp"><img src="screens/together_asked_computer.webp" alt="One has asked the others" width="520"></a> | <a href="screens/together_asked_phone.webp"><img src="screens/together_asked_phone.webp" alt="One has asked the others" width="400"></a> | <a href="screens/together_asked_upright.webp"><img src="screens/together_asked_upright.webp" alt="One has asked the others" width="150"></a> |
+| `together_asked_computer` | `together_asked_phone` | `together_asked_upright` |
+
 ### Which race?
 
 | Computer | Phone | Phone, held upright |

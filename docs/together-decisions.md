@@ -46,8 +46,7 @@ hardest part of such programs, for something that hardly ever matters here.
 
 ### T6. Referee and leader are two roles
 
-**Why.** A menu stops the game of one computer completely, that is a promise of this game. If the referee had to drive the traffic, nobody could move while the referee looks at
-the map. The leader changes in a moment, because everybody has all cars already (T8).
+**Why.** The window of a computer can be hidden, or it can be stuck. If the referee had to drive the traffic, nobody could move as long as that lasts. The leader changes in a moment, because everybody has all cars already (T8).
 **Costs.** The time of day has two masters: chosen by one, counted by the other. That is why a choice has a number.
 
 ## What is shared
@@ -135,10 +134,10 @@ A player is "Red Bean", from the car and its paint. The second one is "Red Bean 
 **Why.** Nothing to type with a steering wheel, no names of people on the way through a network, and one finds the friend by looking
 for a red bean.
 
-### T21. A menu is a break, not an absence
+### T21. A break is not an absence
 
-A car with an open menu stands there with ⏸️, is a rock, and cannot be caught.
-**Why.** The game stops completely in a menu, and that must never be a disadvantage, or nobody dares to stop.
+A car whose computer has a break stands there with ⏸️, is a rock, and cannot be caught.
+**Why.** Nothing is calculated there, and that must never be a disadvantage. A menu in the car was a break as well up to version 2.17.2, see [T37](#t37-a-menu-does-not-stop-the-world-of-others).
 **Costs.** It could be used to hide. The clock of the robber stops as well, so nothing is gained.
 
 ## The games
@@ -236,3 +235,27 @@ Names are made from cars ([T20](#t20-nobody-types-a-name)), and with equal cars 
 **Why.** Counting only who is there renames the second one when the first one leaves. Remembering who has left works on computers that saw it, and gives another name on one that
 came later. Only a list that all have is the same for all.
 **Costs.** A few more letters in a message that is sent five times a second.
+
+### T37. A menu does not stop the world of others
+
+With somebody else in the room, the world goes on behind a menu, and the own car brakes until it stands (`Game.running`, `letGo`).
+**Why.** Alone, a menu stops everything, and that is good. With others it was strange: a car in the middle of the road suddenly stood like a rock with a sign over it, the
+chase of cops and robbers waited for somebody who looked at the map, and in one's own menu the friends froze.
+**Except** in the plane and the train: neither can roll to a stop without its driver, so there it is a break as before. Also in the screens for a wheel, which need
+all keys for themselves, and in a window that nobody sees, because a browser gives it no pictures.
+**Costs.** A menu is no safe place any more. The clock of a job runs on, and the graphics card works behind the menu.
+
+### T38. Everybody is asked
+
+A game begins with a question, and only those who say yes are brought to the start.
+**Why.** Before, whoever pressed *Race* pulled all others out of what they were doing, perhaps from the last metre of a delivery.
+**Instead of** a vote, where the majority decides for all: four people can do two things at the same time. Also instead of waiting without an end: after 20 seconds
+silence means no, or one empty chair would keep everybody from playing.
+**Costs.** A game begins some seconds later. Two games at the same time are still not possible: those who said no only drive around.
+
+### T39. The robber's computer drives the extra police
+
+**Why.** Police have to react to every turn of the robber. On any other computer they would follow a guess of where that car is. The code for police that chase the own car and
+tell others about it was there already.
+**Instead of** the referee, who drives nothing else either, or cars that belong to the traffic of the leader.
+**Costs.** The robber could cheat by saying that nobody is at the bumper. So could everybody here, about anything.

@@ -4,13 +4,6 @@ What was noticed while playing, and what an outside look at all pictures found, 
 release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits. What is released
 tells about itself in the news, and its group goes away here some versions later. Ideas without a date are in [future-plans.md](future-plans.md).
 
-## 2.17.0 · Off to a quick start (released)
-
-- [x] The game starts a third faster, and small print tells where the time goes.
-- [x] Fewer jerks on arrival in a town.
-- [x] Boxes on phones do not lie on each other.
-- [x] An album of all screens.
-
 ## 2.17.1 · Drive as fast as you like (released)
 
 - [x] The police chase nobody for driving fast. A chase begins in the menu and nowhere else.
@@ -39,15 +32,16 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.17.3 · Cops and robbers your way
 
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
-  with the same browser engine; waits for an answer from the Mac.)
-- [~] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
-- [~] The others are asked, and can say yes or no, before a game begins.
-- [~] Extra police cars that the computer drives can help the police.
-- [~] In a room with others the menu does not stop the world.
+- [x] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
+- [x] The others are asked, and can say yes or no, before a game begins.
+- [x] Extra police cars that the computer drives can help the police.
+- [x] In a room with others the menu does not stop the world.
+- [~] Code review, checks, release.
 
 ## 2.18.0 · Real police cars, traffic and water
 
+- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
+  with the same browser engine; waits for an answer from the Mac.)
 - [ ] Police cars drive like cars and do not float like a kite. (Found: they turn as fast as they like at any speed, their front wheels do not steer, and
   nothing leans or slides.) The best way is the physics of the player's car, with an officer at the wheel.
 - [ ] Police cars do not drive through other cars.

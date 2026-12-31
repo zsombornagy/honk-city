@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.17.3',
+    date: '2027-01-01',
+    title: 'Who wants to play?',
+    news: [
+      { icon: '🙋', text: 'Before a game with friends begins, everybody is asked. Say yes, or just drive on.' },
+      { icon: '🚓', text: 'Cops and robbers your way: choose the time, the head start, and gentle or strict police.' },
+      { icon: '👮', text: 'Up to three extra police cars help to catch the robber.' },
+      { icon: '⏯️', text: 'With friends in the room the city goes on while you look into a menu.' },
+    ],
+  },
+  {
     version: '2.17.2',
     date: '2026-12-31',
     title: 'Out of the window',

@@ -35,12 +35,13 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Room** | Everybody who plays together at the moment |
 | **Referee** | The computer that opened the room. Always number 0, for as long as the room exists |
 | **Guest** | Everybody else. Numbers from 1 on, in the order in which they come. No number is given twice |
-| **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no menu open |
+| **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
+| **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
 | **Match** | One game of cops and robbers, or one race |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
-has time to calculate*, and changes with every menu.
+has time to calculate*, and changes with every break.
 
 ## The parts
 
@@ -157,13 +158,13 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `no` | Referee → guest | Safe | Instead | Full, or another version |
 | `joined`, `left` | Referee → guests | Safe | When it happens | |
 | `bye` | Both | Safe | At the end | |
-| `car` | Everybody → all | Fast | Every frame, but no more than 90 times a second; 4 times a second in a menu | Where a car is, and everything one can see of it |
+| `car` | Everybody → all | Fast | Every frame, but no more than 90 times a second; 4 times a second in a break | Where a car is, and everything one can see of it |
 | `world` | Leader → all | Fast | 10 times a second | Traffic, the train, the clock |
 | `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day, with a number |
 | `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
 | `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
 | `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
-| `wish` | Guest → referee | Safe | When pressed | Start or stop a game |
+| `wish` | Guest → referee | Safe | When pressed | Start or stop a game, yes or no to the question of somebody else |
 | `match` | Referee → all | Safe | 5 times a second, and at every new phase | How the game stands |
 
 ### What is let in
@@ -218,14 +219,14 @@ reason the race sends the number of gates and not "gate passed".
 | The rules of a match | The referee | Show it |
 | People, cones, trees, birds, stars, coins, jobs, goals, saves | Everybody for themselves | Never hear of it |
 
-**The leader** is the lowest number that has no menu open. Everybody works that out for themselves from the same facts, so nobody has to be
-elected. For a moment two computers can both think that they lead: they hear of a menu a little apart. That does no harm, because each one takes
+**The leader** is the lowest number that has no break. Everybody works that out for themselves from the same facts, so nobody has to be
+elected. For a moment two computers can both think that they lead: they hear of a break a little apart. That does no harm, because each one takes
 `world` only from the leader it sees, and a car is never more than some centimetres apart.
 
 **People and cones** are not shared. There are hundreds, nobody compares them, and they only have to jump away from every car, which they do. What
 a friend knocks over does not count here, and what friends do far away cannot be heard.
 
-**The time of day** needs a number (`choice`). The referee chooses it in a menu, and at that moment somebody else leads, whose next message
+**The time of day** needs a number (`choice`). The referee chooses it, and at that moment somebody else may lead, whose next message
 still has the old time. News with a lower number than the last choice does not change the sky.
 
 ## Showing what is somewhere else
@@ -272,7 +273,7 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
 3. The other one either has noticed it too and has bounced already, or does it now. For 0.3 s after a bump the same two do not count
    another one.
 4. The heavier car is pushed less. Both are pushed out of each other by a little more than half.
-5. Somebody with an open menu is a rock: not pushed, not dented, and the other one gets out of the way alone. Whether a menu is open
+5. Somebody with a break is a rock: not pushed, not dented, and the other one gets out of the way alone. Whether it is a break
    is asked at the moment of the bump, and not remembered from the last frame.
 6. In a pile-up one bump is calculated after the other, each with the car where the one before has left it.
 7. Two cars that stand inside of each other, for example on the same spot after a jump on the map, part to their sides, which is the
@@ -296,7 +297,9 @@ when somebody hears of it, and each round is told and paid only once (`id:round`
 
 ```mermaid
 stateDiagram-v2
-  [*] --> ready: somebody wishes a game
+  [*] --> ask: somebody wishes a game
+  ask --> ready: everybody has answered, or 20 s, and two play at least
+  ask --> ended: nobody else wants to
   ready --> run: 5 s
   run --> over: caught, away, all through the gates
   over --> ready: next robber
@@ -305,6 +308,17 @@ stateDiagram-v2
   run --> ended: the same
 ```
 
+**Everybody is asked** (`ask`). Whoever wishes for a game has said yes. The others go on driving and get a question on the screen (`MatchPlay.askWhether`,
+`Screens.question`), with what was chosen. For the first 0.9 seconds it hears no key: in a menu the horn means *yes*, and somebody may just be honking. Whoever says
+no, or nothing for 20 seconds, drives on alone and sees the others play. In the screens for the wheel there is only a message.
+
+**What one can choose** for cops and robbers (`CopsRules`): the time, the head start, how long the police have to hold the robber, and police cars that the computer drives.
+The numbers travel with the wish and with the match. The referee looks each of them up in `COPS_CHOICES`, and takes the usual one for anything else.
+
+**Police of the computer** (`Police.help`) are the same three cars as in a chase from the menu. They are driven by the computer of the robber, which knows every
+moment where that car is, and tells the others where they are, as with every police (`police`). They decide nothing: the robber says in `car.grabbed` how many are at the
+bumper, and the referee counts them like people.
+
 `ready` brings every car to the start: out of a job, a plane, the train or a menu, and repaired. Only a window that is hidden stays in its menu.
 A place on the map does not count as found because of that: one has to drive there.
 
@@ -312,12 +326,14 @@ A place on the map does not count as found because of that: one has to drive the
 
 | | |
 |---|---|
-| Time to get away | 180 s from one police car, 120 s from two, 90 s from three |
-| Head start | 34 m and 3 s |
-| Caught | No more than 2.2 m of air between it and a police car for 5 s; 3.5 s with two, 2.9 s with three; 2 s when the robber stands |
+| Time to get away | 180 s from one police car, 120 s from two, 90 s from three or more, or 1, 2, 3 or 5 minutes |
+| Head start | 34 m, and 3, 10 or 20 s |
+| Police of the computer | None, or up to three |
+| Caught | No more than 2.2 m of air between it and a police car for 5 s; 3.5 s with two, 2.9 s with three; 2 s when the robber stands. Gentle police need 1.7 times as long, strict ones 0.6 times |
 | Shaken off | The grip is gone after 3 s |
 | Into the water | Caught, or it would be the best way out |
-| Menu of the robber | The clock stops, and nobody can catch it |
+| Menu of the robber | The clock goes on, and the car rolls to a stop: no hiding place |
+| Break of the robber | The clock stops, and nobody can catch it |
 | Coins | 30 for getting away, 20 for each police car that caught it |
 
 **Race.** One of the courses that exist anyway. It runs as a normal race job on each computer, with its medals and their coins, and only the
@@ -332,8 +348,8 @@ beaten is worth 15 coins more; the last one loses nothing.
   become "Red Bean" because the first one has gone, and somebody who comes later sees the same names as all others.
 - **Only one is left:** nobody drives on alone. When somebody has finished before, the result is still shown and paid; otherwise the race just ends.
 - **A tie:** the referee looks ten times a second. Two who are through between two looks share the better place and its coins.
-- **Two clocks:** the place is decided by the clock of the referee, which goes on in a menu. The medal and the best time use the clock of
-  the job on the own computer, as when one plays alone: it stops in a menu, and is slower on a computer with fewer than 20 pictures a second.
+- **Two clocks:** the place is decided by the clock of the referee, which never stops. The medal and the best time use the clock of
+  the job on the own computer, as when one plays alone: it stops in a break, and is slower on a computer with fewer than 20 pictures a second.
 - **The start rows** are up to 9 metres apart. The time for a medal is calculated from where the own car really starts, so the second row
   has up to a second more.
 
@@ -354,7 +370,7 @@ In every frame (`Game.updateGame`):
 3. The own car, traffic with `company`, own police: as always.
 4. `after` — bumps with players and their police, the match on the screen, and then everything that others have to know is sent.
 
-Ten times a second (`beat`), also while a menu is open and no frame is drawn: is somebody silent, "I am here", and the clock of the match on the
+Ten times a second (`beat`), also in a break, when no frame is drawn: is somebody silent, "I am here", and the clock of the match on the
 computer of the referee.
 
 ## When something goes wrong
@@ -373,8 +389,9 @@ computer of the referee.
 | Fast messages are lost or late | See [above](#showing-what-is-somewhere-else). Nobody notices |
 | A guest is silent for 8 s | Is gone for all. The match goes on if two are left |
 | The referee is silent for 8 s, or leaves | The room is closed. Everybody plays on alone, where they are, with their own save |
-| The leader opens a menu | The next one leads, within a tenth of a second |
-| All have a menu open | Nobody leads, and the world stands still |
+| Somebody opens a menu | Their world goes on behind it, and the car brakes until it stands. It can be pushed and caught |
+| The leader has a break | The next one leads, within a tenth of a second |
+| All have a break | Nobody leads, and the world stands still |
 | Two get into the train at once | The lower number stays, the other one is back in the car |
 | The robber leaves | The next robber |
 | A broken message | Thrown away |
@@ -439,8 +456,7 @@ npm run together -- games   # one part: meet, share, games, four, care or moment
 npm run together -- speed   # what three cars in sight cost
 ```
 
-By hand on one computer: `npm run dev`, two windows. Only the window in front plays, the other one goes into its menu, so it looks like a
-friend who has a break. In the console, `bench.friend().show({ car: 'monster', x: 10, z: 5 })` puts a pretend friend into the city.
+By hand on one computer: `npm run dev`, two windows. Both go on, also the one with a menu, as long as its window can be seen. In the console, `bench.friend().show({ car: 'monster', x: 10, z: 5 })` puts a pretend friend into the city.
 
 **Never tested:** a bad Wi-Fi. Delay and loss are only imitated in `link.test.ts`.
 
@@ -462,7 +478,7 @@ Start with `src/link/messages.ts`, then `room.ts` and `lobby.ts`, then `src/game
 2. Nothing from another computer reaches the game without `readMessage`, and none of it is written into a save. What a room may change there is in [Trust and privacy](#trust-and-privacy).
 3. Each thing has one owner. Only the owner moves it for good; all others guess until the next message.
 4. After *Stop* or *Leave*, no late answer changes anything, and no timer, wire or car is left.
-5. Whoever has a menu open loses nothing by it, and the others can go on.
+5. Whoever has a break loses nothing by it, and the others can go on.
 6. The referee is number 0 for as long as the room exists, and no other number is given twice. The leader may change at any moment.
 7. No match takes coins away, and each round pays once.
 8. What happens between two looks of the referee counts as much as what it sees: somebody who leaves is asked for their last news first.

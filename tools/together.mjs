@@ -19,7 +19,7 @@ const check = async (name, test) => {
     console.log(`good    ${part}: ${name}${more ? ` (${more})` : ''}`);
   } catch (e) {
     failed.push(name);
-    console.log(`WRONG   ${part}: ${name}: ${e.message.split('\n').slice(0, 4).join(' ')}`);
+    console.log(`WRONG   ${part}: ${name}: ${e.message.split('\n').slice(0, 30).join(' ')}`);
   }
 };
 /** Asks again and again until the answer is yes. */
@@ -683,9 +683,12 @@ const tests = {
     });
     await check('a hit counts behind every menu, but not on a computer that is stuck', async () => {
       const ways = ['pause', 'openMap', 'openGarage', 'blur'];
-      const results = await ask((ways) => {
-        const { bench } = window;
-        return ways.map((way) => {
+      const results = await ask(async (ways) => {
+        const { bench } = window,
+          results = [];
+        for (const way of ways) {
+          // Of two bumps at the same moment only one counts.
+          await new Promise((done) => setTimeout(done, 400));
           bench.play();
           bench.place(-219.4, 0, 0);
           bench.fix();
@@ -695,8 +698,9 @@ const tests = {
           const before = window.car();
           // No frame and no beat in between
           window.hit();
-          return [way, JSON.stringify(before) === JSON.stringify(window.car())];
-        });
+          results.push([way, JSON.stringify(before) === JSON.stringify(window.car())]);
+        }
+        return results;
       }, ways);
       assert.deepEqual(
         results,
