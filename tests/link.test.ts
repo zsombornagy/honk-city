@@ -80,6 +80,10 @@ const match = {
   result: '',
   place: 0,
   course: 'block',
+  cars: [
+    [0, 'bean', 0xffc93c],
+    [1, 'bus', 0xf2553d],
+  ],
   list: [[1, 62.5]],
 };
 
@@ -124,6 +128,9 @@ describe('messages from other computers', () => {
       { kind: 'police', t: 1, howls: true, cars: Array(5).fill([1, 2, 3, 4, 5, 0]) },
       // Nobody is there twice, nobody finishes before the start, and no more people have begun than a room has places.
       { ...match, players: [0, 1, 1] },
+      { ...match, cars: [[0, 'bean']] },
+      { ...match, cars: [0, 0].map((who) => [who, 'bean', 1]) },
+      { ...match, cars: [2, 3, 4].map((who) => [who, 'bean', 1]) },
       { ...match, players: [0, 1, 2, 3, 4] },
       ...[
         [

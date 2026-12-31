@@ -250,7 +250,7 @@ export class Together implements TogetherView {
   }
   private part(who: number) {
     this.referee?.left(who, this.players.get(who)?.state?.gates ?? 0);
-    this.players.remove(who, !!this.match.state);
+    this.players.remove(who);
     this.squads.forget(who);
     this.bumps.forget(who);
     this.lead();
@@ -262,6 +262,7 @@ export class Together implements TogetherView {
     if (save.dayMode === 'passes') save.hour = this.world.hour;
     this.referee = undefined;
     this.match.clear();
+    this.players.roster = [];
     for (const [who] of this.players.all) this.part(who);
     this.players.clear();
     this.world.end();
@@ -386,9 +387,11 @@ export class Together implements TogetherView {
     this.shown = shown;
   }
   private follow(state: MatchState) {
-    this.match.receive(state);
-    // No result speaks of them any more, so their names are free again.
-    if (!this.match.state) this.players.forgetNames();
+    const { match, players } = this;
+    // Before, because the last message speaks of names as well.
+    players.roster = state.cars;
+    match.receive(state);
+    players.roster = match.state?.cars ?? [];
   }
   private get contenders(): Contender[] {
     const { players, own, now } = this,
@@ -396,6 +399,8 @@ export class Together implements TogetherView {
     return [
       {
         id: players.me,
+        car: this.game.save.car,
+        paint: player.paint,
         body: bumperOf(player.spec, player.physics),
         speed: player.velocity,
         paused: players.resting,

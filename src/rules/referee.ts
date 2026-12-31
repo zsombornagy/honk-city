@@ -14,43 +14,48 @@ export class Referee {
   /** Every match in this room has a number of its own, so nobody mixes up the results of two. */
   private count = 0;
   private said = '';
-  private wished?: WishMessage & { from: number; until: number };
+  /** Who has wished for what, the first one first. One wish for each of them. */
+  private readonly wishes = new Map<number, WishMessage & { until: number }>();
   private readonly rhythm = new Rhythm(EVERY);
 
   /** `place` picks a street for cops and robbers. */
   constructor(private readonly place: () => number) {}
 
-  /** Anybody may wish for something, `from` is their number. The first wish counts, and the next `update` decides. */
+  /** Anybody may wish for something, `from` is their number. The first wish counts, and the next `update` decides. The
+   * others wait behind it: whoever was first may leave before the game begins. */
   grant(wish: WishMessage, from: number, now: number) {
     if (wish.wish === 'stop') {
-      this.wished = undefined;
+      this.wishes.clear();
       this.match?.stop();
-    } else if (!this.match && !this.wished && (wish.wish === 'cops' || COURSES.some((c) => c.id === wish.course)))
-      this.wished = { ...wish, from, until: now + PATIENCE };
+    } else if (
+      !this.match &&
+      !this.wishes.has(from) &&
+      (wish.wish === 'cops' || COURSES.some((c) => c.id === wish.course))
+    )
+      this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
-  /** Somebody has left the room, and had passed so many gates. Their wish goes with them: nobody else has asked for that game. */
+  /** Somebody has left the room, and had passed so many gates. Their wish needs no word here: `begin` only takes one
+   * of somebody who is there. */
   left(id: number, gates: number) {
-    if (this.wished?.from === id) this.wished = undefined;
     this.match?.left(id, gates);
   }
   /**
    * Whoever has just come in may wish before anybody knows where their car is. The wish waits for them, or a match would begin without the
    * one who wanted it. For others it only waits a moment.
    */
-  private begin(now: number, players: readonly number[], coming: boolean) {
-    const { wished } = this;
-    if (!wished || (coming && now < wished.until)) return;
-    this.wished = undefined;
-    if (this.match || wished.wish === 'stop' || players.length < 2 || !players.includes(wished.from)) return;
-    this.match = new Match(++this.count, wished.wish, players, this.place, wished.course);
+  private begin(now: number, everybody: readonly Contender[], coming: boolean) {
+    const [first] = this.wishes.values();
+    if (!first || (coming && now < first.until)) return;
+    const players = everybody.map((c) => c.id),
+      wish = [...this.wishes].find(([from]) => players.includes(from))?.[1];
+    this.wishes.clear();
+    if (this.match || !wish || wish.wish === 'stop' || players.length < 2) return;
+    const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
+    this.match = new Match(++this.count, wish.wish, players, this.place, wish.course, cars);
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */
   update(dt: number, now: number, everybody: readonly Contender[], coming = false): MatchState | undefined {
-    this.begin(
-      now,
-      everybody.map((c) => c.id),
-      coming,
-    );
+    this.begin(now, everybody, coming);
     const { match } = this;
     if (!match) return undefined;
     match.update(dt, everybody);

@@ -5,6 +5,9 @@ import { gapBetween, type MovingBody } from '../world/motion';
 /** What the referee knows about somebody who plays. */
 export interface Contender {
   id: number;
+  /** The model and the paint: that is the name of a player. */
+  car: string;
+  paint: number;
   /** The whole car, from nose to tail. */
   body: MovingBody;
   /** m/s */
@@ -72,6 +75,7 @@ export class Match {
     players: readonly number[],
     private readonly place: () => number,
     course = '',
+    cars: MatchState['cars'] = [],
   ) {
     // In the order of their numbers, because the next robber is the next number.
     const all = [...players].sort((a, b) => a - b);
@@ -89,6 +93,7 @@ export class Match {
       result: '',
       place: game === 'cops' ? place() : 0,
       course,
+      cars,
       list: [],
     };
     if (game === 'cops') Object.assign(this.state, roundOf(all, 0, all[0]));
@@ -115,12 +120,17 @@ export class Match {
     const here = state.players.filter((id) => everybody.some((c) => c.id === id)),
       robberLeft = !here.includes(state.robber);
     state.players = here;
-    // Nobody plays alone. The result of a round is still shown, but there is no next one.
+    const all = everybody.filter((c) => here.includes(c.id)),
+      racing = state.game === 'race' && state.phase === 'run';
+    // Before anything else: who is through may have left already, and the race may be decided by that.
+    if (racing) this.race(dt, all);
+    // Nobody plays alone. A result is still shown, but there is no next round.
     if (here.length < 2 && state.phase !== 'over') {
-      this.stop();
+      if (racing && state.list.length) this.raceOver();
+      else this.stop();
       return;
     }
-    const all = everybody.filter((c) => here.includes(c.id));
+    if (racing) return;
     if (state.phase === 'ready') {
       state.clock -= dt;
       for (const c of all) this.swims.set(c.id, c.swims);
@@ -130,8 +140,7 @@ export class Match {
         state.clock = state.game === 'cops' ? state.total : 0;
       }
     } else if (state.phase === 'run') {
-      if (state.game === 'cops') this.chase(dt, all, robberLeft);
-      else this.race(dt, all);
+      this.chase(dt, all, robberLeft);
     } else {
       state.clock -= dt;
       if (state.clock > 0) return;
@@ -196,7 +205,10 @@ export class Match {
       (first !== undefined && state.clock > first + LAST_CHANCE) ||
       state.clock > LONGEST_RACE
     )
-      Object.assign(state, { phase: 'over', clock: SHOWN });
+      this.raceOver();
+  }
+  private raceOver() {
+    Object.assign(this.state, { phase: 'over', clock: SHOWN });
   }
 }
 const short = (v: number) => Math.round(v * 100) / 100;

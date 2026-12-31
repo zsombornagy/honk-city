@@ -108,6 +108,11 @@ export interface MatchState {
   /** Which street or course. */
   place: number;
   course: string;
+  /**
+   * Everybody who was there at the start: who, the model and the paint of the car. Names are made from that, also of those who have left, and also on
+   * a computer that has only come later.
+   */
+  cars: [number, string, number][];
   /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. */
   list: number[][];
 }
@@ -168,7 +173,7 @@ const list =
     const good = v.map(check);
     return good.includes(undefined) ? undefined : good;
   };
-/** A row of numbers with a meaning for each place: all of them, or an empty row for something that is not there. */
+/** A row with a meaning for each place: all of them, or an empty row for something that is not there. */
 const row =
   (...checks: Check[]): Check =>
   (v) => {
@@ -199,6 +204,7 @@ const once =
     const good = check(v) as unknown[] | undefined;
     return good && new Set(good.map(who)).size === good.length ? good : undefined;
   };
+const first = (entry: unknown) => (entry as unknown[])[0];
 /** More cars than the leader ever sends, and more police than ever chase somebody. Each one costs memory here. */
 const MOST_TRAFFIC = 60,
   MOST_POLICE = 4;
@@ -262,8 +268,9 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     result: oneOf('', 'away', 'caught'),
     place: count,
     course: text,
+    cars: once(list(full(row(count, text, color)), MOST_PLAYERS), first),
     // Who, and how many seconds
-    list: once(list(full(row(count, since)), MOST_PLAYERS), (entry) => (entry as number[])[0]),
+    list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
   wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
 };
@@ -284,8 +291,8 @@ export function readMessage(data: unknown): Message | undefined {
   }
   // Whoever has left can still stand in the result. But no more people than a room has places have ever begun a game together.
   if (kind === 'match') {
-    const { players, list } = out as unknown as MatchState;
-    if (new Set([...players, ...list.map(([who]) => who)]).size > MOST_PLAYERS) return undefined;
+    const { players, cars, list } = out as unknown as MatchState;
+    if (new Set([...players, ...[...cars, ...list].map(([who]) => who)]).size > MOST_PLAYERS) return undefined;
   }
   return out as unknown as Message;
 }

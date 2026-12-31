@@ -181,7 +181,7 @@ break or slow down the game of somebody else.
 | Rows (a car of the traffic, the police, the train) | Every number has its own limit. A row that is too short makes the whole message worthless; an empty one is a car that is not there |
 | Players | Three others, however many a referee announces |
 | Course of a race | One that exists, or the whole match is not believed |
-| Players and results of a match | Everybody once, no more than four together, no time below zero |
+| Players, cars and results of a match | Everybody once, no more than four together, no time below zero |
 
 Whoever knocks and does not say `hello` within 8 seconds is sent away, whatever else they say.
 
@@ -278,6 +278,8 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
 7. Two cars that stand inside of each other, for example on the same spot after a jump on the map, part to their sides, which is the
    shortest way out. The car with the lower number always goes to the same side, because two computers that see the cars a few
    centimetres differently must not choose the same side for both. They are apart after two steps at most.
+8. On a slow computer two fast cars can be deep in each other before anybody has looked. Then it goes back along the way they came, to
+   where they touched first. Otherwise they would slip past each other without a scratch.
 
 ### Traffic and police of others
 
@@ -324,8 +326,9 @@ beaten is worth 15 coins more; the last one loses nothing.
   never been there. Places, coins and "2nd of 3" all use this one list (`racers`).
 - **Finishing and leaving at once:** when somebody leaves, the referee looks at their gates once more before it forgets them. The finish counts,
   also when both happened between two looks.
-- **Names in the result:** as long as a game goes on, those who have left keep their place in the counting. "Red Bean 2" does not become "Red Bean"
-  because the first one has gone. After the game the names are free again.
+- **Names in the result** are those of the beginning. The referee sends with every match who was there and in which car, so "Red Bean 2" does not
+  become "Red Bean" because the first one has gone, and somebody who comes later sees the same names as all others.
+- **Only one is left:** nobody drives on alone. When somebody has finished before, the result is still shown and paid; otherwise the race just ends.
 - **A tie:** the referee looks ten times a second. Two who are through between two looks share the better place and its coins.
 - **Two clocks:** the place is decided by the clock of the referee, which goes on in a menu. The medal and the best time use the clock of
   the job on the own computer, as when one plays alone: it stops in a menu, and is slower on a computer with fewer than 20 pictures a second.
@@ -334,7 +337,7 @@ beaten is worth 15 coins more; the last one loses nothing.
 
 **A wish waits, and belongs to somebody.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
 all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in. When the one who
-wished leaves, or is still not there after the 3 seconds, the wish is forgotten: nobody else has asked for that game. The tiles
+wished has left by then, or is still not there, the next one's wish counts, and without another wish nothing begins. The tiles
 can still be selected then, and pressing them does nothing: if they could not, the selection would move to *Close the room* under the thumb of somebody
 with a wheel.
 

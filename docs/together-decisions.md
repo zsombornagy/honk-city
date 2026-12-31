@@ -210,8 +210,9 @@ inherit it. That happened: traffic stood still for one player because the new nu
 
 ### T33. The first wish counts, and waits for everybody
 
-**Why.** The wish and the first news of a car travel on different lanes. Without waiting, somebody could start a race and not be in it. The wish carries the
-number of its sender and goes when they go, or two players would be pulled out of their jobs into a game that nobody there wanted.
+**Why.** The wish and the first news of a car travel on different lanes. Without waiting, somebody could start a race and not be in it. Each wish belongs to its
+sender and only counts while they are there, or two players would be pulled out of their jobs into a game that nobody there wanted. Later wishes of others
+wait behind the first one, in case its sender leaves.
 
 ### T34. A car is one shape, not three circles
 
@@ -228,3 +229,10 @@ The referee looks ten times a second. Messages are read at once, so somebody can
 steps as the referee. `tests/togetherRoom.test.ts` therefore uses the real `Together` with chance deciding what comes between two looks, and then
 checks results, purses, names and who has wished.
 **Instead of** a referee that works through every message as it comes. A tenth of a second is fair for a tie, and one place that decides is easier to check than many.
+
+### T36. The referee says how everybody is called during a game
+
+Names are made from cars ([T20](#t20-nobody-types-a-name)), and with equal cars they are counted. For the length of a game the referee sends the list of who began it, with their cars.
+**Why.** Counting only who is there renames the second one when the first one leaves. Remembering who has left works on computers that saw it, and gives another name on one that
+came later. Only a list that all have is the same for all.
+**Costs.** A few more letters in a message that is sent five times a second.

@@ -18,10 +18,17 @@ const BOUNCE = 1.35;
 /** One car on the bridge and one below it do not touch, in metres. */
 const LEVEL = 2;
 /**
- * From here on, in metres, two cars stand inside of each other, for example on the same spot after a jump on the map. Driving never leads
- * there. Two computers see the cars a little differently, so with less than this neither side counts as the nearer one.
+ * From here on, in metres, two cars stand inside of each other, for example on the same spot after a jump on the map. Two computers see the cars a little differently, so with less than this neither side counts as the nearer one.
  */
 const INSIDE = 0.3;
+/**
+ * From this speed on, in m/s, two cars that are deep in each other have not stood there before: they have come so far since the last picture. On a slow
+ * computer that is more than two metres.
+ */
+const FAST = 8;
+/** So far, in metres, and in such steps, one looks back to where they have met. */
+const BACK = 5,
+  STEP = 0.25;
 /** Less than a hair, in metres. It is only what is left over from calculating, and a car that was just pushed out would touch for ever. */
 const TOUCH = 1e-6;
 
@@ -53,6 +60,26 @@ function between(c: Flat, a: Flat, b: Flat): Flat {
 }
 
 /**
+ * A crash at full speed. Seen from here the cars are already in each other, and the shortest way out would be to the side: they would slip past
+ * each other without a scratch. So this goes back along the way they came, to the place where they have only just touched.
+ */
+function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number): Contact | undefined {
+  const speed = Math.hypot(v.x, v.z);
+  if (speed < FAST) return undefined;
+  const x = v.x / speed,
+    z = v.z / speed;
+  for (let back = STEP; back <= BACK; back += STEP) {
+    const way = between({ x: c.x - x * back, z: c.z - z * back }, a, b),
+      d = Math.hypot(way.x, way.z);
+    if (d < reach / 2) continue;
+    const nx = way.x / d,
+      nz = way.z / d;
+    return { nx, nz, depth: reach - d + back * Math.max(0, -(x * nx + z * nz)) };
+  }
+  return undefined;
+}
+
+/**
  * Which way `low`, the car with the lower number, has to go, and how far. The other one goes the other way. Both computers calculate it for
  * the same two cars in the same order, so they come to the same answer.
  *
@@ -66,6 +93,10 @@ function wayOut(low: Bumper, high: Bumper): Contact | undefined {
     way = between(c, a, b),
     d = Math.hypot(way.x, way.z);
   if (d >= reach - TOUCH) return undefined;
+  if (d < reach / 2) {
+    const met = whereTheyMet(c, a, b, { x: low.vx - high.vx, z: low.vz - high.vz }, reach);
+    if (met) return met;
+  }
   if (d > INSIDE) return { nx: way.x / d, nz: way.z / d, depth: reach - d };
   // Inside of each other: out to the side of one of them, whichever is nearer. With no real difference it is the side of `low`.
   let best: Contact | undefined;

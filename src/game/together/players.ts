@@ -1,3 +1,4 @@
+import type { MatchState } from '../../link/messages';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
 import { nameAmong, nameOf, OtherCar } from './otherCar';
@@ -7,8 +8,8 @@ export class Players {
   /** The own number. */
   me = 0;
   private readonly cars = new Map<number, OtherCar>();
-  /** The cars of those who have left during a game: its result can still speak of them. Without a number behind the name. */
-  private readonly gone = new Map<number, string>();
+  /** Everybody who was there when the game began that goes on now, see `MatchState.cars`. */
+  roster: MatchState['cars'] = [];
 
   constructor(
     private readonly game: GameContext,
@@ -52,17 +53,10 @@ export class Players {
   /** The room is closed. The next one gives the same numbers to others. */
   clear() {
     for (const id of [...this.cars.keys()]) this.remove(id);
-    this.forgetNames();
   }
-  /** `remember`: a game goes on, and they may stand in its result. */
-  remove(id: number, remember = false) {
-    const car = this.cars.get(id);
-    if (car && remember) this.gone.set(id, car.name);
-    car?.dispose();
+  remove(id: number) {
+    this.cars.get(id)?.dispose();
     this.cars.delete(id);
-  }
-  forgetNames() {
-    this.gone.clear();
   }
 
   /**
@@ -84,15 +78,18 @@ export class Players {
     return { id, train: state!.train, silent };
   }
   /**
-   * Those who have left during a game still count here. Otherwise "Red Bean 2" would become "Red Bean" as soon as the first one is gone, and
-   * stand in the result under the same name.
+   * During a game the names are those of its beginning, also of those who have left. Otherwise "Red Bean 2" would become "Red Bean" as soon as the
+   * first one is gone, and stand in the result under the same name. All computers have the same list from the referee, so all say the same.
    */
   nameOf(id: number): string {
-    const all = [this.me, ...this.cars.keys(), ...this.gone.keys()].sort((a, b) => a - b);
+    const { roster, me, cars, game, player } = this,
+      others = [me, ...cars.keys()].filter((i) => !roster.some(([who]) => who === i)).sort((a, b) => a - b),
+      all = [...roster.map(([who]) => who), ...others];
     if (!all.includes(id)) return 'Somebody';
-    const names = all.map(
-      (i) => this.cars.get(i)?.name ?? this.gone.get(i) ?? nameOf(this.game.save.car, this.player.paint),
-    );
+    const names = [
+      ...roster.map(([, car, paint]) => nameOf(car, paint)),
+      ...others.map((i) => cars.get(i)?.name ?? nameOf(game.save.car, player.paint)),
+    ];
     return nameAmong(names, all.indexOf(id));
   }
 }

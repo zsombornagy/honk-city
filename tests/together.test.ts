@@ -64,6 +64,8 @@ const somebody = (
   }: Partial<Contender & Record<'x' | 'y' | 'z' | 'length', number>> = {},
 ): Contender => ({
   id,
+  car: 'bean',
+  paint: 0xf2553d,
   body: bumperOf({ length, width: 2, mass: 1 }, { x, y, z, vx: 0, vz: 0, yaw: Math.PI / 2 }),
   speed: 15,
   paused: false,
@@ -286,6 +288,31 @@ describe('a race', () => {
     before.update(0.1, all());
     expect(before.state.list).toEqual([]);
   });
+  it('has a result also when only one is left in the same moment', () => {
+    // The second one is through and leaves: that was the last one, and the first one gets the coins.
+    let all = [somebody(0, { gates: FINISHED }), somebody(1)];
+    const last = begin(() => all.map((c) => ({ ...c, gates: 0 })));
+    last.update(0.1, all);
+    all = [all[0]];
+    last.left(1, FINISHED);
+    last.update(0.1, all);
+    expect(last.state).toMatchObject({ phase: 'over', players: [0] });
+    expect(last.state.list.map(([who]) => who)).toEqual([0, 1]);
+    expect(prize(last.state, 0)).toBe(BEATEN_COINS);
+    // The winner leaves, and the other one is still on the way: nobody drives on alone, but one sees who has won.
+    all = [somebody(0), somebody(1)];
+    const won = begin(() => all);
+    won.left(1, FINISHED);
+    won.update(0.1, [all[0]]);
+    expect(won.state.phase).toBe('over');
+    expect(placeOf(won.state, 1)).toBe(1);
+    expect(prize(won.state, 0)).toBe(0);
+    // Without any finish there is nothing to show.
+    const none = begin(() => all);
+    none.left(1, 3);
+    none.update(0.1, [all[0]]);
+    expect(none.ended).toBe(true);
+  });
   it('never takes coins away, whatever a list says', () => {
     const { state } = begin(() => [somebody(0), somebody(2)]);
     const list = [
@@ -365,6 +392,17 @@ describe('the referee', () => {
     stopped.grant(cops, 0, 0);
     stopped.grant({ ...cops, wish: 'stop' }, 0, 0.1);
     expect(stopped.update(0.1, 0.2, two)).toBeUndefined();
+  });
+  it('takes the next wish when the first one has left', () => {
+    const referee = new Referee(() => 0),
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id } as const;
+    referee.grant({ ...race, wish: 'cops', course: '' }, 2, 0);
+    referee.grant(race, 1, 0.5);
+    // Nobody can wish away the wish of somebody else, and changing one's mind does not count.
+    referee.grant({ ...race, wish: 'cops', course: '' }, 1, 0.6);
+    referee.left(2, 0);
+    expect(referee.update(0.1, 0.7, two, true)).toBeUndefined();
+    expect(referee.update(0.1, 0.8, two)).toMatchObject({ game: 'race', players: [0, 1] });
   });
   it('forgets the wish of somebody who leaves, and does not start without the one who wished', () => {
     const cops = { kind: 'wish', wish: 'cops', course: '' } as const;
@@ -657,6 +695,33 @@ describe('two players who bump into each other', () => {
         expect(Math.abs(one.nx * Math.cos(yaw) - one.nz * Math.sin(yaw)), 'to the side').toBeCloseTo(1);
       }
   });
+  it('crash at full speed, also when a slow computer sees them only when they are deep in each other', () => {
+    const spec = CAR_SPECS.find((c) => c.id === 'rocket')!;
+    for (const yaw of [0, 0.8, 2])
+      for (const side of [0, 0.4])
+        for (let gap = 0.1; gap < 2.5; gap += 0.2) {
+          const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)],
+            far = spec.length - gap,
+            a = bumperOf(spec, { x: 0, y: 0, z: 0, vx: 35 * sin, vz: 35 * cos, yaw }),
+            b = bumperOf(spec, {
+              x: far * sin + side * cos,
+              y: 0,
+              z: far * cos - side * sin,
+              vx: -35 * sin,
+              vz: -35 * cos,
+              yaw: yaw + Math.PI,
+            }),
+            one = playersTouch(a, b, true)!,
+            two = playersTouch(b, a, false)!;
+          expect(one.speed, `${yaw} ${side} ${gap}`).toBeGreaterThan(55);
+          expect(two.speed).toBeCloseTo(one.speed);
+          // Back the way it came, and far enough
+          expect(one.nx * sin + one.nz * cos).toBeLessThan(-0.8);
+          expect(one.depth).toBeLessThan(gap + 0.3);
+          const after = { ...a, x: a.x + one.nx * one.depth, z: a.z + one.nz * one.depth, vx: 0, vz: 0 };
+          expect(playersTouch(after, { ...b, vx: 0, vz: 0 })?.depth ?? 0).toBeLessThan(0.3);
+        }
+  });
   it('are thrown back along the road head-on, and to the side from the side', () => {
     const spec = CAR_SPECS.find((c) => c.id === 'bus')!,
       put = (x: number, z: number, yaw: number, vx = 0, vz = 0) => bumperOf(spec, { x, y: 0, z, vx, vz, yaw });
@@ -784,13 +849,19 @@ describe('everybody in the room', () => {
   });
   it('keeps the names during a game: the winner who has left is not the one who is still there', () => {
     const players = room([0, {}], [2, {}]);
-    players.remove(0, true);
-    expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2', 'Red Bean 3']);
-    players.forgetNames();
+    players.roster = [0, 1, 2].map((id) => [id, 'bean', 0xf2553d]);
+    players.remove(0);
+    const names = ['Red Bean', 'Red Bean 2', 'Red Bean 3'];
+    expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(names);
+    // Somebody who comes only now has never seen the first one, and still says the same.
+    const late = room([2, {}]);
+    late.me = 3;
+    late.add(1);
+    late.get(1)!.receive(news(), 0);
+    late.roster = players.roster;
+    expect([0, 1, 2, 3].map((id) => late.nameOf(id))).toEqual([...names, 'Red Bean 4']);
+    players.roster = [];
     expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Somebody', 'Red Bean', 'Red Bean 2']);
-    players.remove(2, true);
-    players.clear();
-    expect(players.nameOf(2)).toBe('Somebody');
   });
 });
 

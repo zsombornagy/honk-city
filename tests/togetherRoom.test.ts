@@ -178,7 +178,8 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
       /** Those who must stand in the result of this race. */
       through = new Set<number>();
     let next = 1,
-      wisher: number | undefined,
+      /** Those who have wished and are still there, the first one first. */
+      wishers: number[] = [],
       match = 0,
       ran = false,
       paid = '';
@@ -210,10 +211,10 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
           if (chance() < 0.5 && g.here) finish(id, g);
           g.friend.leave();
           guests.delete(id);
-          if (wisher === id) wisher = undefined;
+          wishers = wishers.filter((o) => o !== id);
           seen.gone++;
         } else if (what < 0.07 && !g.stuck) {
-          if (!host.match && wisher === undefined) wisher = id;
+          if (!host.match && !wishers.includes(id)) wishers.push(id);
           g.friend.say(chance() < 0.8 ? RACE : { ...RACE, wish: 'cops', course: '' });
         } else if (what < 0.1 && g.here && !g.stuck) finish(id, g);
         else if (what < 0.13) host.finish();
@@ -233,17 +234,19 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
         if (!inside.has(id)) {
           expect(g.stuck || !g.here, where).toBe(true);
           guests.delete(id);
-          if (wisher === id) wisher = undefined;
+          wishers = wishers.filter((o) => o !== id);
         }
       if (!state) {
-        if (before) wisher = undefined;
-        if (wisher !== undefined) seen.waits++;
+        if (before) wishers = [];
+        if (wishers.length) seen.waits++;
         continue;
       }
       if (state.id !== match) {
-        expect(wisher, where).toBeDefined();
-        expect(state.players, where).toContain(wisher);
-        wisher = undefined;
+        expect(
+          wishers.some((id) => state.players.includes(id)),
+          where,
+        ).toBe(true);
+        wishers = [];
         match = state.id;
         ran = false;
         through.clear();
