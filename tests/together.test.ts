@@ -736,11 +736,26 @@ describe('two players who bump into each other', () => {
     const spec = CAR_SPECS.find((c) => c.id === 'rocket')!,
       put = (z: number, vz: number) => bumperOf(spec, { x: 0, y: 0, z, vx: 0, vz, yaw: vz > 0 ? 0 : Math.PI });
     for (const past of [0.2, 1, 1.8]) {
-      const hit = playersTouch(put(past, 35), put(0, -35))!;
+      const hit = playersTouch(put(past, 35), put(0, -35), true, { x: 0, z: -spec.length - 0.5 })!;
       expect(hit.speed, `${past}`).toBeCloseTo(70);
       expect(hit.nz).toBeCloseTo(-1);
       expect(hit.depth).toBeGreaterThan(spec.length + past - 0.5);
     }
+  });
+  it('are not pulled through each other when they part to the side, however fast', () => {
+    for (const id of ['bean', 'rocket', 'bus'])
+      for (const v of [9, 16]) {
+        const spec = CAR_SPECS.find((c) => c.id === id)!,
+          put = (x: number, vx: number) => bumperOf(spec, { x, y: 0, z: 0, vx, vz: 0, yaw: 0 }),
+          // Already in each other at the last look, or put there from far away
+          hits = [undefined, { x: 0.1, z: 0 }, { x: -0.8 * spec.width, z: 0 }, { x: -90, z: 0 }].map(
+            (before) => playersTouch(put(0.35, v / 2), put(0, -v / 2), true, before)!,
+          );
+        for (const hit of hits) {
+          expect(hit.nx, `${id} ${v}`).toBeCloseTo(1);
+          expect(hit.speed).toBeLessThan(0);
+        }
+      }
   });
   it('go on parting when they part already, however fast and however deep they are in each other', () => {
     const put = (z: number, vz: number) => bumperOf(CAR_SPECS[0], { x: 0, y: 0, z, vx: 0, vz, yaw: 0 });
@@ -920,6 +935,26 @@ describe('bumps between players', () => {
     // They are still pushed apart in each of them.
     expect(hits.map((h) => h.speed)).toEqual([10, 0, 0]);
     expect(hits.every((h) => h.depth > 0)).toBe(true);
+  });
+  it('are also noticed when a computer stutters and the cars pass each other between two looks', () => {
+    const { player, players, bumps } = setup(),
+      other = players.get(2)!,
+      put = (mine: number, theirs: number) => {
+        player.physics.z = mine;
+        Object.assign(other, { z: theirs });
+        return bumps.update(mine, 1, players.driving);
+      };
+    player.physics.vz = 35;
+    // The own car only moves a little in one long picture, and the other one all the way.
+    expect(put(0, 5.7)).toEqual([]);
+    expect(put(1.75, 0.5)).toMatchObject([{ kind: 'hit', to: 2, speed: 35, nz: 1 }]);
+    // Somebody who was far away has jumped here on the map. That is no crash.
+    const later = setup();
+    later.player.physics.vz = 35;
+    later.player.physics.z = -300;
+    later.bumps.update(0, 1, later.players.driving);
+    later.player.physics.z = 4.2;
+    expect(later.bumps.update(1, 1, later.players.driving)).toEqual([]);
   });
   it('do not count twice when both computers have noticed the same one', () => {
     const { hits, players, bumps } = setup(),

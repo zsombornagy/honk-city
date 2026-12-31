@@ -29,12 +29,12 @@ const FAST = 8;
 /** So far, in metres, and in such steps, one looks back to where they have met. */
 const BACK = 5,
   STEP = 0.25;
-/** Seconds: a picture of a slow computer takes no longer. In that time the middles of two fast cars can even have passed each other. */
-const PICTURE = 0.1;
+/** Nobody comes further than so many metres between two looks. Whoever does was put somewhere else. */
+const LEAP = 20;
 /** Less than a hair, in metres. It is only what is left over from calculating, and a car that was just pushed out would touch for ever. */
 const TOUCH = 1e-6;
 
-interface Flat {
+export interface Flat {
   x: number;
   z: number;
 }
@@ -65,14 +65,20 @@ function between(c: Flat, a: Flat, b: Flat): Flat {
  * A crash at full speed. Seen from here the cars are already in each other, and the shortest way out would be to the side: they would slip past
  * each other without a scratch. So this goes back along the way they came, to the place where they have only just touched.
  */
-function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number): Contact | undefined {
+function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number, before?: Flat): Contact | undefined {
   const speed = Math.hypot(v.x, v.z);
   if (speed < FAST) return undefined;
-  // Either their middles have just passed each other, or they part already, and going back would lead right through each other. Only those who
-  // were not in each other one picture ago have crashed.
-  const most = dot(c, v) < 0 ? BACK : speed * PICTURE;
   const x = v.x / speed,
     z = v.z / speed;
+  let most = BACK;
+  if (dot(c, v) >= 0) {
+    // Either their middles have passed each other since the last look, or they part already, and going back would lead right through each other. Only
+    // those who came nearer at the last look and did not touch have crashed.
+    if (!before || dot(before, v) >= 0) return undefined;
+    const last = between(before, a, b);
+    most = Math.hypot(c.x - before.x, c.z - before.z);
+    if (most > LEAP || Math.hypot(last.x, last.z) < reach) return undefined;
+  }
   for (let back = STEP; back <= most; back += STEP) {
     const way = between({ x: c.x - x * back, z: c.z - z * back }, a, b),
       d = Math.hypot(way.x, way.z);
@@ -91,7 +97,7 @@ function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number): Contac
  * A car is everything that is nearer than its radius to its middle line: a box with round ends. An earlier version had three circles for each car. A long bus
  * then got caught between the circles of another one and never came out.
  */
-function wayOut(low: Bumper, high: Bumper): Contact | undefined {
+function wayOut(low: Bumper, high: Bumper, before?: Flat): Contact | undefined {
   const c = { x: low.x - high.x, z: low.z - high.z },
     [a, b] = [low.long ?? NOTHING, high.long ?? NOTHING],
     reach = low.r + high.r,
@@ -99,7 +105,7 @@ function wayOut(low: Bumper, high: Bumper): Contact | undefined {
     d = Math.hypot(way.x, way.z);
   if (d >= reach - TOUCH) return undefined;
   if (d < reach / 2) {
-    const met = whereTheyMet(c, a, b, { x: low.vx - high.vx, z: low.vz - high.vz }, reach);
+    const met = whereTheyMet(c, a, b, { x: low.vx - high.vx, z: low.vz - high.vz }, reach, before);
     if (met) return met;
   }
   if (d > INSIDE) return { nx: way.x / d, nz: way.z / d, depth: reach - d };
@@ -126,11 +132,12 @@ export interface PlayerContact extends Contact {
 
 /**
  * Where the cars of two players touch: (nx, nz) points from the other one to the own car. Both computers calculate this for the same two
- * cars and come to the same end, and each of them moves only its own car. `lower`: the own number is the lower one.
+ * cars and come to the same end, and each of them moves only its own car. `lower`: the own number is the lower one. `before`: the
+ * way from the other one to the own one at the last look.
  */
-export function playersTouch(mine: Bumper, other: Bumper, lower = true): PlayerContact | undefined {
+export function playersTouch(mine: Bumper, other: Bumper, lower = true, before?: Flat): PlayerContact | undefined {
   if (Math.abs(mine.y - other.y) > LEVEL) return undefined;
-  const out = lower ? wayOut(mine, other) : wayOut(other, mine);
+  const out = lower ? wayOut(mine, other, before) : wayOut(other, mine, before && { x: -before.x, z: -before.z });
   if (!out) return undefined;
   const nx = lower ? out.nx : -out.nx,
     nz = lower ? out.nz : -out.nz,

@@ -1,6 +1,6 @@
 import type { HitMessage } from '../../link/messages';
 import type { PlayerCar } from '../playerCar';
-import { bumperOf, playersTouch } from './contact';
+import { bumperOf, type Flat, playersTouch } from './contact';
 import type { OtherCar } from './otherCar';
 
 /** Seconds between two bumps of the same two cars. */
@@ -12,6 +12,8 @@ const SHARE = 0.55;
 export class Bumps {
   /** When the last bump with this player was. */
   private readonly last = new Map<number, number>();
+  /** The way from each of them to the own car, at the last look. */
+  private readonly before = new Map<number, Flat>();
   constructor(private readonly player: PlayerCar) {}
 
   forget(id: number) {
@@ -19,13 +21,17 @@ export class Bumps {
   }
   /** After the own car has moved. Returns what the others have to hear. */
   update(now: number, me: number, others: readonly [number, OtherCar][]): HitMessage[] {
-    const { player } = this;
+    const { player } = this,
+      before = new Map(this.before);
+    this.before.clear();
     if (player.ride) return [];
     const news: HitMessage[] = [];
     for (const [id, other] of others) {
       // Asked again for each of them: the bump before has moved the own car already, perhaps out of the way of this one.
       const own = bumperOf(player.spec, player.physics),
-        hit = playersTouch(own, other.body, me < id);
+        { body } = other,
+        hit = playersTouch(own, body, me < id, before.get(id));
+      this.before.set(id, { x: own.x - body.x, z: own.z - body.z });
       if (!hit) continue;
       const { nx, nz, speed, mine, theirs } = hit,
         fresh = speed > 0 && this.isNew(id, now);

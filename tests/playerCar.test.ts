@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/game/context';
 import { PlayerCar } from '../src/game/playerCar';
-import { Colliders, makeColliders } from '../src/world/colliders';
+import { type Collider, Colliders, makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
 import { findTunnels } from '../src/world/island/tunnel';
 import { makeGround, makeLayout } from '../src/world/plan';
@@ -63,6 +63,72 @@ describe('the picture of the car', () => {
 });
 
 describe('a car across a thin wall', () => {
+  /** A wall at z = 0, as thin as that of the tunnel, and perhaps something else. */
+  const across = (id: string, z: number, more?: Collider) => {
+    const walls = new Colliders();
+    // In two pieces, as long walls are
+    for (const x of [-10, 10]) walls.add({ x, z: 0, hw: 10, hd: 0.2 });
+    if (more) walls.add(more);
+    const car = player(id, flat, walls);
+    car.physics.place(0, z, 0);
+    return car;
+  };
+  it('comes off it alone, without trembling', () => {
+    for (const id of ['bean', 'monster', 'rocket', 'bus'])
+      for (const z of [-0.3, -0.05, 0.05, 0.15, 0.3]) {
+        const car = across(id, z);
+        // Only a car that touches the wall has to come off. The others just stand over it.
+        drive(car, 99, 1, {});
+        const { z: before } = car.physics;
+        drive(car, 99, 3, {});
+        const after = car.physics.z;
+        drive(car, 99, STEP, {});
+        expect(car.physics.z, `${id} ${z} trembles`).toBeCloseTo(after, 3);
+        // With the middle in the wall itself, either side is right.
+        if (Math.abs(z) > 0.2) expect(Math.sign(after), `${id} ${z}`).toBe(Math.sign(z));
+        expect(Math.abs(after), `${id} ${z} from ${before}`).toBeGreaterThan(car.spec.length * 0.4);
+      }
+  });
+  it('slides, and does not jump, also where two pieces of the wall meet', () => {
+    for (const id of ['bean', 'monster', 'rocket', 'bus'])
+      for (const z of [-0.3, 0.15]) {
+        const car = across(id, z);
+        // A little askew, so that one end is at one piece and the other end at the next one
+        car.physics.place(0.4, z, 0.3);
+        // The middle of a bus touches the wall, and is pushed out at once because this test has put it in there.
+        car.drive(idle, STEP + 1e-9);
+        for (let t = 1; t < 360; t++) {
+          const { x: x0, z: z0 } = car.physics;
+          car.drive(idle, STEP + 1e-9);
+          expect(Math.hypot(car.physics.x - x0, car.physics.z - z0), `${id} ${z} step ${t}`).toBeLessThan(0.1);
+        }
+      }
+  });
+  it('does not slide into a house on its way', () => {
+    const car = across('rocket', -0.9, { x: 0, z: -8, hw: 9, hd: 4 });
+    drive(car, 99, 5, { brake: 1 });
+    expect(car.physics.z).toBeGreaterThan(-4);
+  });
+  it('is stopped by a post between its ends while it comes off', () => {
+    const car = across('bus', -0.4, { x: 1.4, z: -1.6, hw: 0.3, hd: 0.3 });
+    for (let t = 0; t < 360; t++) {
+      car.drive(idle, STEP + 1e-9);
+      if (t > 60) expect(Math.abs(car.physics.x - 1.4)).toBeGreaterThan(car.spec.width * 0.5);
+    }
+  });
+  it('comes out from under the train', () => {
+    for (const id of ['bean', 'estate', 'monster', 'bus']) {
+      const rails = new Colliders();
+      // As wide as the train, and it moves, so nobody can say which wall it is
+      const train = new Colliders();
+      train.add({ x: 0, z: 0, hw: 40, hd: 1.42 });
+      rails.moving.push((x, z, r) => train.hit(x, z, r));
+      const car = player(id, flat, rails);
+      car.physics.place(0, 0.2, 0);
+      drive(car, 99, 5, {});
+      expect(Math.abs(car.physics.z), id).toBeGreaterThan(1.42 + car.spec.length * 0.4);
+    }
+  });
   it('comes off to the side where its middle is', () => {
     for (const id of ['bean', 'monster', 'bus'])
       for (const side of [-0.3, 0.3]) {
