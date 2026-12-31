@@ -21,6 +21,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 4 min | no |
 | `npm run screens` | Every menu, and what stands on the picture in special moments, on a computer and on a phone: [screens.md](screens.md) | 5 min | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |
+| `npm run overlaps` | Whether any box lies on another one or sticks out, on six sizes of phones in five moments with the longest texts, and on the first screen in four windows. `PICTURES=folder` keeps pictures | 20 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build), with `-- maps/name.json` on that map | 20 s | no |
 | `npm run frames` | What one picture costs in sixteen heavy moments, in milliseconds: the world, handing it to the graphics card, the card itself, and how many draw calls and triangles. Names pick some of them: `npm run frames -- town chase`. Run it alone. See [smooth-frames.md](smooth-frames.md#what-one-picture-costs) | 2 min | no |
 

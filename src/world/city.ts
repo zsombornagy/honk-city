@@ -68,8 +68,9 @@ export class City {
   *build(): Generator<Built> {
     this.sea();
     if (!HONK_CITY) {
-      yield* this.island.build();
+      // First of all, so that whoever looks at the city while it grows sees the island, too.
       this.group.add(this.island.group);
+      yield* this.island.build();
       standStill(this.group, this.island.moving);
       return;
     }
@@ -80,8 +81,8 @@ export class City {
       this.block(b);
       if (i % 3 === 2) yield { done: ((i + 1) / this.layout.blocks.length) * 0.6, what: 'Houses of the city' };
     }
-    for (const { done, what } of this.island.build()) yield { done: 0.6 + done * 0.4, what };
     this.group.add(this.island.group);
+    for (const { done, what } of this.island.build()) yield { done: 0.6 + done * 0.4, what };
     this.put(this.decals.mesh(), false);
     if (this.grass) this.group.add(this.grass.mesh);
     const { meshes, trees } = makeGreenery(this.layout, this.gardens);

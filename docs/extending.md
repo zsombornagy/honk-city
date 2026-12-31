@@ -119,6 +119,9 @@ An entry in `GROUPS` in `tools/photoList.mjs`, or in `tools/photoListIsland.mjs`
 
 ## A new menu or message
 
+Something new that stands on the picture while driving goes into the column `middle` in `hud.ts` if it can: on phones the boxes in there push each
+other down. `npm run overlaps` tells whether anything lies on something else.
+
 An entry in `SCREENS` in `tools/screenList.mjs`, then `npm run screens -- its_name`, and a look at all three sizes in [screens.md](screens.md). On a phone
 the map, the speed and the buttons leave little room, and a message that is fine on a computer may lie on top of them.
 

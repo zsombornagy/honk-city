@@ -27,6 +27,7 @@
     "frames": "node tools/frames.mjs",
     "calm": "node tools/calm.mjs",
     "loading": "node tools/loading.mjs",
+    "overlaps": "node tools/overlaps.mjs",
     "map": "node tools/map.mjs",
     "place": "node tools/place.mjs"
   },

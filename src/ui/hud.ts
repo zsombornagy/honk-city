@@ -63,6 +63,8 @@ export class Hud {
   private chaseText = h('b');
   private limit = h('div', { class: 'limit hidden' }, '90');
   readonly fixButton = h('button', { class: 'chip fix hidden' });
+  /** What stands in the middle. On phones it is a column, so that nothing can lie on something else, however long the texts are. */
+  private middle = h('div', { class: 'middle' }, this.job, this.chase, this.fixButton);
   readonly menuButton = h('button', { class: 'chip menu-button', 'aria-label': 'Menu' }, '☰');
 
   constructor(ui: HTMLElement, layout: Layout) {
@@ -71,14 +73,17 @@ export class Hud {
     this.root.append(
       h('div', { class: 'purse' }, this.money, this.stars),
       this.time,
-      this.job,
+      this.middle,
       this.map,
       h('div', { class: 'dash' }, this.dash),
       this.menuButton,
-      this.chase,
       this.limit,
-      this.fixButton,
     );
+    // Messages also come when nobody drives, so they are not in the column but always begin below it.
+    new ResizeObserver(() => {
+      const { bottom } = this.middle.getBoundingClientRect();
+      this.toasts.style.setProperty('--below', `${Math.round(bottom)}px`);
+    }).observe(this.middle);
     this.chase.append(this.chaseText, h('div', { class: 'bar' }, this.chaseFill));
     ui.append(this.fade, this.root, this.toasts);
     this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
