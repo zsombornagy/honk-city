@@ -6,6 +6,8 @@ export interface LoopActions {
   mayRest(): boolean;
   /** One frame; `seconds` have passed since the last one. */
   frame(seconds: number): void;
+  /** Nothing moves from now on. */
+  rest(): void;
   /** One last picture before the rest. */
   drawStill(): void;
   /** Looks at the keys and the wheel while resting. Returns true to be asked again soon. */
@@ -51,6 +53,7 @@ export class GameLoop {
     if (this.held) return;
     if (this.game.mayRest()) {
       this.awake = false;
+      this.game.rest();
       this.drawStill();
       this.listen();
       return;

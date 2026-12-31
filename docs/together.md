@@ -310,7 +310,8 @@ stateDiagram-v2
 
 **Everybody is asked** (`ask`). Whoever wishes for a game has said yes. The others go on driving and get a question on the screen (`MatchPlay.askWhether`,
 `Screens.question`), with what was chosen. For the first 0.9 seconds it hears no key: in a menu the horn means *yes*, and somebody may just be honking. Whoever says
-no, or nothing for 20 seconds, drives on alone and sees the others play. In the screens for the wheel there is only a message.
+no, or nothing for 20 seconds, drives on alone and sees the others play. It also comes over a menu or the title, and with *Not now* one is back there. In the screens for the
+wheel it waits until they are closed. An answer carries the number of the game (`wish.about`), or a *yes* that is still on its way could count for the next one.
 
 **What one can choose** for cops and robbers (`CopsRules`): the time, the head start, how long the police have to hold the robber, and police cars that the computer drives.
 The numbers travel with the wish and with the match. The referee looks each of them up in `COPS_CHOICES`, and takes the usual one for anything else.
@@ -452,7 +453,7 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 
 ```bash
 npm run together            # two and four browsers
-npm run together -- games   # one part: meet, share, games, four, care or moments
+npm run together -- games   # one part: meet, share, games, four, care, moments or menus
 npm run together -- speed   # what three cars in sight cost
 ```
 

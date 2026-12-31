@@ -173,6 +173,7 @@ describe('waking up', () => {
       loop = new GameLoop({
         mayRest: () => false,
         frame: (s) => seconds.push(s),
+        rest() {},
         drawStill() {},
         listen: () => false,
         simplify: () => false,

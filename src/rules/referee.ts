@@ -27,7 +27,7 @@ export class Referee {
     if (wish.wish === 'stop') {
       this.wishes.clear();
       this.match?.stop();
-    } else if (wish.wish === 'yes' || wish.wish === 'no') this.match?.answer(from, wish.wish === 'yes');
+    } else if (wish.wish === 'yes' || wish.wish === 'no') this.match?.answer(from, wish.wish === 'yes', wish.about);
     else if (
       !this.match &&
       !this.wishes.has(from) &&

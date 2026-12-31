@@ -384,10 +384,7 @@ export class Screens {
   }
   /** Another player would like to play something. */
   question({ title, text, answer }: { title: string; text: string; answer(plays: boolean): void }) {
-    const say = (plays: boolean) => () => {
-      answer(plays);
-      this.host.play();
-    };
+    const say = (plays: boolean) => () => answer(plays);
     this.show(
       h(
         'div',

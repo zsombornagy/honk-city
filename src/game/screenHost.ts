@@ -139,7 +139,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     garageClosed: () => game.garageClosed,
     garage: () => game.openGarage(),
     startHunt: (minutes) => game.startHunt(minutes),
-    giveUp: () => (game.police.police.hunt ? () => game.police.giveUp() : undefined),
+    giveUp: () => (game.police.police.hunt && !game.police.police.helpers ? () => game.police.giveUp() : undefined),
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current && !game.together.match.playing ? () => jobs.end('Job cancelled') : undefined),
     backToRoad: () => game.backToRoad(),

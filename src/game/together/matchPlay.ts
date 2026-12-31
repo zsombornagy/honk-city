@@ -59,7 +59,7 @@ export class MatchPlay {
     private readonly player: PlayerCar,
     private readonly jobs: JobDirector,
     private readonly world: MatchWorld,
-    private readonly answer: (plays: boolean) => void = () => {},
+    private readonly answer: (plays: boolean, about: number) => void = () => {},
   ) {}
 
   /** This player takes part. */
@@ -146,7 +146,7 @@ export class MatchPlay {
     this.world.ask({
       title: `${this.nameOf(asker)} asks: do you play ${game === 'race' ? 'along' : 'cops and robbers'}?`,
       text: game === 'race' ? `🏁 A race: ${race}` : rulesText(readRules(rules)),
-      answer: this.answer,
+      answer: (plays) => this.answer(plays, id),
     });
   }
   /** The robber brings the police of the computer along: they need to know every moment where that car is. */

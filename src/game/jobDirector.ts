@@ -206,10 +206,11 @@ export class JobDirector {
 
   // ---- Every frame ------------------------------------------------------------------------------
 
-  update(dt: number, speed: number) {
+  /** `begins`: a job can begin here now. Not behind a menu, because the car happens to stand in a ring. */
+  update(dt: number, speed: number, begins = true) {
     const { hud, save } = this.game,
       standing = speed < STANDING;
-    const start = this.waitAtStartPoint(dt, standing);
+    const start = this.waitAtStartPoint(dt, standing, begins);
     if (start === 'started') return;
     let inRing = start === 'waiting',
       spraying = false;
@@ -256,7 +257,7 @@ export class JobDirector {
     if (!inRing) this.standing = 0;
   }
   /** Rings of jobs are only there without a job; the garage is always open. */
-  private waitAtStartPoint(dt: number, standing: boolean): 'started' | 'waiting' | undefined {
+  private waitAtStartPoint(dt: number, standing: boolean, begins: boolean): 'started' | 'waiting' | undefined {
     let result: 'waiting' | undefined;
     for (const p of this.startPoints) {
       p.marker.group.visible = !this.closed && (!this.current || !(p.job || p.board));
@@ -266,7 +267,7 @@ export class JobDirector {
       }
       // Whoever is caught in a ring did not come for the job.
       if (this.closed) p.armed = false;
-      if (!p.armed || !p.marker.group.visible) continue;
+      if (!p.armed || !p.marker.group.visible || !begins) continue;
       result = 'waiting';
       if (standing) this.standing += dt;
       if (this.standing <= STOP_SECONDS) continue;

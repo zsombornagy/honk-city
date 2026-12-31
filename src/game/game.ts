@@ -185,12 +185,18 @@ export class Game implements GameContext {
       });
     this.together = new Together(this, this.togetherParts());
     this.screens = new Screens(ui, makeScreenHost(this));
-    this.together.onChange = () => this.screens.togetherChanged?.();
+    this.together.onChange = () => {
+      this.screens.togetherChanged?.();
+      // Somebody has come: the world goes on behind this menu now. Or the last one has gone.
+      if (!this.mayRest) this.loop.wake();
+      this.hear();
+    };
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
       // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
       simplify: () => !!this.setup || this.stage.simplify(),
       frame: (seconds) => this.frame(seconds),
+      rest: () => this.hear(),
       drawStill: () => {
         this.player.atThisMoment(() => this.showWorld(0));
         this.camera.draw();
@@ -394,6 +400,7 @@ export class Game implements GameContext {
         this.pause();
         this.store();
       } else loop.listen();
+      this.hear();
     });
     // Another window came in front, for example the one that says that the time at the computer is over for today.
     addEventListener('blur', () => this.pause());
@@ -449,24 +456,53 @@ export class Game implements GameContext {
   private get running() {
     return this.playing || (this.together.inCompany && !this.setup && !this.player.ride && this.hud.visible);
   }
-  /** Somebody asks this player something. In a menu that comes afterwards, and in the screens for the wheel not at all. */
+  /**
+   * Another player asks something. It is shown at once, also over a menu or the title, and afterwards one is back where one was. Only the screens for
+   * the wheel need all keys for themselves, so there it waits until they are closed.
+   */
   private question?: Question;
+  private askedIn: 'road' | 'menu' | 'title' = 'road';
   private ask(question?: Question) {
-    const { question: before, screens } = this;
     this.question = question;
-    if (!question) {
-      // Too late, or answered.
-      if (before && screens.asking) this.play();
-      return;
-    }
-    if (this.setup || !this.hud.visible) {
-      this.hud.toast(question.title, 'Open “Play together” to answer.', true, 6);
-      return;
-    }
-    this.playing = false;
-    this.input.forgetMenuKeys();
-    screens.question(question);
+    if (question) this.showQuestion();
+    // It is too late for an answer.
+    else if (this.screens.asking) this.afterQuestion();
   }
+  private showQuestion() {
+    const { question, hud, input } = this;
+    if (!question || this.screens.asking) return;
+    if (this.setup) {
+      hud.toast(question.title, 'You can answer when you have closed this.', true, 6);
+      return;
+    }
+    this.askedIn = !hud.visible ? 'title' : this.playing ? 'road' : 'menu';
+    this.playing = this.mapOpen = this.garageOpen = false;
+    input.forgetMenuKeys();
+    this.screens.question({
+      ...question,
+      answer: (plays) => {
+        this.question = undefined;
+        question.answer(plays);
+        if (plays) this.play();
+        else this.afterQuestion();
+      },
+    });
+    this.hear();
+    this.loop.wake();
+  }
+  private afterQuestion() {
+    const { askedIn, screens } = this;
+    if (askedIn === 'title') screens.title();
+    else if (askedIn === 'menu' || document.hidden) screens.pause();
+    else this.play();
+    this.hear();
+  }
+  /** The sound stops with the world, whatever has stopped it. On the title and in the garage nothing moves, but one hears what one presses. */
+  private hear() {
+    const { running, garageOpen, hud } = this;
+    this.sound.pause(document.hidden || (hud.visible && !running && !garageOpen));
+  }
+  private garageOpen = false;
   /** Whether a new driver has heard where to begin. Once is enough, also after a pause. */
   private greeted = false;
 
@@ -475,11 +511,14 @@ export class Game implements GameContext {
     this.setup = undefined;
     this.input.learning = false;
     this.playing = true;
-    this.mapOpen = false;
+    this.mapOpen = this.garageOpen = false;
     this.loop.wake();
     this.hud.show();
     this.sound.start();
-    this.sound.pause(false);
+    this.hear();
+    // Somebody asked while the screens for the wheel were open.
+    this.showQuestion();
+    if (!this.playing) return;
     this.tellIfNotKept();
     if (this.save.stats.pizzas === 0 && !this.jobs.current && !this.greeted) {
       this.greeted = true;
@@ -494,13 +533,9 @@ export class Game implements GameContext {
   pause() {
     if (!this.playing) return;
     this.playing = false;
-    this.quiet();
+    this.hear();
     this.store();
     this.screens.pause();
-  }
-  /** The world stops, and with it the sound. */
-  private quiet() {
-    if (!this.running) this.sound.pause(true);
   }
   /** The map is open because of a button for it, and the same button closes it. */
   private mapOpen = false;
@@ -508,14 +543,15 @@ export class Game implements GameContext {
     if (!this.playing) return;
     this.playing = false;
     this.mapOpen = true;
-    this.quiet();
+    this.hear();
     this.store();
     this.screens.map(() => this.play());
   }
   openGarage() {
     this.playing = false;
     // Horns can be tried here, so the sound stays on without the engine.
-    this.sound.pause(false);
+    this.garageOpen = true;
+    this.hear();
     this.sound.hush();
     this.store();
     this.player.stop();
@@ -534,6 +570,8 @@ export class Game implements GameContext {
         this.setup = undefined;
         input.learning = false;
         back();
+        this.hear();
+        this.showQuestion();
       },
       keep = () => {
         this.applySettings();
@@ -567,6 +605,7 @@ export class Game implements GameContext {
       return;
     }
     this.setup = setup;
+    this.hear();
     this.loop.wake();
     this.screens.show(setup.root, () => setup.back(), 1);
   }
@@ -776,7 +815,8 @@ export class Game implements GameContext {
 
   /** Nobody holds the wheel while a menu is open: the car brakes and then stands. */
   private get letGo(): CarInput {
-    const rolls = this.player.velocity > 0.6;
+    // Backwards the pedal for the brake is the gas of an automatic car, so there only the handbrake stops it.
+    const rolls = this.player.physics.speed > 0.6;
     return {
       steer: 0,
       gas: 0,
@@ -825,7 +865,7 @@ export class Game implements GameContext {
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
     this.rides?.update(dt);
     // Behind a menu a job goes on, but none begins because the car stands in its ring.
-    if (this.playing || jobs.current) jobs.update(dt, speed);
+    jobs.update(dt, speed, this.playing);
     this.navigator.update(dt);
     jobs.placeTarget();
     together.after(dt, controls.brake > 0.1);
@@ -834,7 +874,7 @@ export class Game implements GameContext {
 
     const c = player.physics;
     sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
-    player.sing(speed, dt);
+    if (!this.garageOpen) player.sing(speed, dt);
     player.mesh.update(
       {
         speed: c.speed,

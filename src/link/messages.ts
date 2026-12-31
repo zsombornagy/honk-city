@@ -135,6 +135,8 @@ export interface WishMessage {
   course: string;
   /** Only for cops and robbers. */
   rules: readonly number[];
+  /** An answer: the number of the game that was asked about. Another one may have begun on the way. */
+  about: number;
 }
 /**
  * Between two computers that get to know each other. The room deals with these itself. `hello` and `no` have to stay as they are for
@@ -292,7 +294,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     // Who, and how many seconds
     list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
-  wish: { wish: oneOf('cops', 'race', 'stop', 'yes', 'no'), course: text, rules: RULES },
+  wish: { wish: oneOf('cops', 'race', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
 };
 
 /**

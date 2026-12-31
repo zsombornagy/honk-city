@@ -135,7 +135,7 @@ export class Together implements TogetherView {
       ask: (question) => parts.ask(question),
       help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),
     };
-    this.match = new MatchPlay(game, player, jobs, world, (plays) => this.reply(plays));
+    this.match = new MatchPlay(game, player, jobs, world, (plays, about) => this.reply(plays, about));
     lobby.onEnter = (room) => this.enter(room);
     lobby.onLeave = () => this.quit();
     lobby.onTrouble = (trouble) => game.hud.toast(`👋 ${troubleText(trouble)}`, '', false, 6);
@@ -454,8 +454,8 @@ export class Together implements TogetherView {
     };
   }
   /** To the question of another player. */
-  reply(plays: boolean) {
-    this.wish({ kind: 'wish', wish: plays ? 'yes' : 'no', course: '', rules: [] });
+  reply(plays: boolean, about = this.match.state?.id ?? 0) {
+    this.wish({ kind: 'wish', wish: plays ? 'yes' : 'no', course: '', rules: [], about });
   }
   /** Somebody else is in the room: then a menu does not stop the world. */
   get inCompany() {
@@ -476,10 +476,10 @@ export class Together implements TogetherView {
   /** What this player has chosen last for cops and robbers. */
   readonly rules: CopsRules = { ...USUAL };
   start(game: 'cops' | 'race', course = '') {
-    this.wish({ kind: 'wish', wish: game, course, rules: game === 'cops' ? packRules(this.rules) : [] });
+    this.wish({ kind: 'wish', wish: game, course, rules: game === 'cops' ? packRules(this.rules) : [], about: 0 });
   }
   stop() {
-    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [] });
+    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], about: 0 });
   }
   /** Anybody may choose a game. The referee starts it. */
   private wish(wish: WishMessage) {

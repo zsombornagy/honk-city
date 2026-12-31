@@ -106,8 +106,8 @@ function computer() {
     },
   };
 }
-const YES = { kind: 'wish', wish: 'yes', course: '', rules: [] } as const;
-const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [] } as const;
+const YES = { kind: 'wish', wish: 'yes', course: '', rules: [], about: 0 } as const;
+const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 } as const;
 
 describe('between two looks of the referee', () => {
   /** A race of three that has begun. */
@@ -122,7 +122,7 @@ describe('between two looks of the referee', () => {
     one.say(RACE);
     alive();
     host.question!.answer(true);
-    two.say(YES);
+    two.say({ ...YES, about: host.match!.id });
     for (let t = 0; t < READY + 1; t += LOOK) alive();
     expect(host.match).toMatchObject({ phase: 'run', players: [0, 1, 2] });
     return { host, one, two };
@@ -175,7 +175,7 @@ describe('between two looks of the referee', () => {
       }
     };
     alive(LOOK);
-    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [180, 10, 1, 2] });
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [180, 10, 1, 2], about: 0 });
     alive(LOOK);
     expect(host.question?.title).toMatch(/Yellow Bean asks.*cops and robbers/);
     expect(host.question?.text).toBe('3 minutes · 10 seconds head start · 2 extra police cars');
@@ -185,7 +185,7 @@ describe('between two looks of the referee', () => {
     host.question!.answer(false);
     alive(0.5);
     expect(host.question).toBeUndefined();
-    two.say(YES);
+    two.say({ ...YES, about: host.match!.id });
     alive(READY + 1);
     // The others play without this one.
     expect(host.match).toMatchObject({ phase: 'run', players: [1, 2] });
@@ -213,7 +213,7 @@ describe('between two looks of the referee', () => {
       }
     };
     alive(LOOK);
-    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [60, 3, 1, 3] });
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [60, 3, 1, 3], about: 0 });
     alive(LOOK);
     host.question!.answer(true);
     alive(READY - 1);
@@ -316,7 +316,8 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
           g.stuck = false;
           show(g);
         } else if (what < 0.18) g.state.paused = !g.state.paused;
-        else if (what < 0.3 && !g.stuck) g.friend.say({ ...YES, wish: chance() < 0.85 ? 'yes' : 'no' });
+        else if (what < 0.3 && !g.stuck)
+          g.friend.say({ ...YES, wish: chance() < 0.85 ? 'yes' : 'no', about: host.match?.id ?? 0 });
         else if (what < 0.34) host.question?.answer(chance() < 0.85);
         else if (!g.stuck) show(g);
       }

@@ -202,6 +202,9 @@ export class TestBench {
   get looseThings() {
     return this.game.stage.scene.children.map((o) => ({ x: o.position.x, z: o.position.z, pieces: o.children.length }));
   }
+  get hoseOn() {
+    return this.game.effects.hose.mesh.visible;
+  }
   get loopAwake() {
     return this.game.loop.awake;
   }

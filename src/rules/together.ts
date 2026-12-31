@@ -160,10 +160,10 @@ export class Match {
     Object.assign(state, { phase: 'ready', clock: READY, robber: state.players[0] });
     if (state.game === 'cops') Object.assign(state, roundOf(state.players, 0, state.players[0], this.rules));
   }
-  /** Somebody says whether they play. Later answers change nothing. */
-  answer(id: number, plays: boolean) {
+  /** Somebody says whether they play. Later answers change nothing, and neither does one to an older question. */
+  answer(id: number, plays: boolean, about: number) {
     const { state } = this;
-    if (state.phase !== 'ask' || !state.players.includes(id) || state.yes.includes(id)) return;
+    if (state.phase !== 'ask' || state.id !== about || !state.players.includes(id) || state.yes.includes(id)) return;
     if (plays) state.yes = [...state.yes, id];
     else state.players = state.players.filter((p) => p !== id);
   }
