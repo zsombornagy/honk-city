@@ -341,6 +341,10 @@ export class Together implements TogetherView {
     }
     this.squads.update(dt, now);
   }
+  /** The own car was put somewhere: back on the road, to a place on the map, or to the start of a game. */
+  placed() {
+    this.bumps.placed();
+  }
   /** After the own car, the traffic and the police have moved. */
   after(dt: number, braking: boolean) {
     if (!this.active) return;

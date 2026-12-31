@@ -948,7 +948,14 @@ describe('bumps between players', () => {
     // The own car only moves a little in one long picture, and the other one all the way.
     expect(put(0, 5.7)).toEqual([]);
     expect(put(1.75, 0.5)).toMatchObject([{ kind: 'hit', to: 2, speed: 35, nz: 1 }]);
-    // Somebody who was far away has jumped here on the map. That is no crash.
+    // Somebody was put back on the road, right beside a friend who drives past. That is no crash either.
+    const back = setup();
+    back.player.physics.vz = 35;
+    back.bumps.update(0, 1, back.players.driving);
+    back.player.physics.z = 4.2;
+    back.bumps.placed();
+    expect(back.bumps.update(1, 1, back.players.driving)).toEqual([]);
+    // Somebody who was far away has jumped here on the map.
     const later = setup();
     later.player.physics.vz = 35;
     later.player.physics.z = -300;

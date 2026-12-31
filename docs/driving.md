@@ -31,7 +31,8 @@ An arcade car in about 160 lines instead of a physics library:
   slope. There every way out looked like a wall, and players sat in the mountain with one corner of the car in the open. Now each step begins with
   `outOfTheGround()`: the car is lifted onto the slope, or put back when that would be a jump up a cliff.
   A car that comes to stand across a thin wall was pushed to this side at one end and to that side at the other, and never came out. Now it
-  rolls off to the side where its middle is, and slowly pulls the end behind the wall along (`hitObstacles` in `playerCar.ts`). Nothing is ignored on the way: a version
+  slides off to the side where its middle is, and slowly pulls the end behind the wall along. Whether an end is behind something is asked
+  directly, between it and the middle (`cutOff` in `playerCar.ts`), and not guessed from an angle. Nothing is ignored on the way: a version
   that ignored the wall for a while let cars slide into houses.
   `PlayerCar.drive` calls `outOfTheGround()` before it measures a step, or the way back would count as movement and the picture would tremble.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than

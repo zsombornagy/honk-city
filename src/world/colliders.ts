@@ -31,6 +31,8 @@ export interface Hit {
   vz?: number;
 }
 const CELL = 24;
+/** Half as thick, in metres, is no house but a wall, and one wall has many pieces. */
+const THIN = 0.5;
 /** Over its walls a house has a roof of about so many metres. Above that a plane has room. */
 export const ROOF = 3;
 
@@ -95,8 +97,9 @@ export class Colliders {
               dx = ox / d;
               dz = oz / d;
             } else {
-              const ex = hw - Math.abs(dx),
-                ez = hd - Math.abs(dz);
+              // Out of a thin wall to its side, also where its next piece begins. There the nearer way out would lead into that one.
+              const ex = hw - Math.abs(dx) + (hd < THIN && hw > hd ? hw : 0),
+                ez = hd - Math.abs(dz) + (hw < THIN && hd > hw ? hd : 0);
               depth = r + Math.min(ex, ez);
               if (ex < ez) {
                 dx = Math.sign(dx) || 1;

@@ -19,7 +19,7 @@ import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 const STEP = 1 / 120;
 /** So fast, in m/s, a car slides off a wall that it stands across. */
 const SLIDE = 3;
-/** So far, in metres, a standing car is pushed out of something in one step. All at once would be a jump. */
+/** So far, in metres, a car that has slid off a wall is pushed away from it in one step. All at once would be a jump. */
 const NUDGE = 0.06;
 /** Seven changes without the clutch in a row. */
 const GEAR_WEAR = 0.15;
@@ -68,8 +68,8 @@ export class PlayerCar {
   private stepTime = 0;
   /** How far the car went in its last step. */
   private moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
-  /** In the last step it slid off a wall. Then an end in the middle of that wall goes on the same way, and not along the wall. */
-  private slides = false;
+  /** It is just sliding off a wall, and an end that comes out of that wall must not jump. */
+  private gently = false;
   /** Gear changes that no step has seen yet: a fast screen has frames without one. */
   private shift = { up: false, down: false };
 
@@ -336,7 +336,8 @@ export class PlayerCar {
       fz = Math.cos(c.yaw),
       radius = c.spec.width * 0.55,
       offset = Math.max(c.spec.length * 0.28, c.spec.length / 2 - radius);
-    let behind: { way: number; depth: number } | undefined;
+    let behind: Contact | undefined,
+      deep = false;
     // Between the two ends of a long car there would be room for a lamp post.
     for (const end of c.spec.length > LONG ? [1, -1, 0] : [1, -1]) {
       const hit = this.game.obstacles.hit(
@@ -349,16 +350,13 @@ export class PlayerCar {
       if (!hit) continue;
       // The car stands across a thin wall, or across the train: this end is behind it. Pushed out there, both ends would pull at the car, each to
       // its own side, and it would never come off.
-      const along = hit.nx * fx + hit.nz * fz,
-        inside = hit.depth > radius;
-      if (end ? along * end > 0.7 || (this.slides && inside) : inside) {
-        // The middle of a long car can be in the wall itself. Then either side is as good.
-        const way = end ? -end : along < 0 ? -1 : 1;
-        if (!behind || hit.depth > behind.depth) behind = { way, depth: hit.depth };
+      if ((hit.nx * fx + hit.nz * fz) * end > 0.02 && this.cutOff(fx * offset * end, fz * offset * end)) {
+        if (!behind || hit.depth > behind.depth) behind = hit;
         continue;
       }
       const { vx = 0, vz = 0 } = hit,
-        out = Math.min(hit.depth, NUDGE + 2 * STEP * Math.hypot(c.vx - vx, c.vz - vz));
+        out = this.gently ? Math.min(hit.depth, NUDGE + 2 * STEP * Math.hypot(c.vx - vx, c.vz - vz)) : hit.depth;
+      deep ||= hit.depth > out;
       c.x += hit.nx * out;
       c.z += hit.nz * out;
       const into = -((c.vx - vx) * hit.nx + (c.vz - vz) * hit.nz);
@@ -371,11 +369,17 @@ export class PlayerCar {
       c.yawRate += clamp((fz * hit.nx - fx * hit.nz) * end * into * 0.12, -2, 2);
       this.bump({ speed: into, nx: hit.nx, nz: hit.nz, end });
     }
-    this.slides = !!behind;
+    // Only then: whoever is pushed against a house by others must not sink into it.
+    this.gently = !!behind || deep;
     if (!behind) return;
-    // It rolls off to the side where its middle is, and the end that is further behind comes along. Nothing on the way lets it through.
-    c.x += fx * behind.way * SLIDE * STEP;
-    c.z += fz * behind.way * SLIDE * STEP;
+    // It slides off to the side where its middle is, and the end that is further behind comes along. Nothing on the way lets it through.
+    c.x -= behind.nx * SLIDE * STEP;
+    c.z -= behind.nz * SLIDE * STEP;
+  }
+  /** Whether something stands between the middle of the car and its end at (dx, dz) from there. */
+  private cutOff(dx: number, dz: number) {
+    const { x, y, z } = this.physics;
+    return [0, 0.25, 0.5, 0.75, 1].some((t) => this.game.obstacles.hit(x + dx * t, z + dz * t, 0.3, y + 0.5, () => {}));
   }
   /** Trees, stones and rails fly off. One feels it, but it neither stops nor breaks the car. */
   private knockAway(thing: object) {

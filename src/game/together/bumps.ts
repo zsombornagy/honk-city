@@ -19,6 +19,10 @@ export class Bumps {
   forget(id: number) {
     this.last.delete(id);
   }
+  /** The own car was put somewhere else, so nobody knows from where it came. */
+  placed() {
+    this.before.clear();
+  }
   /** After the own car has moved. Returns what the others have to hear. */
   update(now: number, me: number, others: readonly [number, OtherCar][]): HitMessage[] {
     const { player } = this,
