@@ -144,6 +144,20 @@ describe('a controller beside a wheel', () => {
     input.poll(0.016);
     expect(input.controllerButton('fix')).toBeUndefined();
   });
+  it('moves once for a press on a cross that is made of buttons and was chosen for menus', () => {
+    const { input, wheel: p } = both('standard'),
+      on = (index: number) => ({ id: WHEEL, n: 0, kind: 'button', index }) as const,
+      keys = (index: number) => {
+        press(p, index);
+        input.poll(0.016);
+        const seen = [...input.menuKeys];
+        press(p, index, 0);
+        input.poll(0.016);
+        return seen;
+      };
+    input.bindings = { ...input.bindings!, actions: { menuUp: on(12), menuDown: on(13) } };
+    expect([keys(12), keys(13), keys(14)]).toEqual([['prev'], ['next'], ['left']]);
+  });
   it('does not take the little cross of the wheel away', () => {
     const { input, wheel } = both('standard');
     press(wheel, 13);

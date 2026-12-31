@@ -17,13 +17,22 @@ let shown = 0;
 
 /** The car drives in pieces of so many milliseconds, each as long as the transition in index.html. */
 const PIECE = 500;
-let piece = -PIECE;
+let piece = -PIECE,
+  /** How far the work is, and the clock that sends the car there when its piece ends. */
+  far = 0,
+  next: ReturnType<typeof setTimeout> | undefined;
 /** Never sends it somewhere else in the middle of a piece: Safari then jumps to and fro, because the page and the screen do not agree on where the car is. */
 function drive(part: number) {
-  const now = performance.now();
-  if (now - piece < PIECE && part < 1) return;
-  piece = now;
-  track.style.transform = `translateX(${part * 100}%)`;
+  far = part;
+  const wait = piece + PIECE - performance.now();
+  if (wait > 0 && part < 1) {
+    next ??= setTimeout(() => drive(far), wait);
+    return;
+  }
+  clearTimeout(next);
+  next = undefined;
+  piece = performance.now();
+  track.style.transform = `translateX(${far * 100}%)`;
 }
 
 /** Shows the progress, and gives the browser a moment to draw it when the last one was long ago. */

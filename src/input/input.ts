@@ -404,9 +404,12 @@ export class Input {
       if (y > 0.6) menu.add('down');
       if (x < -0.6) menu.add('left');
       if (x > 0.6) menu.add('right');
-      const { menu: open } = chosen(BUTTONS, this.buttonChoices);
+      const { menu: open } = chosen(BUTTONS, this.buttonChoices),
+        // Means what it was chosen for, and not the usual thing as well: that would be two steps for one press.
+        own = MENU_BUTTONS.map((a) => this.bindings?.actions[a]);
       p.buttons.forEach((v, i) => {
         if (v <= 0.5 || !(controllers.includes(p) || CROSS_AND_BACK.includes(i))) return;
+        if (own.some((c) => c?.kind === 'button' && c.index === i && c.id === p.id && c.n === p.n)) return;
         // What opens the menu closes it as well.
         const does = CONTROLLER_MENU[i] ?? (i === open && 'back');
         if (does) menu.add(does);
