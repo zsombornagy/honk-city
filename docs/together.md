@@ -279,7 +279,8 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
    shortest way out. The car with the lower number always goes to the same side, because two computers that see the cars a few
    centimetres differently must not choose the same side for both. They are apart after two steps at most.
 8. On a slow computer two fast cars can be deep in each other before anybody has looked. Then it goes back along the way they came, to
-   where they touched first. Otherwise they would slip past each other without a scratch.
+   where they touched first. Otherwise they would slip past each other without a scratch. Only while they come closer: two that already part
+   would be pulled right through each other.
 
 ### Traffic and police of others
 
@@ -337,7 +338,7 @@ beaten is worth 15 coins more; the last one loses nothing.
 
 **A wish waits, and belongs to somebody.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
 all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in. When the one who
-wished has left by then, or is still not there, the next one's wish counts, and without another wish nothing begins. The tiles
+wished has left by then, or is still not there, the next one's wish counts, with 3 seconds of its own, and without another wish nothing begins. The tiles
 can still be selected then, and pressing them does nothing: if they could not, the selection would move to *Close the room* under the thumb of somebody
 with a wheel.
 

@@ -11,7 +11,8 @@ import { type Station, stations, sweep } from './sweep';
 const INSIDE = 6.5,
   THICK = 0.9;
 /** The tunnel comes out of the mountain so many metres: there it is covered by a roof of its own. */
-const OUTSIDE = 46;
+const OUTSIDE = 46,
+  COVERED = 14;
 /** Metres from lamp to lamp under the ceiling. */
 export const LAMP_EVERY = 14;
 
@@ -37,13 +38,26 @@ export function findTunnels(): Tunnel[] {
 /** Where the ground has to stay away. */
 export const tunnelMouths = (): Hole[] =>
   findTunnels().flatMap(({ line }) =>
-    [
-      [line[0], 1],
-      [line[line.length - 1], -1],
-    ].map(([s, way]) => {
-      const { x, y, z, rx, rz } = s as Station,
-        w = way as number;
-      return { x, y: y + 8.4, z, dx: rz * w, dz: -rx * w, half: INSIDE + THICK * 0.6, long: OUTSIDE };
+    [line, [...line].reverse()].map((way) => {
+      const [{ x, y, z, s }] = way,
+        // The way in is that of the first metres, and further in one sees how much the tunnel bends.
+        next = way[1],
+        far = way.find((p) => Math.abs(p.s - s) >= OUTSIDE) ?? way[way.length - 1],
+        first = Math.hypot(next.x - x, next.z - z),
+        [dx, dz] = [(next.x - x) / first, (next.z - z) / first],
+        into = (far.x - x) * dx + (far.z - z) * dz,
+        across = (far.x - x) * dz - (far.z - z) * dx;
+      return {
+        x,
+        y,
+        z,
+        dx,
+        dz,
+        half: INSIDE + THICK * 0.6,
+        long: OUTSIDE,
+        bend: across / into ** 2,
+        rise: (far.y - y) / into,
+      };
     }),
   );
 
@@ -93,11 +107,25 @@ export function makeTunnels(): THREE.Object3D[] {
     lamps.origin(0, 0, 0);
     // A shell on the outside, as long as the mountain does not cover it, and a front of big stones
     for (const [end, way] of [
-      [line.filter((p) => p.s < from + OUTSIDE), 1],
-      [line.filter((p) => p.s > to - OUTSIDE), -1],
+      // Longer than the hole in the ground, or one would look down on the road behind its end.
+      [line.filter((p) => p.s < from + OUTSIDE + COVERED), 1],
+      [line.filter((p) => p.s > to - OUTSIDE - COVERED), -1],
     ] as const) {
       const R = SHELL.half;
       inner.shape(sweep(end, [[-R, -3], ...arch(R, SHELL.up), [R, -3]], 0x9c9484, 4));
+      for (const side of [-1, 1])
+        for (let i = 1; i < end.length; i++) {
+          const piece = [end[i - 1], end[i]];
+          if (!piece.some((p) => falls(p, side))) continue;
+          const [near, far] = [side * (INSIDE - 0.35), side * (R - 0.1)],
+            parapet: [number, number][] = [
+              [near, 5.4],
+              [near, 7.7],
+              [far, 7.7],
+              [far, 3],
+            ];
+          inner.shape(sweep(piece, side > 0 ? parapet : parapet.reverse(), 0xa39781, 4));
+        }
       const s = way > 0 ? end[0] : end[end.length - 1];
       // The front looks out, along (0, 0, -1) in its own space.
       const f = new Batch().origin(s.x, s.y, s.z, Math.atan2(s.rz * way, -s.rx * way));
@@ -165,13 +193,27 @@ export function makeTunnels(): THREE.Object3D[] {
   }
   return all;
 }
+/** The walls of a tunnel are so high over its road, and so much higher where one could fall down beside the roof. */
+const WALL = 7,
+  PARAPET = 10;
+/**
+ * Beside the roof the meadow is lower here. Whoever slid down at the side stood across the wall, with one end in the tunnel and the other one
+ * outside, and never came out again. So there is a parapet. Where the meadow is as high as the walls, one can cross.
+ */
+const falls = (p: Station, side: number) =>
+  [INSIDE, INSIDE + 1.5, INSIDE + 3].some((r) => {
+    const x = p.x + p.rx * r * side,
+      z = p.z + p.rz * r * side;
+    return land.open(x, z) < p.y + WALL;
+  });
 export const tunnelWalls = (): Collider[] =>
   findTunnels().flatMap(({ line }) =>
     line.slice(1).flatMap((b, i) => {
       const a = line[i];
       return [-1, 1].map((s) => {
-        const r = s * (INSIDE + 0.1);
-        return wallBetween(a.x + a.rx * r, a.z + a.rz * r, b.x + b.rx * r, b.z + b.rz * r, 0.4, a.y - 3, a.y + 7);
+        const r = s * (INSIDE + 0.1),
+          high = falls(a, s) || falls(b, s) ? PARAPET : WALL;
+        return wallBetween(a.x + a.rx * r, a.z + a.rz * r, b.x + b.rx * r, b.z + b.rz * r, 0.4, a.y - 3, a.y + high);
       });
     }),
   );

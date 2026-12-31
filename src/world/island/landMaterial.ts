@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { detailEye } from '../../graphics/dissolve';
 import { addWorldPosition, noiseTexture, patch, swap } from '../../graphics/shaders';
 import { surface, TILE, TURF } from '../../graphics/textures';
-import { SNOW_LINE } from '../plan';
+import { SHELL, SNOW_LINE } from '../plan';
 
-/** A box without ground: the mouth of a tunnel. Middle of its near end, the way in, half its width, its length, its top. */
+/**
+ * A place without ground: the mouth of a tunnel. The middle of the road at its near end, the way in, half its width, and its length. `bend` and `rise`
+ * say how far the tunnel goes to the side with the square of the way, and up with the way. A straight box left holes beside the roof, and one saw the sky in the meadow.
+ */
 export interface Hole {
   x: number;
   y: number;
@@ -13,6 +16,8 @@ export interface Hole {
   dz: number;
   half: number;
   long: number;
+  bend: number;
+  rise: number;
 }
 /** Between these distances the fine ground takes the shape of the rough one, so that nobody sees them change places. */
 const MELTS = [235, 325] as const;
@@ -42,6 +47,7 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       sandBumps: { value: sand.normalMap },
       holeAt: { value: mouths.map((h) => new THREE.Vector4(h?.x ?? 1e6, h?.y ?? 0, h?.z ?? 1e6, h?.half ?? 0)) },
       holeWay: { value: mouths.map((h) => new THREE.Vector3(h?.dx ?? 0, h?.dz ?? 1, h?.long ?? 0)) },
+      holeBend: { value: mouths.map((h) => new THREE.Vector2(h?.bend ?? 0, h?.rise ?? 0)) },
     });
     shader.vertexShader = swap(
       swap(
@@ -69,6 +75,7 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       uniform sampler2D sandBumps;
       uniform vec4 holeAt[${MOST_HOLES}];
       uniform vec3 holeWay[${MOST_HOLES}];
+      uniform vec2 holeBend[${MOST_HOLES}];
       varying vec4 vKinds;
       float cracks(vec3 p, vec3 n){
         vec3 w = abs(n); w /= w.x + w.y + w.z;
@@ -82,7 +89,10 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       `for (int i = 0; i < ${MOST_HOLES}; i++) {
         vec2 off = vWorld.xz - holeAt[i].xz;
         float into = dot(off, holeWay[i].xy);
-        if (into > 0.0 && into < holeWay[i].z && abs(off.x * holeWay[i].y - off.y * holeWay[i].x) < holeAt[i].w && vWorld.y < holeAt[i].y) discard;
+        float across = off.x * holeWay[i].y - off.y * holeWay[i].x - holeBend[i].x * into * into;
+        // Only what is below the round roof. It has corners, so a little less than round.
+        float roof = ${SHELL.walls.toFixed(2)} + ${(SHELL.up - 0.1).toFixed(2)} * sqrt(max(0.0, 1.0 - across * across / ${(SHELL.half ** 2).toFixed(2)}));
+        if (into > 0.0 && into < holeWay[i].z && abs(across) < holeAt[i].w && vWorld.y < holeAt[i].y + holeBend[i].y * into + roof) discard;
       }
       vec2 landUv = vWorld.xz / ${TILE.toFixed(1)};
       vec3 up = normalize(vFacing);

@@ -65,7 +65,8 @@ function between(c: Flat, a: Flat, b: Flat): Flat {
  */
 function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number): Contact | undefined {
   const speed = Math.hypot(v.x, v.z);
-  if (speed < FAST) return undefined;
+  // Those who part already have met long ago, and going back would lead right through each other.
+  if (speed < FAST || dot(c, v) >= 0) return undefined;
   const x = v.x / speed,
     z = v.z / speed;
   for (let back = STEP; back <= BACK; back += STEP) {

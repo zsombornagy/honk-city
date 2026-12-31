@@ -40,7 +40,7 @@ cannot reach, add it there first and see it fail.
 | `licences.test.ts` | The licence of everything in the published game is shown, also of what a package brings along |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
-| `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, nobody falls from the meadow into the tunnel, and there is a way from everywhere to everywhere |
+| `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, nobody falls from the meadow into the tunnel or gets caught beside its roof, and there is a way from everywhere to everywhere |
 | `coast.test.ts` | The coast of Honk City: wet where it is drawn, no square, nothing in the sea that stood on land, unchanged at the bridges; the pond in town |
 | `nature.test.ts` | Birds land on dry ground and fly away before a car is there; butterflies and birds sleep at night; none of them takes numbers from the luck of the game; the beam over a ring hangs high |
 | `towns.test.ts`, `places.test.ts` | Every lane is free, every house stands well and can be reached, places and stars are where a car can go |
@@ -65,6 +65,7 @@ cannot reach, add it there first and see it fail.
 | `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
 | `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill; that a car pushed into a slope comes out again |
+| `playerCar.test.ts` | The picture between two steps: a car that is put back on its slope does not tremble |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
 | `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |

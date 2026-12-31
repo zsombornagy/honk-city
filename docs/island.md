@@ -62,6 +62,8 @@ an arrow, a police car or a robot finds its way from a pizzeria to a mountain hu
   bridge, below it with the river; in the mountain with the tunnel, on top with the meadow.
   At both ends the mountain is lower than the tunnel. There the roof of the tunnel (`SHELL`) is the ground for whoever is on top, or
   they would count as being inside and fall through the meadow.
+  Beside the roof the meadow is lower still. Whoever slid down there stood across the thin wall of the tunnel and never came out, so
+  a parapet stands on both sides wherever one could fall (`falls` in `tunnel.ts`).
 - **Roads cut the land.** A road follows the land, but never steeper than 8.5 %, unless its two ends leave no choice: bridges reach
   13 %, the track to the summit 15 %. Near it the
   land is pulled up or down to the road, which makes the rock faces beside the bends.
@@ -99,7 +101,8 @@ Trees, stones, cacti and crash barriers can be knocked away one by one. How that
 [decisions.md](decisions.md), number 40.
 
 `landMaterial.ts` decides the look of the ground from height, slope and region: grass, forest floor, sand, rock on steep
-places, snow above 165 m. It also leaves out the ground in front of the tunnel mouths.
+places, snow above 165 m. It also leaves out the ground in the tunnel mouths, in the shape of the
+round roof and along the bend of the tunnel (`Hole`).
 
 After a jump from the map, and for photos, everything near is built at once behind a dark screen.
 

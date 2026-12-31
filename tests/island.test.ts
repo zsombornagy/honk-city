@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
+import { makeColliders } from '../src/world/colliders';
+import { addIslandColliders } from '../src/world/island';
 import {
   freshWater,
   land,
@@ -185,4 +187,56 @@ describe('the mountain above the tunnel', () => {
       expect(Math.hypot(car.x - end.x, car.z - end.z)).toBeLessThan(12);
     }
   });
+  it('lets nobody get caught beside the roof, whichever way one drives off', () => {
+    const walls = makeColliders(makeLayout());
+    addIslandColliders(walls);
+    const caught: string[] = [];
+    let runs = 0;
+    for (const id of ['bean', 'monster', 'rocket', 'bus']) {
+      const spec = CAR_SPECS.find((c) => c.id === id)!,
+        radius = spec.width * 0.55,
+        offset = Math.max(spec.length * 0.28, spec.length / 2 - radius);
+      /** Says whether the car came further than `enough` metres. */
+      const drive = (car: CarPhysics, enough: number, seconds: number, gas: number, brake: number, steer: number) => {
+        const { x, z } = car;
+        for (let t = 0; t < seconds * 120; t++) {
+          car.step({ steer, gas, brake, clutch: 0 } as never, 1 / 120);
+          car.bumped = 0;
+          // As in `hitObstacles` of the player's car
+          for (const end of spec.length > 5 ? [1, -1, 0] : [1, -1]) {
+            const x = car.x + Math.sin(car.yaw) * offset * end,
+              z = car.z + Math.cos(car.yaw) * offset * end,
+              hit = walls.hit(x, z, radius, car.y + 0.5, () => {});
+            if (!hit) continue;
+            car.x += hit.nx * hit.depth;
+            car.z += hit.nz * hit.depth;
+            const into = -(car.vx * hit.nx + car.vz * hit.nz);
+            if (into <= 0) continue;
+            car.vx += hit.nx * into * 1.3;
+            car.vz += hit.nz * into * 1.3;
+          }
+          if (Math.hypot(car.x - x, car.z - z) > enough) return true;
+        }
+        return false;
+      };
+      for (const i of [1, 3, -2, -4])
+        for (let way = 0; way < 8; way++) {
+          const p = points.at(i)!,
+            car = new CarPhysics(spec, ground);
+          car.place(p.x, p.z, (way * Math.PI) / 4 + 0.2);
+          runs++;
+          // Whoever is that far away is not beside the roof any more.
+          if (drive(car, 25, 4, 1, 0, 0)) continue;
+          const free = [
+            [0, 1, 0],
+            [0, 1, 1],
+            [1, 0, -1],
+            [1, 0, 1],
+          ].some(([gas, brake, steer]) => drive(car, 3, 2.5, gas, brake, steer));
+          if (!free) caught.push(`${id} from ${i}, way ${way}`);
+        }
+    }
+    expect(runs).toBe(128);
+    expect(caught).toEqual([]);
+  }, 20_000);
 });

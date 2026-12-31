@@ -44,12 +44,20 @@ export class Referee {
    * one who wanted it. For others it only waits a moment.
    */
   private begin(now: number, everybody: readonly Contender[], coming: boolean) {
-    const [first] = this.wishes.values();
-    if (!first || (coming && now < first.until)) return;
-    const players = everybody.map((c) => c.id),
-      wish = [...this.wishes].find(([from]) => players.includes(from))?.[1];
+    const players = everybody.map((c) => c.id);
+    for (const [from, wish] of this.wishes) {
+      // Each wish has its own patience: a newer one may be of somebody who is still coming in.
+      if (coming && now < wish.until) return;
+      this.wishes.delete(from);
+      if (players.includes(from)) {
+        this.start(wish, players, everybody);
+        return;
+      }
+    }
+  }
+  private start(wish: WishMessage, players: readonly number[], everybody: readonly Contender[]) {
     this.wishes.clear();
-    if (this.match || !wish || wish.wish === 'stop' || players.length < 2) return;
+    if (this.match || wish.wish === 'stop' || players.length < 2) return;
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
     this.match = new Match(++this.count, wish.wish, players, this.place, wish.course, cars);
   }

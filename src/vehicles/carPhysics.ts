@@ -175,7 +175,7 @@ export class CarPhysics {
    * ground, and there every way out looks like a wall: nobody ever came out again. So it is lifted onto the slope, or, when that
    * would be a jump up a wall, put back to where it was.
    */
-  private outOfTheGround() {
+  outOfTheGround() {
     const { good } = this,
       ground = this.ground.height(this.x, this.z, this.y),
       deep = ground - this.y;

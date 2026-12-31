@@ -22,7 +22,9 @@ export interface TunnelPlace {
 /** Tells all materials where the tunnel is. `line` may have any number of points. */
 export function setTunnel(line: readonly TunnelPlace[]) {
   TUNNEL.tunnelLine.value.forEach((v, i) => {
-    const p = line[Math.round((i / (POINTS - 1)) * (line.length - 1))];
+    // Close together at both ends, where there is a meadow around the tunnel, and far apart in the middle, where there is only rock.
+    const t = i / (POINTS - 1),
+      p = line[Math.round((t - 0.13 * Math.sin(t * Math.PI * 2)) * (line.length - 1))];
     v.set(p.x, p.y, p.z, p.s - line[0].s);
   });
 }
@@ -65,7 +67,11 @@ export function darkenTunnels(lampEvery: number) {
       float t = clamp(dot(spot.xz - a.xz, d) / dot(d, d), 0.0, 1.0), far = distance(spot.xz, a.xz + d * t);
       if (far < best) { best = far; along = mix(a.w, b.w, t); up = spot.y - mix(a.y, b.y, t); }
     }
-    if (best > 6.9 || up > 7.75 || up < -1.5) return vec2(0.0);
+    // As round as the ceiling. A box would also make the meadow beside the roof dark. Further in, the few points of the line cut the bends, and
+    // there is only rock around.
+    float loose = clamp(min(along, tunnelLine[${POINTS - 1}].w - along) * 0.012, 0.0, 2.0);
+    float ceiling = 3.55 + 4.2 * sqrt(max(0.0, 1.0 - best * best / 43.6)) + loose;
+    if (best > 6.9 + loose || up > ceiling || up < -1.5) return vec2(0.0);
     return vec2(smoothstep(-4.0, 34.0, min(along, tunnelLine[${POINTS - 1}].w - along)), along);
   }`;
   chunk.lights_fragment_end += `

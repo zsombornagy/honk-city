@@ -11,6 +11,7 @@ import {
   onTarmac,
   planCountry,
   SEA,
+  SHELL,
   SNOW_LINE,
 } from '../plan';
 import { DRAWN } from './terrain';
@@ -46,6 +47,11 @@ export class Meadow {
     }
     this.field.update(time, camera, camera.y - land.drawn(camera.x, camera.z));
   }
+  /** Where the roof of a tunnel looks out of the meadow, the grass would stand on the road below. */
+  private underRoof(x: number, z: number, y: number) {
+    const over = land.roads.overAt(x, z, 4);
+    return over?.over === 'tunnel' && y < over.y + SHELL.walls + SHELL.up + 1;
+  }
   /** On the pavement of a town. A lawn between houses lies on top of it, and has grass. */
   private paved(x: number, z: number) {
     const on = this.squares.filter(({ x: sx, z: sz, w, round }) =>
@@ -71,6 +77,7 @@ export class Meadow {
           steep < 0.6 &&
           inRegion('desert', x, z) < 0.4 &&
           !land.roads.near(x, z, 2.2) &&
+          !this.underRoof(x, z, y) &&
           !this.paved(x, z) &&
           !(HONK_CITY && onTarmac(x, z, 2)) &&
           !inYard(x, z) &&

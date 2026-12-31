@@ -225,6 +225,8 @@ export class PlayerCar {
     this.shift.down ||= controls.shiftDown;
     this.stepTime += dt;
     while (this.stepTime >= STEP) {
+      // Before the step is measured: being put back on the slope is no movement that goes on in the picture.
+      if (!this.ride) this.physics.outOfTheGround();
       const { x, y, z, yaw, pitch, roll } = this.physics;
       if (this.ride) this.stepRide(this.ride, controls);
       else {

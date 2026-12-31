@@ -420,6 +420,16 @@ describe('the referee', () => {
     expect(never.update(0.1, 9, two, true)).toBeUndefined();
     expect(never.update(0.1, 9.1, [...two, somebody(2)])).toBeUndefined();
   });
+  it('gives each wish its own patience', () => {
+    const referee = new Referee(() => 0),
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id } as const;
+    // Number 3 has wished and is gone, without ever saying where it was. Number 1 comes in only now.
+    referee.grant(race, 3, 0);
+    referee.left(3, 0);
+    referee.grant(race, 1, 2.8);
+    expect(referee.update(0.1, 3, [somebody(0)], true)).toBeUndefined();
+    expect(referee.update(0.1, 3.1, two)?.players).toEqual([0, 1]);
+  });
   it('tells about five times a second how it stands', () => {
     const referee = new Referee(() => 0);
     referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0, 0);
@@ -721,6 +731,15 @@ describe('two players who bump into each other', () => {
           const after = { ...a, x: a.x + one.nx * one.depth, z: a.z + one.nz * one.depth, vx: 0, vz: 0 };
           expect(playersTouch(after, { ...b, vx: 0, vz: 0 })?.depth ?? 0).toBeLessThan(0.3);
         }
+  });
+  it('go on parting when they part already, however fast and however deep they are in each other', () => {
+    const put = (z: number, vz: number) => bumperOf(CAR_SPECS[0], { x: 0, y: 0, z, vx: 0, vz, yaw: 0 });
+    for (const lower of [true, false]) {
+      const hit = playersTouch(put(-2, -6), put(0, 3), lower)!;
+      expect(hit.speed).toBeLessThanOrEqual(0);
+      expect(hit.depth).toBeLessThan(3);
+      expect(Math.hypot(hit.mine.vx, hit.mine.vz)).toBe(0);
+    }
   });
   it('are thrown back along the road head-on, and to the side from the side', () => {
     const spec = CAR_SPECS.find((c) => c.id === 'bus')!,
