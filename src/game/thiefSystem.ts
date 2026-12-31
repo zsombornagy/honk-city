@@ -6,12 +6,17 @@ import type { PlayerCar } from './playerCar';
 import { Thief } from './pursuit/thief';
 
 const DARK_PAINT = 0x23252b;
+/** Harder than so many m/s is a hit. So is staying at the bumper of the thief for so many seconds: whoever pushes him along the street has him as well. */
+const HARD = 2,
+  PUSHED = 2;
 
 /** The thief is there as long as a job chases it. Its stops move along with the car, and a hard bump is an arrival. */
 export class ThiefSystem {
   readonly thief = new Thief();
   /** After a bump the thief is safe for a moment, so one crash does not count three times. */
   private pause = 0;
+  /** Seconds at the bumper. */
+  private pushed = 0;
 
   constructor(
     private readonly game: GameContext,
@@ -42,9 +47,13 @@ export class ThiefSystem {
     const { obstacles, ground, loose } = this.game;
     this.thief.update(dt, time, body, { obstacles, ground, loose, traffic: this.traffic() });
     Object.assign(job.stop.spot, { x: car.x, y: car.y, z: car.z });
-    const hard = this.player.hitChaser(car.touch(body), 0.3);
-    if (hard > 2 && this.pause < 0) {
+    const contact = car.touch(body),
+      hard = this.player.hitChaser(contact, 0.3);
+    // They come apart for a moment again and again, and that does not count.
+    this.pushed = contact ? this.pushed + dt : Math.max(0, this.pushed - dt * 0.5);
+    if ((hard > HARD || this.pushed > PUSHED) && this.pause < 0) {
       this.pause = 1.3;
+      this.pushed = 0;
       const { vx, vz } = this.player.physics;
       effects.debris.burst(car.x, car.y + 1, car.z, vx, vz, 10, DARK_PAINT);
       this.jobs.arrive(job);

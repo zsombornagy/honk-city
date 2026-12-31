@@ -133,6 +133,8 @@ stateDiagram-v2
 ### The thief
 
 - The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
+- A hit is a bump at more than 2 m/s, or two seconds at his bumper (`ThiefSystem`). With real cars one can push somebody along a whole street, and without the second
+  rule nothing would come of it.
 - The cars of the police and the thief are real cars: see [below](#how-they-drive).
 
 ### How they drive
