@@ -474,6 +474,8 @@ const tests = {
       await joinRoom(c, (await a.view()).code);
       await wait(0.4);
       const dizzy = await a.ask(() => window.bench.traffic.filter((d) => d.dizzy > 0).length);
+      await c.ask(() => window.bench.together.leave());
+      await until('it has gone', async () => (await a.see()).others.length === 1);
       await c.page.context().close();
       assert.ok(dizzy < 3, `${dizzy} cars stand still`);
     });
