@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
+import { handMaterial } from '../../graphics/clockHands';
 import { dissolve, sample } from '../../graphics/dissolve';
 import { roomMaterial } from '../../graphics/rooms';
 import { type SurfaceKind, surface } from '../../graphics/textures';
@@ -195,7 +196,7 @@ export class Settlements {
   /** See `sample`. */
   samples(): THREE.Mesh[] {
     const sign = signMesh('', 8, 1, '#fff').material as THREE.Material;
-    return this.coming.samples([...WALLS.map(surface), plain, metal, glass, roomMaterial(), sign]);
+    return this.coming.samples([...WALLS.map(surface), plain, metal, glass, roomMaterial(), handMaterial(), sign]);
   }
   update(camera: THREE.Vector3, time: number, atOnce: number) {
     for (const [i, m] of this.blades.entries()) m.rotation.z = time * 0.7 + i * 1.3;

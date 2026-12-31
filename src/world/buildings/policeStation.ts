@@ -8,7 +8,7 @@ export const policeStation: DrawBuilding = (a, b) => {
   a.get('stucco').wall(b.color, w, h, d);
   a.plain.box(b.accent, w + 0.06, 1, d + 0.06).box(b.accent, w + 0.08, 0.5, d + 0.08, 0, 3.6);
   a.side(b, 0, () => {
-    for (const x of [-9.8, 9.8]) a.within(x, 0, 0.02, () => a.storefront(6.6, 3.2, 0x7d8791, 0x4a7396));
+    for (const x of [-9.8, 9.8]) a.within(x, 0, 0.02, () => a.storefront(6.6, 3.2, 0x7d8791, 0x4a7396, 'office'));
     a.plain.box(b.accent, 8, 0.4, 3, 0, 3.7, 1.5);
     for (const x of [-3.4, 3.4]) a.metal.cylinder(0xc9cdd1, 0.12, 0.12, 3.7, x, 0, 2.7, 12);
     for (const x of [-1.05, 1.05]) a.door(x, b.accent, 1.7, 2.8);

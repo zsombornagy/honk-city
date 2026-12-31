@@ -5,7 +5,8 @@ import { css, WHITE } from './colors';
 export const hospital: DrawBuilding = (a, b) => {
   const { w, d, h } = b;
   a.plain.box(0xdfe4e8, w, 3.4, d);
-  for (const s of [0, 1, 2, 3] as const) a.side(b, s, (len) => a.storefront(len - 0.6, 3.1, 0x7d8791, 0x5a8fb0), 0.02);
+  for (const s of [0, 1, 2, 3] as const)
+    a.side(b, s, (len) => a.storefront(len - 0.6, 3.1, 0x7d8791, 0x5a8fb0, 'office'), 0.02);
   a.get('panel').wall(0xf4f7fa, w, h - 3.4, d, 0, 3.4, 0, 0, 3.2);
   for (const y of [3.3, h - 0.1]) a.plain.box(b.accent, w + 0.2, 0.3, d + 0.2, 0, y);
   // A glass stairwell and the entrance for ambulances

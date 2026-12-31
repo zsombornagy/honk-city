@@ -60,9 +60,7 @@ export const school: DrawBuilding = (a, b) => {
             -turn,
           );
         }
-        a.plain
-          .box(DARK, 0.08, 0.9, 0.04, 0, 4.1, 0.12)
-          .add(new THREE.BoxGeometry(0.62, 0.09, 0.04), DARK, 0.26, 4.22, 0.12, 0, 0, 0.45);
+        a.clockHands(1.15, 4.1, 0.13);
       });
     a.within(0, 6.4, 0, () => a.hipRoof(b.accent, 4.2, 3.2, 4.2, 0.2, 0.3));
     a.metal.cylinder(0xd8b25a, 0.03, 0.05, 1.6, 0, 9.7, 0, 8);

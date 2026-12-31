@@ -81,6 +81,11 @@ architect moves, all batches move along, also one that was fetched earlier: `wal
 **Rooms behind the windows** (`src/graphics/rooms.ts`) are not built. A pane is one flat rectangle; for each pixel the
 shader follows the line of sight into an imagined box and finds the wall, the floor or the shelf that it hits. So a room
 moves correctly when one drives past, for the price of two triangles. Far office windows are painted into the wall.
+There are homes, shops, and offices: the hospital and the police station have a desk, a noticeboard and chairs, because with shelves full of
+goods they looked like one more shop. The number of the room says which: from 1 up it is an office.
+
+**Clocks** (`src/graphics/clockHands.ts`) on churches, the school, the town hall and at the stations show the time of the game. The hands are parts of
+the big mesh of their block, so nothing can turn them one by one. Each corner of a hand knows where it is on its clock, and the shader turns it there.
 
 Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which
 dissolves from 120 to 165 m.
@@ -90,7 +95,7 @@ dissolves from 120 to 165 m.
 | File | How it works |
 |---|---|
 | `roads.ts`, `decals.ts` | Roads, and flat stains on them: cracks, patches, manholes, arrows, leaves, dirt along walls. All stains are one mesh with one picture |
-| `water.ts` | Sea and pond: waves in the shader, foam at the shore. Two small pictures tell the shader how far the coast is: a coarse one of the whole world and a fine one of Honk City |
+| `water.ts` | Sea and pond: waves in the shader, foam at the shore. Two small pictures tell the shader how far the coast is: a coarse one of the whole world and a fine one of Honk City. At night it mirrors only the dark part of the sky: that sky has a row of street lamps in it for cars and windows, and out at sea they were two warm spots without a reason |
 | `grassField.ts` | 15,000 tufts that always stand around the eye. The shader moves each to the nearest place in a repeating pattern, so none is ever made or removed. A mask keeps them off roads, sand and houses. Some tufts carry flowers: single daisies on lawns, whole patches of one colour in wild meadows |
 | `greenery.ts` | Trees and bushes of cards with leaves that move in the wind |
 

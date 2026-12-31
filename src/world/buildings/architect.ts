@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { makeRng, pick, type Rng } from '../../core/math';
 import { Batch } from '../../graphics/batch';
-import { roomMaterial, roomPane } from '../../graphics/rooms';
+import { clockHand, handMaterial } from '../../graphics/clockHands';
+import { type Inside, roomMaterial, roomPane } from '../../graphics/rooms';
 import { type SurfaceKind, surface } from '../../graphics/textures';
 import { glass, metal, plain } from '../materials';
 import { type Building, KERB } from '../plan';
@@ -25,7 +26,7 @@ export class Architect {
   rng: Rng = Math.random;
 
   /** Parts of one material, placed where the architect works at the moment. */
-  get(name: SurfaceKind | 'plain' | 'metal' | 'glass' | 'rooms'): Batch {
+  get(name: SurfaceKind | 'plain' | 'metal' | 'glass' | 'rooms' | 'hands'): Batch {
     let b = this.batches.get(name);
     if (!b) {
       b = new Batch();
@@ -56,8 +57,10 @@ export class Architect {
               ? glass
               : name === 'rooms'
                 ? roomMaterial()
-                : surface(name as SurfaceKind);
-      const mesh = b.mesh(material, name !== 'glass' && name !== 'rooms');
+                : name === 'hands'
+                  ? handMaterial()
+                  : surface(name as SurfaceKind);
+      const mesh = b.mesh(material, name !== 'glass' && name !== 'rooms' && name !== 'hands');
       if (!mesh) continue;
       mesh.userData.fine = name === 'metal';
       out.push(mesh);
@@ -98,7 +101,7 @@ export class Architect {
   window(x: number, y: number, w: number, h: number, frame = WHITE, shutters?: number, sill = STONE) {
     const f = 0.09,
       p = this.plain;
-    this.within(0, 0, 0.035, () => this.get('rooms').shape(roomPane(w, h, x, y, 0.8, this.rng(), false)));
+    this.within(0, 0, 0.035, () => this.get('rooms').shape(roomPane(w, h, x, y, 0.8, this.rng(), 'home')));
     p.box(frame, f, h, 0.14, x - w / 2 + f / 2, y, 0.03).box(frame, f, h, 0.14, x + w / 2 - f / 2, y, 0.03);
     p.box(frame, w, f, 0.14, x, y, 0.03).box(frame, w, f, 0.14, x, y + h - f, 0.03);
     p.box(frame, 0.05, h, 0.09, x, y, 0.03);
@@ -188,8 +191,14 @@ export class Architect {
         Math.PI / 2 + 0.2,
       );
   }
-  /** Shop windows between pillars, with a door in the middle. */
-  storefront(w: number, h: number, frame: number, doorColor: number) {
+  /** The two hands of a clock whose middle is at y. They show the time of the game. */
+  clockHands(r: number, y: number, z: number) {
+    this.get('hands')
+      .add(clockHand('hours', r * 0.55, r * 0.11), DARK, 0, y, z)
+      .add(clockHand('minutes', r * 0.82, r * 0.075), DARK, 0, y, z + 0.02);
+  }
+  /** Big windows between pillars, with a door in the middle. */
+  storefront(w: number, h: number, frame: number, doorColor: number, inside: Inside = 'shop') {
     const p = this.plain,
       n = Math.max(3, Math.round(w / 3.2)) | 1,
       bay = w / n;
@@ -212,7 +221,7 @@ export class Architect {
         continue;
       }
       this.within(0, 0, 0.065, () =>
-        this.get('rooms').shape(roomPane(bay - 0.34, h - 1, x, 0.6, 0.55, this.rng(), true)),
+        this.get('rooms').shape(roomPane(bay - 0.34, h - 1, x, 0.6, 0.55, this.rng(), inside)),
       );
       p.box(mix(frame, 0, 0.1), bay - 0.34, 0.6, 0.16, x, 0, 0.06)
         .box(frame, 0.06, h - 1, 0.1, x, 0.6, 0.06)

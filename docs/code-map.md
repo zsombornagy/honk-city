@@ -51,6 +51,7 @@ How things are drawn. Knows nothing about cars or cities.
 | `batch.ts` | Melts many painted shapes into one, because every single mesh costs time; also text and pictures on a canvas |
 | `daylight.ts` | Colours and strength of all light for each time of day |
 | `dissolve.ts` | Lets things come and go in dots instead of popping up, by their distance or by the clock |
+| `clockHands.ts` | Hands of clocks that show the time of the game |
 | `lamplight.ts` | The light of hundreds of lamps, kept in small maps |
 | `picture.ts` | From the scene to the screen: dark corners, glow, colours, smooth edges |
 | `rooms.ts` | Rooms behind windows, drawn by a shader without any shapes |

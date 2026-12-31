@@ -105,6 +105,13 @@ export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshSt
       slope *= ${{ sea: '1.5', pond: '0.7', lake: '0.9', river: '0.9' }[kind]} / (1.0 + away * 0.012);
       normal = normalize((viewMatrix * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)), 0.0)).xyz);`,
     );
+    // The sky that everything mirrors has a row of street lamps in it, for cars and windows in a town. On the open sea they were two warm spots that nobody could explain.
+    f = swap(
+      f,
+      '#include <lights_fragment_maps>',
+      `#include <lights_fragment_maps>
+      radiance = min(radiance, vec3(0.012 * pow(4000.0, airDaylight)));`,
+    );
     shader.fragmentShader = f;
   });
 }

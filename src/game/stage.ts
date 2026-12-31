@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { graphicsCardName } from '../core/frames';
 import { setAir, thickenAir } from '../graphics/air';
+import { setClocks } from '../graphics/clockHands';
 import { Daylight } from '../graphics/daylight';
 import { detailEye } from '../graphics/dissolve';
 import { addLamplight, Lamplight } from '../graphics/lamplight';
@@ -77,6 +78,7 @@ export class Stage {
 
   /** Sets the sky and all the light for a time of day. `time` lets the clouds move. */
   setHour(hour: number, time: number) {
+    setClocks(hour);
     const { light, sun, heaven, fog } = this;
     if (hour !== light.hour) {
       light.set(hour);

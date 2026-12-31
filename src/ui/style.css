@@ -639,7 +639,11 @@ kbd {
   gap: 13px;
   margin: 10px 0 18px;
 }
+/* Pictures and names begin at the same height in a whole row, and prices end at the same height. */
 .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   text-align: left;
   padding: 11px 16px;
   font-size: 17px;
@@ -648,7 +652,7 @@ kbd {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 300 / 168;
+  aspect-ratio: 300 / 196;
 }
 .card b {
   display: block;
@@ -671,6 +675,7 @@ kbd {
   opacity: 0.75;
 }
 .card em {
+  margin-top: auto;
   font-style: normal;
   font-weight: 700;
 }

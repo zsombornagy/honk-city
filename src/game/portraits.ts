@@ -4,9 +4,10 @@ import type { CarSpec } from '../vehicles/catalog';
 import type { Stage } from './stage';
 
 const WIDE = 300,
-  HIGH = 168;
-/** How much of the picture is car, and over how many pixels its shadow ends at the edge. */
+  HIGH = 196;
+/** How much of the picture is car, and over how many pixels its shadow ends at the edge. A van with a giant ice cream on its roof is higher than wide, and may use more of the height, or the van itself would look tiny. */
 const FILLS = 0.88,
+  FILLS_HEIGHT = 0.95,
   SOFT = 9;
 /** From the front and a little from above, like in a brochure. */
 const FROM = new THREE.Vector3(0.82, 0.36, 1).normalize();
@@ -99,7 +100,7 @@ function fill(camera: THREE.PerspectiveCamera, car: THREE.Object3D) {
   });
   const size = seen.getSize(new THREE.Vector2()),
     middle = seen.getCenter(new THREE.Vector2()),
-    k = (2 * FILLS) / Math.max(size.x, size.y);
+    k = 2 * Math.min(FILLS / size.x, FILLS_HEIGHT / size.y);
   // Not by hand in the matrix of the camera: Three.js works that out again when it draws.
   camera.setViewOffset(
     WIDE,

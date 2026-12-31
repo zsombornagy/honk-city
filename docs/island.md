@@ -102,7 +102,8 @@ Trees, stones, cacti and crash barriers can be knocked away one by one. How that
 
 `landMaterial.ts` decides the look of the ground from height, slope and region: grass, forest floor, sand, rock on steep
 places, snow above 165 m. It also leaves out the ground in the tunnel mouths, in the shape of the
-round roof and along the bend of the tunnel (`Hole`).
+round roof and along the bend of the tunnel (`Hole`). The cracks in the rock repeat every 20 m, so a picture six times as big lies over them. At the foot of
+the table mountains it also makes the edge between sand and rock ragged; without it the sand climbed up in clean triangles, the shape of the ground.
 
 After a jump from the map, and for photos, everything near is built at once behind a dark screen.
 

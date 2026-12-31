@@ -113,9 +113,9 @@ await check('the garage has a picture of every car, painted in its colour', asyn
       const [first] = all();
       for (let i = 0; i < 100 && !first.src; i++) await new Promise((next) => setTimeout(next, 50));
       await first.decode();
-      const g = Object.assign(document.createElement('canvas'), { width: 300, height: 168 }).getContext('2d');
+      const g = Object.assign(document.createElement('canvas'), { width: 300, height: 196 }).getContext('2d');
       g.drawImage(first, 0, 0);
-      const { data } = g.getImageData(0, 0, 300, 168),
+      const { data } = g.getImageData(0, 0, 300, 196),
         sum = [0, 0, 0, 0];
       for (let i = 0; i < data.length; i++) sum[i % 4] += data[i];
       return sum;
@@ -127,7 +127,7 @@ await check('the garage has a picture of every car, painted in its colour', asyn
     const log = {
       cars: bench.carIds.length,
       pictures: new Set(pictures).size,
-      full: yellow[3] / 255 / (300 * 168),
+      full: yellow[3] / 255 / (300 * 196),
       changed: painted[2] / painted[0] > (yellow[2] / yellow[0]) * 1.2,
     };
     delete bench.save.colors.bean;

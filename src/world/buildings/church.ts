@@ -48,10 +48,8 @@ export const church: DrawBuilding = (a, b) => {
           0.04,
           Math.PI / 2,
         );
-        a.metal
-          .add(new THREE.TorusGeometry(T * 0.24, 0.06, 6, 24), 0xd8b25a, 0, tall * 0.68, 0.1)
-          .add(new THREE.BoxGeometry(0.07, T * 0.18, 0.03), DARK, 0, tall * 0.68 + T * 0.08, 0.13)
-          .add(new THREE.BoxGeometry(0.07, T * 0.14, 0.03), DARK, T * 0.05, tall * 0.68 - T * 0.02, 0.13, 0, 0, 1.9);
+        a.metal.add(new THREE.TorusGeometry(T * 0.24, 0.06, 6, 24), 0xd8b25a, 0, tall * 0.68, 0.1);
+        a.clockHands(T * 0.24, tall * 0.68, 0.13);
         a.plain.box(DARK, T * 0.36, T * 0.42, 0.05, 0, tall * 0.8, 0.01);
         for (let i = 0; i < 5; i++) a.plain.box(STONE, T * 0.36, 0.08, 0.14, 0, tall * 0.8 + 0.2 + i * T * 0.08, 0.05);
       });
@@ -109,10 +107,8 @@ export const townHall: DrawBuilding = (a, b) => {
     for (const s of [0, 1, 2, 3] as const)
       a.side(t, s, () => {
         a.plain.add(new THREE.CylinderGeometry(1.05, 1.05, 0.12, 24), 0xf6f1e2, 0, 2.7, 0.04, Math.PI / 2);
-        a.metal
-          .add(new THREE.TorusGeometry(1.05, 0.06, 6, 24), 0xd8b25a, 0, 2.7, 0.1)
-          .add(new THREE.BoxGeometry(0.08, 0.8, 0.03), DARK, 0, 3.05, 0.13)
-          .add(new THREE.BoxGeometry(0.08, 0.6, 0.03), DARK, 0.25, 2.65, 0.13, 0, 0, 1.7);
+        a.metal.add(new THREE.TorusGeometry(1.05, 0.06, 6, 24), 0xd8b25a, 0, 2.7, 0.1);
+        a.clockHands(1.05, 2.7, 0.13);
       });
     a.cornice(3.2, 3.2, 4.2, STONE, 0.7);
     a.spire(accent, 3.2, 4.4, 4.7, 0.3);

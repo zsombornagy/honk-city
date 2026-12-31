@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
+import { clockHand, handMaterial } from '../../graphics/clockHands';
 import { surface } from '../../graphics/textures';
 import { signMesh } from '../buildings/sign';
 import type { Collider } from '../colliders';
@@ -30,6 +31,7 @@ export function makeStations(): THREE.Object3D[] {
     solid = new Batch(),
     steel = new Batch(),
     bulbs = new Batch(),
+    hands = new Batch(),
     boards: THREE.Object3D[] = [];
   RAILWAY!.stations.forEach((station, number) => {
     const { s, side, toRoad, name, lamps } = station,
@@ -44,7 +46,7 @@ export function makeStations(): THREE.Object3D[] {
     };
     const stand = (along: number, out: number) => {
       const { x, y, z, yaw } = at(along, out);
-      for (const b of [solid, steel, bulbs]) b.origin(x, y, z, yaw);
+      for (const b of [solid, steel, bulbs, hands]) b.origin(x, y, z, yaw);
     };
     const hang = (board: THREE.Object3D, along: number, out: number, up: number, back = false) => {
       const { x, y, z, yaw } = at(along, out, up);
@@ -75,17 +77,9 @@ export function makeStations(): THREE.Object3D[] {
     ])
       solid.add(new THREE.CylinderGeometry(r, r, thick, 28), color, 0, 2.6, 0, 0, 0, Math.PI / 2);
     for (const face of [-1, 1])
-      for (const [turn, long, wide] of [
-        [0.52, 0.2, 0.05],
-        [-1.9, 0.29, 0.035],
-      ])
-        solid.add(
-          new THREE.BoxGeometry(0.02, long, wide).translate(0, long / 2, 0).rotateX(turn * face),
-          0x22252a,
-          face * 0.115,
-          2.6,
-          0,
-        );
+      hands
+        .add(clockHand('hours', 0.2, 0.05), 0x22252a, face * 0.115, 2.6, 0, 0, (face * Math.PI) / 2)
+        .add(clockHand('minutes', 0.29, 0.035), 0x22252a, face * 0.12, 2.6, 0, 0, (face * Math.PI) / 2);
     // Benches, a trolley with suitcases
     for (const k of [-19, 3, 16]) {
       stand(k, 5.1);
@@ -104,7 +98,7 @@ export function makeStations(): THREE.Object3D[] {
         steel.add(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 12), IRON, e, 0.16, f, Math.PI / 2);
 
     for (const lamp of lamps) {
-      for (const b of [solid, steel, bulbs]) b.origin(lamp.x, lamp.y, lamp.z);
+      for (const b of [solid, steel, bulbs, hands]) b.origin(lamp.x, lamp.y, lamp.z);
       // From the platform to a little over the bulb
       steel.cylinder(IRON, 0.05, 0.08, 4, 0, -3.75, 0, 8).cylinder(IRON, 0.05, 0.34, 0.16, 0, 0.2, 0, 14);
       bulbs.ball(0xffe2a8, 0.19, 0, 0.05, 0, 12);
@@ -130,6 +124,7 @@ export function makeStations(): THREE.Object3D[] {
     solid.mesh(plain)!,
     steel.mesh(metal)!,
     bulbs.mesh(lampGlass, false)!,
+    hands.mesh(handMaterial(), false)!,
     ...boards,
   ];
 }

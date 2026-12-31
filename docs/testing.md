@@ -52,7 +52,8 @@ cannot reach, add it there first and see it fail.
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
 | `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
 | `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, and never point two ways |
-| `rooms.test.ts` | A room behind a window is as high as the window |
+| `rooms.test.ts` | A room behind a window is as high as the window, and an office is not a shop |
+| `clockHands.test.ts` | Every corner of a hand knows the middle of its clock, or the hand would be torn apart when it turns |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |

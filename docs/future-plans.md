@@ -57,6 +57,7 @@ day.
 | Teach `architecture.test.ts` to see dynamic imports, imports without names, and graphics that arrive through another file | When one slips through |
 | Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Game.mayRest`, `ScreenHost.changed()`, `Game.land()` | When working on that code anyway |
 | Run the checks for pull requests as well, and decide on a licence for code and pictures | Before the source becomes public. Look through the whole history for private things first |
+| A smooth edge where a dirt road meets steep ground: on the Summit Track the snow cuts into it in the shape of its triangles | When working on `roadMeshes.ts` or `terrain.ts` |
 | A short test in a real browser on GitHub: title, drive, pause, repair, reload | When it is clear that the graphics work there reliably |
 
 A small correction for the documents: a pause draws nothing, but still looks at connected controllers ten times a second,

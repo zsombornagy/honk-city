@@ -12,6 +12,25 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.16.0',
+    date: '2026-12-31',
+    title: 'A clear view',
+    news: [
+      {
+        icon: '🏎️',
+        text: 'You see more from every driver’s seat: the gauges, the road, and much more of it in the Rocket.',
+      },
+      { icon: '🔢', text: 'Your speed is now a number too, between the two dials.' },
+      { icon: '🌉', text: 'Nothing stands on the road below the Canyon Bridge any more.' },
+      {
+        icon: '🗺️',
+        text: 'Places on the small map make room for each other, and police cars no longer hide below you.',
+      },
+      { icon: '🕰️', text: 'The clocks on the towers tell the right time.' },
+      { icon: '🏥', text: 'Look through the windows of the hospital and the police station!' },
+    ],
+  },
+  {
     version: '2.15.2',
     date: '2026-12-31',
     title: 'Out of the mountain',

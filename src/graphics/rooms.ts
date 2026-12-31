@@ -92,6 +92,16 @@ const shelves = (c: CanvasRenderingContext2D, rng: Rng, wood: string, rows: numb
   for (const x of [83, 169]) box(c, wood, x, 40, 5, 216);
 };
 
+const noticeboard = (c: CanvasRenderingContext2D, rng: Rng, x: number, y: number, w: number, h: number) => {
+  box(c, '#8a6a48', x, y, w, h);
+  box(c, '#c9a06a', x + 4, y + 4, w - 8, h - 8);
+  for (let at = x + 10; at < x + w - 22; at += 24 + rng() * 6) {
+    const top = y + 9 + rng() * 8;
+    box(c, pick(['#ffffff', '#f7efc9', '#dcecf4'], rng), at, top, 19, h - 34);
+    for (let line = 0; line < 3; line++) box(c, 'rgba(0,0,0,.35)', at + 3, top + 6 + line * 7, 13, 2);
+  }
+};
+
 /** Transparent where nothing is; the wall shows through there in the colour of the room. */
 const CELLS: Draw[] = [
   (c, rng) => {
@@ -199,14 +209,45 @@ const CELLS: Draw[] = [
     box(c, 'rgba(0,0,0,.4)', 100, 206, 40, 5);
     box(c, '#8a5a38', 0, 238, 256, 18);
   },
+  // Where nobody buys anything: a desk with somebody's computer below a board, and chairs to wait on
+  (c, rng) => {
+    noticeboard(c, rng, 40, 62, 176, 74);
+    box(c, '#c9a878', 24, 168, 208, 12);
+    box(c, '#eef1f3', 30, 180, 196, 76);
+    box(c, '#8fb3c9', 30, 206, 196, 8);
+    box(c, '#20252c', 150, 132, 48, 34);
+    box(c, '#7fb6d8', 154, 136, 40, 26);
+    plant(c, rng, 56, 168, 0.5);
+  },
+  (c, rng) => {
+    box(c, '#5a8fb0', 34, 74, 70, 54);
+    box(c, '#f4f7fa', 63, 82, 12, 38);
+    box(c, '#f4f7fa', 50, 95, 38, 12);
+    noticeboard(c, rng, 130, 66, 96, 66);
+    for (const x of [22, 78, 134]) {
+      box(c, '#3f7fa0', x, 172, 46, 34);
+      box(c, '#356c89', x, 206, 46, 9);
+      for (const leg of [4, 38]) box(c, '#8d949a', x + leg, 215, 4, 41);
+    }
+    plant(c, rng, 220, 254, 1.2);
+  },
+  (c, rng) => noticeboard(c, rng, 70, 80, 116, 70),
+  (c) => {
+    // A band of frosted glass, so that people who wait do not feel watched
+    box(c, 'rgb(214,228,234)', 0, 150, 256, 62);
+    for (const y of [140, 218]) box(c, 'rgb(214,228,234)', 0, y, 256, 5);
+  },
 ];
+
+const ROWS = Math.ceil(CELLS.length / 4);
 
 let atlas: THREE.CanvasTexture | undefined;
 function roomPictures() {
   if (atlas) return atlas;
   const canvas = document.createElement('canvas'),
     rng = makeRng(77);
-  canvas.width = canvas.height = CELL * 4;
+  canvas.width = CELL * 4;
+  canvas.height = CELL * ROWS;
   const c = canvas.getContext('2d')!;
   CELLS.forEach((draw, i) => {
     c.save();
@@ -235,14 +276,15 @@ export function addRooms(shader: Shader) {
     `uniform sampler2D rooms;
     float chance(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
     vec4 roomPicture(float number, vec2 at, float blur){
-      vec2 cell = vec2(mod(number, 4.0), 3.0 - floor(number / 4.0));
-      return textureLod(rooms, (cell + clamp(at, 0.02, 0.98)) / 4.0, blur);
+      vec2 cell = vec2(mod(number, 4.0), ${ROWS - 1}.0 - floor(number / 4.0));
+      return textureLod(rooms, (cell + clamp(at, 0.02, 0.98)) / vec2(4.0, ${ROWS}.0), blur);
     }
-    // at: metres from the lower left corner of the room. shop: 0 for a home, 1 for a shop.
+    // at: metres from the lower left corner of the room. shop: 0 for a home, 1 for a shop. An office is a shop whose seed is 1 or more.
     vec3 roomBehind(vec2 at, vec2 size, float seed, float shop){
       // A graphics card may round the number a little differently for every pixel, and \`chance\` makes a big thing of it: the room would
       // flicker between two looks. One of ${SEEDS} numbers is always the same.
       seed = floor(seed * ${SEEDS}.0 + 0.5) / ${SEEDS}.0;
+      float office = step(1.0, seed);
       vec3 n = normalize(vFacing), look = vWorld - cameraPosition;
       float away = length(look), depth = mix(4.0, 5.0, shop);
       vec3 ray = vec3(dot(look, cross(vec3(0.0, 1.0, 0.0), n)), look.y, max(0.02 * away, -dot(look, n))) / away;
@@ -255,12 +297,13 @@ export function addRooms(shader: Shader) {
       vec3 wall = mix(mix(vec3(0.72, 0.6, 0.42), vec3(0.42, 0.55, 0.58), step(0.5, a)), vec3(0.75, 0.7, 0.62), b * 0.7);
       vec3 c;
       if (far == reach.z) {
-        vec4 there = roomPicture(floor(a * 7.99) * (1.0 - shop) + (8.0 + floor(a * 3.99)) * shop, hit.xy / size, blur);
+        float number = office > 0.5 ? 16.0 + floor(a * 1.99) : shop > 0.5 ? 8.0 + floor(a * 3.99) : floor(a * 7.99);
+        vec4 there = roomPicture(number, hit.xy / size, blur);
         c = mix(wall, there.rgb, there.a);
       } else if (far == reach.x) {
         c = wall * 0.8;
         if (shop > 0.5) {
-          vec4 there = roomPicture(8.0 + floor(b * 1.99), vec2(hit.z / depth, hit.y / size.y), blur);
+          vec4 there = roomPicture(office > 0.5 ? 18.0 : 8.0 + floor(b * 1.99), vec2(hit.z / depth, hit.y / size.y), blur);
           c = mix(c, there.rgb * 0.85, there.a);
         }
       } else if (ray.y > 0.0) {
@@ -272,7 +315,7 @@ export function addRooms(shader: Shader) {
       if (shop > 0.5) {
         vec2 front = at + ray.xy / ray.z * 0.55;
         if (front.x > 0.0 && front.x < size.x) {
-          vec4 there = roomPicture(12.0 + floor(b * 3.99), front / size, blur);
+          vec4 there = roomPicture(office > 0.5 ? 19.0 : 12.0 + floor(b * 3.99), front / size, blur);
           c = mix(c, there.rgb, smoothstep(0.35, 0.65, there.a));
         }
       }
@@ -317,9 +360,12 @@ export function roomMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
+/** What one sees behind a pane. An office is where nobody buys anything: a desk, a noticeboard, chairs to wait on. */
+export type Inside = 'home' | 'shop' | 'office';
 /** A window pane, its middle at x and its lower edge at y above the floor of the room behind it. */
-export function roomPane(w: number, h: number, x: number, y: number, sill: number, seed: number, shop: boolean) {
-  const g = new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, 0),
+export function roomPane(w: number, h: number, x: number, y: number, sill: number, seed: number, inside: Inside) {
+  const shop = inside !== 'home',
+    g = new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, 0),
     at = g.attributes.position,
     uv = g.attributes.uv,
     room = shop ? w : Math.max(3.2, w + 0.8),
@@ -328,7 +374,10 @@ export function roomPane(w: number, h: number, x: number, y: number, sill: numbe
     data = new Float32Array(at.count * 3);
   for (let i = 0; i < at.count; i++) {
     uv.setXY(i, at.getX(i) - x + room / 2, at.getY(i) - y + sill);
-    data.set([Math.floor(seed * SEEDS) / SEEDS, shop ? 1 + higher : -higher, room], i * 3);
+    data.set(
+      [Math.floor(seed * SEEDS) / SEEDS + (inside === 'office' ? 1 : 0), shop ? 1 + higher : -higher, room],
+      i * 3,
+    );
   }
   g.setAttribute('color', new THREE.BufferAttribute(data, 3));
   return g;

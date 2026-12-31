@@ -362,7 +362,8 @@ export const GROUPS = [
       return {
         set: (bench) => standStill(bench, car),
         photos: {
-          [`car_${car}_front`]: view('from the front', 4.4, 1, 4.4),
+          // Behind the long car there would be a letter box, as if it stood on its roof.
+          [`car_${car}_front`]: view('from the front', car === 'limo' ? 6 : 4.4, 1, car === 'limo' ? 2.4 : 4.4),
           [`car_${car}_back`]: view('from behind', -5, 1.3, 3.4),
           ...(car in CARS && {
             [`car_${car}_side`]: view('from the side', 0.3, 0.3, 6.6),
@@ -414,11 +415,11 @@ export const GROUPS = [
         photos: {
           traffic_front: {
             title: 'A car in traffic, from the front',
-            look: ({ traffic: [, , , c] }) => facing(c, c.yaw, 6.5, 1.7, 0.8, 0.5, 45),
+            look: ({ traffic: [, , , c] }) => facing(c, c.yaw, 8, 2, 1.5, 0.5, 48),
           },
           traffic_back: {
             title: 'A car in traffic, from behind',
-            look: ({ traffic: [, , , c] }) => facing(c, c.yaw + Math.PI, 6.5, 1.9, 0.8, 0.5, 45),
+            look: ({ traffic: [, , , c] }) => facing(c, c.yaw + Math.PI, 8, 2.2, 1.5, 0.5, 48),
           },
         },
       },
@@ -581,7 +582,7 @@ export const GROUPS = [
               `person_${n + 1}`,
               {
                 title: `Person ${n + 1}`,
-                look: (bench) => facing(people(bench)[n], people(bench)[n].yaw, 3.4, 1.7, 1.05, 0.35),
+                look: (bench) => facing(people(bench)[n], people(bench)[n].yaw, 3.9, 1.8, 1.2, 0.35),
               },
             ]),
           ),

@@ -235,7 +235,7 @@ export const ISLAND_GROUPS = [
           old_lane: road('Baker Lane', 'Baker Lane', 0.12, { ahead: 40, aimUp: 3.5, side: 1 }),
           old_ring: road('Candle Lane', 'Candle Lane', 0.35, { ahead: 30, aimUp: 4, side: 1 }),
           old_market: view('The market square', [948, 2.4, -748], [905, 5, -780], 70),
-          old_town_hall: house('The town hall', kind('townHall'), { far: 17, up: 2.4, at: 0.6 }),
+          old_town_hall: house('The town hall', kind('townHall'), { far: 23, up: 2.4, at: 0.8 }),
           old_church: house('Bell Church', kind('church'), { far: 21, up: 2.4, at: 0.9, turn: 0.7, fov: 65 }),
           old_timber: house('Timber houses', kind('timber'), { far: 7, up: 1.8, at: 0.5, turn: 0, fov: 80, n: 6 }),
         },

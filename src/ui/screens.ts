@@ -864,7 +864,7 @@ export class Screens {
             ...CAR_SPECS.map((c) => {
               const own = s.cars.includes(c.id),
                 using = s.car === c.id;
-              const picture = h('img', { alt: '', width: 300, height: 168 });
+              const picture = h('img', { alt: '', width: 300, height: 196 });
               this.host.picture(c, picture);
               return h(
                 'button',
