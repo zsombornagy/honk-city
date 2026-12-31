@@ -88,6 +88,18 @@ What came out of the first round:
 - **Boxes are pulled, not built.** A town is thousands of boxes. `Batch.box` pulls a single one into size, and houses near by
   are built in two thirds of the time, which are the long pictures when one arrives in a town.
 
+- **What never moves stays where it is.** `standStill()` keeps Three.js from working out the place of 1,400 houses, fields and trees before every
+  picture, and the mirror and the main picture share that work.
+
+On the fast computer that these were measured on, an ordinary picture costs as much as before: about 12 ms in the middle of town at
+1920 x 1080. Arriving in the old town went from 15 to 13 ms, and its longest pictures from 27 to 22.
+
+Looked at and left alone, because the gain is small or can be seen:
+
+- The mirror as every second picture: it was like that once and looked jerky.
+- A smaller picture for shadows: the edges of shadows would get rough.
+- Leaving out loose things behind the camera: 350,000 triangles less, but about 40 draw calls more, which costs an older computer as much.
+
 ## Checking a change
 
 - `tests/pace.test.ts` plays pretended screens from 60 to 240 Hz with fast, slow and trembling computers.

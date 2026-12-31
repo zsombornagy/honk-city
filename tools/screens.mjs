@@ -47,7 +47,9 @@ await page.addInitScript(() => {
   navigator.getGamepads = () => window.pads;
   // A menu that is still coming, or a number that jumps for joy, would be different in every picture.
   const still = new CSSStyleSheet();
-  still.replaceSync('*, *::before, *::after { animation: none !important; transition: none !important; }');
+  // The times of loading are different every time, too.
+  still.replaceSync(`*, *::before, *::after { animation: none !important; transition: none !important; }
+    .timings td:last-child { color: transparent; }`);
   document.adoptedStyleSheets = [still];
 });
 /** Saves what is seen now, on a screen of this size. */
