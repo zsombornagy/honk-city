@@ -3,7 +3,21 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TILE } from './textures';
 
 const color = new THREE.Color();
-const Z = new THREE.Matrix4();
+const Z = new THREE.Matrix4(),
+  TURN = new THREE.Euler();
+/** Houses are made of thousands of boxes. All of them are this one, pulled into another size. */
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+function boxShape(w: number, h: number, d: number): THREE.BufferGeometry {
+  const g = movable(BOX),
+    at = g.attributes.position.array;
+  for (let i = 0; i < at.length; i += 3) {
+    at[i] *= w;
+    at[i + 1] *= h;
+    at[i + 2] *= d;
+  }
+  return g;
+}
 
 /**
  * A copy that can be moved: whoever has made a shape may use it again somewhere else. `clone` would first make a whole new shape
@@ -11,20 +25,25 @@ const Z = new THREE.Matrix4();
  */
 function movable(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
+  // Only these two change when a shape is moved.
   for (const [name, a] of Object.entries(geo.attributes))
-    // Only these two change when a shape is moved.
     g.setAttribute(name, name === 'position' || name === 'normal' ? (a.clone() as THREE.BufferAttribute) : a);
   g.setIndex(geo.index);
   return g;
 }
 
-/** Paints a geometry in one colour. The triangles keep sharing their corners, because the graphics card works on every corner. */
-export function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
-  const g = geo.index ? movable(geo) : geo;
+/** Paints a geometry in one colour; `own` when nobody else has it. The triangles keep sharing their corners, because the graphics card works on every corner. */
+export function paint(geo: THREE.BufferGeometry, hex: number, own = false): THREE.BufferGeometry {
+  const g = geo.index && !own ? movable(geo) : geo;
   const n = g.attributes.position.count;
   color.set(hex);
-  const c = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) color.toArray(c, i * 3);
+  const c = new Float32Array(n * 3),
+    { r, g: green, b } = color;
+  for (let i = 0; i < c.length; i += 3) {
+    c[i] = r;
+    c[i + 1] = green;
+    c[i + 2] = b;
+  }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   return g;
@@ -73,15 +92,21 @@ export class Batch {
     return this;
   }
   add(geo: THREE.BufferGeometry, hex: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    const g = paint(geo, hex);
-    Z.makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
-    g.applyMatrix4(Z).applyMatrix4(this.at);
+    return this.put(paint(geo, hex), x, y, z, rx, ry, rz);
+  }
+  private put(g: THREE.BufferGeometry, x: number, y: number, z: number, rx: number, ry: number, rz: number) {
+    // Both moves in one, because every corner is moved.
+    g.applyMatrix4(
+      Z.makeRotationFromEuler(TURN.set(rx, ry, rz))
+        .setPosition(x, y, z)
+        .premultiply(this.at),
+    );
     this.parts.push(g);
     return this;
   }
   /** A box standing on y. */
   box(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, ry = 0) {
-    return this.add(new THREE.BoxGeometry(w, h, d), hex, x, y + h / 2, z, 0, ry);
+    return this.put(paint(boxShape(w, h, d), hex, true), x, y + h / 2, z, 0, ry, 0);
   }
   /** A box with round edges, standing on y. It has nine times the triangles of a plain one. */
   soft(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, r = 0.03, ry = 0) {
