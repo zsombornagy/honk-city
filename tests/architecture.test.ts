@@ -3,9 +3,22 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** From the bottom to the top: a folder may only use the folders before it. docs/architecture.md says why. */
-const LAYERS = ['core', 'graphics', 'audio', 'input', 'vehicles', 'world', 'effects', 'rules', 'ui', 'game', 'dev'];
+const LAYERS = [
+  'core',
+  'link',
+  'graphics',
+  'audio',
+  'input',
+  'vehicles',
+  'world',
+  'effects',
+  'rules',
+  'ui',
+  'game',
+  'dev',
+];
 /** These must also work without a screen, so that the rules can be tested in a moment. */
-const WITHOUT_GRAPHICS = ['core', 'input', 'rules', 'world/plan'];
+const WITHOUT_GRAPHICS = ['core', 'link', 'input', 'rules', 'world/plan'];
 
 const SRC = resolve(import.meta.dirname, '../src');
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));

@@ -1,0 +1,216 @@
+/** Where a car of somebody else is and what it does. Sent for every picture, so it says everything again each time and none has to arrive. */
+export interface CarState {
+  kind: 'car';
+  /** Seconds on the clock of the sender. */
+  t: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  /** Radians a second. */
+  turn: number;
+  steer: number;
+  braking: boolean;
+  /** The name of the model, and the colour of its paint. */
+  car: string;
+  paint: number;
+  /** 0 is new, 1 is broken. */
+  damage: number;
+  /** What is driven instead of the car. Empty for the car. */
+  ride: '' | 'plane' | 'train';
+  /** Only in the train: metres along the line, speed, and what the engine gives. */
+  train: number[];
+  /** A menu is open. */
+  paused: boolean;
+  /** How often this horn was pressed, and how often the car was in the water. */
+  honks: number;
+  horn: string;
+  swims: number;
+  /** In a race: gates passed, and metres to the next one. */
+  gates: number;
+  ahead: number;
+}
+/** Everything that all players share: other cars, the train and the time of day. Only one computer sends it. */
+export interface WorldState {
+  kind: 'world';
+  t: number;
+  hour: number;
+  /** False when somebody has stopped the clock at an hour they like. */
+  passes: boolean;
+  /** One row of numbers for each car, see `Driver.pack`. */
+  city: number[][];
+  country: number[][];
+  train: number[];
+}
+/** The police that chase the sender: x, y, z, yaw and speed of each car. An empty row is a car that is not there. */
+export interface PoliceState {
+  kind: 'police';
+  t: number;
+  howls: boolean;
+  cars: number[][];
+}
+/** Somebody has hit a car that another computer drives. That one is told how it slides away. */
+export interface PushMessage {
+  kind: 'push';
+  to: number;
+  what: 'city' | 'country' | 'police';
+  number: number;
+  /** Two parts of the speed, and the spin. */
+  slide: number[];
+}
+/** Two players have bumped into each other, and the sender was the first to notice. */
+export interface HitMessage {
+  kind: 'hit';
+  to: number;
+  /** What it adds to the speed of the other car. */
+  vx: number;
+  vz: number;
+  /** From the car of the sender to the other one. */
+  nx: number;
+  nz: number;
+  speed: number;
+}
+/** How a game stands. Only the referee sends it, and it says everything each time. */
+export interface MatchState {
+  kind: 'match';
+  /** A new number for every game. */
+  id: number;
+  game: 'cops' | 'race';
+  /** `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`: there is no game any more. */
+  phase: 'ready' | 'run' | 'over' | 'ended';
+  /** Rounds of cops and robbers, from 0. */
+  round: number;
+  /** Seconds: until the start, or in cops and robbers until the robber has won. In a race those since the start. */
+  clock: number;
+  total: number;
+  players: number[];
+  robber: number;
+  /** How nearly the robber is caught, 0..1. */
+  held: number;
+  result: '' | 'away' | 'caught';
+  /** Which street or course. */
+  place: number;
+  course: string;
+  /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. */
+  list: number[][];
+}
+/** Somebody would like to start or to stop a game. */
+export interface WishMessage {
+  kind: 'wish';
+  wish: 'cops' | 'race' | 'stop';
+  course: string;
+}
+/** Between two computers that get to know each other. The room deals with these itself. */
+export type RoomMessage =
+  | { kind: 'hello'; version: string }
+  | { kind: 'welcome'; you: number; others: number[] }
+  | { kind: 'no'; why: 'full' | 'version'; version: string }
+  | { kind: 'joined'; who: number }
+  | { kind: 'left'; who: number }
+  | { kind: 'bye' };
+export type GameMessage = CarState | WorldState | PoliceState | PushMessage | HitMessage | MatchState | WishMessage;
+export type Message = RoomMessage | GameMessage;
+
+/** Returns what is good about a value, or undefined. */
+type Check = (v: unknown) => unknown;
+/** Nothing in this world is further away or faster than that. */
+const LARGEST = 1e7;
+const number: Check = (v) => (typeof v === 'number' && Math.abs(v) <= LARGEST ? v : undefined);
+/** Colours are larger than anything else. */
+const color: Check = (v) => (Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 0xffffff ? v : undefined);
+const share: Check = (v) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : undefined);
+const count: Check = (v) => (Number.isInteger(v) && Number(v) >= 0 && Number(v) <= LARGEST ? v : undefined);
+const yesOrNo: Check = (v) => (typeof v === 'boolean' ? v : undefined);
+const text: Check = (v) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
+const oneOf =
+  (...all: string[]): Check =>
+  (v) =>
+    all.find((a) => a === v);
+const list =
+  (check: Check, longest: number): Check =>
+  (v) => {
+    if (!Array.isArray(v) || v.length > longest) return undefined;
+    const good = v.map(check);
+    return good.includes(undefined) ? undefined : good;
+  };
+const numbers = list(number, 20),
+  rows = list(numbers, 80);
+
+const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { kind: K }>, 'kind'>, Check> } = {
+  hello: { version: text },
+  welcome: { you: count, others: list(count, 8) },
+  no: { why: oneOf('full', 'version'), version: text },
+  joined: { who: count },
+  left: { who: count },
+  bye: {},
+  car: {
+    t: number,
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    yaw: number,
+    pitch: number,
+    roll: number,
+    turn: number,
+    steer: number,
+    braking: yesOrNo,
+    car: text,
+    paint: color,
+    damage: share,
+    ride: oneOf('', 'plane', 'train'),
+    train: numbers,
+    paused: yesOrNo,
+    honks: count,
+    horn: text,
+    swims: count,
+    gates: count,
+    ahead: number,
+  },
+  world: { t: number, hour: number, passes: yesOrNo, city: rows, country: rows, train: numbers },
+  police: { t: number, howls: yesOrNo, cars: rows },
+  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: numbers },
+  hit: { to: count, vx: number, vz: number, nx: number, nz: number, speed: number },
+  match: {
+    id: count,
+    game: oneOf('cops', 'race'),
+    phase: oneOf('ready', 'run', 'over', 'ended'),
+    round: count,
+    clock: number,
+    total: number,
+    players: list(count, 8),
+    robber: count,
+    held: share,
+    result: oneOf('', 'away', 'caught'),
+    place: count,
+    course: text,
+    list: rows,
+  },
+  wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
+};
+
+/**
+ * What came over the network, or undefined when it is no message of this game. Nothing else of the game ever sees data from
+ * outside: a broken or a nasty message must not put anything strange into the world, so only known fields with sensible values pass.
+ */
+export function readMessage(data: unknown): Message | undefined {
+  if (typeof data !== 'object' || data === null) return undefined;
+  const { kind } = data as { kind?: unknown };
+  if (typeof kind !== 'string' || !Object.hasOwn(SHAPES, kind)) return undefined;
+  const out: Record<string, unknown> = { kind };
+  for (const [name, check] of Object.entries(SHAPES[kind as Message['kind']] as Record<string, Check>)) {
+    const value = check((data as Record<string, unknown>)[name]);
+    if (value === undefined) return undefined;
+    out[name] = value;
+  }
+  return out as unknown as Message;
+}
+/** Shorter on the way: nobody sees a tenth of a millimetre. */
+export const short = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;

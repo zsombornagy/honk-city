@@ -1,0 +1,156 @@
+import type { DataConnection, Peer, PeerError, PeerOptions } from 'peerjs';
+import type { Wire } from './room';
+
+/**
+ * Only this file knows PeerJS. Its free server introduces two browsers to each other, and after that they talk without it.
+ * Nothing of it is loaded, and nobody is asked for anything, before somebody opens or enters a room.
+ */
+
+/** The server is shared with games of other people, so our rooms have a name of their own in front. */
+const NAME = 'honk-city-';
+/** Seconds until somebody who gets no answer is told so. */
+const PATIENCE = 12;
+/** Milliseconds that a closed wire still has to deliver the last word. */
+const LAST_WORD = 300;
+
+export type Trouble =
+  /** There is no such room. */
+  | 'nobody'
+  /** The room is there, but the two computers do not reach each other. */
+  | 'apart'
+  /** The server that introduces them does not answer. */
+  | 'server'
+  /** This browser cannot do it. */
+  | 'browser';
+export class LinkError extends Error {
+  constructor(readonly trouble: Trouble) {
+    super(trouble);
+  }
+}
+
+/** Tools put the address of their own server here, so that tests need no internet. */
+export const testServer: { use?: PeerOptions } = {};
+
+/**
+ * No helpers from outside: without them two computers only find each other in the same network, which is all we want.
+ * Nobody from anywhere else gets in, and no other company learns who plays.
+ */
+const options = (): PeerOptions => ({ config: { iceServers: [] }, ...testServer.use });
+const troubleOf = ({ type }: PeerError<string>): Trouble =>
+  type === 'peer-unavailable' ? 'nobody' : type === 'browser-incompatible' ? 'browser' : 'server';
+
+/** A wire with two lanes. PeerJS has one on which everything arrives in order, and the browser adds one for news that may get lost. */
+function wireOf(connection: DataConnection): Wire {
+  const wire: Wire = {
+    send(data, asFastAsPossible) {
+      const text = JSON.stringify(data);
+      if (asFastAsPossible && fast.readyState === 'open') fast.send(text);
+      else if (connection.open) void connection.send(text);
+    },
+    close() {
+      setTimeout(() => connection.close(), LAST_WORD);
+    },
+    onData: () => {},
+    onClose: () => {},
+  };
+  const read = (data: unknown) => {
+    if (typeof data !== 'string') return;
+    let value: unknown;
+    try {
+      value = JSON.parse(data);
+    } catch {
+      return;
+    }
+    wire.onData(value);
+  };
+  // Both sides open it with the same number, so nobody has to announce it.
+  const fast = connection.peerConnection.createDataChannel('fast', {
+    negotiated: true,
+    id: 9,
+    ordered: false,
+    maxRetransmits: 0,
+  });
+  fast.onmessage = (e) => read(e.data);
+  connection.on('data', read);
+  connection.on('close', () => wire.onClose());
+  return wire;
+}
+
+/** A peer that has said hello to the server. */
+async function register(id?: string): Promise<Peer> {
+  const { Peer } = await import('peerjs').catch(() => {
+    throw new LinkError('server');
+  });
+  return new Promise((done, fail) => {
+    const peer = id ? new Peer(id, options()) : new Peer(options()),
+      timer = setTimeout(() => give(new LinkError('server')), PATIENCE * 1000),
+      give = (error: Error) => {
+        clearTimeout(timer);
+        peer.destroy();
+        fail(error);
+      };
+    peer.once('open', () => {
+      clearTimeout(timer);
+      peer.off('error', give);
+      done(peer);
+    });
+    peer.once('error', give);
+  });
+}
+
+export interface OpenedRoom {
+  /** Four digits: they can be typed with the buttons of a steering wheel as well. */
+  code: string;
+  close(): void;
+}
+/** Opens a room under a new number. `onGuest` is called for everybody who comes. */
+export async function openRoom(onGuest: (wire: Wire) => void): Promise<OpenedRoom> {
+  for (let attempt = 0; ; attempt++) {
+    const code = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
+    let peer: Peer;
+    try {
+      peer = await register(NAME + code);
+    } catch (e) {
+      // Somebody else has this number at the moment.
+      if ((e as PeerError<string>).type === 'unavailable-id' && attempt < 5) continue;
+      throw e instanceof LinkError ? e : new LinkError(troubleOf(e as PeerError<string>));
+    }
+    peer.on('connection', (connection) => connection.once('open', () => onGuest(wireOf(connection))));
+    // Those who are in do not need the server. It is only for the next one who comes.
+    peer.on('disconnected', () => {
+      if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.disconnected && peer.reconnect(), 3000);
+    });
+    peer.on('error', () => {});
+    return { code, close: () => setTimeout(() => peer.destroy(), LAST_WORD) };
+  }
+}
+/** Finds the room with this number. */
+export async function enterRoom(code: string): Promise<Wire> {
+  let peer: Peer;
+  try {
+    peer = await register();
+  } catch (e) {
+    throw e instanceof LinkError ? e : new LinkError(troubleOf(e as PeerError<string>));
+  }
+  return new Promise((done, fail) => {
+    const connection = peer.connect(NAME + code, { reliable: true, serialization: 'raw' }),
+      give = (trouble: Trouble) => {
+        clearTimeout(timer);
+        peer.destroy();
+        fail(new LinkError(trouble));
+      },
+      timer = setTimeout(() => give('apart'), PATIENCE * 1000);
+    peer.on('error', (e) => give(troubleOf(e)));
+    connection.once('error', () => give('apart'));
+    connection.once('open', () => {
+      clearTimeout(timer);
+      const wire = wireOf(connection),
+        { close } = wire;
+      wire.close = () => {
+        close();
+        setTimeout(() => peer.destroy(), LAST_WORD);
+      };
+      done(wire);
+    });
+  });
+}
