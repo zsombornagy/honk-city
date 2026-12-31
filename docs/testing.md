@@ -81,6 +81,7 @@ cannot reach, add it there first and see it fail.
 | `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
 | `rows.test.ts` | Up and down in a menu: the nearest button in the next row, and the same column again after a wide one |
 | `cameraRig.test.ts` | The camera on the bonnet is fixed to the car, whichever way that tilts |
+| `headlights.test.ts` | The light of a car leaves the road only when the car does |
 | `loading.test.ts` | The car on the loading screen drives in whole pieces and is never left behind |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `link.test.ts` | Messages that are broken, invented or too large are thrown away; who is let into a room, who hears what, who is gone; the way into a room, with *Stop* and late answers at every moment, and PeerJS that is really stopped; numbers that are never given twice; a car that moves evenly although messages are late, lost or in the wrong order |

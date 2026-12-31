@@ -397,9 +397,10 @@ export class PlayerCar {
       const speed = this.velocity;
       c.vx *= TREE.keeps;
       c.vz *= TREE.keeps;
-      // From where it came
+      // Not a `bump`: that would swallow the crash into the house behind the tree, and shake every pizza in a wood.
       const far = Math.hypot(c.vx, c.vz) || 1;
-      this.bump({
+      sound.crash(speed * TREE.hits);
+      this.crash({
         speed: speed * TREE.hits,
         nx: -c.vx / far,
         nz: -c.vz / far,

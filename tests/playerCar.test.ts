@@ -102,14 +102,15 @@ describe('a car that drives through a wood', () => {
       hud: { toast: nothing },
     });
     Object.assign(car.mesh, { crash: nothing, breakDown: nothing });
-    let slowest = 1;
+    let slowest = 1,
+      told = 0;
+    car.bumped.on(() => told++);
     for (let i = 0; i < trees; i++) {
       Object.assign(car.physics, { vx: 0, vz: speed });
       parts.knockAway!({});
       slowest = Math.min(slowest, car.physics.vz / speed);
-      Object.assign(car, { bumpPause: 0 });
     }
-    return { damage: car.damage, slowest };
+    return { damage: car.damage, slowest, told, deaf: (car as unknown as { bumpPause: number }).bumpPause > 0 };
   };
   it('gets a little damage from a tree, and is a little slower', () => {
     const { damage, slowest } = through('bean', 1, 20);
@@ -117,6 +118,11 @@ describe('a car that drives through a wood', () => {
     expect(damage).toBeLessThan(0.15);
     expect(slowest).toBeGreaterThan(0.85);
     expect(slowest).toBeLessThan(0.97);
+  });
+  it('hears and feels the wall right behind the tree, and the pizza does not mind', () => {
+    const { deaf, told } = through('bean', 1, 25);
+    expect(deaf).toBe(false);
+    expect(told).toBe(0);
   });
   it('is never stopped by them, however many there are', () => {
     for (const { id } of CAR_SPECS) expect(through(id, 60, 30).damage, id).toBeLessThan(1);

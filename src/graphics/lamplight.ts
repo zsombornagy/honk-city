@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clamp } from '../core/math';
 import { EVERYWHERE, swap } from './shaders';
 
 /** A lamp that lights what is around it. */
@@ -29,6 +30,12 @@ export interface Glow {
   /** Only bright from this side. */
   yaw?: number;
 }
+
+/**
+ * How much of the light of a car falls onto the road ahead when its nose points `above` higher than the road, in radians. All of it as long as the
+ * car drives: at the foot of a hill the road only looks as if the nose pointed below it.
+ */
+export const lightOnRoad = (above: number, flies: boolean) => (flies ? clamp(1.1 - Math.abs(above) * 3.5, 0.12, 1) : 1);
 
 /** Side of the square in which moving lamps throw light, in metres, and how far its middle is ahead of the camera. */
 const NEAR = 220,

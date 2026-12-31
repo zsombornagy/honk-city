@@ -153,7 +153,7 @@ export class CarPhysics {
       this.slip = 0;
       this.yawRate = damp(this.yawRate, 0, 0.8, dt);
     }
-    if (this.airborne) this.spinFreely(drive.brake, input.handbrake, dt);
+    if (this.airborne) this.spinFreely(drive.brake, input, dt);
     else this.wheels = damp(this.wheels, forward, 25, dt);
 
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
@@ -185,8 +185,10 @@ export class CarPhysics {
   }
 
   /** No road holds the wheels: the engine makes them race, up to the red line of the gear, and the brake stops them at once. */
-  private spinFreely(brake: number, handbrake: boolean, dt: number) {
-    const { gear, throttle } = this.gearbox,
+  private spinFreely(brake: number, { handbrake, clutch }: CarInput, dt: number) {
+    const { gear, mode } = this.gearbox,
+      // With the clutch pressed the engine howls alone.
+      throttle = this.gearbox.throttle * (mode === 'clutch' ? 1 - clutch : 1),
       { spec } = this,
       top = gear < 0 ? -spec.reverse : gear > 0 ? spec.gears[gear - 1] * 1.05 : 0;
     if (brake > 0.05 || handbrake) this.wheels = damp(this.wheels, 0, handbrake ? 8 : brake * 8, dt);

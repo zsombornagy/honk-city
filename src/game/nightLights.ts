@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, makeRng } from '../core/math';
-import type { Glow, Lamp } from '../graphics/lamplight';
+import { makeRng } from '../core/math';
+import { type Glow, type Lamp, lightOnRoad } from '../graphics/lamplight';
 import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { Ride } from '../vehicles/ride';
@@ -63,9 +63,6 @@ interface Area {
 }
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
-
-/** How much of the light of a car still falls onto the road ahead when its nose points so much higher than the road, in radians: before a landing, or up into the air. */
-export const lightOnRoad = (above: number) => clamp(1.1 - Math.abs(above) * 3.5, 0.12, 1);
 
 /** Collects every lamp in town: street lamps and shops once, cars, police, fire and rings in every frame. */
 export class NightLights {
@@ -219,7 +216,7 @@ export class NightLights {
       const ahead = (metres: number) =>
           this.game.ground.height(own.x + Math.sin(own.yaw) * metres, own.z + Math.cos(own.yaw) * metres, own.y + 2),
         road = Math.atan2(ahead(16) - ahead(3), 13);
-      car(player.spec, own, own.y, 1, own.pitch, lightOnRoad(-own.pitch - road));
+      car(player.spec, own, own.y, 1, own.pitch, lightOnRoad(-own.pitch - road, own.airborne));
     }
     for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);

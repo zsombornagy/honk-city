@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { carParts, drawCar, housing } from '../src/vehicles/carParts';
 import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
 import { Flight, type Surroundings } from '../src/vehicles/looseMotion';
-import { crashAt } from '../src/vehicles/wreck';
+import { crashAt, Wreck } from '../src/vehicles/wreck';
 import { type PieceId, wreckParts } from '../src/vehicles/wreckParts';
 
 const PIECES: PieceId[] = [
@@ -17,6 +17,41 @@ const PIECES: PieceId[] = [
   'mirrorRight',
 ];
 const corners = (g?: THREE.BufferGeometry) => (g ? (g.index?.count ?? g.attributes.position.count) : 0);
+
+it('gives back everything that it has taken from the graphics card', () => {
+  // A canvas on which one can paint anything, and nothing happens.
+  const paint: object = new Proxy(() => paint, {
+    get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : paint),
+    set: () => true,
+  });
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => paint }) });
+  const scene = new THREE.Scene(),
+    wreck = new Wreck(CAR_SPECS[0], new THREE.MeshPhysicalMaterial(), new THREE.MeshBasicMaterial(), {
+      scene,
+      ground: () => 0,
+      wall: () => undefined,
+    } as unknown as Surroundings),
+    drawn = new Set<THREE.BufferGeometry>(),
+    given = new Set<THREE.BufferGeometry>();
+  const collect = () =>
+    wreck.group.traverse((o) => {
+      // Shapes that belong to all wrecks of this car stay.
+      if (o instanceof THREE.Mesh && Object.keys(o.geometry.attributes).length) drawn.add(o.geometry);
+    });
+  collect();
+  wreck.sitInside(true);
+  collect();
+  for (const g of drawn) g.addEventListener('dispose', () => given.add(g));
+  wreck.dispose();
+  const { rest, panes, pieces, innards } = wreckParts(CAR_SPECS[0]),
+    shared = new Set([
+      innards,
+      ...panes.map((p) => p.shape),
+      ...[rest, ...Object.values(pieces)].flatMap((p) => p.skins),
+    ]);
+  expect([...drawn].filter((g) => !given.has(g) && !shared.has(g)).length).toBe(0);
+  vi.unstubAllGlobals();
+});
 
 describe.each(CAR_SPECS.map((s) => [s.id, s] as const))('%s as a wreck', (_, spec) => {
   const { rest, panes, pieces } = wreckParts(spec),

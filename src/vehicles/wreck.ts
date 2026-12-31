@@ -225,6 +225,8 @@ export class Wreck {
       };
       for (const s of shapes.skins) {
         const g = take(s, true, piece === 'bonnet' ? 0.35 : 1);
+        // The copy without pillars is drawn as well, so it has to be given back like the shape itself.
+        if (closed(g) !== g) this.own.push(closed(g));
         const outside = put(closed(g), [this.paint, glass, dark], true)!,
           within = put(closed(g), piece ? [lined, nothing, lined, nothing] : LINING)!;
         this.lining.push({ mesh: within, open: g });

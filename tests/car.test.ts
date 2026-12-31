@@ -25,7 +25,7 @@ describe('driving', () => {
 
   describe('the wheels, which the speedometer listens to,', () => {
     /** Two seconds in the air, at 15 m/s, after some driving on the ground. */
-    const flight = (input: Partial<CarInput>, mode: 'auto' | 'stick' = 'auto') => {
+    const flight = (input: Partial<CarInput>, mode: 'auto' | 'stick' | 'clutch' = 'auto') => {
       let floor = 0;
       const car = new CarPhysics(CAR_SPECS[0], { height: () => floor, surface: () => 'road' });
       car.gearbox.mode = mode;
@@ -52,6 +52,10 @@ describe('driving', () => {
     it('stand still in the air when somebody brakes', () => {
       expect(Math.abs(flight({ brake: 1 }).car.wheels)).toBeLessThan(0.5);
       expect(Math.abs(flight({ handbrake: true }).car.wheels)).toBeLessThan(0.5);
+    });
+    it('roll out when the clutch is pressed, whatever the engine does', () => {
+      const { car, before } = flight({ gas: 1, clutch: 1, stick: 6 }, 'clutch');
+      expect(car.wheels).toBeLessThan(before.wheels);
     });
     it('roll out slowly when nobody touches a pedal', () => {
       const { car, before } = flight({});
