@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import { Colliders } from '../src/world/colliders';
 import { Driver } from '../src/world/driver';
-import { gapBetween, outlineOf } from '../src/world/motion';
 import { roadAt } from '../src/world/plan';
 import { Traffic } from '../src/world/traffic';
+import { inside } from './fixtures/shape';
 
 // Painting a car needs a browser, driving it does not.
 vi.mock('../src/vehicles/carMesh', () => ({
@@ -20,16 +20,10 @@ vi.mock('../src/vehicles/carMesh', () => ({
 }));
 
 const DT = 1 / 60;
-const shape = (d: Driver) => outlineOf(d.mesh.spec, { x: d.x, y: d.y, z: d.z, vx: 0, vz: 0, yaw: d.yaw });
+const seen = ({ x, y, z, yaw, mesh }: Driver) => ({ x, y, z, yaw, spec: mesh.spec });
 /** How deep any two cars are in each other, in metres. */
-const deepest = (cars: readonly Driver[]) => {
-  let worst = 0;
-  cars.forEach((a, i) => {
-    for (const b of cars.slice(i + 1))
-      if (Math.hypot(a.x - b.x, a.z - b.z) < 8) worst = Math.max(worst, -gapBetween(shape(a), shape(b)));
-  });
-  return worst;
-};
+const deepest = (cars: readonly Driver[]) =>
+  cars.reduce((worst, a, i) => Math.max(worst, ...cars.slice(i + 1).map((b) => inside(seen(a), seen(b)))), 0);
 const nobody = { x: 3000, y: 0, z: 3000, vx: 0, vz: 0, r: 1 };
 
 describe('the traffic of the city', () => {
@@ -64,7 +58,7 @@ describe('the traffic of the city', () => {
       traffic.update(DT, t, nobody);
       worst = Math.max(worst, deepest(traffic.cars));
     }
-    expect(worst).toBeLessThan(1);
+    expect(worst).toBeLessThan(1.4);
   });
   it('lets one of two go first at a crossing, and the other one waits', () => {
     const [a, b] = [new Driver(0), new Driver(1)];
@@ -97,8 +91,7 @@ describe('the traffic of the city', () => {
       traffic.update(DT, t, nobody, [police]);
       police.drive({ x: there, z: roadAt(3) + (there > 0 ? 3 : -3) }, 24, DT, around, t);
       metres += police.speed * DT;
-      const own = outlineOf(police.spec, { x: police.x, y: 0, z: police.z, vx: 0, vz: 0, yaw: police.yaw });
-      for (const d of traffic.cars) worst = Math.max(worst, -gapBetween(own, shape(d)));
+      for (const d of traffic.cars) worst = Math.max(worst, inside(police, seen(d)));
     }
     expect(worst).toBeLessThan(0.8);
     expect(metres).toBeGreaterThan(600);

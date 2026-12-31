@@ -126,15 +126,25 @@ stateDiagram-v2
   yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
 - No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up
   again when the car has left them, so nobody who is caught in one starts a job.
-- The numbers come from a robot that follows the roads and never dodges. Since version 2.9.0 it loses nearly every hunt of three minutes
-  with Big Stomper and about half of them with the Red Rocket; before, it won most of them, and players said it was too easy. Out of a
+- The numbers come from a robot that follows the roads and never dodges (`tests/huntRobot.test.ts`). In three minutes it is nearly always caught with a Bean, and in less than half of the
+  tries with the Red Rocket. In version 2.8 it won most of them, and players said it was too easy. Out of a
   ring of three police cars it gets away in about half of the tries, with full gas. Somebody who turns off the road does better.
 
 ### The thief
 
 - The thief picks streets that lead away, and slows down when nobody follows, so there is always a chance.
-- `RoadCar` is the car for both: steering towards a point, walls, sliding after a bump, ramps with a flight at the end, and no wheels
-  in the water.
+- The cars of the police and the thief are real cars: see [below](#how-they-drive).
+
+### How they drive
+
+`RoadCar` has the same physics as the car of the player (`CarPhysics`). What it adds is a driver: he gets a place to go to and a speed, and answers with a steering wheel and
+two pedals, like a person.
+
+- **Before a bend he brakes.** The place he wants to get to says how tight the bend is, and the grip of the tyres how fast one may be in it (`CAREFUL`).
+- **Around calm people** he drives in a bow (`passBy`). When that does not work he pushes them, and feels it himself (`meet`).
+- **Against a wall** he waits for a moment, backs out, and tries it past the thing, first on one side and then on the other.
+- **Nobody is a ghost.** Two police cars that touch push each other apart (`part`), and so do a police car and the player: each one half of the way.
+- The pickup of the police is tuned (`TUNED`). One from the shop would never see a fast car again.
 
 ## Saved games
 

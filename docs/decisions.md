@@ -410,3 +410,13 @@ something else. A chase is fun for somebody who has decided to be chased.
 **Instead of** a switch in the settings, a higher limit or a longer pause between two chases. Each of them keeps two kinds of chase with different rules
 alive, and the second one was the reason for most special cases in `Police`: fines, a sign, a bar of its own, and jobs that may drive fast.
 **Costs.** The city lost a surprise. Whoever never opens the menu does not meet the police; a goal points there.
+
+## 49. Police and thief drive real cars
+
+They have the physics of the player's car and a driver with a wheel and two pedals (`RoadCar`).
+**Why.** Before, they were points that turned as fast as they liked: at 90 km/h with 2.7 times their weight to the side, where a car has about one. They looked like kites on a string,
+stood still from one moment to the next, and drove through the traffic and through each other.
+**Instead of** a lower limit for the turning. That was the first idea, but then every other part of a car would have to be invented again, one by one: brakes, slides, leaning,
+hills, jumps. All of that was there already, and tested.
+**Costs.** They are not where they want to be, but where a car can be. The plan around a slow car had to become patient (`Police.sharePlaces`), and how fast they catch up had to be
+tuned again until a robot was caught as often as before.

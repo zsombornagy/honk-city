@@ -93,6 +93,8 @@ export class Police {
   /** Seconds until those who drive home are gone. */
   private going = 0;
   private time = 0;
+  /** What the cars around a slow player have agreed on. */
+  private places = new Map<PoliceCar, Place>();
   /** Seconds until they are back. */
   private rest = 0;
   /** Where the player has been for some time, and for how long. */
@@ -232,8 +234,8 @@ export class Police {
           // The player is somewhere beside the road, and this is the nearest it gets on wheels: now straight on.
           beside = d < Math.hypot(p.x - leaves.x, p.z - leaves.z) + 12,
           aim = (!beside && path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11)) || p;
-        // They can be left behind by somebody who drives well.
-        const want = clamp(speed * 0.85 + 1 + pathLength(path) * 0.03, 12, 34);
+        // They catch up with somebody who dawdles. Faster than about 80 km/h they can be left behind by somebody who drives well.
+        const want = clamp(speed * 0.66 + 5 + pathLength(path) * 0.03, 12, 34);
         c.drive(aim, want, dt, around, time);
       }
       c.flash(time + i);
@@ -265,15 +267,27 @@ export class Police {
     this.rest = REST;
     return 'lost';
   }
-  /** Who goes where around a slow car. Two or more: one to the front, the others to the side on which they are already. */
+  /**
+   * Who goes where around a slow car. Two or more: the one that is ahead already to the front, the others to its sides. They keep to that as long as the same
+   * cars are there: a car needs seconds to get to the other side, and with a new plan in every moment two of them would only change places for ever.
+   */
   private sharePlaces(p: PlayerBody): Map<PoliceCar, Place> {
-    const [first, ...others] = this.cars.filter((c) => c.visible && c.distance < CLOSE),
-      left = (c: PoliceCar) => (c.x - p.x) * Math.cos(p.yaw) - (c.z - p.z) * Math.sin(p.yaw);
-    if (!others.length) return new Map();
-    const places = new Map<PoliceCar, Place>([[first, 'front']]);
-    if (others.length === 1) return places.set(others[0], left(others[0]) > 0 ? 'left' : 'right');
-    const [a, b] = others.sort((c, d) => left(d) - left(c));
-    return places.set(a, 'left').set(b, 'right');
+    const near = this.cars.filter((c) => c.visible && c.distance < CLOSE);
+    if (near.length < 2) {
+      this.places.clear();
+      return this.places;
+    }
+    if (near.length === this.places.size && near.every((c) => this.places.has(c))) return this.places;
+    const fx = Math.sin(p.yaw),
+      fz = Math.cos(p.yaw),
+      ahead = (c: PoliceCar) => (c.x - p.x) * fx + (c.z - p.z) * fz,
+      left = (c: PoliceCar) => (c.x - p.x) * fz - (c.z - p.z) * fx,
+      [first, a, b] = near.sort((c, d) => ahead(d) - ahead(c));
+    // Of two on the same side the last one crosses over, behind the player.
+    const side: Place = left(a) > 0 ? 'left' : 'right';
+    this.places = new Map<PoliceCar, Place>([[first, 'front']]).set(a, side);
+    if (b) this.places.set(b, side === 'left' ? 'right' : 'left');
+    return this.places;
   }
   /** They stop beside the player, and drive on when they have said what they had to say. */
   private standAround(
@@ -317,15 +331,8 @@ export class Police {
       this.keepApart(c);
     }
   }
+  /** Colleagues do not drive through each other either: bumper to bumper, and the one behind brakes. */
   private keepApart(c: PoliceCar) {
-    for (const o of this.cars) {
-      if (o === c || !o.visible) continue;
-      const ox = c.x - o.x,
-        oz = c.z - o.z,
-        gap = Math.hypot(ox, oz) || 0.1;
-      if (gap >= 3) continue;
-      c.x += (ox / gap) * (3 - gap) * 0.5;
-      c.z += (oz / gap) * (3 - gap) * 0.5;
-    }
+    for (const o of this.cars) if (o !== c && o.visible) c.part(o);
   }
 }

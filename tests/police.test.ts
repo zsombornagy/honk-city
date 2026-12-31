@@ -4,8 +4,8 @@ import { PoliceCar } from '../src/game/pursuit/policeCar';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
 import { Colliders } from '../src/world/colliders';
 import { Driver } from '../src/world/driver';
-import { gapBetween, outlineOf } from '../src/world/motion';
 import { directionOf, makeGround, makeLayout } from '../src/world/plan';
+import { inside } from './fixtures/shape';
 
 // Painting a car needs a browser, driving it does not.
 vi.mock('../src/vehicles/carMesh', () => ({
@@ -163,19 +163,15 @@ describe('a police car is a car', () => {
     const c = new PoliceCar();
     c.place(0, 0, 0);
     c.speed = 20;
-    let least = 99,
+    let deep = 0,
       slowest = 99;
     for (let t = 0; t < 3; t += DT) {
       c.drive({ x: 0, z: 200 }, 20, DT, { ...free, traffic: [other] }, t);
       if (other.dizzy > 0) other.slide(DT);
-      const gap = gapBetween(
-        outlineOf(c.spec, { ...c, vx: 0, vz: 0 }),
-        outlineOf(other.mesh.spec, { x: other.x, y: 0, z: other.z, yaw: other.yaw, vx: 0, vz: 0 }),
-      );
-      least = Math.min(least, gap);
+      deep = Math.max(deep, inside(c, { x: other.x, z: other.z, yaw: other.yaw, spec: other.mesh.spec }));
       slowest = Math.min(slowest, c.speed);
     }
-    expect(least).toBeGreaterThan(-0.6);
+    expect(deep).toBeLessThan(0.6);
     expect(c.z).toBeGreaterThan(40);
     expect(slowest).toBeLessThan(20);
   });

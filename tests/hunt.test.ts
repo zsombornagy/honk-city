@@ -6,6 +6,7 @@ import { comfort, HUNT_MINUTES, huntReward, winHunt } from '../src/rules/hunt';
 import { newSave } from '../src/rules/save';
 import { Colliders } from '../src/world/colliders';
 import { makeGround, makeLayout } from '../src/world/plan';
+import { inside } from './fixtures/shape';
 
 // Painting a car needs a browser, driving it does not.
 vi.mock('../src/vehicles/carMesh', () => ({
@@ -187,6 +188,36 @@ describe('a chase against the clock', () => {
       if (!first.visible) gone += DT;
     }
     expect(gone).toBeGreaterThan(10);
+  });
+  it('is no crowd of ghosts: police cars do not drive through each other', () => {
+    const police = new Police(),
+      round = (t: number): PlayerBody => {
+        const a = t * 0.35;
+        return {
+          ...parked,
+          x: Math.sin(a) * 26,
+          z: Math.cos(a) * 26,
+          vx: Math.cos(a) * 9,
+          vz: -Math.sin(a) * 9,
+          yaw: a + Math.PI / 2,
+        };
+      };
+    police.startHunt(300);
+    police.help(3, 0.1);
+    let worst = 0,
+      together = 0;
+    for (let t = 0; t < 90; t += DT) {
+      police.update(DT, t, round(t), { ...around, obstacles: new Colliders() });
+      const cars = police.cars.filter((c) => c.visible);
+      cars.forEach((a, i) => {
+        for (const b of cars.slice(i + 1)) {
+          if (Math.hypot(a.x - b.x, a.z - b.z) < 7) together += DT;
+          worst = Math.max(worst, inside(a, b));
+        }
+      });
+    }
+    expect(together).toBeGreaterThan(5);
+    expect(worst).toBeLessThan(0.7);
   });
   it('never comes out of nowhere right beside the player', () => {
     for (let k = 0; k < 10; k++) {

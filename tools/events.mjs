@@ -227,6 +227,10 @@ const arrest = await page.evaluate(() => {
   let i = 0;
   // Three of them are around a slow car.
   bench.police.stop();
+  // What happened before must not make a wreck of it now.
+  bench.fix();
+  bench.run(2, undefined, false);
+  bench.save.money = 50;
   bench.stand(bench.island.onWay('Lake Road', 0.1), 6);
   bench.callPolice();
   window.pull(0, 6);
@@ -262,6 +266,7 @@ const arrest = await page.evaluate(() => {
   log.gone = !p.visible;
   bench.run(1.5, () => ({ gas: 1 }), false);
   log.drives = Math.round(bench.car.speed);
+  log.damage = bench.damage;
   return log;
 });
 say('arrest', arrest);
@@ -270,6 +275,7 @@ assert(arrest.stays, 'nobody jumps out of their hands');
 assert.equal(arrest.thrown, 0, 'the police do not bounce off');
 assert(arrest.speed[0] > 3 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
 assert(arrest.over && arrest.home && arrest.gone && arrest.drives > 4, 'they drive home, and the player drives on');
+assert(arrest.damage < 0.6, 'they stop a car, they do not wreck it');
 
 // The water is no way out.
 const wet = await page.evaluate(async () => {

@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.18.0',
+    date: '2027-01-01',
+    title: 'Real police cars',
+    news: [
+      { icon: '🚓', text: 'Police cars drive like real cars: they brake before a corner, slide, lean and overtake.' },
+      { icon: '👮', text: 'They box in a slow car together: one in front, one on each side.' },
+      { icon: '🚗', text: 'Cars no longer drive through each other, and at a crossing one lets the other go first.' },
+      { icon: '🧦', text: 'The sock thief has learnt to drive as well.' },
+    ],
+  },
+  {
     version: '2.17.3',
     date: '2027-01-01',
     title: 'Who wants to play?',

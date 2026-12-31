@@ -38,7 +38,7 @@ const BESIDE = 6.4;
 const SLOW = 6;
 
 /** A pickup from the shop would never see a fast car again. */
-const TUNED = { power: 13, grip: 15, gears: [11, 18, 25, 32, 38, 44] };
+const TUNED = { power: 11, grip: 13, gears: [11, 18, 25, 32, 38, 44] };
 
 /** What makes a pickup a police car. All of them share these shapes: when friends are chased, their police come and go. */
 function build() {
@@ -136,7 +136,8 @@ export class PoliceCar extends RoadCar {
     this.back = damp(this.back, wish.back, slow ? 2.5 : 1.1, dt);
     this.side = damp(this.side, wish.side, slow ? 2.5 : 1.3, dt);
     // Around the player and never through: beside it to the front, and behind it to the other side.
-    const wrongSide = slow && place !== 'front' && wish.side * left < 0;
+    // It crosses over only when it is well behind, and then stays there until it is on the right side.
+    const wrongSide = slow && place !== 'front' && wish.side * left < 1;
     if ((wrongSide && ahead > -PAST.back + 1) || (slow && place === 'front' && ahead < 1))
       this.side = PAST.side * Math.sign(left || 1);
     // It lets a player who moves drive ahead. Beside one who stands still it stays where it is.

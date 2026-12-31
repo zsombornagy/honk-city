@@ -313,6 +313,37 @@ export class RoadCar {
     }
   }
 
+  /** Two of these cars in one place: each one moves half of the way. Whoever drives into the other one gets no faster than that. */
+  part(o: RoadCar) {
+    if (Math.abs(o.x - this.x) > 9 || Math.abs(o.z - this.z) > 9 || Math.abs(o.y - this.y) > 2) return;
+    const ends = (c: RoadCar) =>
+      [-1, 1].map((s) => ({
+        x: c.x + Math.sin(c.yaw) * s * c.spec.length * 0.27,
+        z: c.z + Math.cos(c.yaw) * s * c.spec.length * 0.27,
+      }));
+    let deep = 0,
+      nx = 0,
+      nz = 0;
+    for (const a of ends(this))
+      for (const b of ends(o)) {
+        const dx = a.x - b.x,
+          dz = a.z - b.z,
+          d = Math.hypot(dx, dz) || 0.01,
+          depth = (this.spec.width + o.spec.width) * 0.55 - d;
+        if (depth > deep) [deep, nx, nz] = [depth, dx / d, dz / d];
+      }
+    if (!deep) return;
+    this.x += (nx * deep) / 2;
+    this.z += (nz * deep) / 2;
+    o.x -= (nx * deep) / 2;
+    o.z -= (nz * deep) / 2;
+    for (const [me, other, side] of [
+      [this, o, -1],
+      [o, this, 1],
+    ] as const)
+      if ((Math.sin(me.yaw) * nx + Math.cos(me.yaw) * nz) * side > 0.5)
+        me.speed = Math.min(me.speed, Math.max(0, other.speed));
+  }
   /** Pushes both cars apart when they touch: each one half of the way. This one moves here, `depth` is left for the other one. */
   touch(car: PlayerBody): ChaseContact | undefined {
     if (car.y - this.y > 1.5 || this.y - car.y > 3) return undefined;

@@ -38,15 +38,19 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] In a room with others the menu does not stop the world.
 - [x] Code review, checks, release.
 
-## 2.18.0 · Real police cars, traffic and water
+## 2.18.0 · Real police cars
 
+- [x] Police cars drive like cars and do not float like a kite. (Found: they turn as fast as they like at any speed, their front wheels do not steer, and
+  nothing leans or slides.) The best way is the physics of the player's car, with an officer at the wheel.
+- [x] Police cars do not drive through other cars.
+- [x] Cars in traffic do not drive into each other.
+- [~] Code review, checks, release.
+
+## 2.18.1 · Through the river
+
+- [ ] One can drive through rivers, only slower.
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
-- [~] Police cars drive like cars and do not float like a kite. (Found: they turn as fast as they like at any speed, their front wheels do not steer, and
-  nothing leans or slides.) The best way is the physics of the player's car, with an officer at the wheel.
-- [~] Police cars do not drive through other cars.
-- [~] Cars in traffic do not drive into each other.
-- [ ] One can drive through rivers, only slower.
 
 ## 2.19.0 · Rings, and the chase on the ground
 

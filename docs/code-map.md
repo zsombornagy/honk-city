@@ -161,7 +161,7 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `colliders.ts` | Everything solid, in a grid, so that a car only looks around itself |
 | `countryTraffic.ts` | Drivers on the island, only near the player |
 | `decals.ts` | Cracks, manholes and shade as flat pictures on the ground |
-| `driver.ts` | A calm driver who follows a road, brakes and forgives |
+| `driver.ts` | A calm driver who follows a road, gives way, brakes and forgives |
 | `grassField.ts` | Grass that travels with the camera |
 | `greenery.ts` | Shapes of trees and bushes, and how they move in the wind |
 | `looseThings.ts` | Trees, stones, cacti and rails that fly away when a car hits them, and come back later |
@@ -454,7 +454,7 @@ Cars that chase or flee. They know nothing about coins or messages.
 | `materials.ts` | Stripes, light bars and bags |
 | `police.ts` | When police cars join a chase, when they are shaken off, when they have you, and how they stop you and drive home |
 | `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
-| `roadCar.ts` | Steering, walls and bumps for all of these cars |
+| `roadCar.ts` | A car with real physics and a driver of its own: how he steers, brakes, passes others and backs out |
 | `thief.ts` | The thief: the car, and how fast it flees |
 
 ## `src/dev`
