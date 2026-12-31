@@ -1,14 +1,26 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TILE } from './textures';
 
 const color = new THREE.Color();
 const Z = new THREE.Matrix4();
 
-/** Paints a geometry in one colour and drops what merging does not need. */
+/**
+ * A copy that can be moved: whoever has made a shape may use it again somewhere else. `clone` would first make a whole new shape
+ * of the same kind, and there are a hundred thousand of them in the city.
+ */
+function movable(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(geo.attributes))
+    // Only these two change when a shape is moved.
+    g.setAttribute(name, name === 'position' || name === 'normal' ? (a.clone() as THREE.BufferAttribute) : a);
+  g.setIndex(geo.index);
+  return g;
+}
+
+/** Paints a geometry in one colour. The triangles keep sharing their corners, because the graphics card works on every corner. */
 export function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
-  const g = geo.index ? geo.toNonIndexed() : geo;
+  const g = geo.index ? movable(geo) : geo;
   const n = g.attributes.position.count;
   color.set(hex);
   const c = new Float32Array(n * 3);
@@ -16,6 +28,38 @@ export function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeome
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   return g;
+}
+
+/** Melts shapes with the same attributes into one. */
+function melt(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry(),
+    cornersOf = (g: THREE.BufferGeometry) => g.attributes.position.count,
+    corners = parts.reduce((sum, g) => sum + cornersOf(g), 0),
+    names = Object.keys(parts[0].attributes),
+    index = new (corners > 65535 ? Uint32Array : Uint16Array)(
+      parts.reduce((sum, g) => sum + (g.index?.count ?? cornersOf(g)), 0),
+    );
+  for (const name of names) {
+    const { itemSize } = parts[0].attributes[name],
+      all = new Float32Array(corners * itemSize);
+    let at = 0;
+    for (const g of parts) {
+      const a = g.attributes[name];
+      if (a?.itemSize !== itemSize) throw new Error(`One of the shapes has no fitting "${name}"`);
+      all.set(a.array, at);
+      at += a.array.length;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(all, itemSize));
+  }
+  let at = 0,
+    first = 0;
+  for (const g of parts) {
+    const n = g.index?.count ?? cornersOf(g);
+    for (let i = 0; i < n; i++) index[at++] = first + (g.index ? g.index.array[i] : i);
+    first += cornersOf(g);
+  }
+  out.setIndex(new THREE.BufferAttribute(index, 1));
+  return out;
 }
 
 /** Collects painted shapes and turns them into a single mesh, so a whole block is one draw call. */
@@ -97,7 +141,7 @@ export class Batch {
   }
   /** A finished shape that brings its own colours. */
   shape(geo: THREE.BufferGeometry) {
-    this.parts.push((geo.index ? geo.toNonIndexed() : geo).applyMatrix4(this.at));
+    this.parts.push((geo.index ? movable(geo) : geo).applyMatrix4(this.at));
     return this;
   }
   /** A flat shape from its corners, counter-clockwise seen from outside. The first two are its lower edge. */
@@ -137,7 +181,7 @@ export class Batch {
   }
   geometry(): THREE.BufferGeometry | undefined {
     if (!this.parts.length) return undefined;
-    const g = mergeGeometries(this.parts)!;
+    const g = melt(this.parts);
     for (const p of this.parts) p.dispose();
     this.parts = [];
     return g;

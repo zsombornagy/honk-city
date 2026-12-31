@@ -51,7 +51,8 @@ const wanted = process.argv.slice(2),
 const { page, errors, close } = await open({ width: 1920, height: 1080, init: newGame });
 console.log(`${'milliseconds at 1920 x 1080'.padEnd(52)}  world   draw   card    all  worst   calls  triangles`);
 for (const id of names) {
-  await page.reload();
+  // The first page is still untouched.
+  if (id !== names[0]) await page.reload();
   await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
   const { title } = MOMENTS[id],
     r = await page.evaluate(measure, { id, frames: 120 }),
