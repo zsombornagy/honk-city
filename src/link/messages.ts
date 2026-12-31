@@ -42,10 +42,19 @@ export interface WorldState {
   hour: number;
   /** False when somebody has stopped the clock at an hour they like. */
   passes: boolean;
+  /** Which choice of the referee this is, see `SkyMessage`. */
+  choice: number;
   /** One row of numbers for each car, see `Driver.pack`. */
   city: number[][];
   country: number[][];
   train: number[];
+}
+/** The referee has chosen a time of day, or somebody has come and has to know it. `choice` counts up. */
+export interface SkyMessage {
+  kind: 'sky';
+  hour: number;
+  passes: boolean;
+  choice: number;
 }
 /** The police that chase the sender: x, y, z, yaw and speed of each car. An empty row is a car that is not there. */
 export interface PoliceState {
@@ -113,7 +122,8 @@ export type RoomMessage =
   | { kind: 'joined'; who: number }
   | { kind: 'left'; who: number }
   | { kind: 'bye' };
-export type GameMessage = CarState | WorldState | PoliceState | PushMessage | HitMessage | MatchState | WishMessage;
+export type GameMessage =
+  CarState | WorldState | SkyMessage | PoliceState | PushMessage | HitMessage | MatchState | WishMessage;
 export type Message = RoomMessage | GameMessage;
 
 /** Returns what is good about a value, or undefined. */
@@ -174,7 +184,8 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     gates: count,
     ahead: number,
   },
-  world: { t: number, hour: number, passes: yesOrNo, city: rows, country: rows, train: numbers },
+  sky: { hour: number, passes: yesOrNo, choice: count },
+  world: { t: number, hour: number, passes: yesOrNo, choice: count, city: rows, country: rows, train: numbers },
   police: { t: number, howls: yesOrNo, cars: rows },
   push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: numbers },
   hit: { to: count, vx: number, vz: number, nx: number, nz: number, speed: number },

@@ -7,6 +7,8 @@ export interface Contender {
   x: number;
   y: number;
   z: number;
+  /** Of the car, in metres. */
+  length: number;
   /** m/s */
   speed: number;
   paused: boolean;
@@ -22,8 +24,11 @@ export const READY = 5,
   SHOWN = 8;
 /** Seconds that a robber has to get away from one, two or three police cars: against more of them it is harder. */
 export const GET_AWAY = [180, 120, 90];
-/** The police have the robber when one of them stays so near, in metres, for so many seconds. Two or three are faster. */
-const GRIP = 6.5,
+/**
+ * The police have the robber when the gap to one of them stays that small, in metres from bumper to bumper, for so many seconds. Two
+ * or three are faster.
+ */
+const GRIP = 2.2,
   GRIP_SECONDS = 5,
   LOOSE_SECONDS = 3;
 /** Whoever stands next to a police car is caught sooner, in seconds. Slower than this counts as standing, m/s. */
@@ -68,7 +73,8 @@ export class Match {
     private readonly place: () => number,
     course = '',
   ) {
-    const all = [...players];
+    // In the order of their numbers, because the next robber is the next number.
+    const all = [...players].sort((a, b) => a - b);
     this.state = {
       kind: 'match',
       id,
@@ -142,7 +148,7 @@ export class Match {
           c !== robber &&
           !c.paused &&
           Math.abs(c.y - robber.y) < LEVEL &&
-          Math.hypot(c.x - robber.x, c.z - robber.z) < GRIP,
+          Math.hypot(c.x - robber.x, c.z - robber.z) < GRIP + (c.length + robber.length) / 2,
       ).length,
       seconds = robber.speed < STANDS ? STANDS_SECONDS : GRIP_SECONDS / Math.sqrt(near || 1);
     state.held = clamp(state.held + (near ? dt / seconds : -dt / LOOSE_SECONDS), 0, 1);

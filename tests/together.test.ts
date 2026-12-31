@@ -1,9 +1,10 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { Explorer } from '../src/game/explorer';
-import { type Bumper, playersTouch } from '../src/game/together/contact';
+import { type Bumper, bumperOf, playersTouch } from '../src/game/together/contact';
 import { pickStreet, startPlace } from '../src/game/together/matchPlay';
 import { nameAmong, nameOf } from '../src/game/together/otherCar';
+import { SharedWorld } from '../src/game/together/sharedWorld';
 import type { MatchState } from '../src/link/messages';
 import { COURSES } from '../src/rules/jobs';
 import {
@@ -48,6 +49,7 @@ const somebody = (id: number, more: Partial<Contender> = {}): Contender => ({
   x: id * 500,
   y: 0,
   z: 0,
+  length: 4.3,
   speed: 15,
   paused: false,
   swims: 0,
@@ -144,6 +146,24 @@ describe('cops and robbers', () => {
     );
     expect([...robbers]).toEqual([0, 2, 3]);
     expect(match.state.list).toHaveLength(3);
+  });
+  it('makes everybody the robber also when they came in another order', () => {
+    const all = [0, 2, 1].map((id) => somebody(id)),
+      match = begin([0, 2, 1], () => all);
+    play(
+      match,
+      () => all,
+      (s) => s.phase === 'ended',
+      1000,
+    );
+    expect(match.state.list.map(([who]) => who).sort()).toEqual([0, 1, 2]);
+  });
+  it('catches from bumper to bumper, however long the cars are', () => {
+    // A limo right behind a bus: their middles are nearly seven metres apart.
+    const all = [somebody(0, { x: 0, length: 6.6 }), somebody(1, { x: 7.2, length: 6.8 })],
+      match = begin([0, 1], () => all);
+    play(match, () => all, over, 10);
+    expect(match.state.result).toBe('caught');
   });
   it('goes on with the next robber when this one has left, and ends when nobody else is there', () => {
     let all = [0, 1, 2].map((id) => somebody(id));
@@ -275,6 +295,14 @@ describe('two players who bump into each other', () => {
       { mine, theirs } = playersTouch(a, b)!;
     expect(a.vx + mine.vx).toBeLessThan(b.vx + theirs.vx);
   });
+  it('touch where one sees them touch: nose to tail, and side by side', () => {
+    const spec = CAR_SPECS.find((c) => c.id === 'rocket')!,
+      put = (x: number, z: number) => bumperOf(spec, { x, y: 0, z, vx: 0, vz: 0, yaw: 0 });
+    expect(playersTouch(put(0, spec.length - 0.1), put(0, 0))).toBeDefined();
+    expect(playersTouch(put(0, spec.length + 0.1), put(0, 0))).toBeUndefined();
+    expect(playersTouch(put(spec.width, 0), put(0, 0))).toBeDefined();
+    expect(playersTouch(put(spec.width * 1.3, 0), put(0, 0))).toBeUndefined();
+  });
   it('do not touch from a bridge, from far away, or when they part already', () => {
     expect(playersTouch(at(0, 0), { ...at(1, 0), y: 6 })).toBeUndefined();
     expect(playersTouch(at(0, 0), at(3, 0))).toBeUndefined();
@@ -296,6 +324,49 @@ it('gives every car a name that nobody has to type', () => {
   for (const { id, defaultPaint } of CAR_SPECS) expect(nameOf(id, defaultPaint).length).toBeLessThan(28);
 });
 
+describe('what all of them share', () => {
+  /** A world without cars: only the clock and the train. */
+  const shared = (train = { elsewhere: true, aboard: false }) => {
+    const moved: number[] = [],
+      none = { follow() {}, pack: () => [], grow() {} },
+      world = new SharedWorld({
+        traffic: none,
+        countryTraffic: none,
+        train: { ...train, train: { pose: { s: 0, speed: 0, throttle: 0, follow: (s: number) => moved.push(s) } } },
+      } as never);
+    return { world, moved };
+  };
+  const news = { kind: 'world', t: 1, passes: true, choice: 1, city: [], country: [], train: [500, 10, 1] } as const;
+  const receive = (world: SharedWorld, more: object) => world.receive(1, { ...news, hour: 9, ...more } as never);
+
+  it('shows the time of day that the referee has chosen, although older news still comes from the leader', () => {
+    const { world: referee } = shared(),
+      { world: leader } = shared();
+    referee.begin(9, true);
+    referee.choose(9, true);
+    leader.begin(15, true);
+    leader.chosen(referee.sky);
+    expect(leader.hour).toBe(9);
+    referee.leads = false;
+    referee.choose(23, false);
+    receive(referee, { hour: 9.01 });
+    expect(referee.sky).toMatchObject({ hour: 23, passes: false });
+    leader.chosen(referee.sky);
+    expect(leader.news(1, 5)).toMatchObject({ hour: 23, passes: false });
+    // From then on the clock of the leader counts again.
+    receive(referee, { t: 2, hour: 22.5, choice: referee.sky.choice });
+    expect(referee.hour).toBe(22.5);
+  });
+  it('moves the train that nobody drives, but not under the hands of its driver', () => {
+    for (const aboard of [false, true]) {
+      const { world, moved } = shared({ elsewhere: true, aboard });
+      world.leads = false;
+      receive(world, {});
+      expect(moved).toEqual(aboard ? [] : [500]);
+    }
+  });
+});
+
 describe('traffic that another computer drives', () => {
   const nobody = { x: 0, y: 0, z: 5000, vx: 0, vz: 0, r: 1 };
   it('is the same in the city, although chance is not', () => {
@@ -305,7 +376,7 @@ describe('traffic that another computer drives', () => {
     let worst = 0;
     for (let i = 0; i < 1800; i++) {
       here.update(1 / 60, i / 60, nobody);
-      there.update(1 / 60, i / 60, nobody, [], { others: [], leads: false });
+      there.update(1 / 60, i / 60, nobody, [], { others: [], around: [], leads: false });
       if (i % 6 === 0) there.follow(JSON.parse(JSON.stringify(here.pack())));
       if (i > 60)
         here.cars.forEach((c, n) => {
@@ -335,7 +406,7 @@ describe('traffic that another computer drives', () => {
     const near = (p: { x: number; z: number }) => t.cars.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 420),
       moments = { me: 0, friend: 0 };
     for (let i = 0; i < 100 * 20; i++) {
-      t.update(1 / 20, i / 20, me, [], 0, [], { others: [friend], leads: true });
+      t.update(1 / 20, i / 20, me, [], 0, [], { others: [], around: [friend], leads: true });
       if (i < 40 * 20) continue;
       if (near(me)) moments.me++;
       if (near(friend)) moments.friend++;
@@ -347,7 +418,8 @@ describe('traffic that another computer drives', () => {
     const other = new CountryTraffic(1);
     other.follow(JSON.parse(JSON.stringify(t.pack())));
     expect(other.cars).toHaveLength(t.cars.length);
-    for (let i = 0; i < 40; i++) other.update(1 / 20, i / 20, nobody, [], 0, [], { others: [], leads: false });
+    for (let i = 0; i < 40; i++)
+      other.update(1 / 20, i / 20, nobody, [], 0, [], { others: [], around: [], leads: false });
     expect(other.cars.length).toBeLessThanOrEqual(t.cars.length);
     expect(other.cars.length).toBeGreaterThan(0);
   });

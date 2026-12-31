@@ -20,7 +20,7 @@ import type { PlayerCar } from '../playerCar';
 import type { PoliceSystem } from '../policeSystem';
 import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
-import { playersTouch } from './contact';
+import { bumperOf, playersTouch } from './contact';
 import { MatchPlay, pickStreet } from './matchPlay';
 import { nameAmong, nameOf, OtherCar } from './otherCar';
 import { OthersPolice } from './othersPolice';
@@ -32,6 +32,8 @@ const BEAT = 100;
 const STILL_HERE = 0.25,
   POLICE_EVERY = 0.05,
   MATCH_EVERY = 0.2;
+/** Seconds until somebody gives up who knocks at a room and hears nothing. */
+const WELCOME = 12;
 /** Seconds between two bumps of the same two cars. */
 const BUMP_PAUSE = 0.3;
 /** People, cones and trees only mind the others when they are so near that one can see it, in metres. */
@@ -68,6 +70,8 @@ export interface TogetherParts {
 /** Several computers play in one world. Everything about the others comes in here, and what they have to know goes out. */
 export class Together implements TogetherView {
   private room?: Room;
+  /** A room that has not opened its door yet. */
+  private pending?: Room;
   private opened?: OpenedRoom;
   private phase: 'alone' | 'busy' | 'open' = 'alone';
   private said = '';
@@ -135,7 +139,11 @@ export class Together implements TogetherView {
   /** For the traffic. */
   get company(): Company {
     if (!this.others.size) return ALONE;
-    return { others: this.here.filter((o) => o.driving).map((o) => o.outline), leads: this.world.leads };
+    return {
+      others: this.here.filter((o) => o.driving).map((o) => o.outline),
+      around: this.here,
+      leads: this.world.leads,
+    };
   }
   /** Cars of others so near that people and cones notice them. */
   get near(): MovingBody[] {
@@ -185,7 +193,9 @@ export class Together implements TogetherView {
   }
   /** Somebody else has chosen another time of day, and it is the time of everybody. */
   setDay(hour: number, passes: boolean) {
-    if (this.room?.isReferee) Object.assign(this.world, { hour, passes });
+    if (!this.room?.isReferee) return;
+    this.world.choose(hour, passes);
+    this.send(this.world.sky);
   }
   honked() {
     this.honks++;
@@ -230,13 +240,22 @@ export class Together implements TogetherView {
         wire.close();
         return;
       }
-      const room = new Room(VERSION, () => this.now, wire);
+      const room = new Room(VERSION, () => this.now, wire),
+        patience = setTimeout(() => {
+          if (this.pending === room) this.fail(new LinkError('apart'));
+        }, WELCOME * 1000);
+      // Until it is let in, *Stop* has to find it here.
+      this.pending = room;
       room.onOpen = () => {
+        clearTimeout(patience);
+        this.pending = undefined;
         this.enter(room);
         this.changed('');
         this.game.sound.cheer();
       };
       room.onEnd = (why) => {
+        clearTimeout(patience);
+        this.pending = undefined;
         this.quit();
         this.changed(SORRY[why]);
         this.game.hud.toast(`👋 ${SORRY[why]}`, '', false, 6);
@@ -269,9 +288,14 @@ export class Together implements TogetherView {
     this.phase = 'open';
     const { save } = this.game;
     this.world.begin(save.hour, save.dayMode === 'passes');
+    if (room.isReferee) this.world.choose(save.hour, save.dayMode === 'passes');
+    // Bumps from before are nobody's business.
+    const { traffic, countryTraffic } = this.parts;
+    for (const car of [...traffic.cars, ...countryTraffic.everyCar]) car.takePush();
     room.onMessage = (from, message) => this.read(from, message);
     room.onJoined = (who) => {
       this.meet(who);
+      if (room.isReferee) this.send(this.world.sky);
       this.game.sound.pop();
       this.changed();
     };
@@ -301,6 +325,8 @@ export class Together implements TogetherView {
   private quit() {
     clearInterval(this.timer);
     this.attempt++;
+    this.pending?.leave();
+    this.pending = undefined;
     if (this.phase === 'open' && this.game.save.dayMode === 'passes') this.game.save.hour = this.world.hour;
     this.phase = 'alone';
     this.game_ = undefined;
@@ -344,6 +370,9 @@ export class Together implements TogetherView {
       case 'world':
         if (from === this.leader) this.world.receive(from, message);
         break;
+      case 'sky':
+        this.world.chosen(message);
+        break;
       case 'police':
         this.squads.receive(from, message, now);
         break;
@@ -351,6 +380,8 @@ export class Together implements TogetherView {
         this.pushed(message.what, message.number, message.slide);
         break;
       case 'hit':
+        // Whoever has a menu open stands like a rock.
+        if (!this.parts.playing) break;
         // Both have seen it, and this one has bounced already.
         if (now - (this.bumped.get(from) ?? 0) < BUMP_PAUSE || this.parts.player.ride) break;
         this.bumped.set(from, now);
@@ -439,7 +470,7 @@ export class Together implements TogetherView {
     if (player.ride) return;
     for (const [id, o] of this.others) {
       if (!o.driving) continue;
-      const hit = playersTouch(player.chaseBody, o.body);
+      const hit = playersTouch(bumperOf(player.spec, player.physics), o.body);
       if (!hit) continue;
       const { nx, nz, depth, speed, mine, theirs } = hit,
         fresh = now - (this.bumped.get(id) ?? 0) > BUMP_PAUSE && speed > 0;
@@ -545,6 +576,7 @@ export class Together implements TogetherView {
         x,
         y,
         z,
+        length: player.spec.length,
         speed: player.velocity,
         paused: !playing,
         swims: this.swims,
@@ -556,7 +588,7 @@ export class Together implements TogetherView {
           const { swims, gates, ahead } = o.state!,
             // This computer may have a break, and then nobody moves the others here.
             { x, y, z } = o.track.at(this.now);
-          return { id, x, y, z, speed: o.speed, paused: o.paused, swims, gates, ahead };
+          return { id, x, y, z, length: o.spec.length, speed: o.speed, paused: o.paused, swims, gates, ahead };
         }),
     ];
   }

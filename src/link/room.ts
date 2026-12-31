@@ -176,6 +176,7 @@ export class Room {
       case 'wish':
         break;
       case 'match':
+      case 'sky':
         if (from === REFEREE) this.onMessage(from, message);
         break;
       default:

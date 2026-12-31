@@ -11,7 +11,7 @@ import { crashAt } from '../../vehicles/wreck';
 import { type MovingBody, outlineOf } from '../../world/motion';
 import type { GameContext } from '../context';
 import { Beacon } from './beacon';
-import type { Bumper } from './contact';
+import { type Bumper, bumperOf } from './contact';
 
 /** One does not see a car that is further away, in metres. */
 const SIGHT = 900;
@@ -86,16 +86,17 @@ export class OtherCar {
   get speed() {
     return this.state ? Math.hypot(this.state.vx, this.state.vz) : 0;
   }
-  /** What the own car, people and other traffic can touch. */
-  get body(): Bumper {
-    const { vx = 0, vz = 0 } = this.state ?? {};
-    return {
-      ...outlineOf(this.spec, { x: this.x, y: this.y, z: this.z, vx, vz, yaw: this.yaw }),
-      mass: this.spec.mass,
-    };
+  private get moving() {
+    const { x, y, z, yaw, state } = this;
+    return { x, y, z, yaw, vx: state?.vx ?? 0, vz: state?.vz ?? 0 };
   }
+  /** What the own car can bump into. */
+  get body(): Bumper {
+    return bumperOf(this.spec, this.moving);
+  }
+  /** What people and other traffic can touch. */
   get outline(): MovingBody {
-    return this.body;
+    return outlineOf(this.spec, this.moving);
   }
 
   /** News. Late news about where it is does not count, and everything else is said again in the next message. */

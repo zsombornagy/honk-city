@@ -108,7 +108,7 @@ export class CountryTraffic {
   }
 
   /** Looks for places on roads where a car may appear. `yaw` is where the driver looks. */
-  private survey(p: Point, yaw: number, others: readonly MovingBody[]) {
+  private survey(p: Point, yaw: number, others: readonly Point[]) {
     const everybody = [p, ...others],
       around = everybody.map((): Around => ({ near: [], wanted: 0 }));
     for (const edge of NETWORK.edges) {
@@ -189,12 +189,12 @@ export class CountryTraffic {
     yaw = Math.atan2(car.vx, car.vz),
     /** Barriers that are down. */
     closed: readonly Barrier[] = [],
-    { others, leads }: Company = ALONE,
+    { others, around, leads }: Company = ALONE,
   ): TrafficContact | undefined {
     this.pause -= dt;
     if (this.pause < 0 && leads) {
       this.pause = 1;
-      this.survey(car, yaw, others);
+      this.survey(car, yaw, around);
       const idle = this.list.find((d) => d.parked);
       if (idle && this.near.length) this.appear(idle);
     }
@@ -202,7 +202,7 @@ export class CountryTraffic {
     for (const d of this.list) {
       if (d.parked) continue;
       const dist = Math.hypot(car.x - d.x, car.z - d.z);
-      if (leads && dist > GONE && others.every((o) => Math.hypot(o.x - d.x, o.z - d.z) > GONE)) {
+      if (leads && dist > GONE && around.every((o) => Math.hypot(o.x - d.x, o.z - d.z) > GONE)) {
         this.park(d);
         continue;
       }

@@ -38,7 +38,7 @@ describe('messages from other computers', () => {
       car(),
       { kind: 'bye' },
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3] },
-      { kind: 'world', t: 1, hour: 9, passes: true, city: [[1, 2]], country: [[]], train: [1, 2, 3] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [[1, 2]], country: [[]], train: [1, 2, 3] },
     ])
       expect(readMessage(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
@@ -64,8 +64,8 @@ describe('messages from other computers', () => {
       { ...car(), honks: 0.5 },
       { kind: 'car' },
       { kind: 'push', to: 0, what: 'house', number: 3, slide: [1] },
-      { kind: 'world', t: 1, hour: 9, passes: true, city: [['a']], country: [], train: [] },
-      { kind: 'world', t: 1, hour: 9, passes: true, city: Array(5000).fill([1]), country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [['a']], country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(5000).fill([1]), country: [], train: [] },
     ];
     for (const m of wrong) expect(readMessage(m), JSON.stringify(m)?.slice(0, 80)).toBeUndefined();
   });
@@ -148,6 +148,7 @@ describe('a room', () => {
     guests[0].wire.send({ from: 2, m: car({ x: 1 }) }, false);
     guests[0].wire.send({ kind: 'left', who: 2 }, false);
     guests[0].wire.send({ kind: 'match', id: 1 }, false);
+    guests[0].wire.send({ kind: 'sky', hour: 1, passes: false, choice: 9 }, false);
     expect(referee.heard).toEqual([{ from: 1, message: car({ x: 1 }) }]);
     expect(guests[1].heard).toEqual([{ from: 1, message: car({ x: 1 }) }]);
     expect(referee.room.others).toEqual([1, 2]);

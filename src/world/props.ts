@@ -34,6 +34,8 @@ interface Item {
   spin: number;
   state: 'home' | 'flying' | 'lying';
   time: number;
+  /** The player has sent it flying, and not somebody else who plays along. Only then it counts. */
+  mine: boolean;
 }
 
 export function duckMesh(): THREE.Mesh {
@@ -102,6 +104,7 @@ export class Props {
         spin: 0,
         state: 'home',
         time: 0,
+        mine: true,
       };
       this.putBack(item);
       this.items.push(item);
@@ -150,14 +153,14 @@ export class Props {
           if (k.sprays) this.jets.push({ x: i.x, y: i.floor, z: i.z, t: 0 });
           keep *= 1 - k.slows;
         }
-        this.launch(i, car, speed);
+        this.launch(i, car, speed, true);
       }
       for (const o of others) {
         const fast = Math.hypot(o.vx, o.vz);
         if (i.state === 'flying' || fast <= 1 || Math.abs(o.y - i.floor) >= 1.6) continue;
         if (Math.hypot(i.x - o.x, i.z - o.z) >= k.radius + o.r) continue;
         if (i.state === 'home' && k.sprays) this.jets.push({ x: i.x, y: i.floor, z: i.z, t: 0 });
-        this.launch(i, o, fast);
+        this.launch(i, o, fast, false);
       }
       if (i.state === 'flying') {
         i.time += dt;
@@ -192,7 +195,7 @@ export class Props {
   }
 
   /** It flies away from a car that has hit it. */
-  private launch(i: Item, car: MovingBody, speed: number) {
+  private launch(i: Item, car: MovingBody, speed: number, mine: boolean) {
     const dx = i.x - car.x,
       dz = i.z - car.z,
       n = Math.max(Math.hypot(dx, dz), 0.1),
@@ -204,6 +207,7 @@ export class Props {
     i.spin = Math.min(14, 2 + speed * 0.5) * (k.spin ?? 1);
     i.state = 'flying';
     i.time = 0;
+    i.mine = mine;
     if (i.kind === 'lamp') this.lampChanges++;
   }
 
@@ -217,7 +221,7 @@ export class Props {
         dz = o.z - i.z,
         d = Math.hypot(dx, dz) || 0.1;
       if (d > 0.8 || i.y > i.floor + 1.5) continue;
-      this.onKnock(o.kind, v);
+      if (i.mine) this.onKnock(o.kind, v);
       Object.assign(o, {
         vx: i.vx * 0.55 + (dx / d) * v * 0.45,
         vz: i.vz * 0.55 + (dz / d) * v * 0.45,
@@ -225,6 +229,7 @@ export class Props {
         spin: 3 + v * 0.4,
         state: 'flying',
         time: 0,
+        mine: i.mine,
       });
       o.axis.set(o.vz, 0.2, -o.vx).normalize();
     }

@@ -1,13 +1,13 @@
 // Several browsers play in one world, with a PeerJS server on this computer: nothing goes over the internet.
 //   npm run together             everything
-//   npm run together -- games    one part: meet, share, games, four
+//   npm run together -- games    one part: meet, share, games, four, care
 //   npm run together -- speed    how much work three cars in sight are. Only alone, or it measures the other parts
 import assert from 'node:assert/strict';
 import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
 import { runParts, serve } from './browser.mjs';
 
-const PARTS = ['meet', 'share', 'games', 'four'];
+const PARTS = ['meet', 'share', 'games', 'four', 'care'];
 const [part] = process.argv.slice(2);
 if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
@@ -29,9 +29,14 @@ const until = async (what, ask, seconds = 8) => {
 };
 
 const port = 9100 + Math.floor(Math.random() * 800),
-  introducer = await new Promise((done) => {
-    const server = PeerServer({ port, host: '127.0.0.1', path: '/' }, () => done(server));
-  });
+  introducer = await new Promise((done) => PeerServer({ port, host: '127.0.0.1', path: '/' }, done)),
+  lines = new Set();
+introducer.on('connection', (line) => lines.add(line));
+/** As if the internet was gone. */
+const cutOff = () => {
+  introducer.close();
+  for (const line of lines) line.destroy();
+};
 const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
 const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
@@ -45,7 +50,11 @@ async function computer(car) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
     // The browser itself says so when a test asks for a room that does not exist.
-    if (m.type() === 'error' && !/Could not connect to peer/.test(m.text())) errors.push(m.text());
+    if (
+      m.type() === 'error' &&
+      !/Could not connect to peer|Lost connection to server|WebSocket|ERR_CONNECTION/.test(m.text())
+    )
+      errors.push(m.text());
   });
   await page.addInitScript(() => {
     window.holdTime = true;
@@ -453,6 +462,120 @@ const tests = {
     });
   },
 
+  /** What the first review found, so that it stays repaired. */
+  async care() {
+    const [a, b] = await pair();
+    await check('bumps from before the room opened are not told to anybody', async () => {
+      const c = await computer('bean');
+      await c.ask(() => window.bench.play());
+      await c.ask(() => {
+        for (const d of window.bench.traffic) d.touch({ x: d.x, y: d.y, z: d.z, vx: 0, vz: 0, r: 1 }).push(0, 0);
+      });
+      await joinRoom(c, (await a.view()).code);
+      await wait(0.4);
+      const dizzy = await a.ask(() => window.bench.traffic.filter((d) => d.dizzy > 0).length);
+      await c.page.context().close();
+      assert.ok(dizzy < 3, `${dizzy} cars stand still`);
+    });
+    await check('stopping while the door is still closed really stops', async () => {
+      const c = await computer('bean');
+      await c.ask(
+        (code) => {
+          const { together } = window.bench;
+          together.join(code);
+          // Exactly when the wire is there and before anybody has answered.
+          let pending;
+          Object.defineProperty(together, 'pending', {
+            get: () => pending,
+            set: (room) => {
+              pending = room;
+              if (room)
+                queueMicrotask(() => {
+                  window.stopped = true;
+                  together.leave();
+                });
+            },
+          });
+        },
+        (await a.view()).code,
+      );
+      await until('the wire', () => c.ask(() => window.stopped));
+      await wait(1);
+      assert.equal((await c.view()).phase, 'alone');
+      assert.equal((await a.see()).others.length, 1);
+      await c.page.context().close();
+    });
+    await check('the referee changes the time of day in a menu while a friend drives', async () => {
+      await a.ask(() => window.bench.pause());
+      await until('the friend leads', async () => (await b.see()).leads);
+      await a.ask(() => window.bench.together.setDay(23, false));
+      await wait(0.6);
+      const hours = await Promise.all([a, b].map((c) => c.ask(() => window.bench.hour)));
+      assert.deepEqual(hours, [23, 23]);
+    });
+    await check('a car with an open menu is a rock: no dents, and it does not shoot off afterwards', async () => {
+      await b.ask(() => window.bench.play());
+      await stand(a, 'Cabbage Road', 140);
+      await a.ask(() => window.bench.fix());
+      const before = await a.me();
+      for (let i = 0; i < 4; i++) {
+        await stand(b, 'Cabbage Road', 130, 14);
+        await wait(0.9);
+      }
+      // The last one has bounced off and stands.
+      await stand(b, 'Cabbage Road', 100);
+      await wait(0.3);
+      await a.ask(() => window.bench.play());
+      await wait(0.3);
+      const after = await a.me();
+      assert.ok(
+        after.v < 1 && apart(before, after) < 1,
+        `${after.v.toFixed(1)} m/s, ${apart(before, after).toFixed(1)} m`,
+      );
+      assert.equal(await a.ask(() => window.bench.damage), 0);
+      assert.ok((await b.ask(() => window.bench.damage)) > 0, 'nobody has hit anything');
+    });
+    await check('pins that a friend knocks over do not count here', async () => {
+      const pins = () => Promise.all([a, b].map((c) => c.ask(() => window.bench.save.stats.pins)));
+      const [mine, theirs] = await pins();
+      await a.ask(() => {
+        const [alley] = window.bench.layout.bowlingAlleys;
+        window.bench.place(alley.x - 30, alley.z - 30, 0);
+      });
+      await b.ask(() => {
+        const [alley] = window.bench.layout.bowlingAlleys;
+        window.bench.place(alley.x, alley.z - 14, 0, 18);
+      });
+      await wait(2);
+      const [now, others] = await pins();
+      assert.ok(others > theirs, 'the friend has hit no pin');
+      assert.equal(now, mine);
+    });
+    await check('a game that begins while the screen is dark brings the car there, and not the train', async () => {
+      await b.ask(() => {
+        const { x, z } = window.bench.railway.stations[1].ring;
+        window.bench.place(x, z, 0);
+      });
+      await until('the dark screen', () => b.ask(() => window.bench.rescuing), 6);
+      await a.ask(() => window.bench.together.start('cops'));
+      await until('the start', async () => (await b.match())?.phase === 'ready', 2);
+      await wait(1.2);
+      assert.equal((await a.see()).others.find((o) => o.id === 1).ride, '');
+      assert.ok(apart(await a.me(), await b.me()) < 60, 'they are not at the start');
+      await a.ask(() => window.bench.together.stop());
+      await until('no game', async () => !(await b.match()));
+    });
+    await check('without the server on the internet the game goes on', async () => {
+      cutOff();
+      await wait(1.5);
+      assert.deepEqual([(await a.view()).phase, (await b.view()).phase], ['open', 'open']);
+      await stand(b, 'Cabbage Road', 200);
+      await wait(0.5);
+      const [seen, real] = await Promise.all([a.see(), b.me()]);
+      assert.ok(apart(seen.others[0], real) < 1);
+    });
+  },
+
   /** Frames while three friends drive around the car, compared with driving alone. One browser, the friends only pretend. */
   async speed() {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -563,5 +686,5 @@ await tests[part]();
 await check('no errors in the browsers', () => assert.deepEqual(errors, []));
 await browser.close();
 await server.close();
-introducer.close?.();
+cutOff();
 process.exit(failed.length ? 1 : 0);

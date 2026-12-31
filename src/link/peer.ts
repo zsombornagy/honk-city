@@ -144,6 +144,9 @@ export async function enterRoom(code: string): Promise<Wire> {
     connection.once('error', () => give('apart'));
     connection.once('open', () => {
       clearTimeout(timer);
+      // From now on the server may go away: the computers talk to each other without it.
+      peer.off('error');
+      peer.on('error', () => {});
       const wire = wireOf(connection),
         { close } = wire;
       wire.close = () => {

@@ -1,8 +1,20 @@
-import { type Contact, circlesOf, type MovingBody } from '../../world/motion';
+import { type Contact, circlesOf, type MovingBody, outlineOf } from '../../world/motion';
 
 /** The car of a player, as far as the others can bump into it. */
 export interface Bumper extends MovingBody {
   mass: number;
+}
+/**
+ * Traffic is two circles, so one circle is enough for a car that touches it. Here nobody else has more, and with one circle each a nose
+ * would be two metres inside of the other car. So every car has a circle at both ends.
+ */
+export function bumperOf(
+  spec: { length: number; width: number; mass: number },
+  at: Parameters<typeof outlineOf>[1],
+): Bumper {
+  const body = outlineOf(spec, at),
+    reach = spec.length / 2 - body.r;
+  return { ...body, long: { x: Math.sin(at.yaw) * reach, z: Math.cos(at.yaw) * reach }, mass: spec.mass };
 }
 /** Cars bounce a little. */
 const BOUNCE = 1.35;

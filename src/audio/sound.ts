@@ -311,10 +311,10 @@ export class Sound {
       this.tone('triangle', 420, 160, 0.12, 0.2);
     }
   }
-  boing() {
-    if (!this.play('spring', 0.4, 0.9 + Math.random() * 0.3)) {
-      this.tone('sine', 180, 620, 0.16, 0.3);
-      this.tone('sine', 620, 260, 0.2, 0.22, 0.15);
+  boing(quiet = 1) {
+    if (!this.play('spring', 0.4 * quiet, 0.9 + Math.random() * 0.3)) {
+      this.tone('sine', 180, 620, 0.16, 0.3 * quiet);
+      this.tone('sine', 620, 260, 0.2, 0.22 * quiet, 0.15);
     }
   }
   splash() {
@@ -344,8 +344,8 @@ export class Sound {
   cheer() {
     this.play('cheer', 0.5);
   }
-  pop() {
-    if (!this.play('plop', 0.5)) this.tone('sine', 420, 760, 0.09, 0.22);
+  pop(quiet = 1) {
+    if (!this.play('plop', 0.5 * quiet)) this.tone('sine', 420, 760, 0.09, 0.22 * quiet);
   }
   door() {
     this.play('door', 0.55);

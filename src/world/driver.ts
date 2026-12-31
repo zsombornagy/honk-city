@@ -42,10 +42,12 @@ export interface TrafficContact extends Contact {
 export interface Company {
   /** The cars of the others. Traffic brakes for them, but only their own computers know when they bump into it. */
   others: readonly MovingBody[];
+  /** Where everybody else is, also in a train or in a plane. There has to be some traffic around them. */
+  around: readonly Point[];
   /** False when the traffic is driven by another computer. Then it goes on here only until the next news. */
   leads: boolean;
 }
-export const ALONE: Company = { others: [], leads: true };
+export const ALONE: Company = { others: [], around: [], leads: true };
 
 /** A car that is driven by somebody calm, in the city or in the country. */
 export class Driver {

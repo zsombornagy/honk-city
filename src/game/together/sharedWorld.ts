@@ -1,5 +1,5 @@
 import { later } from '../../core/clock';
-import { short, type WorldState } from '../../link/messages';
+import { type SkyMessage, short, type WorldState } from '../../link/messages';
 import type { CountryTraffic } from '../../world/countryTraffic';
 import type { Traffic } from '../../world/traffic';
 import type { TrainTrips } from '../trainTrips';
@@ -26,6 +26,8 @@ export class SharedWorld {
   leads = true;
   hour = 12;
   passes = true;
+  /** Counts how often the referee has chosen a time of day. A newer choice wins. */
+  private choice = 0;
   private pause = 0;
   /** Of the news: when it was sent, and by whom. */
   private last = -Infinity;
@@ -35,7 +37,21 @@ export class SharedWorld {
 
   /** The room is open, with the sky of whoever has opened it. */
   begin(hour: number, passes: boolean) {
-    Object.assign(this, { hour, passes, leads: true, last: -Infinity });
+    Object.assign(this, { hour, passes, leads: true, last: -Infinity, choice: 0 });
+  }
+  private setSky({ hour, passes, choice }: Omit<SkyMessage, 'kind'>) {
+    Object.assign(this, { hour: ((hour % 24) + 24) % 24, passes, choice });
+  }
+  /** The referee has chosen: on the computer of the referee. */
+  choose(hour: number, passes: boolean) {
+    this.setSky({ hour, passes, choice: this.choice + 1 });
+  }
+  /** The same on all others. */
+  chosen(sky: SkyMessage) {
+    if (sky.choice > this.choice) this.setSky(sky);
+  }
+  get sky(): SkyMessage {
+    return { kind: 'sky', hour: short(this.hour, 4), passes: this.passes, choice: this.choice };
   }
   /** `players` are all together. */
   prepare(players: number) {
@@ -51,9 +67,10 @@ export class SharedWorld {
     const { traffic, countryTraffic, train } = this.parts;
     traffic.follow(state.city);
     countryTraffic.follow(state.country);
-    this.hour = ((state.hour % 24) + 24) % 24;
-    this.passes = state.passes;
-    if (train?.elsewhere && !this.driven) this.moveTrain(state.train);
+    // The leader may not have heard yet that the referee has chosen another time of day.
+    if (state.choice >= this.choice) this.setSky(state);
+    // Whoever sits in it knows better than the leader, who may not even have heard of that yet.
+    if (train?.elsewhere && !this.driven && !train.aboard) this.moveTrain(state.train);
   }
   /** Another player sits in the train. */
   driven = false;
@@ -79,6 +96,7 @@ export class SharedWorld {
       t: now,
       hour: short(this.hour, 4),
       passes: this.passes,
+      choice: this.choice,
       city: traffic.pack(),
       country: countryTraffic.pack(),
       train: this.trainRow,

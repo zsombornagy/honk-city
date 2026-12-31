@@ -31,6 +31,7 @@ sequenceDiagram
   menu says so before anybody presses a button.
 - **Only the same network.** PeerJS normally adds helpers that find a way through the internet. `iceServers: []` switches
   them off. So nobody from outside can come in, even if they guess the number.
+- **After that the server may disappear.** The computers go on without it. Only nobody new can come in.
 - **Two lanes.** Where a car is, is worthless a moment later: it goes through a channel that never repeats a lost message. *Somebody has
   joined* or *you were hit* has to arrive: it goes through one that does.
 - **macOS asks once** whether the browser may find devices in the local network. Without a yes the computers do not reach each
@@ -55,14 +56,18 @@ who passes on what is for the others.
 | Traffic in the city and on the island, the train without a driver | The **leader** | 10 times a second |
 | The train with a driver | Whoever drives it | Every frame, with the car |
 | Police that chase somebody | The one who is chased | 20 times a second |
-| Time of day | The referee | With the traffic |
+| Time of day | The referee chooses, the leader's clock goes on | With the traffic, and at once when it is chosen |
 | Rules of a game | The referee | 5 times a second, and at every change |
 | People, cones, trees, stars, coins, jobs, goals | Everybody for themselves | Never |
 
 The leader is the one with the lowest number who has no menu open (`Together.leader`). So the traffic goes on when somebody
 takes a break, and nobody notices the change, because everybody knows all cars already.
 
-**Why people and cones are not shared:** there are hundreds, nobody compares them, and they only have to jump away from every car. They do.
+The referee chooses the time of day in a menu, and at that moment somebody else leads. So each choice has a number (`SkyMessage`), and
+news with an older number does not change the sky.
+
+**Why people and cones are not shared:** there are hundreds, nobody compares them, and they only have to jump away from every car. They do. What a friend knocks over
+does not count here, and what friends do far away cannot be heard.
 
 ### A car between two messages (`track.ts`)
 
@@ -75,14 +80,15 @@ metres are no mistake but a jump on the map.
 
 The computers that follow run the **same traffic code** as the leader, and `follow()` puts each car right ten times a second. Between two
 messages a car really drives, brakes and turns, and nobody has to send that. On the island cars appear around each player, and
-each of them has a number of cars of their own.
+each of them has a number of cars of their own, also somebody in the train or the plane.
 
 Whoever hits a car of the traffic moves it at once on their own screen and sends a `push` to the leader, who moves it for all.
 
 ### Two players who bump into each other (`contact.ts`)
 
 Both computers see it, a moment apart. Each one moves only its own car, with the same formula, so the result fits. The one who
-sees it first sends a `hit`; the other does not count the same bump twice. A heavy car is pushed less. Somebody with an open menu
+sees it first sends a `hit`; the other does not count the same bump twice. A heavy car is pushed less. Here every car has a circle at both
+ends (`bumperOf`): traffic has two as well, but two players with one circle each would drive two metres into each other. Somebody with an open menu
 stands like a rock.
 
 ### Police
@@ -101,7 +107,7 @@ plays a whole evening in a moment. `MatchPlay` is what one player sees of it: th
 |---|---|
 | Time to get away | 180 s from one police car, 120 s from two, 90 s from three |
 | Head start | 34 m and 3 s |
-| Caught | A police car within 6.5 m for 5 s; faster with two or three; 2 s when the robber stands |
+| Caught | A police car no more than 2.2 m from its bumper for 5 s; faster with two or three; 2 s when the robber stands |
 | Shaken off | The grip is gone after 3 s |
 | Into the water | Caught, or it would be the best way out |
 | Menu of the robber | The clock stops, and nobody can catch it |
@@ -124,7 +130,7 @@ because of that: one has to drive there.
 
 ```bash
 npm run together            # two and four browsers, with a PeerJS server on this computer
-npm run together -- games   # one part
+npm run together -- games   # one part: meet, share, games, four or care
 npm run together -- speed   # what three cars in sight cost
 ```
 
