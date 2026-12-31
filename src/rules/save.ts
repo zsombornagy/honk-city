@@ -176,7 +176,8 @@ const MIGRATIONS: ((save: AnySave) => AnySave)[] = [
   (save) => ({ ...save, seenVersion: '' }),
 ];
 export function migrate(save: AnySave): AnySave {
-  let version = typeof save.version === 'number' ? save.version : 0;
+  // A number that never was a version is damage. From the first step on nothing is lost, because every step keeps what it does not know.
+  let version = Number.isSafeInteger(save.version) && Number(save.version) >= 0 ? Number(save.version) : 0;
   for (; version < SAVE_VERSION; version++) save = MIGRATIONS[version](save);
   // A save from a newer game stays what it is.
   return { ...save, version };
@@ -211,20 +212,24 @@ const table =
     }
     return good;
   };
-/** A wheel, pedal or button that was set up: which device, and which numbers of it. */
-const control: Check<Table> = (v) =>
-  isTable(v) &&
-  typeof v.id === 'string' &&
-  typeof v.n === 'number' &&
-  typeof v.index === 'number' &&
-  Object.entries(v).every(([key, x]) => key === 'id' || key === 'kind' || number(-1e6, 1e6)(x) !== undefined)
-    ? v
-    : undefined;
+/** Which device, and which axis or button of it. */
+const place = (v: unknown): v is Table =>
+  isTable(v) && typeof v.id === 'string' && [v.n, v.index].every((x) => Number.isSafeInteger(x) && Number(x) >= 0);
+const real = (x: unknown) => number(-1e6, 1e6)(x) !== undefined;
+/** The two ends of a way. If they are the same, nobody can say how far something is pressed. */
+const ends = (a: unknown, b: unknown) => real(a) && real(b) && a !== b;
+/** Each kind of control needs other numbers. One that lacks some would drive the car to "not a number", so only that one is forgotten. */
+const steering: Check<Table> = (v) => (place(v) && ends(v.left, v.right) ? v : undefined);
+const pedal: Check<Table> = (v) =>
+  place(v) && (v.kind === 'button' || (v.kind === 'axis' && ends(v.rest, v.full))) ? v : undefined;
+const press: Check<Table> = (v) =>
+  place(v) && (v.kind === 'button' || (v.kind === 'hat' && real(v.value))) ? v : undefined;
 const bindings: Check<Bindings> = (v) => {
   if (!isTable(v)) return undefined;
   const good: Table = {};
   for (const [key, value] of Object.entries(v)) {
-    const kept = key === 'gears' || key === 'actions' ? table(control)(value) : control(value);
+    const kept =
+      key === 'gears' || key === 'actions' ? table(press)(value) : key === 'steer' ? steering(value) : pedal(value);
     if (kept) good[key] = kept;
   }
   good.gears ??= {};

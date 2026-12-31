@@ -21,9 +21,11 @@ import {
   GET_AWAY,
   LAST_CHANCE,
   Match,
+  placeOf,
   placeText,
   prize,
   READY,
+  racers,
   SHOWN,
   standings,
 } from '../src/rules/together';
@@ -225,6 +227,37 @@ describe('a race', () => {
     play(match, all, (s) => s.phase === 'ended', SHOWN + 1);
     expect(match.ended).toBe(true);
   });
+  it('counts somebody who has won and left, and forgets somebody who left on the way', () => {
+    let here = [0, 1, 2, 3];
+    const done = new Set<number>(),
+      all = () => here.map((id) => somebody(id, { gates: done.has(id) ? FINISHED : 1 })),
+      match = begin(all);
+    // 1 wins and leaves, 3 leaves in the middle of it, then 0 and 2 finish.
+    done.add(1);
+    match.update(1, all());
+    here = [0, 2];
+    match.update(1, all());
+    for (const id of [0, 2]) {
+      done.add(id);
+      match.update(1, all());
+    }
+    const { state } = match;
+    expect(state).toMatchObject({ phase: 'over', players: [0, 2] });
+    expect(racers(state)).toEqual([1, 0, 2]);
+    expect([1, 0, 2].map((id) => placeOf(state, id))).toEqual([1, 2, 3]);
+    expect([0, 2].map((id) => prize(state, id))).toEqual([BEATEN_COINS, 0]);
+  });
+  it('gives the same place and the same coins to two who are through together', () => {
+    const gates = [1, 1, 1],
+      all = () => gates.map((g, id) => somebody(id, { gates: g })),
+      match = begin(all);
+    gates[0] = gates[1] = FINISHED;
+    match.update(0.1, all());
+    gates[2] = FINISHED;
+    match.update(0.1, all());
+    expect([0, 1, 2].map((id) => placeOf(match.state, id))).toEqual([1, 1, 3]);
+    expect([0, 1, 2].map((id) => prize(match.state, id))).toEqual([BEATEN_COINS * 2, BEATEN_COINS * 2, 0]);
+  });
   it('does not wait forever for the last one', () => {
     const all = [somebody(0, { gates: FINISHED }), somebody(1)],
       match = begin(() => all);
@@ -252,17 +285,42 @@ describe('the referee', () => {
   it('starts only what is possible', () => {
     const referee = new Referee(() => 0),
       wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course }) as const;
-    referee.grant(wish('cops'), [0]);
-    referee.grant(wish('race', 'to the moon'), [0, 1]);
+    referee.grant(wish('cops'), 0);
+    expect(referee.update(0.1, 0, [somebody(0)])).toBeUndefined();
+    referee.grant(wish('race', 'to the moon'), 0);
     expect(watch(referee, 1)).toEqual([]);
-    referee.grant(wish('race', COURSES[0].id), [0, 1]);
+    referee.grant(wish('race', COURSES[0].id), 0);
     // One at a time
-    referee.grant(wish('cops'), [0, 1]);
+    referee.grant(wish('cops'), 0);
     expect(watch(referee, 1)[0]).toMatchObject({ id: 1, game: 'race' });
+  });
+  it('waits for somebody who is just coming in, but not for ever', () => {
+    const cops = { kind: 'wish', wish: 'cops', course: '' } as const,
+      three = [...two, somebody(2)];
+    // The wish of number 2 was faster than its car.
+    const referee = new Referee(() => 0);
+    referee.grant(cops, 0);
+    expect(referee.update(0.1, 0.1, two, true)).toBeUndefined();
+    expect(referee.update(0.1, 0.2, three)?.players).toEqual([0, 1, 2]);
+    // Also with two in the room
+    const small = new Referee(() => 0);
+    small.grant(cops, 0);
+    expect(small.update(0.1, 0.1, [somebody(0)], true)).toBeUndefined();
+    expect(small.update(0.1, 0.2, two)?.players).toEqual([0, 1]);
+    // A computer that never says where it is
+    const patient = new Referee(() => 0);
+    patient.grant(cops, 0);
+    expect(patient.update(0.1, 2.9, two, true)).toBeUndefined();
+    expect(patient.update(0.1, 3.1, two, true)?.players).toEqual([0, 1]);
+    // Stop also takes back a wish
+    const stopped = new Referee(() => 0);
+    stopped.grant(cops, 0);
+    stopped.grant({ ...cops, wish: 'stop' }, 0.1);
+    expect(stopped.update(0.1, 0.2, two)).toBeUndefined();
   });
   it('tells about five times a second how it stands', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, [0, 1]);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0);
     const told = watch(referee, READY + 2),
       phases = told.map((m) => m.phase);
     expect(told.length).toBeGreaterThan((READY + 2) * 4);
@@ -273,7 +331,7 @@ describe('the referee', () => {
   });
   it('does not wait with the start until it is time for the next message', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, [0, 1]);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0);
     expect(referee.update(READY - 0.05, 0, two)?.phase).toBe('ready');
     expect(referee.update(0.1, 0.1, two)?.phase).toBe('run');
     expect(referee.update(0.05, 0.15, two)).toBeUndefined();
@@ -281,11 +339,11 @@ describe('the referee', () => {
   it('says once that it is over, and the next match has another number', () => {
     const referee = new Referee(() => 0),
       cops = { kind: 'wish', wish: 'cops', course: '' } as const;
-    referee.grant(cops, [0, 1]);
+    referee.grant(cops, 0);
     watch(referee, 1);
-    referee.grant({ ...cops, wish: 'stop' }, [0, 1]);
+    referee.grant({ ...cops, wish: 'stop' }, 0);
     expect(watch(referee, 2, 1).map((m) => m.phase)).toEqual(['ended']);
-    referee.grant(cops, [0, 1]);
+    referee.grant(cops, 0);
     expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ready' });
   });
   it('does not break the game of somebody else with a course that does not exist', () => {
@@ -294,6 +352,87 @@ describe('the referee', () => {
     play.receive({ ...new Match(1, 'race', [0, 1], () => 0, COURSES[0].id).state, course: 'nowhere' });
     expect(play.playing).toBeFalsy();
     expect(gather).not.toHaveBeenCalled();
+  });
+});
+
+describe('whatever happens in a room', () => {
+  /** Chance that can be repeated. */
+  const dice = (seed: number) => () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  it('pays each round once and never takes coins away, and nobody inherits a match', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const chance = dice(seed * 7919),
+        referee = new Referee(() => 0),
+        cars = new Map([[0, somebody(0)]]),
+        purses = new Map<number, Map<string, number>>();
+      let next = 1,
+        now = 0;
+      const played = new Set<number>();
+      for (let step = 0; step < 900; step++) {
+        const what = chance(),
+          ids = [...cars.keys()],
+          some = ids[Math.floor(chance() * ids.length)],
+          car = cars.get(some)!;
+        if (what < 0.02 && cars.size < 4) cars.set(next, somebody(next++));
+        else if (what < 0.03 && some) cars.delete(some);
+        else if (what < 0.06)
+          referee.grant({ kind: 'wish', wish: chance() < 0.7 ? 'race' : 'cops', course: COURSES[0].id }, now);
+        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '' }, now);
+        else if (what < 0.1) car.paused = !car.paused;
+        else if (what < 0.15) car.gates = FINISHED;
+        now += 0.25;
+        const state = referee.update(0.25, now, [...cars.values()]);
+        if (!state) continue;
+        // A new match: everybody begins at the first gate, and whoever comes later is not in it.
+        if (state.phase === 'ready') {
+          for (const c of cars.values()) c.gates = 0;
+          for (const id of state.players) played.add(id * 1000 + state.id);
+        }
+        for (const id of state.players) expect(played.has(id * 1000 + state.id)).toBe(true);
+        if (state.phase !== 'over') continue;
+        for (const id of state.players) {
+          const purse = purses.get(id) ?? new Map<string, number>(),
+            round = `${state.id}:${state.round}`,
+            coins = prize(state, id);
+          purses.set(id, purse);
+          expect(coins).toBeGreaterThanOrEqual(0);
+          // Told again and again, and always the same, also when somebody leaves while the result is shown.
+          if (state.game === 'race' && purse.has(round)) expect(coins).toBeLessThanOrEqual(purse.get(round)!);
+          else purse.set(round, coins);
+        }
+      }
+    }
+  });
+  it('puts coins into the purse once, however often the result is told', () => {
+    const save = { money: 100 },
+      nothing = () => {},
+      play = new MatchPlay(
+        {
+          save,
+          store: nothing,
+          hud: { toast: nothing },
+          sound: { fanfare: nothing, cheer: nothing, pop: nothing },
+        } as never,
+        {} as never,
+        { end: nothing } as never,
+        { me: 2, nameOf: () => 'Bean', gather: nothing, contenders: [] } as never,
+      ),
+      over = { ...new Match(1, 'race', [0, 2], () => 0, COURSES[0].id).state, phase: 'over' as const };
+    // The winner has left, and number 2 is the last one.
+    const last = {
+      ...over,
+      list: [
+        [1, 50],
+        [0, 60],
+        [2, 70],
+      ],
+    };
+    for (let i = 0; i < 3; i++) play.receive(last);
+    expect(save.money).toBe(100);
+    for (let i = 0; i < 3; i++) play.receive({ ...last, id: 2, list: [2, 0, 1].map((id, i) => [id, 50 + i]) });
+    expect(save.money).toBe(100 + 2 * BEATEN_COINS);
   });
 });
 
@@ -380,6 +519,34 @@ describe('two players who bump into each other', () => {
     expect(playersTouch(put(spec.width, 0), put(0, 0))).toBeDefined();
     expect(playersTouch(put(spec.width * 1.3, 0), put(0, 0))).toBeUndefined();
   });
+  it('come apart also from exactly the same place, to opposite sides and without a crash', () => {
+    const spec = CAR_SPECS[0],
+      a = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0.7 },
+      b = { ...a };
+    const gap = () => Math.hypot(a.x - b.x, a.z - b.z);
+    for (let i = 0; i < 40; i++) {
+      const [one, two] = [
+        playersTouch(bumperOf(spec, a), bumperOf(spec, b), true),
+        playersTouch(bumperOf(spec, b), bumperOf(spec, a), false),
+      ];
+      if (!one || !two) break;
+      expect(Math.abs(one.speed) + Math.abs(two.speed)).toBe(0);
+      const before = gap();
+      for (const [car, hit] of [
+        [a, one],
+        [b, two],
+      ] as const) {
+        car.x += hit.nx * hit.depth * 0.55;
+        car.z += hit.nz * hit.depth * 0.55;
+      }
+      expect(gap()).toBeGreaterThan(before);
+    }
+    expect(playersTouch(bumperOf(spec, a), bumperOf(spec, b))).toBeUndefined();
+    // Whoever has driven into it goes back to where they came from.
+    const hit = playersTouch(at(0, 10), at(0, 0), true)!;
+    expect(hit).toMatchObject({ nx: -1, speed: 10 });
+    expect(playersTouch(at(0, 0), at(0, 10), false)).toMatchObject({ nx: 1, speed: 10 });
+  });
   it('do not touch from a bridge, from far away, or when they part already', () => {
     expect(playersTouch(at(0, 0), { ...at(1, 0), y: 6 })).toBeUndefined();
     expect(playersTouch(at(0, 0), at(3, 0))).toBeUndefined();
@@ -420,8 +587,10 @@ const game = { stage: { scene: new Group() }, save: { car: 'bean', horn: 'beep' 
 
 describe('everybody in the room', () => {
   /** This computer has number 1. */
+  const clock = { now: 0, resting: false };
   const room = (...states: [number, Partial<CarState>][]) => {
-    const players = new Players(game, { paint: 0xf2553d } as never);
+    Object.assign(clock, { now: 0, resting: false });
+    const players = new Players(game, { paint: 0xf2553d } as never, clock);
     players.me = 1;
     for (const [id, state] of states) {
       players.add(id);
@@ -434,7 +603,7 @@ describe('everybody in the room', () => {
     expect(players.leader).toBe(0);
     players.get(0)!.receive(news({ t: 2, paused: true }), 1);
     expect(players.leader).toBe(1);
-    players.resting = true;
+    clock.resting = true;
     expect(players.leader).toBe(2);
     players.get(2)!.receive(news({ t: 2, paused: true }), 1);
     expect(players.leader).toBeUndefined();
@@ -445,6 +614,21 @@ describe('everybody in the room', () => {
     expect(players.leader).toBe(1);
     expect(players.here).toEqual([]);
     expect(players.count).toBe(1);
+    expect(players.coming).toBe(true);
+    players.get(0)!.receive(news(), 0);
+    expect(players.coming).toBe(false);
+  });
+  it('takes the lead from a computer that is stuck and says nothing any more', () => {
+    const players = room([0, { ride: 'train' }], [2, {}]);
+    clock.now = 0.9;
+    expect(players.leader).toBe(0);
+    // Its last word was "I drive", and it cannot take that back.
+    clock.now = 1.1;
+    expect(players.get(0)!.paused).toBe(true);
+    expect(players.get(0)!.contender(0, clock.now).paused).toBe(true);
+    expect(players.leader).toBe(1);
+    players.get(0)!.receive(news({ t: 9 }), clock.now);
+    expect(players.leader).toBe(0);
   });
   it('has one driver for the train: whoever has no menu open, then the lowest number', () => {
     expect(room([0, {}]).trainDriver).toBeUndefined();
@@ -456,6 +640,9 @@ describe('everybody in the room', () => {
     expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2', 'Red Bean 3']);
     players.remove(0);
     expect(players.nameOf(1)).toBe('Red Bean');
+    // The one who has left can still have won.
+    expect(players.nameOf(0)).toBe('Red Bean');
+    players.clear();
     expect(players.nameOf(0)).toBe('Somebody');
   });
 });
@@ -469,7 +656,7 @@ describe('bumps between players', () => {
         physics: { x: 0, y: 0, z: 0, vx: 0, vz: 10, yaw: 0 },
         hitPlayer: (hit: { depth: number; speed: number; vx: number }) => hits.push(hit),
       },
-      players = new Players(game, player as never);
+      players = new Players(game, player as never, { now: 0, resting: false });
     players.me = 1;
     players.add(2);
     const other = players.get(2)!;
@@ -479,7 +666,7 @@ describe('bumps between players', () => {
   };
   it('are told once, although two cars touch for many pictures', () => {
     const { hits, players, bumps } = setup(),
-      told = [0, 0.02, 0.04].flatMap((t) => bumps.update(t, players.driving));
+      told = [0, 0.02, 0.04].flatMap((t) => bumps.update(t, 1, players.driving));
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({ kind: 'hit', to: 2, speed: 10 });
     expect(readMessage(told[0])).toEqual(told[0]);
@@ -489,7 +676,7 @@ describe('bumps between players', () => {
   });
   it('do not count twice when both computers have noticed the same one', () => {
     const { hits, players, bumps } = setup(),
-      [hit] = bumps.update(1, players.driving);
+      [hit] = bumps.update(1, 1, players.driving);
     bumps.receive(2, { ...hit, to: 1 }, 1.1);
     expect(hits).toHaveLength(1);
     bumps.receive(2, { ...hit, to: 1 }, 2);
@@ -497,17 +684,41 @@ describe('bumps between players', () => {
     // The other way round
     const later = setup();
     later.bumps.receive(2, { ...hit, to: 1 }, 1);
-    expect(later.bumps.update(1.1, later.players.driving)).toEqual([]);
+    expect(later.bumps.update(1.1, 1, later.players.driving)).toEqual([]);
   });
   it('push out of a car whose driver has a break all the way, because it does not move', () => {
     const [moving, resting] = [setup(), setup(true)];
-    for (const s of [moving, resting]) s.bumps.update(0, s.players.driving);
+    for (const s of [moving, resting]) s.bumps.update(0, 1, s.players.driving);
     expect(moving.hits[0].depth / resting.hits[0].depth).toBeCloseTo(0.55);
+  });
+  it('are looked at one after the other: the first one can push the car out of the way of the second', () => {
+    const physics = { x: 0, y: 0, z: 0, vx: 0, vz: 10, yaw: 0 },
+      player = {
+        spec: CAR_SPECS[0],
+        physics,
+        hitPlayer({ nx, nz, depth, vx, vz }: Record<'nx' | 'nz' | 'depth' | 'vx' | 'vz', number>) {
+          physics.x += nx * depth;
+          physics.z += nz * depth;
+          physics.vx += vx;
+          physics.vz += vz;
+        },
+      },
+      players = new Players(game, player as never, { now: 0, resting: false });
+    for (const [id, x, z] of [
+      [2, -0.3, 2.7],
+      [3, 1.88, 2.39],
+    ]) {
+      players.add(id);
+      players.get(id)!.receive(news({ x, z }), 0);
+      Object.assign(players.get(id)!, { x, z });
+    }
+    expect(new Bumps(player as never).update(0, 1, players.driving)).toHaveLength(1);
+    expect(physics.vx).toBeGreaterThan(0);
   });
   it('do not reach somebody in the train or the plane', () => {
     const { hits, player, players, bumps } = setup();
     player.ride = { name: 'train' };
-    expect(bumps.update(0, players.driving)).toEqual([]);
+    expect(bumps.update(0, 1, players.driving)).toEqual([]);
     bumps.receive(2, { kind: 'hit', to: 1, vx: 1, vz: 0, nx: 1, nz: 0, speed: 5 }, 0);
     expect(hits).toEqual([]);
   });

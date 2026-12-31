@@ -216,7 +216,7 @@ export class TestBench {
   }
   get render() {
     const { render, memory } = this.game.stage.renderer.info;
-    return { frames: render.frame, calls: render.calls, triangles: render.triangles, textures: memory.textures };
+    return { frames: render.frame, calls: render.calls, triangles: render.triangles, ...memory };
   }
 
   // ---- Doing things -----------------------------------------------------------------------------

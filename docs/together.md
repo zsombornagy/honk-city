@@ -34,7 +34,7 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 |---|---|
 | **Room** | Everybody who plays together at the moment |
 | **Referee** | The computer that opened the room. Always number 0, for as long as the room exists |
-| **Guest** | Everybody else, numbers 1 to 3 |
+| **Guest** | Everybody else. Numbers from 1 on, in the order in which they come. No number is given twice |
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no menu open |
 | **Wire** | The connection of two computers |
 | **Match** | One game of cops and robbers, or one race |
@@ -120,10 +120,12 @@ sequenceDiagram
 1. **The number.** Four random digits. The name on the server is `honk-city-` with these digits, because that server is shared with programs of
    other people. When a number is taken, the next one is tried, up to six times.
 2. **The wire** has two lanes, see [below](#two-lanes).
-3. **Hello.** Until the referee has answered, the guest is not in. *Stop* closes the wire also at this moment, and after 12 seconds
-   without an answer the guest gives up.
-4. **A free number** is given again when somebody has left. Everything about a player is thrown away when they leave, so the next one with this
-   number starts clean.
+3. **Hello.** Until the referee has answered, the guest is not in. *Stop* closes the wire also at this moment.
+4. **Every number is given once.** Also somebody who comes back gets a new one. The two lanes do not wait for each other, so old news of
+   somebody can arrive after they have left; no new player can then be taken for the old one.
+
+*Stop* also stops the search itself: the server is not asked any more, and nothing is left waiting. Each step has a patience of its own: 12
+seconds for the server, 12 for the way to the room, 12 for the welcome. Whoever is refused hears why, and then the referee closes the wire.
 
 `Lobby` knows how far one is. It is always one of four states, and `trouble` says why one is alone again if nobody wanted that:
 
@@ -176,6 +178,7 @@ break or slow down the game of somebody else.
 | Texts | 40 letters. They are only looked up in lists, never shown |
 | Cars of the traffic | 60 in the city, 60 on the island; the leader sends 16 and up to 36 |
 | Police cars of one player | 4; three chase at most |
+| Rows (a car of the traffic, the police, the train) | Every number has its own limit. A row that is too short makes the whole message worthless; an empty one is a car that is not there |
 | Players | Three others, however many a referee announces |
 | Course of a race | One that exists, or the whole match is not believed |
 
@@ -267,7 +270,11 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
 3. The other one either has noticed it too and has bounced already, or does it now. For 0.3 s after a bump the same two do not count
    another one.
 4. The heavier car is pushed less. Both are pushed out of each other by a little more than half.
-5. Somebody with an open menu is a rock: not pushed, not dented, and the other one gets out of the way alone.
+5. Somebody with an open menu is a rock: not pushed, not dented, and the other one gets out of the way alone. Whether a menu is open
+   is asked at the moment of the bump, and not remembered from the last frame.
+6. In a pile-up one bump is calculated after the other, each with the car where the one before has left it.
+7. Two cars in exactly the same place have no direction to part. Then each goes back to where it came from, and if both stand, the lower
+   number goes to one side and the higher one to the other.
 
 ### Traffic and police of others
 
@@ -310,6 +317,17 @@ A place on the map does not count as found because of that: one has to drive the
 number of gates is sent. It is over when all are through, or 60 s after the first one, or after 15 minutes. Each car that was
 beaten is worth 15 coins more; the last one loses nothing.
 
+- **Who counts:** those who are still there, and those who were through before they left. Whoever leaves on the way counts as if they had
+  never been there. Places, coins and "2nd of 3" all use this one list (`racers`).
+- **A tie:** the referee looks ten times a second. Two who are through between two looks share the better place and its coins.
+- **Two clocks:** the place is decided by the clock of the referee, which goes on in a menu. The medal and the best time use the clock of
+  the job on the own computer, as when one plays alone: it stops in a menu, and is slower on a computer with fewer than 20 pictures a second.
+- **The start rows** are up to 9 metres apart. The time for a medal is calculated from where the own car really starts, so the second row
+  has up to a second more.
+
+**A wish waits.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
+all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in.
+
 During a match there are no jobs, no police of the game, no garage and no quick travel.
 
 ## One frame, and one beat
@@ -331,8 +349,10 @@ computer of the referee.
 | No internet | A room cannot be opened or entered, and the menu says so. A game that goes on, goes on |
 | The PeerJS server disappears later | Nothing. The referee tries every 3 s to be found again, for the next guest |
 | The number does not exist | "There is no room with this number" |
-| The computers do not reach each other | After 12 s, with the hint about Wi-Fi and the question that macOS asks |
-| A computer is stuck, no picture for 1 s | Counts as a break, so somebody else leads |
+| The computers do not reach each other | After 12 s of looking for the way, with the hint about Wi-Fi and the question that macOS asks |
+| The pictures of a computer stop, but it still runs (a covered window) | After 1 s it tells the others that it has a break, and somebody else leads |
+| A whole computer is stuck and says nothing | After 1 s without a word everybody counts it as somebody with a break: it does not lead, and cannot be caught. If it comes back, it goes on |
+| The computer of the referee is stuck | Nobody hears anybody. After 1 s each one drives the traffic alone, and after 8 s the room is closed |
 | Two versions | Refused, with the advice to load the page again |
 | A fifth player | Refused, "full" |
 | Fast messages are lost or late | See [above](#showing-what-is-somewhere-else). Nobody notices |
@@ -349,12 +369,16 @@ computer of the referee.
 - **Alone, nobody is asked for anything.** PeerJS is a file of its own, loaded when somebody opens or enters a room.
 - **What the server of PeerJS learns:** the number of the room, and the internet address, like every web page. The menu says so before
   anybody presses a button. No name, no car, no place; there is no text that one could type.
-- **Only the same network.** PeerJS normally adds helpers that find a way through the internet (STUN and TURN). `iceServers: []` switches them
-  off, so nobody from outside can come in, even if they guess the number.
+- **Made for one network, but not locked.** PeerJS normally adds helpers that find a way through the internet (STUN and TURN).
+  `iceServers: []` switches them off, so two computers only meet when one can reach the other directly. That is the same Wi-Fi, or
+  something that behaves like it, such as a VPN or the network of a school. The game does not check who somebody is: whoever can reach the computer and
+  knows or guesses the four digits is in. So the menu says that the number is only for people one knows. All others see at once who comes in, and closing the
+  room puts everybody out.
 - **A map of a real place never leaves the computer**, and neither does its name. *Play together* exists only in Honk City.
 - **Players trust each other.** Every computer says where its own car is, so somebody who changes the program can cheat. These are people in one
   living room. But no message can break the game of somebody else: each one is checked, and texts are only looked up in lists, never shown.
-- **Saves are never touched** by another computer, except for coins that `prize` gives for a match.
+- **No message is written into a save.** What a room can change there is little, and all of it comes from the own game: the coins of `prize`; in a race also what every
+  race gives, its coins, medal, best time and count; and the time of day, which goes on from that of the room when one leaves. A match ends the job that somebody is doing.
 
 ## What the rest of the game does differently
 
@@ -395,7 +419,7 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 
 ```bash
 npm run together            # two and four browsers
-npm run together -- games   # one part: meet, share, games, four or care
+npm run together -- games   # one part: meet, share, games, four, care or moments
 npm run together -- speed   # what three cars in sight cost
 ```
 
@@ -419,14 +443,15 @@ friend who has a break. In the console, `bench.friend().show({ car: 'monster', x
 Start with `src/link/messages.ts`, then `room.ts` and `lobby.ts`, then `src/game/together/together.ts`. These must always be true:
 
 1. Alone, nothing of PeerJS is loaded, nothing is sent, and the game is the same as without this code.
-2. Nothing from another computer reaches the game without `readMessage`, and nothing of it changes a save. Only `prize` pays.
+2. Nothing from another computer reaches the game without `readMessage`, and none of it is written into a save. What a room may change there is in [Trust and privacy](#trust-and-privacy).
 3. Each thing has one owner. Only the owner moves it for good; all others guess until the next message.
 4. After *Stop* or *Leave*, no late answer changes anything, and no timer, wire or car is left.
 5. Whoever has a menu open loses nothing by it, and the others can go on.
-6. The referee is number 0 for as long as the room exists. The leader may change at any moment.
+6. The referee is number 0 for as long as the room exists, and no other number is given twice. The leader may change at any moment.
+7. No match takes coins away, and each round pays once.
 
 Known limits, so that nobody has to find them again: players could cheat; the room ends with the referee; the way of a message always
-counts as 20 ms; a real Wi-Fi has never been measured; for a moment two computers can both think that they lead.
+counts as 20 ms; a real Wi-Fi has never been measured; for a moment two computers can both think that they lead; nobody has to say yes before a guest comes in.
 
 ## What does not work
 

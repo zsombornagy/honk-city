@@ -11,11 +11,11 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run events` | Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, changing a key and a button, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
-| `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
+| `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, a file that is ready too late does not stop the drive, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, through all rings in the sky, over a tower, against it and onto a roof, under a bridge, a roll, a landing, and back into the car, also in the middle of the air | 14 s | no |
 | `npm run train` | A whole trip by train: into the ring, once around the island with every stop, past a station, back into the car. Then the train that drives itself: a car on the rails, a car against a coach, barriers, and traffic that waits | 30 s | no |
-| `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears, and the internet that disappears. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
+| `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears, the internet that disappears, and single moments: a hit right after a menu has opened, a broken message, shapes that would stay on the graphics card. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -36,7 +36,7 @@ cannot reach, add it there first and see it fail.
 | `architecture.test.ts` | Layers, circles, no graphics in the rules, and nothing that stops an older browser from reading the code |
 | `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
-| `save.test.ts` | Migration steps, broken and damaged saves, chosen keys that cannot be used, a browser that refuses to store |
+| `save.test.ts` | Migration steps, broken and damaged saves, versions that never existed, controls of a wheel that cannot work, chosen keys that cannot be used, a browser that refuses to store |
 | `licences.test.ts` | The licence of everything in the published game is shown, also of what a package brings along |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
@@ -57,7 +57,7 @@ cannot reach, add it there first and see it fail.
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
-| `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards |
+| `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards; no frame without time after a rest |
 | `police.test.ts` | The usual chase: police that do not bounce off, that catch somebody who drives on, that stop them and then drive away; ramps, and no wheels in the water |
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
@@ -68,8 +68,8 @@ cannot reach, add it there first and see it fail.
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
 | `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
-| `link.test.ts` | Messages that are broken, invented or too large are thrown away; who is let into a room, who hears what, who is gone; the way into a room, with *Stop* and late answers at every moment; a car that moves evenly although messages are late, lost or in the wrong order |
-| `together.test.ts` | Cops and robbers and the race from start to end; a free place for everybody at every start; the referee; who leads and who drives the train; two cars that bump come to the same end on both computers, and no bump counts twice; what others hear of the own car; traffic that is the same on two computers |
+| `link.test.ts` | Messages that are broken, invented or too large are thrown away; who is let into a room, who hears what, who is gone; the way into a room, with *Stop* and late answers at every moment, and PeerJS that is really stopped; numbers that are never given twice; a car that moves evenly although messages are late, lost or in the wrong order |
+| `together.test.ts` | Cops and robbers and the race from start to end, with players who leave, and ties; sixty rooms in which anything happens, and no coin is ever lost; a free place for everybody at every start; the referee; who leads and who drives the train; two cars that bump come to the same end on both computers, and no bump counts twice; what others hear of the own car; traffic that is the same on two computers |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |

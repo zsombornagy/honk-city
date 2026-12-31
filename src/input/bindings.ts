@@ -88,6 +88,8 @@ export function readPedal(pads: PadFrame[], b: PedalBinding | undefined): number
   // -1 or 1 that would look like "half pressed" and the car would drive off on its own.
   if (raw === undefined || (raw === 0 && Math.abs(b.rest) > 0.5)) return 0;
   const v = (raw - b.rest) / (b.full - b.rest);
+  // Never set up properly: like a pedal that nobody touches.
+  if (!Number.isFinite(v)) return 0;
   return clamp((v - 0.04) / 0.92, 0, 1);
 }
 
@@ -98,6 +100,7 @@ export function readSteer(pads: PadFrame[], b: SteerBinding | undefined, range =
   if (raw === undefined) return 0;
   const side = (b.right - b.left) / 2;
   const v = (raw - (b.left + b.right) / 2) / side / range;
+  if (!Number.isFinite(v)) return 0;
   const dead = 0.012;
   return Math.abs(v) < dead ? 0 : clamp((v - Math.sign(v) * dead) / (1 - dead), -1, 1);
 }

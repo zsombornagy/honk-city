@@ -12,6 +12,23 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.15.1',
+    date: '2026-12-31',
+    title: 'Playing together, more solid',
+    news: [
+      {
+        icon: '🏁',
+        text: 'Races with friends are fairer: whoever arrives together shares the place, and nobody loses coins when the winner leaves.',
+      },
+      { icon: '⏸️', text: 'Nobody can bump into you any more when you have just opened a menu.' },
+      {
+        icon: '👥',
+        text: 'Somebody who leaves the room and comes back, or whose computer is stuck for a moment, does not stop the traffic of the others.',
+      },
+      { icon: '🔧', text: 'A damaged save keeps more of your progress, and the settings of your wheel.' },
+    ],
+  },
+  {
     version: '2.15.0',
     date: '2026-12-31',
     title: 'Play together!',

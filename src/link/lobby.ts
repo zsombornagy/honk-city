@@ -5,8 +5,8 @@ import { type Goodbye, GuestRoom, HostRoom, type Room, type Wire } from './room'
 export type Trouble = LinkTrouble | Goodbye;
 /** How two computers find each other. A test has its own. */
 export interface Doors {
-  open(onGuest: (wire: Wire) => void): Promise<OpenedRoom>;
-  enter(code: string): Promise<Wire>;
+  open(onGuest: (wire: Wire) => void, signal: AbortSignal): Promise<OpenedRoom>;
+  enter(code: string, signal: AbortSignal): Promise<Wire>;
 }
 /** Seconds until somebody gives up who has a wire to a room and hears nothing. */
 const PATIENCE = 12;
@@ -30,6 +30,8 @@ export class Lobby {
   onChange: () => void = () => {};
 
   private attempt = 0;
+  /** Stops the search of the attempt that goes on: nobody asks the server any more after *Stop*. */
+  private search = new AbortController();
   private opened?: OpenedRoom;
   /** A room that has not opened its door yet. */
   private pending?: GuestRoom;
@@ -46,7 +48,7 @@ export class Lobby {
     const mine = this.begin('opening', ''),
       room = new HostRoom(this.version, this.now);
     try {
-      const opened = await this.doors.open((wire) => room.accept(wire));
+      const opened = await this.doors.open((wire) => room.accept(wire), this.search.signal);
       if (mine !== this.attempt) {
         room.leave();
         opened.close();
@@ -63,7 +65,7 @@ export class Lobby {
   async join(code: string) {
     const mine = this.begin('joining', code);
     try {
-      const wire = await this.doors.enter(code);
+      const wire = await this.doors.enter(code, this.search.signal);
       if (mine !== this.attempt) {
         wire.close();
         return;
@@ -110,6 +112,8 @@ export class Lobby {
   private end(trouble?: Trouble) {
     const { room, pending, opened, phase } = this;
     this.attempt++;
+    this.search.abort();
+    this.search = new AbortController();
     clearTimeout(this.patience);
     Object.assign(this, { phase: 'alone', trouble, code: '' });
     this.room = this.pending = this.opened = undefined;

@@ -2,7 +2,7 @@ import { clockText } from '../../core/text';
 import type { CarState, MatchState } from '../../link/messages';
 import type { Job } from '../../rules/jobs';
 import { COURSES, jobById } from '../../rules/jobs';
-import { type Contender, FINISHED, placeText, prize, standings } from '../../rules/together';
+import { type Contender, FINISHED, placeOf, placeText, prize, racers, standings } from '../../rules/together';
 import type { Point, Stand } from '../../world/plan';
 import type { GameContext } from '../context';
 import type { Destination, JobDirector } from '../jobDirector';
@@ -155,12 +155,12 @@ export class MatchPlay {
       sound.cheer();
     } else sound.pop();
     if (state.game === 'race') {
-      const at = state.list.findIndex(([who]) => who === this.world.me);
+      const place = placeOf(state, this.world.me);
       hud.toast(
-        at === 0
+        place === 1
           ? `🏆 You have won!${more}`
-          : at > 0
-            ? `🏁 You are ${placeText(at + 1)}!${more}`
+          : place
+            ? `🏁 You are ${placeText(place)}!${more}`
             : '🏁 The race is over',
         this.ranking(state),
         true,
@@ -183,8 +183,10 @@ export class MatchPlay {
       );
   }
   /** "1. You 1:02 · 2. The Red Bean 1:09" */
-  private ranking({ list }: MatchState) {
-    return list.map(([who, seconds], i) => `${i + 1}. ${this.nameOf(who)} ${clockText(seconds)}`).join(' · ');
+  private ranking(state: MatchState) {
+    return state.list
+      .map(([who, seconds]) => `${placeOf(state, who)}. ${this.nameOf(who)} ${clockText(seconds)}`)
+      .join(' · ');
   }
 
   /** In every frame, after the jobs have written what they have to say. */
@@ -207,8 +209,9 @@ export class MatchPlay {
   private showRace(state: MatchState) {
     const { job } = this,
       { hud } = this.game,
-      place = standings(state, this.world.contenders).indexOf(this.world.me) + 1,
-      where = `${placeText(place)} of ${state.players.length}`;
+      { me } = this.world,
+      place = placeOf(state, me) ?? standings(state, this.world.contenders).indexOf(me) + 1,
+      where = `${placeText(place)} of ${racers(state).length}`;
     if (!job || job.done) hud.showJob(`🏁 Finished: ${where}`, 'The others are still on their way.');
     else hud.showJob(`🏁 ${where}`, `Gate ${job.index + 1} of ${job.stops.length} · ${clockText(state.clock)}`);
   }

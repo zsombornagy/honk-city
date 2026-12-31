@@ -34,8 +34,9 @@ export class LinkError extends Error {
 export const testServer: { use?: PeerOptions } = {};
 
 /**
- * No helpers from outside: without them two computers only find each other in the same network, which is all we want.
- * Nobody from anywhere else gets in, and no other company learns who plays.
+ * No helpers from outside (STUN, TURN): without them two computers only find each other when one can reach the other directly. That is
+ * the same network, or something that behaves like one, such as a VPN. It makes a visitor from outside unlikely, but it is no lock. And
+ * no other company learns who plays.
  */
 const options = (): PeerOptions => ({ config: { iceServers: [] }, ...testServer.use });
 const troubleOf = ({ type }: PeerError<string>): LinkTrouble =>
@@ -80,20 +81,28 @@ function wireOf(connection: DataConnection): Wire {
 }
 
 /** A peer that has said hello to the server. */
-async function register(id?: string): Promise<Peer> {
+async function register(signal: AbortSignal, id?: string): Promise<Peer> {
   const { Peer } = await import('peerjs').catch(() => {
     throw new LinkError('server');
   });
   return new Promise((done, fail) => {
+    if (signal.aborted) {
+      fail(new LinkError('server'));
+      return;
+    }
     const peer = id ? new Peer(id, options()) : new Peer(options()),
       timer = setTimeout(() => give(new LinkError('server')), PATIENCE * 1000),
       give = (error: Error) => {
         clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
         peer.destroy();
         fail(error);
-      };
+      },
+      stop = () => give(new LinkError('server'));
+    signal.addEventListener('abort', stop);
     peer.once('open', () => {
       clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
       peer.off('error', give);
       done(peer);
     });
@@ -106,16 +115,16 @@ export interface OpenedRoom {
   code: string;
   close(): void;
 }
-/** Opens a room under a new number. `onGuest` is called for everybody who comes. */
-export async function openRoom(onGuest: (wire: Wire) => void): Promise<OpenedRoom> {
+/** Opens a room under a new number. `onGuest` is called for everybody who comes. `signal` stops it at any moment. */
+export async function openRoom(onGuest: (wire: Wire) => void, signal: AbortSignal): Promise<OpenedRoom> {
   for (let attempt = 0; ; attempt++) {
     const code = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
     let peer: Peer;
     try {
-      peer = await register(NAME + code);
+      peer = await register(signal, NAME + code);
     } catch (e) {
       // Somebody else has this number at the moment.
-      if ((e as PeerError<string>).type === 'unavailable-id' && attempt < 5) continue;
+      if ((e as PeerError<string>).type === 'unavailable-id' && attempt < 5 && !signal.aborted) continue;
       throw e instanceof LinkError ? e : new LinkError(troubleOf(e as PeerError<string>));
     }
     peer.on('connection', (connection) => connection.once('open', () => onGuest(wireOf(connection))));
@@ -127,11 +136,11 @@ export async function openRoom(onGuest: (wire: Wire) => void): Promise<OpenedRoo
     return { code, close: () => setTimeout(() => peer.destroy(), LAST_WORD) };
   }
 }
-/** Finds the room with this number. */
-export async function enterRoom(code: string): Promise<Wire> {
+/** Finds the room with this number. `signal` stops it at any moment. */
+export async function enterRoom(code: string, signal: AbortSignal): Promise<Wire> {
   let peer: Peer;
   try {
-    peer = await register();
+    peer = await register(signal);
   } catch (e) {
     throw e instanceof LinkError ? e : new LinkError(troubleOf(e as PeerError<string>));
   }
@@ -142,15 +151,22 @@ export async function enterRoom(code: string): Promise<Wire> {
     const give = (trouble: LinkTrouble) => {
         if (there) return;
         clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
         peer.destroy();
         fail(new LinkError(trouble));
       },
-      timer = setTimeout(() => give('apart'), PATIENCE * 1000);
+      stop = () => give('apart'),
+      timer = setTimeout(stop, PATIENCE * 1000);
+    signal.addEventListener('abort', stop);
+    if (signal.aborted) stop();
     peer.on('error', (e) => give(troubleOf(e)));
     connection.once('error', () => give('apart'));
     connection.once('open', () => {
+      // It was stopped at the last moment.
+      if (signal.aborted) return;
       there = true;
       clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
       const wire = wireOf(connection),
         { close } = wire;
       wire.close = () => {

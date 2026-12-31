@@ -72,6 +72,8 @@ export class RoadCar {
   }
 
   drive(to: Point, want: number, dt: number, { obstacles, ground, loose }: Around, time: number) {
+    // Speeds below are metres divided by seconds. Without any time there are none, and nothing has moved.
+    if (dt <= 0) return;
     const { x: fromX, z: fromZ } = this;
     if (this.dizzy > 0) {
       this.dizzy -= dt;

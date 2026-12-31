@@ -41,28 +41,29 @@ export class OthersPolice {
 
   receive(from: number, state: PoliceState, now: number) {
     let squad = this.squads.get(from);
+    if (squad && state.t < squad.state.t) return;
     if (!squad) {
-      const cars = state.cars.map(() => ({ car: new PoliceCar(), track: new Track(), pause: 0 }));
-      squad = { cars, state, came: now };
-      for (const { car } of cars) {
-        car.visible = false;
-        this.game.stage.scene.add(car.mesh.root);
-      }
+      squad = { cars: [], state, came: now };
       this.squads.set(from, squad);
     }
-    if (state.t < squad.state.t) return;
+    while (squad.cars.length < state.cars.length) {
+      const car = new PoliceCar();
+      car.visible = false;
+      this.game.stage.scene.add(car.mesh.root);
+      squad.cars.push({ car, track: new Track(), pause: 0 });
+    }
     squad.state = state;
     squad.came = now;
-    state.cars.forEach(([x, y, z, yaw, speed, turn], i) => {
-      const c = squad.cars[i];
-      if (!c || turn === undefined) return;
+    state.cars.forEach((row, i) => {
+      if (!row.length) return;
+      const [x, y, z, yaw, speed, turn] = row;
       const vx = Math.sin(yaw) * speed,
         vz = Math.cos(yaw) * speed;
-      c.track.receive({ t: state.t, x, y, z, vx, vy: 0, vz, yaw, turn }, now);
+      squad.cars[i].track.receive({ t: state.t, x, y, z, vx, vy: 0, vz, yaw, turn }, now);
     });
   }
   forget(from: number) {
-    for (const { car } of this.squads.get(from)?.cars ?? []) car.mesh.dispose();
+    for (const { car } of this.squads.get(from)?.cars ?? []) car.dispose();
     this.squads.delete(from);
   }
 

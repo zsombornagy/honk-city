@@ -158,15 +158,36 @@ const oneOf =
   (v) =>
     all.find((a) => a === v);
 const list =
-  (check: Check, longest: number, shortest = 0): Check =>
+  (check: Check, longest: number): Check =>
   (v) => {
-    if (!Array.isArray(v) || v.length > longest || v.length < shortest) return undefined;
+    if (!Array.isArray(v) || v.length > longest) return undefined;
     const good = v.map(check);
     return good.includes(undefined) ? undefined : good;
   };
-/** Rows of numbers. What they mean is checked by whoever reads them: a car that is nowhere is not believed. */
-const numbers = list(within(2e4), 20),
-  rows = (longest: number) => list(numbers, longest);
+/** A row of numbers with a meaning for each place: all of them, or an empty row for something that is not there. */
+const row =
+  (...checks: Check[]): Check =>
+  (v) => {
+    if (!Array.isArray(v) || (v.length && v.length !== checks.length)) return undefined;
+    const good = v.map((x, i) => checks[i](x));
+    return good.includes(undefined) ? undefined : good;
+  };
+const full =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.length ? check(v) : undefined;
+/** x, y, z, yaw, speed, and how it slides: seconds, speed along x and z, spin. Then where it is on its way. */
+const DRIVER = [metres, metres, metres, angle, speed, within(10), speed, speed, angle],
+  /** The three next crossings. */
+  CITY = row(...DRIVER, ...Array<Check>(6).fill(within(1000))),
+  /** Road, direction, and metres along it. */
+  COUNTRY = row(...DRIVER, count, within(1), metres),
+  /** x, y, z, yaw, speed, turn */
+  POLICE = row(metres, metres, metres, angle, speed, angle),
+  /** Metres along the line, speed, throttle */
+  TRAIN = row(metres, speed, share),
+  /** Speed along x and z, spin */
+  SLIDE = full(row(speed, speed, angle));
 /** More cars than the leader ever sends, and more police than ever chase somebody. Each one costs memory here. */
 const MOST_TRAFFIC = 60,
   MOST_POLICE = 4;
@@ -196,7 +217,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     paint: color,
     damage: share,
     ride: oneOf('', 'plane', 'train'),
-    train: numbers,
+    train: TRAIN,
     paused: yesOrNo,
     honks: count,
     horn: text,
@@ -210,12 +231,12 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     hour: within(24),
     passes: yesOrNo,
     choice: count,
-    city: rows(MOST_TRAFFIC),
-    country: rows(MOST_TRAFFIC),
-    train: numbers,
+    city: list(CITY, MOST_TRAFFIC),
+    country: list(COUNTRY, MOST_TRAFFIC),
+    train: TRAIN,
   },
-  police: { t: seconds, howls: yesOrNo, cars: rows(MOST_POLICE) },
-  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: list(speed, 3) },
+  police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
+  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: SLIDE },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   match: {
     id: count,
@@ -231,7 +252,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     place: count,
     course: text,
     // Who, and how many seconds
-    list: list(list(seconds, 2, 2), 8),
+    list: list(full(row(count, seconds)), 8),
   },
   wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
 };

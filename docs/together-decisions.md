@@ -29,9 +29,12 @@ connected to the third but not to each other, and nobody would understand what t
 
 **Why.** Browsers cannot find each other by themselves. A server of our own costs money and somebody who looks after it. The free one was tried
 in this home network with another game before. Helpers that lead through the internet (STUN, TURN) are switched off: the wish was "same
-home, same network", and without them four digits are safe enough.
+home, same network".
 **Instead of** a program that one computer has to start: a page from the web may not talk to it without certificates. Also instead of
 copying long codes by hand: nobody types those with a steering wheel.
+**Not promised:** that nobody else can come in. Without helpers it is unlikely, but a VPN or a large network is also a direct way. The menu therefore
+asks to give the number only to people one knows. Asking the referee about each guest is in [future-plans.md](future-plans.md): it would be one more thing to press for children who sit
+in one room.
 **Costs.** Opening a room needs the internet for a second. If that server disappears for good, one line in `peer.ts` names another one.
 
 ### T5. When the referee leaves, the room is over
@@ -69,7 +72,8 @@ car wanted to go.
 
 ### T10. Saves stay with everybody
 
-**Why.** Coins, cars and goals are what players care about most. No message can ever change them, so no bug in here can destroy them.
+**Why.** Coins, cars and goals are what players care about most. No message is ever written into them, so no bug in here can destroy them. A match pays coins,
+a race is a race with its medal, and the time of day goes on from that of the room: that is all ([Trust and privacy](together.md#trust-and-privacy)).
 **Costs.** No common garage, and no job together.
 
 ## On the wire
@@ -155,7 +159,11 @@ The referee sends how the match stands, again and again, and `MatchPlay` works o
 ### T25. The race is the race that exists
 
 **Why.** Gates, arrows, medals and coins are there and tested. Only "how many gates" has to be sent.
-**Costs.** One can also win a medal in it. That is nice.
+**Costs.** One can also win a medal in it. That is nice. But a race then has two clocks: the medal follows the game time of the own computer, as always, and the
+place follows the referee. One clock for both would either stop for nobody in a menu, or make old best times worthless.
+
+A tie is a tie: who was through first within a tenth of a second is not decided by who opened the room. Exact times would need clocks that agree, for something that
+two children on one sofa settle better themselves.
 
 ### T26. Losing costs nothing
 
@@ -188,5 +196,18 @@ leader who opens a menu. With four browsers such a moment is luck. Alone, with a
 
 ### T31. A computer that is stuck counts as one that has a break
 
-When no picture was drawn for a second, the others hear "break", and somebody else leads.
+There are two ways to be stuck. When only the pictures stop, the computer itself says after a second that it has a break. When everything stops, it cannot say
+anything, so all others notice after a second that they hear nothing, and draw the same conclusion each for themselves.
 **Why.** The browser stops the pictures of a window that is covered, sometimes without telling the page. Traffic for all of them would stand still.
+**Instead of** the referee telling everybody who is stuck: one more message, and no help when the referee is the one.
+**Costs.** With a very bad network somebody can look like having a break for a moment. The room still waits 8 seconds before it gives anybody up.
+
+### T32. No number is given twice
+
+**Why.** A number stands for one stay in the room. Late news, the clock of a leader, a place in a race: all of it belongs to a number, and with a used one the new player would
+inherit it. That happened: traffic stood still for one player because the new number 1 had a younger clock than the old one.
+**Instead of** a second number for each stay in every message. That says the same with more to check.
+
+### T33. The first wish counts, and waits for everybody
+
+**Why.** The wish and the first news of a car travel on different lanes. Without waiting, somebody could start a race and not be in it.

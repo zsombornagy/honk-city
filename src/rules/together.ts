@@ -191,23 +191,39 @@ const short = (v: number) => Math.round(v * 100) / 100;
 /** So many gates means: through all of them. */
 export const FINISHED = 1000;
 
+/**
+ * Everybody who counts in a race: those who are still there, and those who were through all gates before they left. Whoever leaves without
+ * finishing counts as if they had never been there. Places, coins and "of 4" all use this, or they would contradict each other.
+ */
+export const racers = ({ list, players }: MatchState): number[] => [
+  ...new Set([...list.map(([who]) => who), ...players]),
+];
+/**
+ * The place of somebody in a race, from 1. The referee looks ten times a second, so two who are through between two looks share the better
+ * place, and nobody is ahead because of a lower number. Undefined for those who have not finished.
+ */
+export function placeOf({ list }: MatchState, who: number): number | undefined {
+  const own = list.find(([id]) => id === who);
+  return own && 1 + list.filter(([, seconds]) => seconds < own[1]).length;
+}
 /** Everybody in a race, the first one first. Those who have finished keep their place. */
-export function standings({ list, players }: MatchState, all: readonly Contender[]): number[] {
-  const finished = list.map(([who]) => who),
+export function standings(state: MatchState, all: readonly Contender[]): number[] {
+  const finished = state.list.map(([who]) => who),
     c = (id: number) => all.find((o) => o.id === id);
   return [
     ...finished,
-    ...players
+    ...racers(state)
       .filter((id) => !finished.includes(id))
       .sort((a, b) => (c(b)?.gates ?? 0) - (c(a)?.gates ?? 0) || (c(a)?.ahead ?? 0) - (c(b)?.ahead ?? 0)),
   ];
 }
 /** What a game that is over pays to one of the players. */
-export function prize({ game, robber, result, players, list }: MatchState, me: number): number {
+export function prize(state: MatchState, me: number): number {
+  const { game, robber, result, players } = state;
   if (!players.includes(me)) return 0;
   if (game === 'race') {
-    const at = list.findIndex(([who]) => who === me);
-    return at < 0 ? 0 : (players.length - 1 - at) * BEATEN_COINS;
+    const place = placeOf(state, me);
+    return place ? (racers(state).length - place) * BEATEN_COINS : 0;
   }
   if (result === 'away') return me === robber ? AWAY_COINS : 0;
   return result === 'caught' && me !== robber ? CAUGHT_COINS : 0;

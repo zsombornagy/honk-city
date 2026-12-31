@@ -57,7 +57,8 @@ export class GameLoop {
     }
     requestAnimationFrame((t) => this.frame(t));
     const seconds = this.pace.next(now);
-    if (seconds === undefined) return;
+    // Not this moment of the screen, or the very first one after a rest, when no time has passed yet.
+    if (!seconds) return;
     this.meter.add(this.pace.length);
     this.game.frame(seconds);
   }

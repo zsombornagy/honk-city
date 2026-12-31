@@ -1,5 +1,5 @@
 import type { Together } from '../game/together/together';
-import type { CarState } from '../link/messages';
+import type { CarState, GameMessage } from '../link/messages';
 import { GuestRoom, type Wire } from '../link/room';
 import { VERSION } from '../rules/releases';
 
@@ -50,6 +50,13 @@ export class Friend {
     together.host()(there);
     this.room = new GuestRoom(VERSION, now, here);
     this.room.knock();
+  }
+  /** Anything that a computer could say, also at a moment when a real one hardly would. */
+  say(message: GameMessage) {
+    this.room.send(message);
+  }
+  leave() {
+    this.room.leave();
   }
   /** Where it is, and everything else about it. */
   show(state: Partial<CarState>) {

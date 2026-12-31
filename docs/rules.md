@@ -147,6 +147,7 @@ stateDiagram-v2
 
 - **Loading never fails.** A missing or blocked save starts a new game. From a damaged one `mend()` keeps every field that
   passes its check in `CHECKS`, and the rest starts as in a new game. The damaged text stays under `honk-city-damaged`.
+  A version that never existed counts as the oldest one. Of a wheel only the control that cannot work is forgotten, such as a pedal without its two ends.
 - **A browser that refuses to store** does not stop the game. The player is told once that nothing is kept.
 - **New fields are free.** `load()` lays the save over a new game, so whatever is missing starts at its default.
   TypeScript asks for a check in `CHECKS` for each one.

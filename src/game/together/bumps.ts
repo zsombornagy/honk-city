@@ -18,13 +18,14 @@ export class Bumps {
     this.last.delete(id);
   }
   /** After the own car has moved. Returns what the others have to hear. */
-  update(now: number, others: readonly [number, OtherCar][]): HitMessage[] {
+  update(now: number, me: number, others: readonly [number, OtherCar][]): HitMessage[] {
     const { player } = this;
     if (player.ride) return [];
-    const own = bumperOf(player.spec, player.physics),
-      news: HitMessage[] = [];
+    const news: HitMessage[] = [];
     for (const [id, other] of others) {
-      const hit = playersTouch(own, other.body);
+      // Asked again for each of them: the bump before has moved the own car already, perhaps out of the way of this one.
+      const own = bumperOf(player.spec, player.physics),
+        hit = playersTouch(own, other.body, me < id);
       if (!hit) continue;
       const { nx, nz, speed, mine, theirs } = hit,
         fresh = speed > 0 && this.isNew(id, now);

@@ -5,6 +5,8 @@ import { type Contender, Match } from './together';
 
 /** Seconds between two messages about a match that goes on. */
 const EVERY = 0.2;
+/** Seconds that a wish waits for somebody who is just coming in. */
+const PATIENCE = 3;
 
 /** Starts, stops and leads the matches of a room. It works on the computer of the referee only, also while a menu is open there. */
 export class Referee {
@@ -12,19 +14,38 @@ export class Referee {
   /** Every match in this room has a number of its own, so nobody mixes up the results of two. */
   private count = 0;
   private said = '';
+  private wished?: WishMessage & { until: number };
   private readonly rhythm = new Rhythm(EVERY);
 
   /** `place` picks a street for cops and robbers. */
   constructor(private readonly place: () => number) {}
 
-  /** Anybody may wish for something. It is not granted when a match goes on, or when nobody else is there. */
-  grant({ wish, course }: WishMessage, players: readonly number[]) {
-    if (wish === 'stop') this.match?.stop();
-    else if (!this.match && players.length > 1 && (wish === 'cops' || COURSES.some((c) => c.id === course)))
-      this.match = new Match(++this.count, wish, players, this.place, course);
+  /** Anybody may wish for something. The first wish counts, and the next `update` decides. */
+  grant(wish: WishMessage, now: number) {
+    if (wish.wish === 'stop') {
+      this.wished = undefined;
+      this.match?.stop();
+    } else if (!this.match && !this.wished && (wish.wish === 'cops' || COURSES.some((c) => c.id === wish.course)))
+      this.wished = { ...wish, until: now + PATIENCE };
   }
-  /** Returns what everybody has to know now, if there is anything new. */
-  update(dt: number, now: number, everybody: readonly Contender[]): MatchState | undefined {
+  /**
+   * Whoever has just come in may wish before anybody knows where their car is. The wish waits for them, or a match would begin without the
+   * one who wanted it.
+   */
+  private begin(now: number, players: readonly number[], coming: boolean) {
+    const { wished } = this;
+    if (!wished || (coming && now < wished.until)) return;
+    this.wished = undefined;
+    if (this.match || wished.wish === 'stop' || players.length < 2) return;
+    this.match = new Match(++this.count, wished.wish, players, this.place, wished.course);
+  }
+  /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */
+  update(dt: number, now: number, everybody: readonly Contender[], coming = false): MatchState | undefined {
+    this.begin(
+      now,
+      everybody.map((c) => c.id),
+      coming,
+    );
     const { match } = this;
     if (!match) return undefined;
     match.update(dt, everybody);

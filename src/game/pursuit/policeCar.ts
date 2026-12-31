@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, pick } from '../../core/math';
 import { Batch } from '../../graphics/batch';
 import { CAR_CATALOG } from '../../vehicles/catalog';
+import type { PieceId } from '../../vehicles/wreckParts';
 import type { Point } from '../../world/plan';
 import { trim } from './materials';
 import { type PlayerBody, RoadCar } from './roadCar';
@@ -34,6 +35,36 @@ const PAST = { back: 6.5, side: 3.6 };
 /** Slower than this, in m/s, they surround the player. */
 const SLOW = 6;
 
+/** What makes a pickup a police car. All of them share these shapes: when friends are chased, their police come and go. */
+function build() {
+  const b = new Batch(),
+    [doorBack] = CAR_CATALOG.pickup.panels.door;
+  // In two parts, so that the front one opens with the door.
+  const stripe = (into: Batch, s: number, from: number, to: number) =>
+    into
+      .box(0x2456b0, 0.02, 0.26, to - from, s * 1.0, 0.72, (from + to) / 2)
+      .box(0xffd23e, 0.022, 0.06, to - from, s * 1.0, 0.63, (from + to) / 2);
+  const doors = ([-1, 1] as const).map((s) => {
+    stripe(b, s, -0.94, doorBack);
+    const piece: PieceId = s < 0 ? 'doorRight' : 'doorLeft';
+    return { shape: stripe(new Batch(), s, doorBack, 0.94).geometry()!, piece };
+  });
+  b.box(0x17181c, 1.24, 0.06, 0.3, 0, 1.87, -0.05);
+  return {
+    stripes: doors,
+    /** The other half of the stripes, and what the lamps stand on */
+    bar: b.geometry()!,
+    lamps: [
+      { side: -1, color: 0x2060ff },
+      { side: 1, color: 0xff2020 },
+    ].map(({ side, color }) => ({
+      color,
+      shape: new THREE.BoxGeometry(0.52, 0.17, 0.26).translate(side * 0.31, 2, -0.05),
+    })),
+  };
+}
+let shared: ReturnType<typeof build> | undefined;
+
 /** A white pickup with stripes and flashing lights. */
 export class PoliceCar extends RoadCar {
   private lights: THREE.MeshStandardMaterial[] = [];
@@ -60,30 +91,19 @@ export class PoliceCar extends RoadCar {
   /** `late` is how many seconds this officer needs to see what the player does. */
   constructor(private readonly late = 0.4) {
     super('pickup', 0xf4f6f8);
-    const b = new Batch(),
-      [doorBack] = CAR_CATALOG.pickup.panels.door;
-    // In two parts, so that the front one opens with the door.
-    const stripe = (into: Batch, s: number, from: number, to: number) =>
-      into
-        .box(0x2456b0, 0.02, 0.26, to - from, s * 1.0, 0.72, (from + to) / 2)
-        .box(0xffd23e, 0.022, 0.06, to - from, s * 1.0, 0.63, (from + to) / 2);
-    for (const [s, door] of [
-      [-1, 'doorRight'],
-      [1, 'doorLeft'],
-    ] as const) {
-      stripe(b, s, -0.94, doorBack);
-      this.mesh.decorate(stripe(new Batch(), s, doorBack, 0.94).geometry()!, trim, door);
-    }
-    b.box(0x17181c, 1.24, 0.06, 0.3, 0, 1.87, -0.05);
-    this.mesh.decorate(b.geometry()!, trim);
-    for (const [s, c] of [
-      [-1, 0x2060ff],
-      [1, 0xff2020],
-    ]) {
-      const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, roughness: 0.3 });
+    shared ??= build();
+    for (const { shape, piece } of shared.stripes) this.mesh.decorate(shape, trim, piece);
+    this.mesh.decorate(shared.bar, trim);
+    for (const { shape, color } of shared.lamps) {
+      const m = new THREE.MeshStandardMaterial({ color, emissive: color, roughness: 0.3 });
       this.lights.push(m);
-      this.mesh.decorate(new THREE.BoxGeometry(0.52, 0.17, 0.26).translate(s * 0.31, 2, -0.05), m);
+      this.mesh.decorate(shape, m);
     }
+  }
+  /** Its lamps are its own, the shapes belong to all police cars. */
+  dispose() {
+    this.mesh.dispose();
+    for (const m of this.lights) m.dispose();
   }
   /**
    * Close to the player. Nobody can drive exactly beside another car: an officer reacts late, so in a bend this car

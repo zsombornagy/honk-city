@@ -38,10 +38,14 @@ export function nameAmong(names: readonly string[], at: number): string {
   return before ? `${names[at]} ${before + 1}` : names[at];
 }
 
+/** Seconds without a word about a car after which its computer is stuck. Somebody with an open menu speaks four times a second. */
+const QUIET = 1;
+
 /** The car of another player. It is where its own computer says, and this class only shows it. */
 export class OtherCar {
   readonly track = new Track();
   state?: CarState;
+  private came = -Infinity;
   x = 0;
   y = 0;
   z = 0;
@@ -58,7 +62,10 @@ export class OtherCar {
   private shown = { damage: 0, honks: -1 };
   private readonly around: Surroundings;
 
-  constructor(private readonly game: GameContext) {
+  constructor(
+    private readonly game: GameContext,
+    private readonly clock: { readonly now: number },
+  ) {
     this.around = {
       scene: game.stage.scene,
       ground: (x, z) => game.ground.height(x, z, this.y + 1),
@@ -77,8 +84,12 @@ export class OtherCar {
   get name() {
     return this.state ? nameOf(this.state.car, this.state.paint) : 'Somebody';
   }
+  /**
+   * It has a menu open, or its computer is stuck and says nothing. A stuck computer cannot tell anybody, so everybody notices it
+   * themselves: it must not lead the traffic, and nobody may catch it.
+   */
   get paused() {
-    return this.state?.paused ?? false;
+    return !!this.state && (this.state.paused || this.clock.now - this.came > QUIET);
   }
   /** On wheels, and not in a plane or a train. */
   get driving() {
@@ -92,7 +103,8 @@ export class OtherCar {
   }
   /** For the referee, who may have a menu open. Then nobody moves the cars on that computer, so this asks where it is now. */
   contender(id: number, now: number): Contender {
-    const { vx, vz, paused, swims, gates, ahead } = this.state!,
+    const { vx, vz, swims, gates, ahead } = this.state!,
+      { paused } = this,
       body = bumperOf(this.spec, { ...this.track.at(now), vx, vz });
     return { id, body, speed: this.speed, paused, swims, gates, ahead };
   }
@@ -111,7 +123,9 @@ export class OtherCar {
 
   /** News. Late news about where it is does not count, and everything else is said again in the next message. */
   receive(state: CarState, now: number) {
-    if (this.track.receive(state, now)) this.state = state;
+    if (!this.track.receive(state, now)) return;
+    this.state = state;
+    this.came = now;
   }
 
   update(dt: number, now: number, onHonk: (x: number, z: number) => void) {
@@ -137,7 +151,7 @@ export class OtherCar {
     this.fly(state, near, dt);
     this.beacon.put(this.badge === '🚓' ? mesh : undefined);
     this.beacon.flash(time);
-    this.showSign(state.paused ? '⏸️' : this.badge, near && state.ride !== 'train');
+    this.showSign(this.paused ? '⏸️' : this.badge, near && state.ride !== 'train');
     if (this.shown.honks >= 0 && state.honks > this.shown.honks) {
       const c = HORNS.find((h) => h.id === state.horn) ?? HORNS[0],
         loud = 1 - Math.hypot(this.x - eye.x, this.z - eye.z) / HEARD;
@@ -207,7 +221,7 @@ export class OtherCar {
 
   /** It has left the room. */
   dispose() {
-    this.beacon.put(undefined);
+    this.beacon.dispose();
     this.mesh?.dispose();
     this.plane?.root.removeFromParent();
     this.sign.removeFromParent();

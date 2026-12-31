@@ -7,14 +7,22 @@ import { nameAmong, nameOf, OtherCar } from './otherCar';
 export class Players {
   /** The own number. */
   me = 0;
-  /** This computer has a menu open, or its pictures have stopped. */
-  resting = false;
   private readonly cars = new Map<number, OtherCar>();
+  /** Names of those who have left: a result can still speak of them. */
+  private readonly gone = new Map<number, string>();
 
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
+    private readonly clock: {
+      readonly now: number;
+      /** This computer has a menu open, or its pictures have stopped. Asked every time: a menu can open between any two messages. */
+      readonly resting: boolean;
+    },
   ) {}
+  get resting() {
+    return this.clock.resting;
+  }
 
   get count() {
     return this.cars.size;
@@ -36,9 +44,19 @@ export class Players {
   }
   add(id: number) {
     this.remove(id);
-    this.cars.set(id, new OtherCar(this.game));
+    this.cars.set(id, new OtherCar(this.game, this.clock));
+  }
+  /** Somebody is in the room, and nobody knows yet where they are. */
+  get coming() {
+    return this.all.some(([, car]) => !car.here);
+  }
+  /** The room is closed. The next one gives the same numbers to others. */
+  clear() {
+    for (const id of [...this.cars.keys()]) this.remove(id);
+    this.gone.clear();
   }
   remove(id: number) {
+    if (this.cars.has(id)) this.gone.set(id, this.nameOf(id));
     this.cars.get(id)?.dispose();
     this.cars.delete(id);
   }
@@ -61,7 +79,7 @@ export class Players {
   }
   nameOf(id: number): string {
     const all = [this.me, ...this.cars.keys()].sort((a, b) => a - b);
-    if (!all.includes(id)) return 'Somebody';
+    if (!all.includes(id)) return this.gone.get(id) ?? 'Somebody';
     const names = all.map((i) => this.cars.get(i)?.name ?? nameOf(this.game.save.car, this.player.paint));
     return nameAmong(names, all.indexOf(id));
   }

@@ -74,6 +74,11 @@ export class HostRoom extends Room {
   readonly isReferee = true;
   readonly me = REFEREE;
   private guests: Guest[] = [];
+  /**
+   * The number of the next one who comes in. No number is given twice, also not to somebody who comes back: a late message, a match or a
+   * clock that belongs to the one who left can then never be taken for the new one.
+   */
+  private next = REFEREE + 1;
 
   /** Somebody knocks. */
   accept(wire: Wire) {
@@ -134,20 +139,21 @@ export class HostRoom extends Room {
     // Everything else only a referee may say.
   }
   private letIn(guest: Guest, version: string) {
-    const free = [1, 2, 3, 4, 5, 6, 7].slice(0, MOST_PLAYERS - 1).find((id) => !this.there.has(id));
-    if (version !== this.version || free === undefined) {
+    const full = this.there.size >= MOST_PLAYERS - 1;
+    if (version !== this.version || full) {
       guest.wire.send({ kind: 'no', why: version !== this.version ? 'version' : 'full', version: this.version }, false);
-      // It closes the wire when it has read that. Whoever does not is no guest and is not heard.
-      guest.wire.onData = guest.wire.onClose = () => {};
       this.guests = this.guests.filter((g) => g !== guest);
+      // The wire delivers the last word before it closes. Waiting for the other side to do it could take for ever.
+      hangUp(guest.wire, false);
       return;
     }
-    guest.wire.send({ kind: 'welcome', you: free, others: [this.me, ...this.others] }, false);
-    this.tell({ kind: 'joined', who: free });
-    guest.id = free;
+    const id = this.next++;
+    guest.wire.send({ kind: 'welcome', you: id, others: [this.me, ...this.others] }, false);
+    this.tell({ kind: 'joined', who: id });
+    guest.id = id;
     guest.heard = this.now();
-    this.there.add(free);
-    this.onJoined(free);
+    this.there.add(id);
+    this.onJoined(id);
   }
   private drop(guest: Guest) {
     if (!this.guests.includes(guest)) return;

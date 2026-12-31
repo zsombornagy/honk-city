@@ -211,3 +211,18 @@ describe('the usual chase', () => {
     expect(police.cars.some((c) => c.visible)).toBe(false);
   });
 });
+
+it('stays where it is on a ramp when no time has passed, and does not become "not a number"', () => {
+  const c = new PoliceCar(),
+    ramp = Object.assign(Object.create(null), { height: () => 1, surface: () => 'road', hilly: () => false });
+  c.place(0, 0, 0, 1);
+  c.speed = 5;
+  const drive = (dt: number) =>
+    c.drive({ x: 0, z: 50 }, 10, dt, { ...around, obstacles: new Colliders(), ground: ramp }, 0);
+  drive(0);
+  for (let i = 0; i < 5; i++) drive(DT);
+  const { rotation, position } = c.mesh.root;
+  for (const v of [c.x, c.y, c.z, c.speed, rotation.x, rotation.y, position.y]) expect(v).toBeTypeOf('number');
+  expect([c.x, c.y, c.z, c.speed, rotation.x, rotation.y, position.y].every(Number.isFinite)).toBe(true);
+  expect(c.z).toBeGreaterThan(0);
+});

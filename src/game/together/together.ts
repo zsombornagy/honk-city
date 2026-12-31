@@ -92,6 +92,8 @@ export class Together implements TogetherView {
   private timer = 0;
   private lastBeat = 0;
   private lastFrame = 0;
+  /** What the menu has shown last. */
+  private shown = '';
   onChange: () => void = () => {};
 
   constructor(
@@ -99,13 +101,21 @@ export class Together implements TogetherView {
     private readonly parts: TogetherParts,
   ) {
     const { player, jobs } = parts,
-      { lobby } = this;
-    this.players = new Players(game, player);
+      { lobby } = this,
+      together = this;
+    this.players = new Players(game, player, {
+      get now() {
+        return together.now;
+      },
+      get resting() {
+        // A browser stops the pictures of a covered window, sometimes without saying so.
+        return !parts.playing || together.now - together.lastFrame > STUCK;
+      },
+    });
     this.own = new OwnCar(game, player);
     this.bumps = new Bumps(player);
     this.world = new SharedWorld(parts);
     this.squads = new OthersPolice(game, player);
-    const together = this;
     this.match = new MatchPlay(game, player, jobs, {
       get me() {
         return together.players.me;
@@ -252,6 +262,7 @@ export class Together implements TogetherView {
     this.referee = undefined;
     this.match.clear();
     for (const [who] of this.players.all) this.part(who);
+    this.players.clear();
     this.world.end();
     this.beacon.put(undefined);
   }
@@ -295,17 +306,15 @@ export class Together implements TogetherView {
   private moved(from: number, message: Extract<GameMessage, { kind: 'car' }>, now: number) {
     const { players } = this,
       car = players.get(from)!,
-      { here, name, paused } = car;
+      { here } = car;
     car.receive(message, now);
     if (!here) this.game.hud.toast(`🙂 The ${players.nameOf(from)} is here!`, '', false, 4);
-    if (!here || name !== car.name || paused !== car.paused) this.onChange();
     this.lead();
   }
   /** Who drives the traffic and the train now? Asked again whenever that may have changed. */
   private lead() {
-    const { players, world, parts } = this;
-    players.resting = !parts.playing || this.now - this.lastFrame > STUCK;
-    const { leader, me, trainDriver } = players;
+    const { players, world, parts } = this,
+      { leader, me, trainDriver } = players;
     world.setLead(leader === undefined || leader === me, trainDriver?.state.train);
     // Two have got in at the same moment.
     if (trainDriver && trainDriver.id < me && parts.train?.aboard) parts.leaveRide();
@@ -337,7 +346,7 @@ export class Together implements TogetherView {
       { player, police } = this.parts;
     police.giveWay(this.near);
     for (const push of this.squads.bump(dt)) this.send(push);
-    for (const hit of this.bumps.update(now, players.driving)) this.send(hit);
+    for (const hit of this.bumps.update(now, players.me, players.driving)) this.send(hit);
     for (const push of world.pushes(players.leader)) this.send(push);
     this.beacon.put(this.match.badgeOf(players.me) === '🚓' && !player.ride ? player.mesh : undefined);
     this.beacon.flash(this.game.time);
@@ -365,15 +374,18 @@ export class Together implements TogetherView {
     if (!this.active) return;
     this.lead();
     if (players.resting && this.rhythm.resting.due(now)) this.sendCar(now, false);
-    const news = this.referee?.update(dt, now, this.contenders);
-    if (!news) return;
-    this.send(news);
-    this.follow(news);
+    const news = this.referee?.update(dt, now, this.contenders, players.coming);
+    if (news) {
+      this.send(news);
+      this.follow(news);
+    }
+    // Another name, a break, somebody who is here now: the menu is only drawn again when it would look different.
+    const shown = JSON.stringify(this.view());
+    if (shown !== this.shown) this.onChange();
+    this.shown = shown;
   }
   private follow(state: MatchState) {
-    const before = this.match.state?.phase;
     this.match.receive(state);
-    if (before !== this.match.state?.phase) this.onChange();
   }
   private get contenders(): Contender[] {
     const { players, own, now } = this,
@@ -413,6 +425,7 @@ export class Together implements TogetherView {
             })),
           ]
         : [],
+      coming: players.coming,
       playing: match.state?.game,
     };
   }
@@ -440,8 +453,7 @@ export class Together implements TogetherView {
     else this.send(wish);
   }
   private grant(wish: WishMessage) {
-    const all = this.contenders.map((c) => c.id);
-    this.referee?.grant(wish, all);
+    this.referee?.grant(wish, this.now);
   }
 
   // ---- For the tools ----------------------------------------------------------------------------

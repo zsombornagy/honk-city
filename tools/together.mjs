@@ -1,13 +1,13 @@
 // Several browsers play in one world, with a PeerJS server on this computer: nothing goes over the internet.
 //   npm run together             everything
-//   npm run together -- games    one part: meet, share, games, four, care
+//   npm run together -- games    one part: meet, share, games, four, care, moments
 //   npm run together -- speed    how much work three cars in sight are. Only alone, or it measures the other parts
 import assert from 'node:assert/strict';
 import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
 import { runParts, serve } from './browser.mjs';
 
-const PARTS = ['meet', 'share', 'games', 'four', 'care'];
+const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments'];
 const [part] = process.argv.slice(2);
 if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
@@ -575,6 +575,119 @@ const tests = {
       await wait(0.5);
       const [seen, real] = await Promise.all([a.see(), b.me()]);
       assert.ok(apart(seen.others[0], real) < 1);
+    });
+  },
+
+  /** Single moments that two real browsers hardly ever meet. One browser, and a friend who only pretends. */
+  async moments() {
+    const { ask } = await computer('bean');
+    await ask(() => {
+      const { bench } = window;
+      bench.play();
+      window.friend = bench.friend();
+      window.hit = () => window.friend.say({ kind: 'hit', to: 0, vx: 8, vz: 0, nx: 1, nz: 0, speed: 12 });
+      window.car = () => ({ damage: bench.damage, vx: bench.car.vx, vz: bench.car.vz });
+    });
+    await check('a hit that comes right after a menu has opened does nothing, whichever menu it is', async () => {
+      const ways = ['pause', 'openMap', 'openGarage', 'blur'];
+      const results = await ask((ways) => {
+        const { bench } = window;
+        return ways.map((way) => {
+          bench.play();
+          bench.place(-219.4, 0, 0);
+          bench.fix();
+          bench.run(2, undefined, false);
+          if (way === 'blur') window.dispatchEvent(new Event('blur'));
+          else bench[way]();
+          const before = window.car();
+          // No frame and no beat in between
+          window.hit();
+          return [way, JSON.stringify(before) === JSON.stringify(window.car())];
+        });
+      }, ways);
+      assert.deepEqual(
+        results,
+        ways.map((way) => [way, true]),
+      );
+      // The same hit while driving counts, also the first one after the break: the ignored ones have started no pause.
+      const after = await ask(() => {
+        window.bench.play();
+        window.bench.run(0.1, undefined, false);
+        window.hit();
+        return window.car();
+      });
+      assert.ok(after.damage > 0 && Math.abs(after.vx) > 1, JSON.stringify(after));
+    });
+    await check('police with a broken message in between stay whole, and more of them can come', async () => {
+      const seen = await ask(async () => {
+        const { bench } = window,
+          { x, z } = bench.car,
+          row = (i) => [x + 5 * i, 0, z + 12, 0, 6, 0],
+          say = (cars) => {
+            window.friend.say({ kind: 'police', t: performance.now() / 1000, howls: true, cars });
+            bench.run(0.05, undefined, false);
+          },
+          squad = () =>
+            [...bench.together.squads.cars].map((c) => [c.speed, c.mesh.root.position.x, c.mesh.root.rotation.y]);
+        window.friend.show({ x, z: z + 60 });
+        const pause = () => new Promise((done) => setTimeout(done, 20));
+        say([row(0)]);
+        await pause();
+        say([[x]]);
+        const broken = squad();
+        await pause();
+        say([row(0), row(1), row(2)]);
+        return [broken, squad()];
+      });
+      const [broken, whole] = seen;
+      assert.deepEqual([broken.length, whole.length], [1, 3]);
+      assert.ok(seen.flat(2).every(Number.isFinite), JSON.stringify(seen));
+    });
+    await check('leaving a room changes nothing in the save but the time of day', async () => {
+      const changed = await ask(() => {
+        const { bench } = window,
+          before = JSON.parse(JSON.stringify(bench.save));
+        bench.together.leave();
+        return Object.keys(before).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(bench.save[k]));
+      });
+      assert.ok(
+        changed.every((k) => k === 'hour'),
+        changed.join(' '),
+      );
+    });
+    await check('friends who come and go leave no shapes behind on the graphics card', async () => {
+      const counts = await ask(() => {
+        const { bench } = window,
+          counts = [];
+        bench.play();
+        // The city itself is shown and put away as one drives. Here nothing moves but the friends.
+        bench.place(-219.4, 0, 0);
+        for (let i = 0; i < 26; i++) {
+          const friend = bench.friend(),
+            at = { x: bench.car.x, y: bench.car.y, z: bench.car.z + 14 };
+          friend.show({ ...at, car: 'bean', damage: 1, vz: 9 });
+          friend.say({
+            kind: 'police',
+            t: performance.now() / 1000,
+            howls: true,
+            cars: [[at.x + 4, at.y, at.z, 0, 0, 0]],
+          });
+          bench.run(0.1, undefined, true, 30);
+          friend.show({ ...at, car: 'pickup' });
+          bench.run(0.1, undefined, true, 30);
+          friend.show({ ...at, y: at.y + 6, ride: 'plane' });
+          bench.run(0.1, undefined, true, 30);
+          bench.changeCar(i % 2 ? 'rocket' : 'bean');
+          // In the middle of the flight
+          bench.together.leave();
+          bench.run(0.1, undefined, true, 30);
+          if (i % 2) counts.push(bench.render.geometries);
+        }
+        return counts;
+      });
+      const late = counts.slice(-6);
+      assert.ok(Math.max(...late) - Math.min(...late) <= 1 && late.at(-1) <= late[0], counts.join(' '));
+      return `${late.at(-1)} shapes`;
     });
   },
 

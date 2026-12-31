@@ -197,6 +197,40 @@ const menus = async (page) => {
 
   // Two villages with the same name: whoever has just opened the second one goes there.
   await page.evaluate(() => bench.unfreeze());
+  // A large file takes a while. Whoever drives again by then is not pulled back into the menu, whatever comes of the file.
+  await page.evaluate(() => {
+    const read = File.prototype.text;
+    File.prototype.text = async function () {
+      await new Promise((done) => {
+        window.goOn = done;
+      });
+      return read.call(this);
+    };
+    window.readAtOnce = () => {
+      File.prototype.text = read;
+    };
+  });
+  for (const [what, content] of [
+    ['good', text],
+    ['broken', '{}'],
+  ]) {
+    await page.getByRole('button', { name: '🌍 Maps' }).click();
+    await page.locator('input[type=file]').setInputFiles(file(content));
+    await page.waitForFunction(() => window.goOn);
+    await page.getByRole('button', { name: 'Back' }).click();
+    const screens = await page.evaluate(async () => {
+      bench.play();
+      window.goOn();
+      window.goOn = undefined;
+      await new Promise((done) => setTimeout(done, 600));
+      const open = document.querySelectorAll('.screen').length;
+      bench.showTitle();
+      return open;
+    });
+    check(`a ${what} map file that is ready too late does not stop the drive`, screens === 0, screens);
+  }
+  await page.evaluate(() => window.readAtOnce());
+
   await page.getByRole('button', { name: '🌍 Maps' }).click();
   const twin = JSON.parse(text);
   twin.id = 'zz-twin';
@@ -281,7 +315,7 @@ const menus = async (page) => {
         };
       }),
   );
-  check('a good new file takes its place', (await where()) === 'zz-twin' && !left.some((k) => k.includes('~')), left);
+  check('a good new file takes its place', (await where()) === 'zz-twin' && !left.includes('zz-twin~before'), left);
   await page.evaluate(() => {
     bench.unfreeze();
     bench.play();

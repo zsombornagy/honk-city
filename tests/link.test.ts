@@ -3,9 +3,37 @@ import { loudnessAt } from '../src/core/math';
 import { Rhythm } from '../src/core/rhythm';
 import { type Doors, Lobby } from '../src/link/lobby';
 import { type CarState, type GameMessage, readMessage } from '../src/link/messages';
-import { LinkError, type OpenedRoom } from '../src/link/peer';
+import { enterRoom, LinkError, type OpenedRoom, openRoom } from '../src/link/peer';
 import { type Goodbye, GuestRoom, HostRoom, MOST_PLAYERS, type Room, type Wire } from '../src/link/room';
 import { type Moment, Track } from '../src/link/track';
+
+/** PeerJS without a network: it says what the test wants it to say. */
+const { peers, FakePeer } = vi.hoisted(() => {
+  class Ears {
+    private ears: [string, (x?: unknown) => void][] = [];
+    on(what: string, f: (x?: unknown) => void) {
+      this.ears.push([what, f]);
+    }
+    once = this.on;
+    off(what: string, f: unknown) {
+      this.ears = this.ears.filter(([w, g]) => w !== what || g !== f);
+    }
+    say(what: string, x?: unknown) {
+      for (const [w, f] of [...this.ears]) if (w === what) f(x);
+    }
+  }
+  const peers: FakePeer[] = [];
+  class FakePeer extends Ears {
+    destroy = vi.fn();
+    connect = vi.fn(() => new Ears());
+    constructor() {
+      super();
+      peers.push(this);
+    }
+  }
+  return { peers, FakePeer };
+});
+vi.mock('peerjs', () => ({ Peer: FakePeer }));
 
 const car = (more: Partial<CarState> = {}): CarState => ({
   kind: 'car',
@@ -36,6 +64,8 @@ const car = (more: Partial<CarState> = {}): CarState => ({
   ...more,
 });
 
+/** A car of the traffic: where it is, how fast, how it slides, and its three next crossings. */
+const CAR_ROW = [10, 0, 20, 1.5, 8, 0, 0, 0, 0, 1, 2, 1, 3, 2, 3];
 const match = {
   kind: 'match',
   id: 1,
@@ -60,7 +90,8 @@ describe('messages from other computers', () => {
       { kind: 'bye' },
       match,
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3] },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [[1, 2]], country: [[]], train: [1, 2, 3] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW], country: [[]], train: [1, 2, 1] },
+      { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []] },
     ])
       expect(readMessage(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
@@ -86,9 +117,32 @@ describe('messages from other computers', () => {
       { ...car(), honks: 0.5 },
       { kind: 'car' },
       { kind: 'push', to: 0, what: 'house', number: 3, slide: [1] },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [['a']], country: [], train: [] },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill([1]), country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW.map(String)], country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill(CAR_ROW), country: [], train: [] },
       { kind: 'police', t: 1, howls: true, cars: Array(5).fill([1, 2, 3, 4, 5, 0]) },
+      // A row is whole, or it is nothing.
+      ...[[1], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 0, 7], [1, 2, 3, 4, 900, 0]].map((row) => ({
+        kind: 'police',
+        t: 1,
+        howls: true,
+        cars: [row],
+      })),
+      ...[CAR_ROW.slice(1), CAR_ROW.map((v, i) => (i === 4 ? 900 : v)), CAR_ROW.map((v, i) => (i === 5 ? 99 : v))].map(
+        (row) => ({
+          kind: 'world',
+          t: 1,
+          hour: 9,
+          passes: true,
+          choice: 1,
+          city: [row],
+          country: [],
+          train: [],
+        }),
+      ),
+      { ...car(), ride: 'train', train: [5] },
+      { ...car(), ride: 'train', train: [5, 900, 1] },
+      { kind: 'push', to: 0, what: 'city', number: 3, slide: [] },
+      { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2] },
       { ...car(), vx: 5000 },
       { ...car(), z: 1e6 },
       { kind: 'sky', hour: 90, passes: true, choice: 1 },
@@ -186,7 +240,31 @@ describe('a room', () => {
     guests[1].room.leave();
     expect(referee.room.others).toEqual([1, 3]);
     expect(guests[0].room.others).toEqual([0, 3]);
-    expect(come().room.me).toBe(2);
+    // Not number 2 again: whatever still speaks of number 2 means the one who has left.
+    expect(come().room.me).toBe(4);
+  });
+  it('does not take late news of somebody who has left for news of the one who came after', () => {
+    const { guests, referee, come } = house(2),
+      [listener, old] = guests;
+    old.room.leave();
+    const next = come();
+    next.room.send(car({ t: 1 }));
+    // The fast lane can bring this after the reliable one has said that somebody left and somebody came.
+    referee.heard.length = listener.heard.length = 0;
+    listener.wire.onData({ from: 2, m: car({ t: 300 }) });
+    expect(listener.heard).toEqual([]);
+    next.room.send(car({ t: 2 }));
+    expect(listener.heard).toEqual([{ from: 3, message: car({ t: 2 }) }]);
+  });
+  it('closes the wire itself when it lets nobody in', () => {
+    const { referee } = house(0),
+      close = vi.fn(),
+      said: unknown[] = [],
+      wire: Wire = { send: (m) => said.push(m), close, onData() {}, onClose() {} };
+    referee.room.accept(wire);
+    wire.onData({ kind: 'hello', version: '0.9.0' });
+    expect(said).toEqual([{ kind: 'no', why: 'version', version: '1.0.0' }]);
+    expect(close).toHaveBeenCalledOnce();
   });
   it('lets nobody in who plays another version', () => {
     const { referee, come } = house(0);
@@ -264,23 +342,28 @@ describe('the way into a room', () => {
 
   /** Doors that open when the test says so, and a lobby that writes down what it does. */
   function lobby() {
-    const opened: { code: string; close: ReturnType<typeof vi.fn>; guest: (wire: Wire) => void; now: () => void }[] =
-        [],
+    const signals: AbortSignal[] = [],
+      opened: { code: string; close: ReturnType<typeof vi.fn>; guest: (wire: Wire) => void; now: () => void }[] = [],
       entered: { code: string; give: (wire: Wire) => void; fail: (e: unknown) => void }[] = [];
     const doors: Doors = {
-      open: (guest) =>
+      open: (guest, signal) =>
         new Promise<OpenedRoom>((done) => {
+          signals.push(signal);
           const room = { code: String(4711 + opened.length), close: vi.fn() };
           opened.push({ ...room, guest, now: () => done(room) });
         }),
-      enter: (code) => new Promise<Wire>((give, fail) => entered.push({ code, give, fail })),
+      enter: (code, signal) =>
+        new Promise<Wire>((give, fail) => {
+          signals.push(signal);
+          entered.push({ code, give, fail });
+        }),
     };
     const it = new Lobby('1.0.0', () => 0, doors),
       log: string[] = [];
     it.onEnter = (room) => log.push(`in ${room.me}`);
     it.onLeave = () => log.push('out');
     it.onTrouble = (t) => log.push(t);
-    return { it, log, opened, entered };
+    return { it, log, opened, entered, signals };
   }
   /** Lets everything happen that waits for a promise. */
   const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -371,6 +454,16 @@ describe('the way into a room', () => {
     there.send({ kind: 'welcome', you: 1, others: [0] }, false);
     expect([l.phase, log]).toEqual(['alone', []]);
   });
+  it('stops the search itself as well, and not only listening to it', () => {
+    const { it: l, signals } = lobby(),
+      stopped = () => signals.map((s) => s.aborted);
+    void l.join('4711');
+    expect(stopped()).toEqual([false]);
+    void l.open();
+    expect(stopped()).toEqual([true, false]);
+    l.leave();
+    expect(stopped()).toEqual([true, true]);
+  });
   it('listens only to the last attempt', async () => {
     const { it: l, entered } = lobby();
     void l.join('1111');
@@ -391,6 +484,44 @@ describe('the way into a room', () => {
     await settle();
     room.leave();
     expect([l.phase, l.room, log]).toEqual(['alone', undefined, ['in 1', 'out', 'closed']]);
+  });
+});
+
+describe('looking for a room with PeerJS', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    peers.length = 0;
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('leaves nothing behind when it is stopped, however far it was', async () => {
+    for (const far of ['asks the server', 'asks the room']) {
+      const stop = new AbortController(),
+        search = enterRoom('4711', stop.signal).catch((e) => e);
+      await vi.waitFor(() => expect(peers).toHaveLength(1));
+      const [peer] = peers;
+      if (far === 'asks the room') {
+        peer.say('open');
+        await vi.waitFor(() => expect(peer.connect).toHaveBeenCalled());
+      }
+      stop.abort();
+      expect(await search, far).toBeInstanceOf(LinkError);
+      expect(peer.destroy, far).toHaveBeenCalled();
+      expect(vi.getTimerCount(), far).toBe(0);
+      peers.length = 0;
+    }
+  });
+  it('does not try another number after it was stopped', async () => {
+    const stop = new AbortController(),
+      search = openRoom(() => {}, stop.signal).catch((e) => e);
+    await vi.waitFor(() => expect(peers).toHaveLength(1));
+    stop.abort();
+    expect(await search).toBeInstanceOf(LinkError);
+    expect(peers).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+    // And it does not even begin when it was stopped before
+    await openRoom(() => {}, stop.signal).catch(() => {});
+    expect(peers).toHaveLength(1);
   });
 });
 

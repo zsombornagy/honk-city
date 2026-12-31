@@ -407,7 +407,11 @@ export class Screens {
       rows = await this.host.maps();
     // Somebody was faster and is on another screen already.
     if (this.el !== from) return;
-    const again = (text: string, id?: string) => this.maps(back, text, id),
+    // Reading a large file takes a while. Whoever has gone on to another screen by then, or drives again, is not called back.
+    let mine: HTMLElement | undefined;
+    const again = (text: string, id?: string) => {
+        if (this.el === mine) void this.maps(back, text, id);
+      },
       go = new Map(rows.map((m) => [m, button(m.here ? 'Load it again' : 'Drive there', m.play)])),
       file = h('input', {
         type: 'file',
@@ -450,7 +454,7 @@ export class Screens {
                 m.here && h('small', {}, 'You are here'),
                 // A newer file of the map that is played now only counts after loading.
                 (!m.here || m.id === added) && go.get(m)!,
-                m.remove && button('Remove', () => this.askToRemove(m, () => this.maps(back))),
+                m.remove && button('Remove', () => this.askToRemove(m, (text) => this.maps(back, text))),
               ),
             ),
           ),
@@ -469,12 +473,24 @@ export class Screens {
       ),
       back,
     );
+    mine = this.el;
     // Whoever has just opened a map wants to go there. By its id, because two villages can have the same name.
     const target = go.get(rows.find((m) => added && m.id === added)!);
     if (target) this.focus = this.items().indexOf(target);
     this.mark(false);
   }
-  private askToRemove(m: MapRow, back: () => void) {
+  private askToRemove(m: MapRow, back: (said?: string) => void) {
+    const keep = () => back(),
+      remove = () => {
+        const mine = this.el,
+          then = (said: string) => {
+            if (this.el === mine) back(said);
+          };
+        void m.remove?.().then(
+          () => then(`${m.name} is gone.`),
+          () => then(`😕 ${m.name} could not be removed. Try again.`),
+        );
+      };
     this.show(
       h(
         'div',
@@ -484,15 +500,10 @@ export class Screens {
           { class: 'panel' },
           h('h2', {}, `Remove “${m.name}”?`),
           h('p', {}, 'To play it again you need its file. The stars and medals from there are kept.'),
-          h(
-            'div',
-            { class: 'row' },
-            button('Keep it', back, 'main'),
-            button('Remove it', () => void m.remove?.().then(back, back)),
-          ),
+          h('div', { class: 'row' }, button('Keep it', keep, 'main'), button('Remove it', remove)),
         ),
       ),
-      back,
+      keep,
     );
   }
 

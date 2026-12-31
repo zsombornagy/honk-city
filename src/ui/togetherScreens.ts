@@ -12,6 +12,8 @@ export interface TogetherView {
     code: string;
     referee: boolean;
     players: { icon: string; name: string; about: string }[];
+    /** Somebody is in, and it is not known yet where. A game has to wait for them. */
+    coming: boolean;
     /** The game that goes on. */
     playing?: 'cops' | 'race';
   };
@@ -63,7 +65,7 @@ interface Ways {
 }
 /** Who is there, and what they could do together. */
 export function togetherScreen(together: TogetherView, { back, type, race, play }: Ways) {
-  const { phase, trouble, code, players, playing, referee } = together.view(),
+  const { phase, trouble, code, players, coming, playing, referee } = together.view(),
     said =
       phase === 'opening'
         ? 'Opening a room …'
@@ -101,10 +103,10 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
       h(
         'small',
         {},
-        'A free helper on the internet (PeerJS) introduces the computers to each other. It learns the number of the room and the address of your internet connection. After that they talk directly, and only in your own network.',
+        'Made for people in the same Wi-Fi. Give the number only to people you know. A free helper on the internet (PeerJS) introduces the computers to each other. It learns the number of the room and the address of your internet connection. After that they talk directly.',
       ),
     );
-  const enough = players.length > 1;
+  const wait = players.length < 2 ? 'when somebody is here' : coming ? 'in a moment' : playing && 'after this game';
   return page(
     '👥 Play together',
     back,
@@ -123,8 +125,8 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
       'div',
       { class: 'tiles' },
       tile('🚗', 'Drive around', play),
-      tile('🚓', 'Cops and robbers', () => together.start('cops'), blocked(enough, playing)),
-      tile('🏁', 'Race', race, blocked(enough, playing)),
+      tile('🚓', 'Cops and robbers', () => together.start('cops'), wait || undefined),
+      tile('🏁', 'Race', race, wait || undefined),
       !!playing && tile('🏳️', 'Stop the game', () => together.stop()),
       tile('👋', referee ? 'Close the room' : 'Leave the room', () => together.leave()),
     ),
@@ -135,8 +137,6 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
     ),
   );
 }
-const blocked = (enough: boolean, playing?: string) =>
-  !enough ? 'when somebody is here' : playing ? 'after this game' : undefined;
 
 /** Four digits with a mouse, the keyboard, or the buttons of a wheel. */
 export function codeScreen(back: () => void, enter: (code: string) => void) {

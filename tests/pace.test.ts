@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameMeter, graphicsCardName } from '../src/core/frames';
+import { GameLoop } from '../src/game/loop';
 import { Pace } from '../src/game/pace';
 
 /**
@@ -157,5 +158,28 @@ describe('the frame rate on the screen', () => {
     ['Mozilla', 'Mozilla'],
   ])('makes a short name of %s', (raw, name) => {
     expect(graphicsCardName(raw)).toBe(name);
+  });
+});
+
+describe('waking up', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('gives the game no frame in which no time has passed', () => {
+    let next: ((t: number) => void) | undefined;
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => {
+      next = f;
+    });
+    vi.stubGlobal('document', { hidden: false });
+    const seconds: number[] = [],
+      loop = new GameLoop({
+        mayRest: () => false,
+        frame: (s) => seconds.push(s),
+        drawStill() {},
+        listen: () => false,
+        simplify: () => false,
+      });
+    loop.wake();
+    for (const t of [1000, 1016.7, 1033.3]) next!(t);
+    expect(seconds).toHaveLength(2);
+    expect(Math.min(...seconds)).toBeGreaterThan(0.01);
   });
 });

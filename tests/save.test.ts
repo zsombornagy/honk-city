@@ -25,6 +25,42 @@ describe('saves', () => {
     expect(save).toMatchObject({ version: SAVE_VERSION, money: 12, car: 'bean' });
     expect(save.stats).toEqual({ ...newSave().stats, pizzas: 3 });
   });
+  it.each([1.5, -1, 'two', null, 1e300])('keeps the progress although the version is %j', (version) => {
+    browserWith(JSON.stringify({ version, money: 321, stars: [1, 4], cars: ['bean', 'rocket'], volume: 0.3 }));
+    expect(load()).toMatchObject({ money: 321, stars: [1, 4], cars: ['bean', 'rocket'], volume: 0.3 });
+  });
+  it('forgets only the control of a wheel that cannot work, and keeps the others', () => {
+    const at = { id: 'Wheel', n: 0, index: 0 },
+      button = { ...at, kind: 'button', index: 4 },
+      good = { gas: { ...at, kind: 'axis', rest: 1, full: -1 }, gears: { '1': button }, actions: { horn: button } };
+    const after = (more: object) => {
+      browserWith(JSON.stringify({ ...newSave(), money: 7, bindings: { ...good, ...more } }));
+      const save = load();
+      expect(save.money).toBe(7);
+      return save.bindings;
+    };
+    for (const steer of [
+      at,
+      { ...at, left: -1 },
+      { ...at, left: 1, right: 1 },
+      { ...at, index: 0.5, left: -1, right: 1 },
+    ])
+      expect(after({ steer })).toEqual(good);
+    for (const brake of [
+      { ...at, kind: 'axis' },
+      { ...at, kind: 'axis', rest: 1, full: 1 },
+      at,
+      { ...button, index: -1 },
+    ])
+      expect(after({ brake })).toEqual(good);
+    expect(after({ actions: { horn: button, map: { ...at, kind: 'hat' } } })).toEqual(good);
+    const whole = {
+      steer: { ...at, left: -1, right: 1 },
+      brake: button,
+      actions: { map: { ...at, kind: 'hat', value: -1 } },
+    };
+    expect(after(whole)).toEqual({ ...good, ...whole });
+  });
   it('leaves a save from a newer game alone', () => {
     const newer = { version: SAVE_VERSION + 3, money: 9, somethingNew: true };
     expect(migrate(newer)).toEqual(newer);

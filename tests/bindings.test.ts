@@ -70,6 +70,14 @@ const feed = (d: PedalDetector, ...values: number[]) => {
 const stay = (v: number, frames = 40): number[] => Array(frames).fill(v);
 const steer = { id: 'T248', n: 0, index: 0 };
 
+it('takes a control that was never set up properly for one that nobody touches', () => {
+  const at = { id: wheel([0]).id, n: wheel([0]).n, index: 0 };
+  expect(readPedal([wheel([0.5])], { ...at, kind: 'axis' } as never)).toBe(0);
+  expect(readPedal([wheel([0.5])], { ...at, kind: 'axis', rest: 0.5, full: 0.5 })).toBe(0);
+  expect(readSteer([wheel([0.5])], at as never)).toBe(0);
+  expect(readSteer([wheel([0.5])], { ...at, left: 0.5, right: 0.5 })).toBe(0);
+});
+
 describe('learning a pedal', () => {
   it('only accepts it after it is released', () => {
     const d = new PedalDetector([steer]);

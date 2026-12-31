@@ -31,6 +31,15 @@ export interface CarMotion {
 }
 
 const MOTION = new THREE.Vector3();
+/** A stick with a ball at the top, the same for every car that has one. */
+let stick: THREE.BufferGeometry | undefined;
+const antennaShape = () => {
+  stick ??= new Batch()
+    .cylinder(0x222222, 0.008, 0.014, 0.6, 0, 0, 0, 6)
+    .ball(0xf2553d, 0.07, 0, 0.62, 0, 14)
+    .geometry()!;
+  return stick;
+};
 
 /** One car on the road: shared shapes, its own paint, wheels that turn, a wreck after a crash, and an inside when it is needed. */
 export class CarMesh {
@@ -119,10 +128,9 @@ export class CarMesh {
         this.root.add(hub);
       }
     if (antenna) {
-      // With a ball at the top; it swings while driving.
-      const a = new Batch();
-      a.cylinder(0x222222, 0.008, 0.014, 0.6, 0, 0, 0, 6).ball(0xf2553d, 0.07, 0, 0.62, 0, 14);
-      this.antenna = a.mesh(detail)!;
+      // It swings while driving.
+      this.antenna = new THREE.Mesh(antennaShape(), detail);
+      this.antenna.castShadow = this.antenna.receiveShadow = true;
       this.antenna.position.set(...antenna);
       this.body.add(this.antenna);
     }
