@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Sound } from '../audio/sound';
 import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
-import { clamp, pick } from '../core/math';
+import { clamp, loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
@@ -73,9 +73,6 @@ import { Together } from './together/together';
 const ASLEEP = 3;
 /** The flight over the city behind the first screen stops after so many seconds without anybody there. */
 const TITLE_SECONDS = 45;
-/** What others do is as loud as ever up to so many metres, and cannot be heard any more from so many on. */
-const CLOSE = 45,
-  HEARD = 150;
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 /**
@@ -327,10 +324,9 @@ export class Game implements GameContext {
       if (loud > 0) sound.horn('beep', 0.35 * loud);
     };
   }
-  /** Others who play along do things all over the island. 1 close to the own car, 0 where one hears nothing of it. */
   private loudness(x: number, z: number) {
     const { physics } = this.player;
-    return clamp((HEARD - Math.hypot(x - physics.x, z - physics.z)) / (HEARD - CLOSE), 0, 1);
+    return loudnessAt(Math.hypot(x - physics.x, z - physics.z));
   }
   /** What playing together needs from the rest of the game. */
   private togetherParts() {

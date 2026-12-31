@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loudnessAt } from '../src/core/math';
+import { Rhythm } from '../src/core/rhythm';
+import { type Doors, Lobby } from '../src/link/lobby';
 import { type CarState, type GameMessage, readMessage } from '../src/link/messages';
-import { type Goodbye, Room, type Wire } from '../src/link/room';
+import { LinkError, type OpenedRoom } from '../src/link/peer';
+import { type Goodbye, GuestRoom, HostRoom, MOST_PLAYERS, type Room, type Wire } from '../src/link/room';
 import { type Moment, Track } from '../src/link/track';
 
 const car = (more: Partial<CarState> = {}): CarState => ({
@@ -32,11 +36,29 @@ const car = (more: Partial<CarState> = {}): CarState => ({
   ...more,
 });
 
+const match = {
+  kind: 'match',
+  id: 1,
+  game: 'race',
+  phase: 'run',
+  round: 0,
+  clock: 3,
+  total: 0,
+  players: [0, 1],
+  robber: 0,
+  held: 0,
+  result: '',
+  place: 0,
+  course: 'block',
+  list: [[1, 62.5]],
+};
+
 describe('messages from other computers', () => {
   it('pass when they are what they should be', () => {
     for (const m of [
       car(),
       { kind: 'bye' },
+      match,
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3] },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [[1, 2]], country: [[]], train: [1, 2, 3] },
     ])
@@ -65,7 +87,14 @@ describe('messages from other computers', () => {
       { kind: 'car' },
       { kind: 'push', to: 0, what: 'house', number: 3, slide: [1] },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [['a']], country: [], train: [] },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(5000).fill([1]), country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill([1]), country: [], train: [] },
+      { kind: 'police', t: 1, howls: true, cars: Array(5).fill([1, 2, 3, 4, 5, 0]) },
+      { ...car(), vx: 5000 },
+      { ...car(), z: 1e6 },
+      { kind: 'sky', hour: 90, passes: true, choice: 1 },
+      { kind: 'hit', to: 0, vx: 1, vz: 1, nx: 50, nz: 0, speed: 3 },
+      { ...match, list: [[]] },
+      { ...match, list: [[1, 2, 3]] },
     ];
     for (const m of wrong) expect(readMessage(m), JSON.stringify(m)?.slice(0, 80)).toBeUndefined();
   });
@@ -93,28 +122,22 @@ function wires(): [Wire, Wire] {
   return [a, b];
 }
 /** Everything that a room has said. */
-function listenTo(room: Room) {
+function listenTo<R extends Room>(room: R) {
   const heard: { from: number; message: GameMessage }[] = [],
-    ended: { why: Goodbye; version?: string }[] = [];
+    ended: Goodbye[] = [];
   room.onMessage = (from, message) => heard.push({ from, message });
-  room.onEnd = (why, version) => ended.push({ why, version });
+  if (room instanceof GuestRoom) room.onEnd = (why) => ended.push(why);
   return { room, heard, ended };
 }
 function house(guests: number) {
   const clock = { now: 0 },
     now = () => clock.now,
-    referee = listenTo(new Room('1.0.0', now));
+    referee = listenTo(new HostRoom('1.0.0', now));
   const come = (version = '1.0.0') => {
     const [inside, outside] = wires();
     referee.room.accept(inside);
-    // It says hello in the constructor, so its ears come a moment later than the answer. The answer waits in here.
-    const early: unknown[] = [],
-      send = inside.send.bind(inside);
-    let ready = false;
-    inside.send = (data, fast) => (ready ? send(data, fast) : early.push(data));
-    const guest = listenTo(new Room(version, now, outside));
-    ready = true;
-    for (const data of early) send(data, false);
+    const guest = listenTo(new GuestRoom(version, now, outside));
+    guest.room.knock();
     return { ...guest, wire: outside };
   };
   return { clock, referee, come, guests: Array.from({ length: guests }, () => come()) };
@@ -145,18 +168,20 @@ describe('a room', () => {
   });
   it('does not believe a guest who speaks for somebody else or as the referee', () => {
     const { referee, guests } = house(2);
+    // Only the referee writes numbers on letters. Whoever does it as a guest says nothing.
     guests[0].wire.send({ from: 2, m: car({ x: 1 }) }, false);
+    guests[0].wire.send({ ...car({ x: 7 }), from: 2 }, false);
     guests[0].wire.send({ kind: 'left', who: 2 }, false);
     guests[0].wire.send({ kind: 'match', id: 1 }, false);
     guests[0].wire.send({ kind: 'sky', hour: 1, passes: false, choice: 9 }, false);
-    expect(referee.heard).toEqual([{ from: 1, message: car({ x: 1 }) }]);
-    expect(guests[1].heard).toEqual([{ from: 1, message: car({ x: 1 }) }]);
+    expect(referee.heard).toEqual([{ from: 1, message: car({ x: 7 }) }]);
+    expect(guests[1].heard).toEqual([{ from: 1, message: car({ x: 7 }) }]);
     expect(referee.room.others).toEqual([1, 2]);
   });
   it('is full with four, and has room again when somebody leaves', () => {
     const { referee, guests, come } = house(3),
       fifth = come();
-    expect(fifth.ended).toEqual([{ why: 'full', version: '1.0.0' }]);
+    expect(fifth.ended).toEqual(['full']);
     expect(referee.room.others).toEqual([1, 2, 3]);
     guests[1].room.leave();
     expect(referee.room.others).toEqual([1, 3]);
@@ -165,7 +190,7 @@ describe('a room', () => {
   });
   it('lets nobody in who plays another version', () => {
     const { referee, come } = house(0);
-    expect(come('0.9.0').ended).toEqual([{ why: 'version', version: '1.0.0' }]);
+    expect(come('0.9.0').ended).toEqual(['version']);
     expect(referee.room.others).toEqual([]);
   });
   it('hears nothing from somebody who has not been let in', () => {
@@ -175,10 +200,46 @@ describe('a room', () => {
     outside.send(car(), false);
     expect(referee.heard).toEqual([]);
   });
+  it('sends somebody away who knocks and never says hello, whatever else they say', () => {
+    const { clock, referee } = house(0),
+      [inside, outside] = wires(),
+      closed = vi.fn();
+    outside.onClose = closed;
+    referee.room.accept(inside);
+    clock.now = 7;
+    outside.send(car(), false);
+    clock.now = 9;
+    referee.room.listen();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+  it('has never more players than fit in, whatever the referee says', () => {
+    const [there, here] = wires(),
+      { room } = listenTo(new GuestRoom('1.0.0', () => 0, here)),
+      joined = vi.fn();
+    room.onJoined = joined;
+    room.knock();
+    there.send({ kind: 'welcome', you: 1, others: [0, 1, 1, 0] }, false);
+    expect(room.others).toEqual([0]);
+    for (const who of [1, 2, 2, 3, 4, 5, 900]) there.send({ kind: 'joined', who }, false);
+    expect(room.others).toEqual([0, 2, 3]);
+    expect(joined.mock.calls).toEqual([[2], [3]]);
+    expect(room.others).toHaveLength(MOST_PLAYERS - 1);
+  });
+  it('is quiet after somebody has left', () => {
+    const { referee, guests } = house(1),
+      [{ room, heard, wire }] = guests;
+    room.leave();
+    room.send(car());
+    wire.onData({ from: 0, m: car() });
+    referee.room.send(car());
+    expect(heard).toEqual([]);
+    expect(referee.heard).toEqual([]);
+    expect(room.others).toEqual([]);
+  });
   it('closes for all when the referee leaves', () => {
     const { referee, guests } = house(2);
     referee.room.leave();
-    for (const g of guests) expect(g.ended).toEqual([{ why: 'closed', version: undefined }]);
+    for (const g of guests) expect(g.ended).toEqual(['closed']);
   });
   it('drops a computer that fell asleep, and keeps the others', () => {
     const { clock, referee, guests } = house(2);
@@ -193,8 +254,155 @@ describe('a room', () => {
     const { clock, guests } = house(1);
     clock.now = 9;
     guests[0].room.listen();
-    expect(guests[0].ended).toEqual([{ why: 'closed', version: undefined }]);
+    expect(guests[0].ended).toEqual(['closed']);
   });
+});
+
+describe('the way into a room', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  /** Doors that open when the test says so, and a lobby that writes down what it does. */
+  function lobby() {
+    const opened: { code: string; close: ReturnType<typeof vi.fn>; guest: (wire: Wire) => void; now: () => void }[] =
+        [],
+      entered: { code: string; give: (wire: Wire) => void; fail: (e: unknown) => void }[] = [];
+    const doors: Doors = {
+      open: (guest) =>
+        new Promise<OpenedRoom>((done) => {
+          const room = { code: String(4711 + opened.length), close: vi.fn() };
+          opened.push({ ...room, guest, now: () => done(room) });
+        }),
+      enter: (code) => new Promise<Wire>((give, fail) => entered.push({ code, give, fail })),
+    };
+    const it = new Lobby('1.0.0', () => 0, doors),
+      log: string[] = [];
+    it.onEnter = (room) => log.push(`in ${room.me}`);
+    it.onLeave = () => log.push('out');
+    it.onTrouble = (t) => log.push(t);
+    return { it, log, opened, entered };
+  }
+  /** Lets everything happen that waits for a promise. */
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+  /** A referee behind a wire. */
+  const host = (version = '1.0.0') => {
+    const [inside, outside] = wires(),
+      room = new HostRoom(version, () => 0);
+    room.accept(inside);
+    return { room, outside };
+  };
+
+  it('opens a room and says its number, and whoever knocks early is in as well', async () => {
+    const { it: l, log, opened } = lobby();
+    void l.open();
+    expect(l.phase).toBe('opening');
+    const [inside, outside] = wires(),
+      guest = new GuestRoom('1.0.0', () => 0, outside);
+    opened[0].guest(inside);
+    guest.knock();
+    opened[0].now();
+    await settle();
+    expect([l.phase, l.code, log]).toEqual(['open', '4711', ['in 0']]);
+    expect(l.room!.others).toEqual([1]);
+    l.leave();
+    expect([l.phase, l.code, log]).toEqual(['alone', '', ['in 0', 'out']]);
+    expect(opened[0].close).toHaveBeenCalledOnce();
+  });
+  it('is not in before the referee has said so', async () => {
+    const { it: l, log, entered } = lobby(),
+      [there, here] = wires();
+    void l.join('4711');
+    entered[0].give(here);
+    await settle();
+    expect([l.phase, l.code, log]).toEqual(['joining', '4711', []]);
+    there.send({ kind: 'welcome', you: 2, others: [0, 1] }, false);
+    expect([l.phase, log]).toEqual(['open', ['in 2']]);
+    // The patience is not needed any more.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(l.phase).toBe('open');
+  });
+  it('gives up when the referee never answers', async () => {
+    const { it: l, log, entered } = lobby(),
+      [there, here] = wires(),
+      closed = vi.fn();
+    there.onClose = closed;
+    void l.join('4711');
+    entered[0].give(here);
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect([l.phase, l.trouble, log]).toEqual(['alone', 'apart', ['apart']]);
+    expect(closed).toHaveBeenCalledOnce();
+  });
+  it('says why it has not worked', async () => {
+    const { it: l, entered } = lobby();
+    for (const [error, trouble] of [
+      [new LinkError('nobody'), 'nobody'],
+      [new Error('something else'), 'server'],
+    ] as const) {
+      void l.join('1111');
+      entered.at(-1)!.fail(error);
+      await settle();
+      expect([l.phase, l.trouble]).toEqual(['alone', trouble]);
+    }
+    void l.join('4711');
+    expect(l.trouble).toBeUndefined();
+    entered.at(-1)!.give(host('2.0.0').outside);
+    await settle();
+    expect([l.phase, l.trouble]).toEqual(['alone', 'version']);
+  });
+  it('does not go into a room after Stop, however late the answer comes', async () => {
+    const { it: l, log, opened, entered } = lobby();
+    void l.join('4711');
+    l.leave();
+    const { room, outside } = host();
+    entered[0].give(outside);
+    await settle();
+    expect(room.others).toEqual([]);
+    void l.open();
+    l.leave();
+    opened[0].now();
+    await settle();
+    expect(opened[0].close).toHaveBeenCalledOnce();
+    // Also when only the welcome is still missing
+    const [there, here] = wires();
+    void l.join('4712');
+    entered[1].give(here);
+    await settle();
+    l.leave();
+    there.send({ kind: 'welcome', you: 1, others: [0] }, false);
+    expect([l.phase, log]).toEqual(['alone', []]);
+  });
+  it('listens only to the last attempt', async () => {
+    const { it: l, entered } = lobby();
+    void l.join('1111');
+    void l.join('2222');
+    entered[0].fail(new LinkError('nobody'));
+    await settle();
+    expect([l.phase, l.code, l.trouble]).toEqual(['joining', '2222', undefined]);
+    const { room, outside } = host();
+    entered[1].give(outside);
+    await settle();
+    expect([l.phase, room.others]).toEqual(['open', [1]]);
+  });
+  it('is out when the referee closes the room, and says so once', async () => {
+    const { it: l, log, entered } = lobby(),
+      { room, outside } = host();
+    void l.join('4711');
+    entered[0].give(outside);
+    await settle();
+    room.leave();
+    expect([l.phase, l.room, log]).toEqual(['alone', undefined, ['in 1', 'out', 'closed']]);
+  });
+});
+
+it('does something not more often than every so many seconds', () => {
+  const r = new Rhythm(0.5);
+  expect([0, 0.2, 0.5, 0.9, 1.1].map((t) => r.due(t))).toEqual([true, false, true, false, true]);
+  r.reset();
+  expect(r.due(1.2)).toBe(true);
+});
+it('hears what happens near the car, and nothing of what friends do far away', () => {
+  expect([0, 45, 150, 3000].map(loudnessAt)).toEqual([1, 1, 0, 0]);
+  expect(loudnessAt(97.5)).toBeCloseTo(0.5);
 });
 
 describe('a car that another computer drives', () => {

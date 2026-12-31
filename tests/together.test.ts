@@ -1,12 +1,17 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { Explorer } from '../src/game/explorer';
+import { Bumps } from '../src/game/together/bumps';
 import { type Bumper, bumperOf, playersTouch } from '../src/game/together/contact';
-import { pickStreet, startPlace } from '../src/game/together/matchPlay';
+import { MatchPlay } from '../src/game/together/matchPlay';
 import { nameAmong, nameOf } from '../src/game/together/otherCar';
+import { OwnCar } from '../src/game/together/ownCar';
+import { Players } from '../src/game/together/players';
 import { SharedWorld } from '../src/game/together/sharedWorld';
-import type { MatchState } from '../src/link/messages';
+import { pickStreet, startPlace } from '../src/game/together/startPlaces';
+import { type CarState, type MatchState, readMessage } from '../src/link/messages';
 import { COURSES } from '../src/rules/jobs';
+import { Referee } from '../src/rules/referee';
 import {
   AWAY_COINS,
   BEATEN_COINS,
@@ -233,6 +238,65 @@ describe('a race', () => {
   });
 });
 
+describe('the referee', () => {
+  const two = [somebody(0), somebody(1)];
+  /** Ten beats a second, and everything that was told. */
+  const watch = (referee: Referee, seconds: number, from = 0) => {
+    const told: MatchState[] = [];
+    for (let i = 0; i < seconds * 10; i++) {
+      const news = referee.update(0.1, from + i / 10, two);
+      if (news) told.push(news);
+    }
+    return told;
+  };
+  it('starts only what is possible', () => {
+    const referee = new Referee(() => 0),
+      wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course }) as const;
+    referee.grant(wish('cops'), [0]);
+    referee.grant(wish('race', 'to the moon'), [0, 1]);
+    expect(watch(referee, 1)).toEqual([]);
+    referee.grant(wish('race', COURSES[0].id), [0, 1]);
+    // One at a time
+    referee.grant(wish('cops'), [0, 1]);
+    expect(watch(referee, 1)[0]).toMatchObject({ id: 1, game: 'race' });
+  });
+  it('tells about five times a second how it stands', () => {
+    const referee = new Referee(() => 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, [0, 1]);
+    const told = watch(referee, READY + 2),
+      phases = told.map((m) => m.phase);
+    expect(told.length).toBeGreaterThan((READY + 2) * 4);
+    expect(told.length).toBeLessThan((READY + 2) * 6);
+    expect(new Set(phases)).toEqual(new Set(['ready', 'run']));
+    // What was told once does not change afterwards.
+    expect(told[0].clock).toBeGreaterThan(told[3].clock);
+  });
+  it('does not wait with the start until it is time for the next message', () => {
+    const referee = new Referee(() => 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, [0, 1]);
+    expect(referee.update(READY - 0.05, 0, two)?.phase).toBe('ready');
+    expect(referee.update(0.1, 0.1, two)?.phase).toBe('run');
+    expect(referee.update(0.05, 0.15, two)).toBeUndefined();
+  });
+  it('says once that it is over, and the next match has another number', () => {
+    const referee = new Referee(() => 0),
+      cops = { kind: 'wish', wish: 'cops', course: '' } as const;
+    referee.grant(cops, [0, 1]);
+    watch(referee, 1);
+    referee.grant({ ...cops, wish: 'stop' }, [0, 1]);
+    expect(watch(referee, 2, 1).map((m) => m.phase)).toEqual(['ended']);
+    referee.grant(cops, [0, 1]);
+    expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ready' });
+  });
+  it('does not break the game of somebody else with a course that does not exist', () => {
+    const gather = vi.fn(),
+      play = new MatchPlay({} as never, {} as never, {} as never, { me: 1, gather } as never);
+    play.receive({ ...new Match(1, 'race', [0, 1], () => 0, COURSES[0].id).state, course: 'nowhere' });
+    expect(play.playing).toBeFalsy();
+    expect(gather).not.toHaveBeenCalled();
+  });
+});
+
 describe('the start of a game', () => {
   const layout = makeLayout(),
     walls = makeColliders(layout);
@@ -323,6 +387,161 @@ describe('two players who bump into each other', () => {
   });
 });
 
+/** What another computer says about a car. */
+const news = (more: Partial<CarState> = {}): CarState => ({
+  kind: 'car',
+  t: 1,
+  x: 0,
+  y: 0,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  turn: 0,
+  steer: 0,
+  braking: false,
+  car: 'bean',
+  paint: 0xf2553d,
+  damage: 0,
+  ride: '',
+  train: [],
+  paused: false,
+  honks: 0,
+  horn: 'beep',
+  swims: 0,
+  gates: 0,
+  ahead: 0,
+  ...more,
+});
+const game = { stage: { scene: new Group() }, save: { car: 'bean', horn: 'beep' } } as never;
+
+describe('everybody in the room', () => {
+  /** This computer has number 1. */
+  const room = (...states: [number, Partial<CarState>][]) => {
+    const players = new Players(game, { paint: 0xf2553d } as never);
+    players.me = 1;
+    for (const [id, state] of states) {
+      players.add(id);
+      players.get(id)!.receive(news(state), 0);
+    }
+    return players;
+  };
+  it('is led by the lowest number that has no menu open', () => {
+    const players = room([0, {}], [2, {}]);
+    expect(players.leader).toBe(0);
+    players.get(0)!.receive(news({ t: 2, paused: true }), 1);
+    expect(players.leader).toBe(1);
+    players.resting = true;
+    expect(players.leader).toBe(2);
+    players.get(2)!.receive(news({ t: 2, paused: true }), 1);
+    expect(players.leader).toBeUndefined();
+  });
+  it('does not wait for somebody who has not said yet where they are', () => {
+    const players = room();
+    players.add(0);
+    expect(players.leader).toBe(1);
+    expect(players.here).toEqual([]);
+    expect(players.count).toBe(1);
+  });
+  it('has one driver for the train: whoever has no menu open, then the lowest number', () => {
+    expect(room([0, {}]).trainDriver).toBeUndefined();
+    expect(room([2, { ride: 'train' }], [0, { ride: 'train' }]).trainDriver?.id).toBe(0);
+    expect(room([2, { ride: 'train' }], [0, { ride: 'train', paused: true }]).trainDriver?.id).toBe(2);
+  });
+  it('has different names for the same car, the same on every computer', () => {
+    const players = room([0, {}], [2, {}]);
+    expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2', 'Red Bean 3']);
+    players.remove(0);
+    expect(players.nameOf(1)).toBe('Red Bean');
+    expect(players.nameOf(0)).toBe('Somebody');
+  });
+});
+
+describe('bumps between players', () => {
+  const setup = (paused = false) => {
+    const hits: { depth: number; speed: number; vx: number }[] = [],
+      player = {
+        ride: undefined as unknown,
+        spec: CAR_SPECS[0],
+        physics: { x: 0, y: 0, z: 0, vx: 0, vz: 10, yaw: 0 },
+        hitPlayer: (hit: { depth: number; speed: number; vx: number }) => hits.push(hit),
+      },
+      players = new Players(game, player as never);
+    players.me = 1;
+    players.add(2);
+    const other = players.get(2)!;
+    other.receive(news({ z: 3, paused }), 0);
+    Object.assign(other, { z: 3 });
+    return { hits, player, players, bumps: new Bumps(player as never) };
+  };
+  it('are told once, although two cars touch for many pictures', () => {
+    const { hits, players, bumps } = setup(),
+      told = [0, 0.02, 0.04].flatMap((t) => bumps.update(t, players.driving));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ kind: 'hit', to: 2, speed: 10 });
+    expect(readMessage(told[0])).toEqual(told[0]);
+    // They are still pushed apart in each of them.
+    expect(hits.map((h) => h.speed)).toEqual([10, 0, 0]);
+    expect(hits.every((h) => h.depth > 0)).toBe(true);
+  });
+  it('do not count twice when both computers have noticed the same one', () => {
+    const { hits, players, bumps } = setup(),
+      [hit] = bumps.update(1, players.driving);
+    bumps.receive(2, { ...hit, to: 1 }, 1.1);
+    expect(hits).toHaveLength(1);
+    bumps.receive(2, { ...hit, to: 1 }, 2);
+    expect(hits).toHaveLength(2);
+    // The other way round
+    const later = setup();
+    later.bumps.receive(2, { ...hit, to: 1 }, 1);
+    expect(later.bumps.update(1.1, later.players.driving)).toEqual([]);
+  });
+  it('push out of a car whose driver has a break all the way, because it does not move', () => {
+    const [moving, resting] = [setup(), setup(true)];
+    for (const s of [moving, resting]) s.bumps.update(0, s.players.driving);
+    expect(moving.hits[0].depth / resting.hits[0].depth).toBeCloseTo(0.55);
+  });
+  it('do not reach somebody in the train or the plane', () => {
+    const { hits, player, players, bumps } = setup();
+    player.ride = { name: 'train' };
+    expect(bumps.update(0, players.driving)).toEqual([]);
+    bumps.receive(2, { kind: 'hit', to: 1, vx: 1, vz: 0, nx: 1, nz: 0, speed: 5 }, 0);
+    expect(hits).toEqual([]);
+  });
+});
+
+describe('what others hear of the own car', () => {
+  const physics = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 1, pitch: 0, roll: 0, yawRate: 1, steer: 0 },
+    progress = { gates: 2, ahead: 50 },
+    say = (ride: string, resting: boolean) => {
+      const player = {
+          physics: { ...physics, airborne: true },
+          ride: ride ? { name: ride } : undefined,
+          paint: 1,
+          damage: 0,
+        },
+        own = new OwnCar(game, player as never);
+      own.honks = 3;
+      return own.state(9, { resting, braking: false }, [100, 20, 1], progress);
+    };
+  it('passes at the door of the other computer', () => {
+    for (const ride of ['', 'train', 'plane'])
+      for (const resting of [true, false]) {
+        const state = say(ride, resting);
+        expect(readMessage(JSON.parse(JSON.stringify(state)))).toEqual(state);
+      }
+  });
+  it('stands still with an open menu, also in the train', () => {
+    expect(say('', true)).toMatchObject({ x: 1, vx: 0, vy: 0, vz: 0, turn: 0, paused: true, honks: 3, gates: 2 });
+    expect(say('train', true).train).toEqual([100, 0, 0]);
+    expect(say('train', false)).toMatchObject({ ride: 'train', train: [100, 20, 1], turn: 0 });
+    expect(say('', false)).toMatchObject({ vx: 4, vy: 5, vz: 6, turn: 1, ride: '', train: [] });
+  });
+});
+
 it('gives every car a name that nobody has to type', () => {
   expect(nameOf('bean', 0xf2553d)).toBe('Red Bean');
   expect(nameOf('rocket', 0xf2553d)).toBe('Red Rocket');
@@ -341,16 +560,20 @@ describe('what all of them share', () => {
   /** A world without cars: only the clock and the train. */
   const shared = (train = { elsewhere: true, aboard: false }) => {
     const moved: number[] = [],
-      none = { follow() {}, pack: () => [], grow() {} },
+      none = { follow() {}, pack: () => [], grow() {}, cars: [], everyCar: [] },
       world = new SharedWorld({
         traffic: none,
         countryTraffic: none,
-        train: { ...train, train: { pose: { s: 0, speed: 0, throttle: 0, follow: (s: number) => moved.push(s) } } },
+        train: {
+          ...train,
+          setElsewhere() {},
+          train: { pose: { s: 0, speed: 0, throttle: 0, follow: (s: number) => moved.push(s) } },
+        },
       } as never);
     return { world, moved };
   };
-  const news = { kind: 'world', t: 1, passes: true, choice: 1, city: [], country: [], train: [500, 10, 1] } as const;
-  const receive = (world: SharedWorld, more: object) => world.receive(1, { ...news, hour: 9, ...more } as never);
+  const world1 = { kind: 'world', t: 1, passes: true, choice: 1, city: [], country: [], train: [500, 10, 1] } as const;
+  const receive = (world: SharedWorld, more: object) => world.receive(1, { ...world1, hour: 9, ...more } as never);
 
   it('shows the time of day that the referee has chosen, although older news still comes from the leader', () => {
     const { world: referee } = shared(),
@@ -377,6 +600,44 @@ describe('what all of them share', () => {
       receive(world, {});
       expect(moved).toEqual(aboard ? [] : [500]);
     }
+  });
+});
+
+describe('traffic that somebody else hits', () => {
+  const crash = () => {
+    const traffic = new Traffic(3),
+      world = new SharedWorld({ traffic, countryTraffic: new CountryTraffic(2) } as never),
+      [, car] = traffic.cars;
+    return {
+      world,
+      car,
+      hit: () => car.touch({ x: car.x, y: car.y, z: car.z - 1, vx: 0, vz: 15, r: 1.2 })!.push(0, 8),
+    };
+  };
+  it('is told to the computer that drives it, and slides there as well', () => {
+    const { world, hit } = crash();
+    world.setLead(false);
+    hit();
+    const [push, ...more] = world.pushes(0);
+    expect(more).toEqual([]);
+    expect(push).toMatchObject({ kind: 'push', to: 0, what: 'city', number: 1 });
+    expect(world.pushes(0)).toEqual([]);
+    const leader = crash();
+    leader.world.pushed(push);
+    expect(leader.car.dizzy).toBeGreaterThan(0);
+  });
+  it("is nobody else's business when this computer drives it, or when it was before the room", () => {
+    const { world, hit } = crash();
+    hit();
+    expect(world.pushes(0)).toEqual([]);
+    hit();
+    world.begin(9, true);
+    world.setLead(false);
+    expect(world.pushes(0)).toEqual([]);
+  });
+  it('does not mind a number that no car has', () => {
+    const { world } = crash();
+    expect(() => world.pushed({ kind: 'push', to: 0, what: 'country', number: 900, slide: [] })).not.toThrow();
   });
 });
 

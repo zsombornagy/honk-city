@@ -19,96 +19,115 @@ const FAST = new Set<Message['kind']>(['car', 'world', 'police']);
 /** Why somebody is not in the room (any more). */
 export type Goodbye = 'full' | 'version' | 'closed';
 
+/**
+ * Who plays together, and who hears what. Everybody is connected to the referee only, who passes on what is for the others:
+ * three wires instead of six, and one computer that knows who is there. No browser and no network in here, so all of it can be tested.
+ */
+export abstract class Room {
+  /** Somebody else says something. Only real messages arrive here, and only from who they say they are. */
+  onMessage: (from: number, message: GameMessage) => void = () => {};
+  onJoined: (who: number) => void = () => {};
+  onLeft: (who: number) => void = () => {};
+
+  protected readonly there = new Set<number>();
+  protected left = false;
+
+  constructor(
+    protected readonly version: string,
+    protected readonly now: () => number,
+  ) {}
+
+  abstract readonly isReferee: boolean;
+  /** The own number. */
+  abstract readonly me: number;
+  /** Everybody else, in the order of their numbers. */
+  get others(): number[] {
+    return [...this.there].sort((a, b) => a - b);
+  }
+  /** To everybody, or only to `message.to`. */
+  abstract send(message: GameMessage): void;
+  /** Now and then: who has not said anything for a long time is gone. */
+  abstract listen(): void;
+  /** Says goodbye. After that nothing is heard and nothing is sent. */
+  abstract leave(): void;
+
+  protected isSilent(heard: number) {
+    return this.now() - heard > SILENT;
+  }
+}
+/** The last word on a wire. Nothing that still comes in is heard. */
+function hangUp(wire: Wire, goodbye: boolean) {
+  wire.onData = wire.onClose = () => {};
+  if (goodbye) wire.send({ kind: 'bye' }, false);
+  wire.close();
+}
+
 interface Guest {
-  wire: Wire;
+  readonly wire: Wire;
   /** Undefined until it has said hello. */
   id?: number;
   heard: number;
 }
 
-/**
- * Who plays together, and who hears what. Everybody is connected to the referee only, who passes on what is for the others:
- * three wires instead of six, and one computer that knows who is there. No browser and no network in here, so all of it can be tested.
- */
-export class Room {
-  /** The own number: 0 is the referee, and a guest gets one when it is let in. */
-  me = REFEREE;
-  /** False for a guest who has not been let in yet. */
-  open: boolean;
-  private readonly guests: Guest[] = [];
-  private toReferee?: Guest;
-  private readonly there = new Set<number>();
-
-  onMessage: (from: number, message: GameMessage) => void = () => {};
-  onJoined: (who: number) => void = () => {};
-  onLeft: (who: number) => void = () => {};
-  /** A guest is in. */
-  onOpen: () => void = () => {};
-  /** A guest is out. `version` is what the referee plays. */
-  onEnd: (why: Goodbye, version?: string) => void = () => {};
-
-  /** With a wire to the referee it is the room of a guest, without one the caller is the referee. */
-  constructor(
-    private readonly version: string,
-    private readonly now: () => number,
-    toReferee?: Wire,
-  ) {
-    this.open = !toReferee;
-    if (!toReferee) return;
-    const guest = { wire: toReferee, heard: now() };
-    this.toReferee = guest;
-    toReferee.onData = (data) => this.fromReferee(guest, data);
-    toReferee.onClose = () => this.end('closed');
-    toReferee.send({ kind: 'hello', version }, false);
-  }
-
-  get isReferee() {
-    return !this.toReferee;
-  }
-  /** Everybody else, in the order of their numbers. */
-  get others(): number[] {
-    return [...this.there].sort((a, b) => a - b);
-  }
-
-  // ---- The side of the referee ------------------------------------------------------------------
+/** The room on the computer of the referee. */
+export class HostRoom extends Room {
+  readonly isReferee = true;
+  readonly me = REFEREE;
+  private guests: Guest[] = [];
 
   /** Somebody knocks. */
   accept(wire: Wire) {
+    if (this.left) {
+      hangUp(wire, true);
+      return;
+    }
     const guest: Guest = { wire, heard: this.now() };
     this.guests.push(guest);
-    wire.onData = (data) => this.fromGuest(guest, data);
+    wire.onData = (data) => this.hear(guest, data);
     wire.onClose = () => this.drop(guest);
   }
-  private fromGuest(guest: Guest, data: unknown) {
-    if (!this.guests.includes(guest)) return;
-    // A guest cannot speak for somebody else: who it is, is known by the wire.
-    const message = readMessage((data as { m?: unknown } | null)?.m ?? data);
+  send(message: GameMessage) {
+    this.pass(this.me, message);
+  }
+  listen() {
+    for (const g of this.guests.filter((g) => this.isSilent(g.heard))) this.drop(g);
+  }
+  leave() {
+    this.left = true;
+    this.there.clear();
+    for (const { wire } of this.guests.splice(0)) hangUp(wire, true);
+  }
+
+  private get inside() {
+    return this.guests.filter((g) => g.id !== undefined);
+  }
+  private hear(guest: Guest, data: unknown) {
+    const message = readMessage(data);
     if (!message) return;
-    guest.heard = this.now();
+    // Whoever knocks and never says hello is sent away like somebody who is silent.
     if (guest.id === undefined) {
       if (message.kind === 'hello') this.letIn(guest, message.version);
       return;
     }
+    guest.heard = this.now();
     switch (message.kind) {
       case 'bye':
         this.drop(guest);
         break;
+      // For everybody
       case 'car':
       case 'world':
       case 'police':
-        for (const g of this.guests) if (g !== guest && g.id !== undefined) this.pass(g, guest.id, message);
+        this.pass(guest.id, message);
         this.onMessage(guest.id, message);
         break;
+      // For one of them
       case 'push':
-      case 'hit': {
-        const { to } = message;
-        if (to === this.me) this.onMessage(guest.id, message);
-        else {
-          const other = this.guests.find((g) => g.id === to);
-          if (other) this.pass(other, guest.id, message);
-        }
+      case 'hit':
+        if (message.to === this.me) this.onMessage(guest.id, message);
+        else this.pass(guest.id, message);
         break;
-      }
+      // For the referee
       case 'wish':
         this.onMessage(guest.id, message);
     }
@@ -118,51 +137,95 @@ export class Room {
     const free = [1, 2, 3, 4, 5, 6, 7].slice(0, MOST_PLAYERS - 1).find((id) => !this.there.has(id));
     if (version !== this.version || free === undefined) {
       guest.wire.send({ kind: 'no', why: version !== this.version ? 'version' : 'full', version: this.version }, false);
-      this.guests.splice(this.guests.indexOf(guest), 1);
       // It closes the wire when it has read that. Whoever does not is no guest and is not heard.
+      guest.wire.onData = guest.wire.onClose = () => {};
+      this.guests = this.guests.filter((g) => g !== guest);
       return;
     }
     guest.wire.send({ kind: 'welcome', you: free, others: [this.me, ...this.others] }, false);
-    for (const g of this.guests) if (g.id !== undefined) g.wire.send({ kind: 'joined', who: free }, false);
+    this.tell({ kind: 'joined', who: free });
     guest.id = free;
+    guest.heard = this.now();
     this.there.add(free);
     this.onJoined(free);
   }
   private drop(guest: Guest) {
-    const at = this.guests.indexOf(guest);
-    if (at < 0) return;
-    this.guests.splice(at, 1);
-    guest.wire.close();
+    if (!this.guests.includes(guest)) return;
+    this.guests = this.guests.filter((g) => g !== guest);
+    hangUp(guest.wire, false);
     if (guest.id === undefined) return;
     this.there.delete(guest.id);
-    for (const g of this.guests) if (g.id !== undefined) g.wire.send({ kind: 'left', who: guest.id }, false);
+    this.tell({ kind: 'left', who: guest.id });
     this.onLeft(guest.id);
   }
-  private pass(to: Guest, from: number, message: Message) {
-    to.wire.send({ from, m: message }, FAST.has(message.kind));
+  /** What the referee has to say about the room itself. */
+  private tell(message: Message) {
+    for (const g of this.inside) g.wire.send(message, false);
+  }
+  /** Something that somebody says, with their number on it: to all others, or only to one. */
+  private pass(from: number, message: GameMessage) {
+    const letter = { from, m: message },
+      fast = FAST.has(message.kind);
+    for (const g of this.inside)
+      if (g.id !== from && (!('to' in message) || message.to === g.id)) g.wire.send(letter, fast);
+  }
+}
+
+/** The same room on the computer of a guest. */
+export class GuestRoom extends Room {
+  readonly isReferee = false;
+  me = -1;
+  /** The referee has let us in. */
+  onOpen: () => void = () => {};
+  /** The room is over for us, or we never got in. */
+  onEnd: (why: Goodbye) => void = () => {};
+  private open = false;
+  private heard: number;
+
+  constructor(
+    version: string,
+    now: () => number,
+    private readonly wire: Wire,
+  ) {
+    super(version, now);
+    this.heard = now();
+  }
+  /** Asks to be let in. Before that, everybody who wants to hear the answer has to listen. */
+  knock() {
+    this.wire.onData = (data) => this.hear(data);
+    this.wire.onClose = () => this.end('closed');
+    this.wire.send({ kind: 'hello', version: this.version }, false);
+  }
+  send(message: GameMessage) {
+    if (this.open) this.wire.send(message, FAST.has(message.kind));
+  }
+  listen() {
+    if (this.isSilent(this.heard)) this.end('closed');
+  }
+  leave() {
+    if (this.left) return;
+    this.close();
+    hangUp(this.wire, true);
   }
 
-  // ---- The side of a guest ----------------------------------------------------------------------
-
-  private fromReferee(guest: Guest, data: unknown) {
-    if (this.toReferee !== guest) return;
+  private hear(data: unknown) {
+    // Without a number on it, it comes from the referee.
     const { from = REFEREE, m = data } = (data ?? {}) as { from?: unknown; m?: unknown },
       message = readMessage(m);
     if (!message || typeof from !== 'number') return;
-    guest.heard = this.now();
+    this.heard = this.now();
     if (!this.open) {
-      if (message.kind === 'no') this.end(message.why, message.version);
+      if (message.kind === 'no') this.end(message.why);
       if (message.kind !== 'welcome') return;
       this.me = message.you;
-      for (const id of message.others) this.there.add(id);
+      for (const id of message.others) this.meet(id);
       this.open = true;
       this.onOpen();
       return;
     }
     switch (message.kind) {
       case 'joined':
-        this.there.add(message.who);
-        this.onJoined(message.who);
+        if (this.meet(message.who)) this.onJoined(message.who);
         break;
       case 'left':
         if (this.there.delete(message.who)) this.onLeft(message.who);
@@ -170,58 +233,35 @@ export class Room {
       case 'bye':
         this.end('closed');
         break;
-      case 'hello':
-      case 'welcome':
-      case 'no':
-      case 'wish':
-        break;
       case 'match':
       case 'sky':
         if (from === REFEREE) this.onMessage(from, message);
         break;
-      default:
+      case 'car':
+      case 'world':
+      case 'police':
+      case 'push':
+      case 'hit':
         // The last picture of somebody who has just left may arrive after the news.
         if (this.there.has(from)) this.onMessage(from, message);
     }
+    // Everything else is not for a guest who is in.
   }
-
-  // ---- Both -------------------------------------------------------------------------------------
-
-  /** To everybody, or only to `message.to`. */
-  send(message: GameMessage) {
-    if (!this.open) return;
-    const fast = FAST.has(message.kind);
-    if (this.toReferee) this.toReferee.wire.send(message, fast);
-    else
-      for (const g of this.guests)
-        if (g.id !== undefined && (!('to' in message) || message.to === g.id)) this.pass(g, this.me, message);
+  /** Each player costs a car, so nobody can bring more of them than fit into a room. */
+  private meet(who: number): boolean {
+    if (who === this.me || this.there.has(who) || this.there.size >= MOST_PLAYERS - 1) return false;
+    this.there.add(who);
+    return true;
   }
-  /** Now and then: who has not said anything for a long time is gone. */
-  listen() {
-    const late = (g: Guest) => this.now() - g.heard > SILENT;
-    if (this.toReferee) {
-      if (late(this.toReferee)) this.end('closed');
-    } else for (const g of this.guests.filter(late)) this.drop(g);
+  private end(why: Goodbye) {
+    if (this.left) return;
+    this.close();
+    hangUp(this.wire, false);
+    this.onEnd(why);
   }
-  /** Says goodbye. */
-  leave() {
-    const wires = this.toReferee ? [this.toReferee.wire] : this.guests.map((g) => g.wire);
-    this.guests.length = 0;
-    this.there.clear();
+  private close() {
+    this.left = true;
     this.open = false;
-    for (const wire of wires) {
-      wire.onClose = wire.onData = () => {};
-      wire.send({ kind: 'bye' }, false);
-      wire.close();
-    }
-  }
-  private end(why: Goodbye, version?: string) {
-    const { toReferee } = this;
-    if (!toReferee) return;
-    toReferee.wire.onClose = toReferee.wire.onData = () => {};
-    toReferee.wire.close();
     this.there.clear();
-    this.open = false;
-    this.onEnd(why, version);
   }
 }

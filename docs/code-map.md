@@ -24,7 +24,8 @@ Small things that everybody may use. No graphics, no browser.
 | `clock.ts` | The time of day: sunrise, sunset, how it passes, and the choices in the settings |
 | `controls.ts` | `CarInput`: what a driver does, no matter with which device |
 | `frames.ts` | Measures how long frames take, and makes a short name from the long one of a graphics card |
-| `math.ts` | `clamp`, `lerp`, `damp`, angles, and chance that can be repeated (`makeRng`) |
+| `math.ts` | `clamp`, `lerp`, `damp`, angles, how loud something far away is, and chance that can be repeated (`makeRng`) |
+| `rhythm.ts` | Something that is done again and again, but not too often |
 | `signal.ts` | Tells several listeners that something happened |
 | `text.ts` | Race times as text, 1:05 |
 
@@ -34,9 +35,10 @@ The way to other computers. See [together.md](together.md). Nothing of it runs w
 
 | File | What for |
 |---|---|
+| `lobby.ts` | The way into a room and out of it: opening, looking for one, giving up, *Stop* |
 | `messages.ts` | Everything that computers say to each other, and the check of every word that comes in |
 | `peer.ts` | Opens and enters rooms with PeerJS. The only file that knows it |
-| `room.ts` | Who is there, who gets which message, and who has gone |
+| `room.ts` | Who is there, who gets which message, and who has gone: `HostRoom` for the referee, `GuestRoom` for all others |
 | `track.ts` | Where a car is between two messages |
 
 ## `src/graphics`
@@ -335,6 +337,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `goals.ts` | Goals and their rewards |
 | `hunt.ts` | The police chase from the menu: how long, and what it pays |
 | `maps.ts` | Keeps map files in the browser, and remembers which one is played |
+| `referee.ts` | Starts, stops and leads the games of a room, on the computer of the referee |
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
 | `shop.ts` | Paint and horns of the garage |
@@ -424,12 +427,16 @@ Other players. See [together.md](together.md).
 | File | What for |
 |---|---|
 | `beacon.ts` | Blue and red lamps on the roof of a player who is the police |
-| `contact.ts` | What happens when two players bump into each other |
+| `bumps.ts` | Bumps between players: noticing them, telling them, and not counting one twice |
+| `contact.ts` | Whether two players touch, and how each of them bounces |
 | `matchPlay.ts` | A game as one of the players sees it: start, words, arrows, coins |
-| `othersPolice.ts` | Police that chase somebody else |
+| `othersPolice.ts` | Police that chase somebody else, and what others hear of the own ones |
 | `otherCar.ts` | The car of another player: its place, paint, dents, plane, horn, and the picture over it |
+| `ownCar.ts` | What others get to know about the car of this player |
+| `players.ts` | Everybody else in the room, their names, who leads, and who drives the train |
 | `sharedWorld.ts` | Traffic, train and time of day that are the same for all |
-| `together.ts` | Joins everything: the room, who leads, what is sent, and what the rest of the game asks |
+| `startPlaces.ts` | Where everybody stands at the start of a game |
+| `together.ts` | Only connects: messages to the part that knows about them, and answers for the rest of the game |
 
 ## `src/game/pursuit`
 

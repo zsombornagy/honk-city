@@ -1,13 +1,25 @@
-import type { PoliceState } from '../../link/messages';
+import { type PoliceState, type PushMessage, short } from '../../link/messages';
 import { Track } from '../../link/track';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
+import type { Police } from '../pursuit/police';
 import { PoliceCar } from '../pursuit/policeCar';
 
 /** Seconds without news after which police cars are gone: whoever they chase has opened a menu, or got away. */
 const GONE = 1;
 /** Seconds between two bumps of the same car that are told. */
 const PAUSE = 0.4;
+
+/** The own police, for the others. */
+export function policeNews({ active, arrest, cars }: Police, now: number): PoliceState {
+  return {
+    kind: 'police',
+    t: now,
+    howls: active && !arrest,
+    // The last number is the turn. Police steer so nervously that a guess with it would be worse than without.
+    cars: cars.map((c) => (c.visible ? [c.x, c.y, c.z, c.yaw, c.speed, 0].map((v) => short(v, 3)) : [])),
+  };
+}
 
 interface Squad {
   cars: { car: PoliceCar; track: Track; pause: number }[];
@@ -21,8 +33,6 @@ interface Squad {
  */
 export class OthersPolice {
   private readonly squads = new Map<number, Squad>();
-  /** A car of this player's police was hit so hard that it slides away. */
-  onPush: (to: number, number: number, slide: number[]) => void = () => {};
 
   constructor(
     private readonly game: GameContext,
@@ -55,9 +65,6 @@ export class OthersPolice {
     for (const { car } of this.squads.get(from)?.cars ?? []) car.mesh.dispose();
     this.squads.delete(from);
   }
-  clear() {
-    for (const from of [...this.squads.keys()]) this.forget(from);
-  }
 
   /** Everybody that can be seen. */
   get cars(): PoliceCar[] {
@@ -88,9 +95,10 @@ export class OthersPolice {
         car.flash(time + i);
       });
   }
-  /** After the own car has moved. */
-  bump(dt: number) {
-    if (this.player.ride) return;
+  /** After the own car has moved. Returns what the owners of these cars have to hear. */
+  bump(dt: number): PushMessage[] {
+    const pushes: PushMessage[] = [];
+    if (this.player.ride) return pushes;
     for (const [from, { cars }] of this.squads)
       cars.forEach((c, i) => {
         c.pause -= dt;
@@ -101,7 +109,8 @@ export class OthersPolice {
         this.player.hitChaser(hit, 0.35, false);
         if (c.car.dizzy <= 0 || c.pause > 0) return;
         c.pause = PAUSE;
-        this.onPush(from, i, c.car.slide);
+        pushes.push({ kind: 'push', to: from, what: 'police', number: i, slide: c.car.slide.map((v) => short(v)) });
       });
+    return pushes;
   }
 }

@@ -3,6 +3,7 @@ import { emojiPicture, SMOKE } from '../../effects';
 import type { CarState } from '../../link/messages';
 import { Track } from '../../link/track';
 import { HORNS, PAINTS } from '../../rules/shop';
+import type { Contender } from '../../rules/together';
 import { CarMesh } from '../../vehicles/carMesh';
 import { type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Surroundings } from '../../vehicles/looseMotion';
@@ -85,6 +86,15 @@ export class OtherCar {
   }
   get speed() {
     return this.state ? Math.hypot(this.state.vx, this.state.vz) : 0;
+  }
+  get broken() {
+    return (this.state?.damage ?? 0) >= 1;
+  }
+  /** For the referee, who may have a menu open. Then nobody moves the cars on that computer, so this asks where it is now. */
+  contender(id: number, now: number): Contender {
+    const { vx, vz, paused, swims, gates, ahead } = this.state!,
+      body = bumperOf(this.spec, { ...this.track.at(now), vx, vz });
+    return { id, body, speed: this.speed, paused, swims, gates, ahead };
   }
   private get moving() {
     const { x, y, z, yaw, state } = this;

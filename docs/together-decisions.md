@@ -105,6 +105,7 @@ written as data, and TypeScript complains when a field has no check.
 ### T16. Two versions do not play together
 
 **Why.** Then no message ever has to understand an older one. Everybody gets the new version by loading the page again.
+**Costs.** `hello` and `no` have to stay as they are for ever. They are the only words that two versions say to each other.
 
 ## On the screen
 
@@ -171,3 +172,21 @@ The referee sends how the match stands, again and again, and `MatchPlay` works o
 
 The game never asks "am I in a room?" It asks for `near` or `company`, and alone the list is empty.
 **Why.** Otherwise there would be two games in one code, and one of them hardly tested. A recording proves that playing alone is unchanged.
+
+### T29. One class connects, and all others can be tried alone
+
+`Together` once did everything: finding a room, the list of players, bumps, the referee, and the way to the game. Now each of these is a class of
+its own, and `Together` only passes on.
+**Why.** Everything that is hard about playing together happens *between* moments: *Stop* while an answer is on its way, a bump that both have noticed, a
+leader who opens a menu. With four browsers such a moment is luck. Alone, with a clock that the test turns, it is one line.
+**Costs.** One more file to open before one sees the whole. That is what [the parts](together.md#the-parts) are for.
+
+### T30. Two kinds of room
+
+`HostRoom` and `GuestRoom` instead of one class that asks everywhere which of them it is.
+**Why.** What a guest may believe and what a referee may believe are different questions. In one class each `if` was a chance to mix them up.
+
+### T31. A computer that is stuck counts as one that has a break
+
+When no picture was drawn for a second, the others hear "break", and somebody else leads.
+**Why.** The browser stops the pictures of a window that is covered, sometimes without telling the page. Traffic for all of them would stand still.

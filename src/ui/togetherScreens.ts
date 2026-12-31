@@ -1,13 +1,15 @@
+import type { Trouble } from '../link/lobby';
+import { MOST_PLAYERS } from '../link/room';
 import { button, h, tile } from './dom';
 
 /** What the menu knows about playing together. */
 export interface TogetherView {
   view(): {
-    phase: 'alone' | 'busy' | 'open';
-    /** What happens at the moment, or what went wrong. */
-    said: string;
-    /** Only on the computer that has opened the room. */
-    code?: string;
+    phase: 'alone' | 'opening' | 'joining' | 'open';
+    /** Why there is no room, if nobody wanted that. */
+    trouble?: Trouble;
+    /** The number of the room, for the others to type. */
+    code: string;
     referee: boolean;
     players: { icon: string; name: string; about: string }[];
     /** The game that goes on. */
@@ -20,6 +22,18 @@ export interface TogetherView {
   start(game: 'cops' | 'race', course?: string): void;
   stop(): void;
 }
+
+const TROUBLES: Record<Trouble, string> = {
+  nobody: 'There is no room with this number. Is it still open?',
+  apart:
+    'The two computers do not find each other. Both have to be in the same Wi-Fi. A Mac may ask whether the browser may look for devices in the local network: yes, please.',
+  server: 'The helper on the internet that introduces the computers does not answer. Try again in a moment.',
+  browser: 'This browser cannot connect to others. Chrome, Edge, Firefox and Safari can.',
+  full: `This room is full. ${MOST_PLAYERS} can play together.`,
+  version: 'The computers play different versions of the game. Load the page again on both.',
+  closed: 'The room is closed.',
+};
+export const troubleText = (trouble: Trouble) => TROUBLES[trouble];
 
 export const CODE_LENGTH = 4;
 const page = (title: string, back: () => void, ...inside: (Node | false)[]) =>
@@ -49,9 +63,15 @@ interface Ways {
 }
 /** Who is there, and what they could do together. */
 export function togetherScreen(together: TogetherView, { back, type, race, play }: Ways) {
-  const { phase, said, code, players, playing, referee } = together.view(),
+  const { phase, trouble, code, players, playing, referee } = together.view(),
+    said =
+      phase === 'opening'
+        ? 'Opening a room …'
+        : phase === 'joining'
+          ? `Looking for room ${code} …`
+          : trouble && troubleText(trouble),
     status = !!said && h('p', { role: 'status' }, said);
-  if (phase === 'busy')
+  if (phase === 'opening' || phase === 'joining')
     return page(
       '👥 Play together',
       back,

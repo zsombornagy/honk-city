@@ -114,7 +114,10 @@ export interface WishMessage {
   wish: 'cops' | 'race' | 'stop';
   course: string;
 }
-/** Between two computers that get to know each other. The room deals with these itself. */
+/**
+ * Between two computers that get to know each other. The room deals with these itself. `hello` and `no` have to stay as they are for
+ * ever: they are the only words that two different versions say to each other.
+ */
 export type RoomMessage =
   | { kind: 'hello'; version: string }
   | { kind: 'welcome'; you: number; others: number[] }
@@ -128,9 +131,22 @@ export type Message = RoomMessage | GameMessage;
 
 /** Returns what is good about a value, or undefined. */
 type Check = (v: unknown) => unknown;
-/** Nothing in this world is further away or faster than that. */
-const LARGEST = 1e7;
-const number: Check = (v) => (typeof v === 'number' && Math.abs(v) <= LARGEST ? v : undefined);
+/** A number that is not further from zero than `most`. "Not a number" and "infinite" are never that. */
+const within =
+  (most: number): Check =>
+  (v) =>
+    typeof v === 'number' && Math.abs(v) <= most ? v : undefined;
+/** Seconds: a page that has been open for months. */
+const seconds = within(1e7),
+  /** The island is a few kilometres wide. */
+  metres = within(2e4),
+  /** Metres a second. The plane does less than a hundred. */
+  speed = within(500),
+  /** Radians, or radians a second. */
+  angle = within(1e3),
+  /** Part of a direction that is one metre long. */
+  part = within(1.01);
+const LARGEST = 1e6;
 /** Colours are larger than anything else. */
 const color: Check = (v) => (Number.isInteger(v) && Number(v) >= 0 && Number(v) <= 0xffffff ? v : undefined);
 const share: Check = (v) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : undefined);
@@ -142,14 +158,18 @@ const oneOf =
   (v) =>
     all.find((a) => a === v);
 const list =
-  (check: Check, longest: number): Check =>
+  (check: Check, longest: number, shortest = 0): Check =>
   (v) => {
-    if (!Array.isArray(v) || v.length > longest) return undefined;
+    if (!Array.isArray(v) || v.length > longest || v.length < shortest) return undefined;
     const good = v.map(check);
     return good.includes(undefined) ? undefined : good;
   };
-const numbers = list(number, 20),
-  rows = list(numbers, 80);
+/** Rows of numbers. What they mean is checked by whoever reads them: a car that is nowhere is not believed. */
+const numbers = list(within(2e4), 20),
+  rows = (longest: number) => list(numbers, longest);
+/** More cars than the leader ever sends, and more police than ever chase somebody. Each one costs memory here. */
+const MOST_TRAFFIC = 60,
+  MOST_POLICE = 4;
 
 const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { kind: K }>, 'kind'>, Check> } = {
   hello: { version: text },
@@ -159,18 +179,18 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   left: { who: count },
   bye: {},
   car: {
-    t: number,
-    x: number,
-    y: number,
-    z: number,
-    vx: number,
-    vy: number,
-    vz: number,
-    yaw: number,
-    pitch: number,
-    roll: number,
-    turn: number,
-    steer: number,
+    t: seconds,
+    x: metres,
+    y: metres,
+    z: metres,
+    vx: speed,
+    vy: speed,
+    vz: speed,
+    yaw: angle,
+    pitch: angle,
+    roll: angle,
+    turn: angle,
+    steer: angle,
     braking: yesOrNo,
     car: text,
     paint: color,
@@ -182,27 +202,36 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     horn: text,
     swims: count,
     gates: count,
-    ahead: number,
+    ahead: within(1e5),
   },
-  sky: { hour: number, passes: yesOrNo, choice: count },
-  world: { t: number, hour: number, passes: yesOrNo, choice: count, city: rows, country: rows, train: numbers },
-  police: { t: number, howls: yesOrNo, cars: rows },
-  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: numbers },
-  hit: { to: count, vx: number, vz: number, nx: number, nz: number, speed: number },
+  sky: { hour: within(24), passes: yesOrNo, choice: count },
+  world: {
+    t: seconds,
+    hour: within(24),
+    passes: yesOrNo,
+    choice: count,
+    city: rows(MOST_TRAFFIC),
+    country: rows(MOST_TRAFFIC),
+    train: numbers,
+  },
+  police: { t: seconds, howls: yesOrNo, cars: rows(MOST_POLICE) },
+  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: list(speed, 3) },
+  hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   match: {
     id: count,
     game: oneOf('cops', 'race'),
     phase: oneOf('ready', 'run', 'over', 'ended'),
     round: count,
-    clock: number,
-    total: number,
+    clock: seconds,
+    total: seconds,
     players: list(count, 8),
     robber: count,
     held: share,
     result: oneOf('', 'away', 'caught'),
     place: count,
     course: text,
-    list: rows,
+    // Who, and how many seconds
+    list: list(list(seconds, 2, 2), 8),
   },
   wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
 };

@@ -156,7 +156,7 @@ const tests = {
       await choose(b, 'Play together');
       await choose(b, 'I have a number');
       await press(b, ...(code === '0000' ? '1111' : '0000'));
-      await until('the message', async () => (await b.view()).said.includes('no room'));
+      await until('the message', async () => (await b.view()).trouble === 'nobody');
     });
     await check('typing the number leads in, and both screens show who is there', async () => {
       await choose(b, 'I have a number');
@@ -246,7 +246,7 @@ const tests = {
       await until('back again', async () => (await a.see()).others.length === 1);
       await a.ask(() => window.bench.together.leave());
       await until('the room is closed', async () => (await b.view()).phase === 'alone');
-      assert.match((await b.view()).said, /closed/);
+      assert.equal((await b.view()).trouble, 'closed');
       const { x } = await b.me();
       await b.ask(() => {
         window.drive = { gas: 1 };
@@ -487,7 +487,7 @@ const tests = {
           together.join(code);
           // Exactly when the wire is there and before anybody has answered.
           let pending;
-          Object.defineProperty(together, 'pending', {
+          Object.defineProperty(together.lobby, 'pending', {
             get: () => pending,
             set: (room) => {
               pending = room;
@@ -659,7 +659,7 @@ const tests = {
     await check('nobody else gets in', async () => {
       const fifth = await computer('taxi');
       await fifth.ask((code) => window.bench.together.join(code), code);
-      await until('the message', async () => (await fifth.view()).said.includes('full'));
+      await until('the message', async () => (await fifth.view()).trouble === 'full');
       assert.equal((await fifth.view()).phase, 'alone');
       await fifth.page.close();
     });

@@ -1,6 +1,6 @@
 import type { Together } from '../game/together/together';
 import type { CarState } from '../link/messages';
-import { Room, type Wire } from '../link/room';
+import { GuestRoom, type Wire } from '../link/room';
 import { VERSION } from '../rules/releases';
 
 /** Two ends of a wire that never leaves this computer. */
@@ -43,12 +43,13 @@ const STANDING: CarState = {
 
 /** Somebody who only pretends to sit at another computer: for photos, and to measure how much work the others are. */
 export class Friend {
-  private readonly room: Room;
+  private readonly room: GuestRoom;
 
   constructor(together: Together) {
     const [there, here] = wire();
     together.host()(there);
-    this.room = new Room(VERSION, now, here);
+    this.room = new GuestRoom(VERSION, now, here);
+    this.room.knock();
   }
   /** Where it is, and everything else about it. */
   show(state: Partial<CarState>) {

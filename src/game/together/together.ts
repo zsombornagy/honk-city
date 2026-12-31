@@ -1,13 +1,14 @@
 import type { CarInput } from '../../core/controls';
-import type { CarState, GameMessage, MatchState, WishMessage } from '../../link/messages';
-import { short } from '../../link/messages';
-import { enterRoom, LinkError, type OpenedRoom, openRoom, type Trouble } from '../../link/peer';
-import { MOST_PLAYERS, REFEREE, Room, type Wire } from '../../link/room';
+import { Rhythm } from '../../core/rhythm';
+import { Lobby } from '../../link/lobby';
+import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
+import type { Room, Wire } from '../../link/room';
 import { COURSES } from '../../rules/jobs';
+import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
-import { type Contender, Match } from '../../rules/together';
+import type { Contender } from '../../rules/together';
 import type { MapPin } from '../../ui/hud';
-import type { TogetherView } from '../../ui/togetherScreens';
+import { type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
 import type { CountryTraffic } from '../../world/countryTraffic';
 import { ALONE, type Company } from '../../world/driver';
@@ -20,35 +21,29 @@ import type { PlayerCar } from '../playerCar';
 import type { PoliceSystem } from '../policeSystem';
 import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
-import { bumperOf, playersTouch } from './contact';
-import { MatchPlay, pickStreet } from './matchPlay';
-import { nameAmong, nameOf, OtherCar } from './otherCar';
-import { OthersPolice } from './othersPolice';
+import { Bumps } from './bumps';
+import { bumperOf } from './contact';
+import { MatchPlay } from './matchPlay';
+import { OthersPolice, policeNews } from './othersPolice';
+import { OwnCar } from './ownCar';
+import { Players } from './players';
 import { SharedWorld } from './sharedWorld';
+import { pickStreet } from './startPlaces';
 
 /** Milliseconds between two looks at the clock, also while a menu is open. */
 const BEAT = 100;
-/** Seconds between two messages of somebody who has a break, of the police, and of the referee. */
-const STILL_HERE = 0.25,
-  POLICE_EVERY = 0.05,
-  MATCH_EVERY = 0.2;
-/** Seconds until somebody gives up who knocks at a room and hears nothing. */
-const WELCOME = 12;
-/** Seconds between two bumps of the same two cars. */
-const BUMP_PAUSE = 0.3;
+/**
+ * Seconds between two messages about the own car. Every picture on a screen with 60 pictures a second. On a faster screen some are
+ * left out, because nobody else could show them.
+ */
+const CAR_EVERY = 1 / 90;
+/** Seconds between two messages of somebody who has a break, and about the own police. */
+const RESTING_EVERY = 0.25,
+  POLICE_EVERY = 0.05;
+/** Without a picture for so many seconds this computer is stuck. For the others that is a break: somebody else has to lead. */
+const STUCK = 1;
 /** People, cones and trees only mind the others when they are so near that one can see it, in metres. */
 const NEAR = 170;
-
-const SORRY: Record<Trouble | 'full' | 'version' | 'closed', string> = {
-  nobody: 'There is no room with this number. Is it still open?',
-  apart:
-    'The two computers do not find each other. Both have to be in the same Wi-Fi. A Mac may ask whether the browser may look for devices in the local network: yes, please.',
-  server: 'The helper on the internet that introduces the computers does not answer. Try again in a moment.',
-  browser: 'This browser cannot connect to others. Chrome, Edge, Firefox and Safari can.',
-  full: `This room is full. ${MOST_PLAYERS} can play together.`,
-  version: 'The computers play different versions of the game. Load the page again on both.',
-  closed: 'The room is closed.',
-};
 
 /** The parts of the game that change when somebody else is there. */
 export interface TogetherParts {
@@ -66,71 +61,79 @@ export interface TogetherParts {
   /** People who see a car that honks. */
   cheer(x: number, z: number): void;
 }
+interface LitCar extends Point {
+  y: number;
+  yaw: number;
+  spec: CarSpec;
+  /** With a blue light. */
+  beacon: boolean;
+}
 
-/** Several computers play in one world. Everything about the others comes in here, and what they have to know goes out. */
+/**
+ * Several computers play in one world. This class only connects: what comes in goes to the part that knows about it, and what the parts
+ * have to say goes out. The rest of the game asks here, and without a room every answer is "nobody". See docs/together.md.
+ */
 export class Together implements TogetherView {
-  private room?: Room;
-  /** A room that has not opened its door yet. */
-  private pending?: Room;
-  private opened?: OpenedRoom;
-  private phase: 'alone' | 'busy' | 'open' = 'alone';
-  private said = '';
-  private timer = 0;
-  private readonly others = new Map<number, OtherCar>();
+  readonly match: MatchPlay;
+  private readonly lobby = new Lobby(VERSION, () => this.now);
+  private readonly players: Players;
+  private readonly own: OwnCar;
+  private readonly bumps: Bumps;
   private readonly world: SharedWorld;
   private readonly squads: OthersPolice;
-  readonly match: MatchPlay;
-  /** Only on the computer of the referee. */
-  private game_?: Match;
-  private matches = 0;
   private readonly beacon = new Beacon();
-  private honks = 0;
-  private swims = 0;
-  private sent = { still: 0, police: 0, match: 0, beat: 0, phase: '' };
-  private readonly bumped = new Map<number, number>();
-  /** Counts the attempts to get into a room, so that an answer that comes too late is not heard. */
-  private attempt = 0;
+  /** Only on the computer of the referee. */
+  private referee?: Referee;
+  private readonly rhythm = {
+    car: new Rhythm(CAR_EVERY),
+    resting: new Rhythm(RESTING_EVERY),
+    police: new Rhythm(POLICE_EVERY),
+  };
+  private timer = 0;
+  private lastBeat = 0;
+  private lastFrame = 0;
   onChange: () => void = () => {};
 
   constructor(
     private readonly game: GameContext,
     private readonly parts: TogetherParts,
   ) {
+    const { player, jobs } = parts,
+      { lobby } = this;
+    this.players = new Players(game, player);
+    this.own = new OwnCar(game, player);
+    this.bumps = new Bumps(player);
     this.world = new SharedWorld(parts);
-    this.squads = new OthersPolice(game, parts.player);
-    this.squads.onPush = (to, number, slide) => this.send({ kind: 'push', to, what: 'police', number, slide });
+    this.squads = new OthersPolice(game, player);
     const together = this;
-    this.match = new MatchPlay(game, parts.player, parts.jobs, {
+    this.match = new MatchPlay(game, player, jobs, {
       get me() {
-        return together.me;
+        return together.players.me;
       },
       get contenders() {
         return together.contenders;
       },
-      nameOf: (id) => this.nameOf(id),
+      nameOf: (id) => this.players.nameOf(id),
       stateOf: (id) => {
-        const o = this.others.get(id);
+        const o = this.players.get(id);
         return o?.here ? { x: o.x, z: o.z, paused: o.paused } : undefined;
       },
       gather: (place) => parts.gather(place),
     });
-    addEventListener('pagehide', () => this.leave());
+    lobby.onEnter = (room) => this.enter(room);
+    lobby.onLeave = () => this.quit();
+    lobby.onTrouble = (trouble) => game.hud.toast(`👋 ${troubleText(trouble)}`, '', false, 6);
+    lobby.onChange = () => this.onChange();
+    addEventListener('pagehide', () => lobby.leave());
   }
 
   // ---- What the rest of the game asks -----------------------------------------------------------
 
-  /** Connected, perhaps still alone in the room. */
-  get active() {
-    return this.phase === 'open';
-  }
   private get now() {
     return performance.now() / 1000;
   }
-  private get me() {
-    return this.room?.me ?? REFEREE;
-  }
-  private get here(): OtherCar[] {
-    return [...this.others.values()].filter((o) => o.here);
+  private get active() {
+    return this.lobby.phase === 'open';
   }
   /** The time of day, if it is not the own one. */
   get hour(): number | undefined {
@@ -138,254 +141,149 @@ export class Together implements TogetherView {
   }
   /** For the traffic. */
   get company(): Company {
-    if (!this.others.size) return ALONE;
+    const { players } = this;
+    if (!players.count) return ALONE;
     return {
-      others: this.here.filter((o) => o.driving).map((o) => o.outline),
-      around: this.here,
+      others: players.driving.map(([, o]) => o.outline),
+      around: players.here.map(([, o]) => o),
       leads: this.world.leads,
     };
   }
   /** Cars of others so near that people and cones notice them. */
   get near(): MovingBody[] {
-    if (!this.others.size) return [];
     const { x, z } = this.parts.player.physics;
-    return this.here.filter((o) => o.driving && Math.hypot(o.x - x, o.z - z) < NEAR).map((o) => o.outline);
+    return this.players.driving.filter(([, o]) => Math.hypot(o.x - x, o.z - z) < NEAR).map(([, o]) => o.outline);
   }
   /** Police that chase somebody else. */
   get reckless(): (Point & { y: number })[] {
     return this.squads.cars;
   }
+  /** Metres to the nearest siren that howls for somebody else. */
   get siren() {
     return this.squads.siren;
   }
   /** Those that may stand on the rails. */
   get onRails(): CarOnRails[] {
-    return this.here
-      .filter((o) => o.driving)
-      .map(({ x, y, z, yaw, spec: { length, width } }) => ({ x, y, z, yaw, length, width }));
+    return this.players.driving.map(([, { x, y, z, yaw, spec }]) => {
+      const { length, width } = spec;
+      return { x, y, z, yaw, length, width };
+    });
   }
   get pins(): MapPin[] {
-    return this.here.map((o) => ({ x: o.x, z: o.z, icon: o.badge || (o.paused ? '⏸️' : '🙂'), far: true }));
+    return this.players.here.map(([, o]) => ({
+      x: o.x,
+      z: o.z,
+      icon: o.badge || (o.paused ? '⏸️' : '🙂'),
+      far: true,
+    }));
   }
   /** Cars with lamps at night. */
-  get lit(): { spec: CarSpec; x: number; y: number; z: number; yaw: number; beacon: boolean }[] {
-    const lit = (c: { spec: CarSpec; x: number; y: number; z: number; yaw: number }, beacon: boolean) => ({
-      spec: c.spec,
-      x: c.x,
-      y: c.y,
-      z: c.z,
-      yaw: c.yaw,
-      beacon,
-    });
+  get lit(): LitCar[] {
+    const lit = ({ spec, x, y, z, yaw }: Omit<LitCar, 'beacon'>, beacon: boolean) => ({ spec, x, y, z, yaw, beacon });
     return [
-      ...this.here.filter((o) => o.driving && o.state!.damage < 1).map((o) => lit(o, o.badge === '🚓')),
+      ...this.players.driving.filter(([, o]) => !o.broken).map(([, o]) => lit(o, o.badge === '🚓')),
       ...this.squads.cars.map((c) => lit(c, true)),
     ];
   }
-  /** Who sits in the train already. */
+  /** The name of whoever sits in the train already. */
   get trainDriver(): string | undefined {
-    return this.driver && this.nameOf(this.idOf(this.driver));
+    const driver = this.players.trainDriver;
+    return driver && this.players.nameOf(driver.id);
   }
-  private get driver(): OtherCar | undefined {
-    return (
-      this.here.find((o) => o.state!.ride === 'train' && !o.paused) ?? this.here.find((o) => o.state!.ride === 'train')
-    );
-  }
-  /** Somebody else has chosen another time of day, and it is the time of everybody. */
+  /** This player has chosen a time of day. It counts for everybody if it is the referee. */
   setDay(hour: number, passes: boolean) {
-    if (!this.room?.isReferee) return;
+    const { room } = this.lobby;
+    if (!room?.isReferee) return;
     this.world.choose(hour, passes);
-    this.send(this.world.sky);
+    room.send(this.world.sky);
   }
   honked() {
-    this.honks++;
+    this.own.honks++;
   }
   swam() {
-    this.swims++;
+    this.own.swims++;
   }
 
-  // ---- Who is in the room -----------------------------------------------------------------------
+  // ---- Into the room and out of it --------------------------------------------------------------
 
-  async open() {
-    const attempt = this.busy('Opening a room …');
-    try {
-      // Somebody may knock before the room is ready.
-      const early: Wire[] = [],
-        opened = await openRoom((wire) => {
-          if (this.room) this.room.accept(wire);
-          else early.push(wire);
-        });
-      if (attempt !== this.attempt) {
-        opened.close();
-        return;
-      }
-      this.opened = opened;
-      this.enter(new Room(VERSION, () => this.now));
-      for (const wire of early) this.room!.accept(wire);
-      this.changed('');
-    } catch (e) {
-      if (attempt === this.attempt) this.fail(e);
-    }
-  }
-  /** A room without any network, for the tools. Returns what lets somebody in. */
-  host(): (wire: Wire) => void {
-    if (!this.active) this.enter(new Room(VERSION, () => this.now));
-    return (wire) => this.room?.accept(wire);
-  }
-  async join(code: string) {
-    const attempt = this.busy(`Looking for room ${code} …`);
-    try {
-      const wire = await enterRoom(code);
-      if (attempt !== this.attempt) {
-        wire.close();
-        return;
-      }
-      const room = new Room(VERSION, () => this.now, wire),
-        patience = setTimeout(() => {
-          if (this.pending === room) this.fail(new LinkError('apart'));
-        }, WELCOME * 1000);
-      // Until it is let in, *Stop* has to find it here.
-      this.pending = room;
-      room.onOpen = () => {
-        clearTimeout(patience);
-        this.pending = undefined;
-        this.enter(room);
-        this.changed('');
-        this.game.sound.cheer();
-      };
-      room.onEnd = (why) => {
-        clearTimeout(patience);
-        this.pending = undefined;
-        this.quit();
-        this.changed(SORRY[why]);
-        this.game.hud.toast(`👋 ${SORRY[why]}`, '', false, 6);
-      };
-    } catch (e) {
-      if (attempt === this.attempt) this.fail(e);
-    }
-  }
-  leave() {
-    this.room?.leave();
-    this.quit();
-    this.changed('');
-  }
-  private busy(text: string) {
-    this.leave();
-    this.phase = 'busy';
-    this.changed(text);
-    return ++this.attempt;
-  }
-  private fail(e: unknown) {
-    this.quit();
-    this.changed(SORRY[e instanceof LinkError ? e.trouble : 'server']);
-  }
-  private changed(said = this.said) {
-    this.said = said;
-    this.onChange();
-  }
   private enter(room: Room) {
-    this.room = room;
-    this.phase = 'open';
-    const { save } = this.game;
-    this.world.begin(save.hour, save.dayMode === 'passes');
-    if (room.isReferee) this.world.choose(save.hour, save.dayMode === 'passes');
-    // Bumps from before are nobody's business.
-    const { traffic, countryTraffic } = this.parts;
-    for (const car of [...traffic.cars, ...countryTraffic.everyCar]) car.takePush();
+    const { save, sound, hud } = this.game,
+      { players, world } = this;
+    players.me = room.me;
+    this.lastBeat = this.lastFrame = this.now;
+    world.begin(save.hour, save.dayMode === 'passes');
+    if (room.isReferee) {
+      this.referee = new Referee(() => pickStreet());
+      world.choose(save.hour, save.dayMode === 'passes');
+      // Somebody may have been faster than the room.
+      room.send(world.sky);
+    } else sound.cheer();
     room.onMessage = (from, message) => this.read(from, message);
     room.onJoined = (who) => {
       this.meet(who);
-      if (room.isReferee) this.send(this.world.sky);
-      this.game.sound.pop();
-      this.changed();
+      if (room.isReferee) room.send(world.sky);
+      sound.pop();
+      this.onChange();
     };
     room.onLeft = (who) => {
-      const name = this.nameOf(who);
+      hud.toast(`👋 The ${players.nameOf(who)} has left`);
       this.part(who);
-      this.game.hud.toast(`👋 The ${name} has left`);
-      this.changed();
+      this.onChange();
     };
     for (const who of room.others) this.meet(who);
     this.lead();
     this.timer = window.setInterval(() => this.beat(), BEAT);
   }
   private meet(who: number) {
-    this.part(who);
-    this.others.set(who, new OtherCar(this.game));
-    this.world.prepare(this.others.size + 1);
+    this.players.add(who);
+    this.world.prepare(this.players.count + 1);
   }
   private part(who: number) {
-    this.others.get(who)?.dispose();
-    this.others.delete(who);
+    this.players.remove(who);
     this.squads.forget(who);
-    this.bumped.delete(who);
+    this.bumps.forget(who);
     this.lead();
   }
   /** Alone again. The world goes on from here. */
   private quit() {
+    const { save } = this.game;
     clearInterval(this.timer);
-    this.attempt++;
-    this.pending?.leave();
-    this.pending = undefined;
-    if (this.phase === 'open' && this.game.save.dayMode === 'passes') this.game.save.hour = this.world.hour;
-    this.phase = 'alone';
-    this.game_ = undefined;
+    if (save.dayMode === 'passes') save.hour = this.world.hour;
+    this.referee = undefined;
     this.match.clear();
-    for (const who of [...this.others.keys()]) this.part(who);
-    this.squads.clear();
-    this.opened?.close();
-    this.opened = this.room = undefined;
-    this.world.leads = true;
-    this.world.driven = false;
-    this.parts.train?.setElsewhere(false);
+    for (const [who] of this.players.all) this.part(who);
+    this.world.end();
     this.beacon.put(undefined);
-  }
-  private nameOf(id: number): string {
-    const { save } = this.game,
-      { player } = this.parts,
-      all = [this.me, ...this.others.keys()].sort((a, b) => a - b),
-      names = all.map((i) => (i === this.me ? nameOf(save.car, player.paint) : this.others.get(i)!.name));
-    return all.includes(id) ? nameAmong(names, all.indexOf(id)) : 'Somebody';
   }
 
   // ---- Messages ---------------------------------------------------------------------------------
 
   private send(message: GameMessage) {
-    this.room?.send(message);
+    this.lobby.room?.send(message);
   }
   private read(from: number, message: GameMessage) {
-    const other = this.others.get(from),
-      { now } = this;
-    if (!other) return;
+    const { players, world, parts, now } = this;
+    if (!players.get(from)) return;
     switch (message.kind) {
-      case 'car': {
-        const { here, name, paused } = other;
-        other.receive(message, now);
-        if (!here) this.game.hud.toast(`🙂 The ${this.nameOf(from)} is here!`, '', false, 4);
-        if (!here || name !== other.name || paused !== other.paused) this.changed();
-        this.lead();
-        if (other === this.driver && !this.parts.train?.aboard) this.world.moveTrain(message.train);
+      case 'car':
+        this.moved(from, message, now);
         break;
-      }
       case 'world':
-        if (from === this.leader) this.world.receive(from, message);
+        if (from === players.leader) world.receive(from, message);
         break;
       case 'sky':
-        this.world.chosen(message);
+        world.chosen(message);
         break;
       case 'police':
         this.squads.receive(from, message, now);
         break;
       case 'push':
-        this.pushed(message.what, message.number, message.slide);
+        if (message.what === 'police') parts.police.police.cars[message.number]?.pushAside(message.slide);
+        else world.pushed(message);
         break;
       case 'hit':
         // Whoever has a menu open stands like a rock.
-        if (!this.parts.playing) break;
-        // Both have seen it, and this one has bounced already.
-        if (now - (this.bumped.get(from) ?? 0) < BUMP_PAUSE || this.parts.player.ride) break;
-        this.bumped.set(from, now);
-        this.parts.player.hitPlayer({ ...message, depth: 0 });
+        if (!players.resting) this.bumps.receive(from, message, now);
         break;
       case 'match':
         this.follow(message);
@@ -394,208 +292,173 @@ export class Together implements TogetherView {
         this.grant(message);
     }
   }
-  private pushed(what: 'city' | 'country' | 'police', number: number, slide: number[]) {
-    const { traffic, countryTraffic, police } = this.parts;
-    if (what === 'police') police.police.cars[number]?.pushAside(slide);
-    else (what === 'city' ? traffic.cars : countryTraffic.everyCar)[number]?.pushAside(slide);
+  private moved(from: number, message: Extract<GameMessage, { kind: 'car' }>, now: number) {
+    const { players } = this,
+      car = players.get(from)!,
+      { here, name, paused } = car;
+    car.receive(message, now);
+    if (!here) this.game.hud.toast(`🙂 The ${players.nameOf(from)} is here!`, '', false, 4);
+    if (!here || name !== car.name || paused !== car.paused) this.onChange();
+    this.lead();
   }
-  /** The first one who has no menu open drives the traffic for all. */
-  private get leader(): number | undefined {
-    const awake = [
-      ...(this.parts.playing ? [this.me] : []),
-      ...this.here.filter((o) => !o.paused).map((o) => this.idOf(o)),
-    ];
-    return awake.length ? Math.min(...awake) : undefined;
-  }
-  private idOf(other: OtherCar) {
-    return [...this.others].find(([, o]) => o === other)![0];
-  }
+  /** Who drives the traffic and the train now? Asked again whenever that may have changed. */
   private lead() {
-    const { world, driver } = this,
-      { train } = this.parts;
-    world.leads = this.leader === undefined || this.leader === this.me;
-    world.driven = !!driver;
-    train?.setElsewhere(!!driver || !world.leads);
+    const { players, world, parts } = this;
+    players.resting = !parts.playing || this.now - this.lastFrame > STUCK;
+    const { leader, me, trainDriver } = players;
+    world.setLead(leader === undefined || leader === me, trainDriver?.state.train);
     // Two have got in at the same moment.
-    if (driver && train?.aboard && this.idOf(driver) < this.me) this.parts.leaveRide();
+    if (trainDriver && trainDriver.id < me && parts.train?.aboard) parts.leaveRide();
   }
 
   // ---- Every frame ------------------------------------------------------------------------------
 
+  /** Before the start nobody can drive. */
+  control(input: CarInput): CarInput {
+    return this.match.holds ? { ...input, gas: 0, brake: 0, handbrake: true } : input;
+  }
   /** Before anything else moves: where are the others now? */
   before(dt: number) {
     if (!this.active) return;
-    const { now } = this;
+    const now = this.now;
+    this.lastFrame = now;
     this.lead();
     this.world.update(dt);
-    for (const [id, o] of this.others) {
+    for (const [id, o] of this.players.all) {
       o.badge = this.match.badgeOf(id);
       o.update(dt, now, (x, z) => this.parts.cheer(x, z));
     }
     this.squads.update(dt, now);
   }
-  /** Before the start nobody can drive. */
-  control(input: CarInput): CarInput {
-    return this.match.holds ? { ...input, gas: 0, brake: 0, handbrake: true } : input;
-  }
   /** After the own car, the traffic and the police have moved. */
   after(dt: number, braking: boolean) {
     if (!this.active) return;
-    const { parts, now } = this,
-      { player, police } = parts;
+    const { now, players, world, rhythm } = this,
+      { player, police } = this.parts;
     police.giveWay(this.near);
-    this.squads.bump(dt);
-    this.bumpOthers(now);
-    this.tellPushes();
-    this.beacon.put(this.match.badgeOf(this.me) === '🚓' && !player.ride ? player.mesh : undefined);
+    for (const push of this.squads.bump(dt)) this.send(push);
+    for (const hit of this.bumps.update(now, players.driving)) this.send(hit);
+    for (const push of world.pushes(players.leader)) this.send(push);
+    this.beacon.put(this.match.badgeOf(players.me) === '🚓' && !player.ride ? player.mesh : undefined);
     this.beacon.flash(this.game.time);
     this.match.update();
-    this.send(this.ownState(braking, false));
-    const news = this.world.news(dt, now);
-    if (news && this.others.size) this.send(news);
-    if (now - this.sent.police > POLICE_EVERY && police.police.cars.some((c) => c.visible)) {
-      this.sent.police = now;
-      this.send({
-        kind: 'police',
-        t: now,
-        howls: police.police.active && !police.police.arrest,
-        cars: police.police.cars.map((c) =>
-          c.visible ? [short(c.x), short(c.y), short(c.z), short(c.yaw, 3), short(c.speed), 0] : [],
-        ),
-      });
-    }
+
+    if (!players.count) return;
+    if (rhythm.car.due(now)) this.sendCar(now, braking);
+    const news = world.news(dt, now);
+    if (news) this.send(news);
+    if (police.police.cars.some((c) => c.visible) && rhythm.police.due(now)) this.send(policeNews(police.police, now));
   }
-  private bumpOthers(now: number) {
-    const { player } = this.parts;
-    if (player.ride) return;
-    for (const [id, o] of this.others) {
-      if (!o.driving) continue;
-      const hit = playersTouch(bumperOf(player.spec, player.physics), o.body);
-      if (!hit) continue;
-      const { nx, nz, depth, speed, mine, theirs } = hit,
-        fresh = now - (this.bumped.get(id) ?? 0) > BUMP_PAUSE && speed > 0;
-      // Each of them moves half of the way apart. Whoever has a break stands like a rock.
-      player.hitPlayer({
-        nx,
-        nz,
-        depth: depth * (o.paused ? 1 : 0.55),
-        ...(fresh ? mine : { vx: 0, vz: 0 }),
-        speed: fresh ? speed : 0,
-      });
-      if (!fresh) continue;
-      this.bumped.set(id, now);
-      this.send({ kind: 'hit', to: id, ...theirs, nx: -nx, nz: -nz, speed });
-    }
-  }
-  /** Traffic that was hit here, for the computer that drives it. */
-  private tellPushes() {
-    const { traffic, countryTraffic } = this.parts,
-      { leader } = this;
-    for (const [what, cars] of [
-      ['city', traffic.cars],
-      ['country', countryTraffic.everyCar],
-    ] as const)
-      cars.forEach((car, number) => {
-        const slide = car.takePush();
-        if (slide && leader !== undefined && leader !== this.me)
-          this.send({ kind: 'push', to: leader, what, number, slide: slide.map((v) => short(v)) });
-      });
-  }
-  private ownState(braking: boolean, paused: boolean): CarState {
-    const { player } = this.parts,
-      { save } = this.game,
-      { x, y, z, vx, vy, vz, yaw, pitch, roll, yawRate, steer } = player.physics,
-      { ride } = player,
-      still = paused ? 0 : 1;
-    return {
-      kind: 'car',
-      t: this.now,
-      x: short(x, 3),
-      y: short(y, 3),
-      z: short(z, 3),
-      vx: short(vx * still),
-      vy: short((player.physics.airborne ? vy : 0) * still),
-      vz: short(vz * still),
-      yaw: short(yaw, 4),
-      pitch: short(pitch, 3),
-      roll: short(roll, 3),
-      turn: short(ride ? 0 : yawRate * still, 3),
-      steer: short(steer),
-      braking,
-      car: save.car,
-      paint: player.paint,
-      damage: short(player.damage, 3),
-      ride: ride?.name === 'train' ? 'train' : ride ? 'plane' : '',
-      train: ride?.name !== 'train' ? [] : paused ? [this.world.trainRow[0], 0, 0] : this.world.trainRow,
-      paused,
-      honks: this.honks,
-      horn: save.horn,
-      swims: this.swims,
-      ...this.match.progress,
-    };
+  private sendCar(now: number, braking: boolean) {
+    const { resting } = this.players;
+    this.send(this.own.state(now, { resting, braking }, this.world.trainRow, this.match.progress));
   }
 
   // ---- Also while a menu is open ----------------------------------------------------------------
 
   private beat() {
-    const { room, now } = this,
-      { sent } = this,
-      dt = Math.min(2, now - (sent.beat || now));
-    if (!room) return;
-    sent.beat = now;
-    room.listen();
+    const { now, players } = this,
+      dt = Math.min(2, now - this.lastBeat);
+    this.lastBeat = now;
+    this.lobby.room?.listen();
+    // That may have been the end of the room.
     if (!this.active) return;
-    if (!this.parts.playing && now - sent.still > STILL_HERE) {
-      sent.still = now;
-      this.lead();
-      this.send(this.ownState(false, true));
-    }
-    const match = this.game_;
-    if (!match) return;
-    match.update(dt, this.contenders);
-    const phase = `${match.state.round}${match.state.phase}`;
-    if (now - sent.match < MATCH_EVERY && phase === sent.phase) return;
-    sent.match = now;
-    sent.phase = phase;
-    const state = structuredClone(match.state);
-    this.send(state);
-    if (match.ended) this.game_ = undefined;
-    this.follow(state);
+    this.lead();
+    if (players.resting && this.rhythm.resting.due(now)) this.sendCar(now, false);
+    const news = this.referee?.update(dt, now, this.contenders);
+    if (!news) return;
+    this.send(news);
+    this.follow(news);
   }
   private follow(state: MatchState) {
     const before = this.match.state?.phase;
     this.match.receive(state);
-    if (before !== this.match.state?.phase) this.changed();
+    if (before !== this.match.state?.phase) this.onChange();
   }
   private get contenders(): Contender[] {
-    const { player, playing } = this.parts;
+    const { players, own, now } = this,
+      { player } = this.parts;
     return [
       {
-        id: this.me,
+        id: players.me,
         body: bumperOf(player.spec, player.physics),
         speed: player.velocity,
-        paused: !playing,
-        swims: this.swims,
+        paused: players.resting,
+        swims: own.swims,
         ...this.match.progress,
       },
-      ...[...this.others]
-        .filter(([, o]) => o.here)
-        .map(([id, o]) => {
-          const { swims, gates, ahead, vx, vz } = o.state!,
-            // This computer may have a break, and then nobody moves the others here.
-            body = bumperOf(o.spec, { ...o.track.at(this.now), vx, vz });
-          return { id, body, speed: o.speed, paused: o.paused, swims, gates, ahead };
-        }),
+      ...players.here.map(([id, o]) => o.contender(id, now)),
     ];
   }
 
-  /** For the tools: where the others are seen, and who drives the traffic. */
-  inspect() {
+  // ---- What the menu shows and does -------------------------------------------------------------
+
+  view() {
+    const { lobby, players, match } = this,
+      { phase, trouble, code, room } = lobby,
+      referee = room?.isReferee ?? false;
     return {
-      me: this.me,
-      leads: this.world.leads,
-      siren: this.squads.siren,
-      others: [...this.others].map(([id, { x, y, z, yaw, name, paused, badge, state }]) => ({
+      phase,
+      trouble,
+      // Whoever is a guest has typed it already.
+      code: phase === 'open' && !referee ? '' : code,
+      referee,
+      players: this.active
+        ? [
+            { icon: '🚗', name: players.nameOf(players.me), about: 'That is you.' },
+            ...players.all.map(([id, o]) => ({
+              icon: o.paused ? '⏸️' : '🙂',
+              name: players.nameOf(id),
+              about: !o.here ? 'Comes in …' : o.paused ? 'Has a break.' : 'Drives around.',
+            })),
+          ]
+        : [],
+      playing: match.state?.game,
+    };
+  }
+  get courses() {
+    return COURSES.map(({ id, name }) => ({ id, name }));
+  }
+  open() {
+    void this.lobby.open();
+  }
+  join(code: string) {
+    void this.lobby.join(code);
+  }
+  leave() {
+    this.lobby.leave();
+  }
+  start(game: 'cops' | 'race', course = '') {
+    this.wish({ kind: 'wish', wish: game, course });
+  }
+  stop() {
+    this.wish({ kind: 'wish', wish: 'stop', course: '' });
+  }
+  /** Anybody may choose a game. The referee starts it. */
+  private wish(wish: WishMessage) {
+    if (this.referee) this.grant(wish);
+    else this.send(wish);
+  }
+  private grant(wish: WishMessage) {
+    const all = this.contenders.map((c) => c.id);
+    this.referee?.grant(wish, all);
+  }
+
+  // ---- For the tools ----------------------------------------------------------------------------
+
+  /** A room without any network. Returns what lets somebody in. */
+  host(): (wire: Wire) => void {
+    const room = this.lobby.host();
+    return (wire) => room.accept(wire);
+  }
+  /** Where the others are seen, and who drives the traffic. */
+  inspect() {
+    const { players, world, squads } = this;
+    return {
+      me: players.me,
+      leads: world.leads,
+      siren: squads.siren,
+      others: players.all.map(([id, { x, y, z, yaw, name, paused, badge, state }]) => ({
         id,
         x,
         y,
@@ -607,54 +470,7 @@ export class Together implements TogetherView {
         damage: state?.damage,
         ride: state?.ride,
       })),
-      police: this.squads.cars.map(({ x, z }) => ({ x, z })),
+      police: squads.cars.map(({ x, z }) => ({ x, z })),
     };
-  }
-
-  // ---- What the menu shows and does -------------------------------------------------------------
-
-  view() {
-    const { phase, said, opened, others, match } = this;
-    return {
-      phase,
-      said,
-      code: opened?.code,
-      referee: this.room?.isReferee ?? false,
-      players: this.active
-        ? [
-            { icon: '🚗', name: this.nameOf(this.me), about: 'That is you.' },
-            ...[...others].map(([id, o]) => ({
-              icon: o.paused ? '⏸️' : '🙂',
-              name: this.nameOf(id),
-              about: !o.here ? 'Comes in …' : o.paused ? 'Has a break.' : 'Drives around.',
-            })),
-          ]
-        : [],
-      playing: match.state && match.state.phase !== 'ended' ? match.state.game : undefined,
-    };
-  }
-  get courses() {
-    return COURSES.map(({ id, name }) => ({ id, name }));
-  }
-  start(game: 'cops' | 'race', course = '') {
-    this.wish({ kind: 'wish', wish: game, course });
-  }
-  stop() {
-    this.wish({ kind: 'wish', wish: 'stop', course: '' });
-  }
-  /** Anybody may choose a game. The referee starts it. */
-  private wish(wish: WishMessage) {
-    if (this.room?.isReferee) this.grant(wish);
-    else this.send(wish);
-  }
-  private grant({ wish, course }: WishMessage) {
-    if (!this.room?.isReferee) return;
-    if (wish === 'stop') {
-      this.game_?.stop();
-      return;
-    }
-    const players = this.contenders.map((c) => c.id);
-    if (this.game_ || players.length < 2 || (wish === 'race' && !COURSES.some((c) => c.id === course))) return;
-    this.game_ = new Match(++this.matches, wish, players, () => pickStreet(), course);
   }
 }

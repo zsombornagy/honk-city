@@ -10,10 +10,12 @@ import type { Wire } from './room';
 const NAME = 'honk-city-';
 /** Seconds until somebody who gets no answer is told so. */
 const PATIENCE = 12;
+/** Bytes that wait to be sent. With more than that the network is jammed, and one more place of a car would only come later. */
+const JAMMED = 64_000;
 /** Milliseconds that a closed wire still has to deliver the last word. */
 const LAST_WORD = 300;
 
-export type Trouble =
+export type LinkTrouble =
   /** There is no such room. */
   | 'nobody'
   /** The room is there, but the two computers do not reach each other. */
@@ -23,7 +25,7 @@ export type Trouble =
   /** This browser cannot do it. */
   | 'browser';
 export class LinkError extends Error {
-  constructor(readonly trouble: Trouble) {
+  constructor(readonly trouble: LinkTrouble) {
     super(trouble);
   }
 }
@@ -36,7 +38,7 @@ export const testServer: { use?: PeerOptions } = {};
  * Nobody from anywhere else gets in, and no other company learns who plays.
  */
 const options = (): PeerOptions => ({ config: { iceServers: [] }, ...testServer.use });
-const troubleOf = ({ type }: PeerError<string>): Trouble =>
+const troubleOf = ({ type }: PeerError<string>): LinkTrouble =>
   type === 'peer-unavailable' ? 'nobody' : type === 'browser-incompatible' ? 'browser' : 'server';
 
 /** A wire with two lanes. PeerJS has one on which everything arrives in order, and the browser adds one for news that may get lost. */
@@ -44,8 +46,9 @@ function wireOf(connection: DataConnection): Wire {
   const wire: Wire = {
     send(data, asFastAsPossible) {
       const text = JSON.stringify(data);
-      if (asFastAsPossible && fast.readyState === 'open') fast.send(text);
-      else if (connection.open) void connection.send(text);
+      if (asFastAsPossible && fast.readyState === 'open') {
+        if (fast.bufferedAmount < JAMMED) fast.send(text);
+      } else if (connection.open) void connection.send(text);
     },
     close() {
       setTimeout(() => connection.close(), LAST_WORD);
@@ -133,8 +136,11 @@ export async function enterRoom(code: string): Promise<Wire> {
     throw e instanceof LinkError ? e : new LinkError(troubleOf(e as PeerError<string>));
   }
   return new Promise((done, fail) => {
-    const connection = peer.connect(NAME + code, { reliable: true, serialization: 'raw' }),
-      give = (trouble: Trouble) => {
+    const connection = peer.connect(NAME + code, { reliable: true, serialization: 'raw' });
+    // Once the wire is there, no trouble with the server may cut it: the two computers talk to each other without it.
+    let there = false;
+    const give = (trouble: LinkTrouble) => {
+        if (there) return;
         clearTimeout(timer);
         peer.destroy();
         fail(new LinkError(trouble));
@@ -143,10 +149,8 @@ export async function enterRoom(code: string): Promise<Wire> {
     peer.on('error', (e) => give(troubleOf(e)));
     connection.once('error', () => give('apart'));
     connection.once('open', () => {
+      there = true;
       clearTimeout(timer);
-      // From now on the server may go away: the computers talk to each other without it.
-      peer.off('error');
-      peer.on('error', () => {});
       const wire = wireOf(connection),
         { close } = wire;
       wire.close = () => {

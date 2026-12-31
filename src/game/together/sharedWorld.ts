@@ -1,6 +1,7 @@
 import { later } from '../../core/clock';
-import { type SkyMessage, short, type WorldState } from '../../link/messages';
+import { type PushMessage, type SkyMessage, short, type WorldState } from '../../link/messages';
 import type { CountryTraffic } from '../../world/countryTraffic';
+import type { Driver } from '../../world/driver';
 import type { Traffic } from '../../world/traffic';
 import type { TrainTrips } from '../trainTrips';
 
@@ -24,6 +25,10 @@ interface Parts {
 export class SharedWorld {
   /** This computer decides. */
   leads = true;
+  /** Another player sits in the train. */
+  private driven = false;
+  /** Each message moves the train only once, or it would be held back at the same place until the next one. */
+  private lastTrain?: number[];
   hour = 12;
   passes = true;
   /** Counts how often the referee has chosen a time of day. A newer choice wins. */
@@ -38,6 +43,21 @@ export class SharedWorld {
   /** The room is open, with the sky of whoever has opened it. */
   begin(hour: number, passes: boolean) {
     Object.assign(this, { hour, passes, leads: true, last: -Infinity, choice: 0 });
+    // Bumps from before are nobody's business.
+    for (const [, cars] of this.owned) for (const car of cars) car.takePush();
+  }
+  /** The room is closed. From here on this computer decides everything itself. */
+  end() {
+    this.setLead(true);
+  }
+  /** Does this computer decide? And if another player sits in the train: how it moves. */
+  setLead(leads: boolean, train?: number[]) {
+    const { train: trips } = this.parts;
+    this.leads = leads;
+    this.driven = !!train;
+    trips?.setElsewhere(this.driven || !leads);
+    if (train && !trips?.aboard && train !== this.lastTrain) this.moveTrain(train);
+    this.lastTrain = train;
   }
   private setSky({ hour, passes, choice }: Omit<SkyMessage, 'kind'>) {
     Object.assign(this, { hour: ((hour % 24) + 24) % 24, passes, choice });
@@ -72,14 +92,35 @@ export class SharedWorld {
     // Whoever sits in it knows better than the leader, who may not even have heard of that yet.
     if (train?.elsewhere && !this.driven && !train.aboard) this.moveTrain(state.train);
   }
-  /** Another player sits in the train. */
-  driven = false;
-  moveTrain([s, speed, throttle]: number[]) {
+  private moveTrain([s, speed, throttle]: number[]) {
     if (throttle !== undefined) this.parts.train?.train.pose.follow(s, speed, throttle);
   }
   get trainRow(): number[] {
     const pose = this.parts.train?.train.pose;
     return pose ? [short(pose.s), short(pose.speed), short(pose.throttle)] : [];
+  }
+
+  /** The cars that belong to the leader. */
+  private get owned(): ['city' | 'country', readonly Driver[]][] {
+    const { traffic, countryTraffic } = this.parts;
+    return [
+      ['city', traffic.cars],
+      ['country', countryTraffic.everyCar],
+    ];
+  }
+  /** Traffic that the player has just hit, for the computer that drives it. */
+  pushes(leader: number | undefined): PushMessage[] {
+    const news: PushMessage[] = [];
+    for (const [what, cars] of this.owned)
+      cars.forEach((car, number) => {
+        const slide = car.takePush()?.map((v) => short(v));
+        if (slide && !this.leads && leader !== undefined) news.push({ kind: 'push', to: leader, what, number, slide });
+      });
+    return news;
+  }
+  /** Somebody else has hit one. */
+  pushed({ what, number, slide }: PushMessage) {
+    for (const [name, cars] of this.owned) if (name === what) cars[number]?.pushAside(slide);
   }
 
   update(dt: number) {

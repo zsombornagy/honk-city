@@ -16,3 +16,9 @@ export function makeRng(seed: number): Rng {
   };
 }
 export const pick = <T>(list: readonly T[], rng: Rng = Math.random): T => list[Math.floor(rng() * list.length)];
+
+/** Metres within which something is as loud as it can be, and where one hears nothing of it any more. */
+const CLOSE = 45,
+  HEARD = 150;
+/** How loud something is that happens so many metres away, 1..0. Others who play along do things all over the island. */
+export const loudnessAt = (metres: number) => clamp((HEARD - metres) / (HEARD - CLOSE), 0, 1);

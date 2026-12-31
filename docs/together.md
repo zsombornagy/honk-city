@@ -19,6 +19,7 @@ Why it is built like this, and what else was possible, is in [together-decisions
 13. [Numbers to turn](#numbers-to-turn)
 14. [How it is tested](#how-it-is-tested)
 15. [Adding something](#adding-something)
+16. [For a review](#for-a-review)
 
 ## The idea
 
@@ -46,33 +47,47 @@ has time to calculate*, and changes with every menu.
 ```mermaid
 flowchart TB
   subgraph link [src/link: no game, no graphics]
-    peer[peer.ts<br>PeerJS] --> room[room.ts<br>who is there]
+    peer[peer.ts<br>PeerJS] --> lobby[lobby.ts<br>the way in and out]
+    room[room.ts<br>who is there] --> lobby
     messages[messages.ts<br>what is said] --> room
     track[track.ts<br>between two messages]
   end
-  rules[src/rules/together.ts<br>clock, winner, coins]
+  subgraph rules [src/rules]
+    match[together.ts<br>clock, winner, coins] --> referee[referee.ts<br>starts, stops, tells]
+  end
   subgraph game [src/game/together]
-    together[together.ts] --> otherCar[otherCar.ts]
+    together[together.ts<br>only connects]
+    together --> players[players.ts<br>who is there, who leads] --> otherCar[otherCar.ts]
+    together --> ownCar[ownCar.ts]
+    together --> bumps[bumps.ts] --> contact[contact.ts]
     together --> sharedWorld[sharedWorld.ts]
     together --> othersPolice[othersPolice.ts]
-    together --> matchPlay[matchPlay.ts]
-    together --> contact[contact.ts]
+    together --> matchPlay[matchPlay.ts] --> startPlaces[startPlaces.ts]
   end
   screens[src/ui/togetherScreens.ts]
-  room --> together
+  lobby --> together
   track --> otherCar & othersPolice
-  rules --> together & matchPlay
+  referee --> together
+  match --> matchPlay
   together --> screens
 ```
 
 | File | Knows | Does not know |
 |---|---|---|
 | `src/link/peer.ts` | PeerJS, the browser | What is sent |
-| `src/link/room.ts` | Numbers, who hears what, who is gone | PeerJS, the browser, the game |
+| `src/link/lobby.ts` | One is alone, on the way, or in; attempts, *Stop*, giving up | Words, menus, the game |
+| `src/link/room.ts` | Numbers, who hears what, who is gone. Two classes: `HostRoom` and `GuestRoom` | PeerJS, the browser, the game |
 | `src/link/messages.ts` | The form of every message | What it is for |
 | `src/link/track.ts` | A moving point with a direction | Cars |
 | `src/rules/together.ts` | Rules of both games | Network, graphics, texts |
-| `src/game/together/` | The running game | PeerJS |
+| `src/rules/referee.ts` | Which game may start, and when to tell how it stands | Who hears it |
+| `src/game/together/players.ts` | The cars of the others, names, who leads, who drives the train | What is sent |
+| `src/game/together/ownCar.ts` | How the own car becomes a message | Who hears it |
+| `src/game/together/bumps.ts` | When a bump is new | The formula (`contact.ts`) |
+| `src/game/together/sharedWorld.ts` | Traffic, train, time of day | Who leads. It is told |
+| `src/game/together/othersPolice.ts` | Police of others | |
+| `src/game/together/matchPlay.ts` | A game as one player sees it | The rules |
+| `src/game/together/together.ts` | All of these, and the rest of the game | How any of them works |
 | `src/ui/togetherScreens.ts` | `TogetherView`: what a menu may see and press | Everything else |
 
 The layers are checked by `tests/architecture.test.ts`. `link` may only use `core`.
@@ -110,18 +125,21 @@ sequenceDiagram
 4. **A free number** is given again when somebody has left. Everything about a player is thrown away when they leave, so the next one with this
    number starts clean.
 
-What the player sees is always one of three states:
+`Lobby` knows how far one is. It is always one of four states, and `trouble` says why one is alone again if nobody wanted that:
 
 ```mermaid
 stateDiagram-v2
   [*] --> alone
-  alone --> busy: open, or type a number
-  busy --> open: the room is there, or welcome
-  busy --> alone: stop, or any trouble
+  alone --> opening: open a room
+  alone --> joining: type a number
+  opening --> open: the room is there
+  joining --> open: welcome
+  opening --> alone: stop, or any trouble
+  joining --> alone: stop, or any trouble
   open --> alone: leave, the referee leaves, 8 s of silence
 ```
 
-A slow answer can belong to an attempt that was given up long ago. So every attempt has a number, and an answer with an old number is closed
+A slow answer can belong to an attempt that was given up long ago. So every attempt in `Lobby` has a number, and an answer with an old number is closed
 and forgotten.
 
 **Leaving.** `bye` is sent, and the wire is closed 0.3 s later so that it still arrives. Closing the page does the same (`pagehide`).
@@ -137,7 +155,7 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `no` | Referee → guest | Safe | Instead | Full, or another version |
 | `joined`, `left` | Referee → guests | Safe | When it happens | |
 | `bye` | Both | Safe | At the end | |
-| `car` | Everybody → all | Fast | Every frame; 4 times a second in a menu | Where a car is, and everything one can see of it |
+| `car` | Everybody → all | Fast | Every frame, but no more than 90 times a second; 4 times a second in a menu | Where a car is, and everything one can see of it |
 | `world` | Leader → all | Fast | 10 times a second | Traffic, the train, the clock |
 | `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day, with a number |
 | `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
@@ -146,9 +164,26 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `wish` | Guest → referee | Safe | When pressed | Start or stop a game |
 | `match` | Referee → all | Safe | 5 times a second, and at every new phase | How the game stands |
 
+### What is let in
+
+Every number has a limit that fits its meaning (`SHAPES` in `messages.ts`). It is not there to find cheaters, but so that nothing can
+break or slow down the game of somebody else.
+
+| What | Limit |
+|---|---|
+| Places | 20 km from the middle |
+| Speed | 500 m/s |
+| Texts | 40 letters. They are only looked up in lists, never shown |
+| Cars of the traffic | 60 in the city, 60 on the island; the leader sends 16 and up to 36 |
+| Police cars of one player | 4; three chase at most |
+| Players | Three others, however many a referee announces |
+| Course of a race | One that exists, or the whole match is not believed |
+
+Whoever knocks and does not say `hello` within 8 seconds is sent away, whatever else they say.
+
 ### Two lanes
 
-- **Fast:** never repeated and not in order. Where a car was a moment ago is worthless, and waiting for it would hold up what is new.
+- **Fast:** never repeated and not in order. When 64 kB are waiting already, the network is jammed, and nothing more is added. Where a car was a moment ago is worthless, and waiting for it would hold up what is new.
   Each of these messages says everything again, so one that is lost does no harm.
 - **Safe:** arrives, and in order. For what is said once.
 
@@ -158,7 +193,7 @@ that one is open, everything goes through the safe one.
 ### Who hears what
 
 Every guest has one wire, to the referee. The referee passes on what is for the others and writes the number of the sender on it. `push` and
-`hit` have a `to` and go only there. A guest who claims to be somebody else is not believed: the number belongs to the wire.
+`hit` have a `to` and go only there. A guest cannot speak for somebody else: the number belongs to the wire, and a letter that already has one from a guest is thrown away.
 `sky` and `match` count only from the referee, on both sides.
 
 ### Counters instead of events
@@ -241,7 +276,7 @@ believe news about this car, because the owner did not know of the bump yet. The
 
 ## The two games
 
-`Match` (`src/rules/together.ts`) runs on the computer of the referee only. It gets the place, speed and counters of everybody and keeps one object, `MatchState`,
+`Match` (`src/rules/together.ts`) runs on the computer of the referee only, inside of `Referee`, which decides whether a wish is granted and when to tell the others. It gets the place, speed and counters of everybody and keeps one object, `MatchState`,
 which is sent as it is. `MatchPlay` is what each player sees of it. It reacts to a state and not to events, so it does not matter
 when somebody hears of it, and each round is told and paid only once (`id:round`).
 
@@ -297,6 +332,7 @@ computer of the referee.
 | The PeerJS server disappears later | Nothing. The referee tries every 3 s to be found again, for the next guest |
 | The number does not exist | "There is no room with this number" |
 | The computers do not reach each other | After 12 s, with the hint about Wi-Fi and the question that macOS asks |
+| A computer is stuck, no picture for 1 s | Counts as a break, so somebody else leads |
 | Two versions | Refused, with the advice to load the page again |
 | A fifth player | Refused, "full" |
 | Fast messages are lost or late | See [above](#showing-what-is-somewhere-else). Nobody notices |
@@ -345,14 +381,15 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 | Top of `src/game/together/matchPlay.ts` | Head start, and the rows at the start |
 | Top of `src/link/track.ts` | How far ahead to guess, how softly to correct |
 | Top of `src/link/room.ts` | How many players, and when somebody counts as gone |
+| Top of `src/game/together/together.ts` | How often is told where the own car is |
 | Top of `src/game/together/sharedWorld.ts` | How many cars, and how often they are sent |
 
 ## How it is tested
 
 | What | Where |
 |---|---|
-| Messages that are broken, invented or too long; who is let in and who hears what; tracks with late and lost messages | `tests/link.test.ts` |
-| Both games from start to end, places at the start, bumps, traffic on two computers, the clock | `tests/together.test.ts` |
+| Messages that are broken, invented or too large; who is let in and who hears what; the way in, with *Stop* and late answers; tracks with late and lost messages | `tests/link.test.ts` |
+| Both games from start to end, the referee, places at the start, who leads, bumps, the own car as a message, traffic on two computers, the clock | `tests/together.test.ts` |
 | Real browsers with a PeerJS server on this computer: everything above in the real game | `npm run together` |
 | Playing alone is unchanged | `npm run record -- compare` |
 
@@ -369,13 +406,27 @@ friend who has a break. In the console, `bench.friend().show({ car: 'monster', x
 
 ## Adding something
 
-- **Something new to see on a car:** a field in `CarState`, a line for its check in `messages.ts`, a line where the own state is made, and `OtherCar` shows
+- **Something new to see on a car:** a field in `CarState`, a line for its check in `messages.ts`, a line in `ownCar.ts`, and `OtherCar` shows
   it. If it is an event, make it a counter.
 - **Something new that exists once:** decide first who owns it. Then a line in the [table](#who-owns-what), and what happens when the owner opens a menu, or
   leaves.
-- **A new game:** a new `game` in `MatchState`, its rules in `Match`, what one sees in `MatchPlay`, a tile in `togetherScreens.ts`.
+- **A new game:** a new `game` in `MatchState`, its rules in `Match`, what may start in `Referee`, what one sees in `MatchPlay`, a tile in `togetherScreens.ts`.
 - **A changed message** needs nothing special: two versions never play together. Only `hello` and `no` must stay as they are for ever, or an old
   version could not be told that it is old.
+
+## For a review
+
+Start with `src/link/messages.ts`, then `room.ts` and `lobby.ts`, then `src/game/together/together.ts`. These must always be true:
+
+1. Alone, nothing of PeerJS is loaded, nothing is sent, and the game is the same as without this code.
+2. Nothing from another computer reaches the game without `readMessage`, and nothing of it changes a save. Only `prize` pays.
+3. Each thing has one owner. Only the owner moves it for good; all others guess until the next message.
+4. After *Stop* or *Leave*, no late answer changes anything, and no timer, wire or car is left.
+5. Whoever has a menu open loses nothing by it, and the others can go on.
+6. The referee is number 0 for as long as the room exists. The leader may change at any moment.
+
+Known limits, so that nobody has to find them again: players could cheat; the room ends with the referee; the way of a message always
+counts as 20 ms; a real Wi-Fi has never been measured; for a moment two computers can both think that they lead.
 
 ## What does not work
 
