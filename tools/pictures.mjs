@@ -8,13 +8,18 @@ const shot = async (path, still = false) => {
   if (!still) await page.evaluate(() => window.bench.draw());
   await page.screenshot({ path, type: 'jpeg', quality: 88 });
 };
+// A number that just jumps for joy, or a menu that is still coming, looks like a mistake in a picture.
+await page.addStyleTag({ content: '* { animation: none !important; transition: none !important; }' });
 const hour = (h) => page.evaluate((h) => window.bench.setHour(h), h);
 const clean = () => page.evaluate(() => window.bench.clearToasts());
 
 // A little before the evening: warm light and long shadows.
 await hour(17.2);
 await page.evaluate(() => window.bench.run(4));
+// Others see it as the preview of a link: buttons cannot be pressed there, and a version number is soon wrong.
+const buttons = await page.addStyleTag({ content: '.title .stack, .title .credit { display: none !important; }' });
 await shot('public/cover.jpg');
+await buttons.evaluate((style) => style.remove());
 
 await page.evaluate(() => {
   const bench = window.bench;

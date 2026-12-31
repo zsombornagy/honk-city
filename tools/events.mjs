@@ -24,6 +24,8 @@ const chase = await page.evaluate(() => {
   while (!bench.police.active && t++ < 40) window.bench.run(0.25, () => ({ gas: 1 }));
   log.started = bench.police.active;
   log.kmh = Math.round(bench.car.speed * 3.6);
+  bench.run(0.1);
+  log.goalToo = !document.querySelector('.job').classList.contains('hidden');
   window.bench.run(2.5, () => ({ gas: 0.3 }));
   return log;
 });
@@ -103,7 +105,9 @@ Object.assign(
   }),
 );
 say('police', chase);
-assert(!chase.slow && chase.started && chase.caught === 1 && chase.fine === 10 && chase.escapes === 1);
+assert(
+  !chase.slow && chase.started && !chase.goalToo && chase.caught === 1 && chase.fine === 10 && chase.escapes === 1,
+);
 
 // A chase from the menu: rings and garage are closed, it can be won, lost and given up, and nobody jumps out of it.
 const hunt = await page.evaluate(() => {

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { drawCar } from '../src/vehicles/carParts';
+import { carParts, drawCar } from '../src/vehicles/carParts';
 import { CAR_SPECS, type CarId, carSpec } from '../src/vehicles/catalog';
+import { mirrorPlace } from '../src/vehicles/cockpit';
 
 /** All that one sees of a car, each part with its name. */
 function model(id: CarId) {
@@ -97,5 +98,20 @@ describe('details of the new cars', () => {
         return y;
       };
     expect(highest('detail')).toBeLessThan(highest('painted'));
+  });
+});
+
+describe.each(CAR_SPECS.map((s) => [s.id] as const))('the seat of %s', (id) => {
+  const { seat } = carParts(carSpec(id)),
+    { eye, roof, header } = seat,
+    up = (y: number, z: number) => (Math.atan2(y - eye[1], z - eye[2]) * 180) / Math.PI;
+  it('has a windscreen that shows more than a slit', () => {
+    expect(up(roof, header)).toBeGreaterThan(20);
+  });
+  it('has a mirror that hangs above the road ahead', () => {
+    const at = mirrorPlace(seat);
+    // Half of the glass is about 4 degrees high.
+    expect(up(at.y, at.z) - 4).toBeGreaterThan(8);
+    expect(up(at.y, at.z)).toBeLessThan(20);
   });
 });

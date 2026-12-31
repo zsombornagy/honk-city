@@ -72,7 +72,7 @@ export const rocket: CarDefinition = {
   },
   panels: { door: [-0.52, 0.62], bonnet: [1.12, 1.9], boot: 'wing' },
   archGap: 0.04,
-  eyeLevel: 0.68,
+  eyeLevel: 0.66,
   mirrors: { height: 0.15, painted: true },
   doorHandles: { count: 1, color: BLACK },
   shirt: 0xf5f5f0,

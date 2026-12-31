@@ -208,7 +208,7 @@ Draws the big island. See [island.md](island.md).
 | File | What for |
 |---|---|
 | `airport.ts` | The airport: runway, houses, lamps, windsock |
-| `bridges.ts` | Bridges and their railings |
+| `bridges.ts` | Bridges, their railings, and what they stand on: never on a road below |
 | `fields.ts` | Corn, wheat and other fields |
 | `forest.ts` | Trees and stones outside of the city |
 | `index.ts` | Puts the island together |
@@ -386,6 +386,7 @@ What the player reads and presses.
 | `togetherScreens.ts` | The room: who is there, its number, and which game to play |
 | `touchControls.ts` | Buttons for phones and tablets |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
+| `mapPins.ts` | Pins on the small map, and how they make room for each other |
 | `worldMap.ts` | Paints the map that both maps use |
 
 ## `src/game`

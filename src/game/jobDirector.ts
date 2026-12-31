@@ -74,6 +74,8 @@ export class JobDirector {
   destination?: Destination;
   /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren, and in a plane there are none. */
   closed = false;
+  /** The police are after the player. Then nobody wants to hear what else there is to do. */
+  chased = false;
   /** Seconds the car has been standing in a ring. */
   standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
@@ -245,7 +247,8 @@ export class JobDirector {
         `${this.destination.icon} ${this.destination.name}`,
         `${roundMetres(this.distance())} m${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
       );
-    } else {
+    } else if (this.chased) hud.hideJob();
+    else {
       const goal = suggestion(save, HONK_CITY);
       if (goal) {
         const [n, max] = goal.progress(save);
@@ -460,11 +463,22 @@ export class JobDirector {
     this.chatPause = 11 + Math.random() * 8;
     const c = this.player.physics,
       { hud, save, stage } = this.game;
-    // Over the car, or from the seat next to the driver.
-    hud.say(pick(chat), new THREE.Vector3(), 3.4, () =>
-      save.view === 'inside'
-        ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(stage.camera.matrixWorld)
-        : new THREE.Vector3(c.x, c.y + 3, c.z),
+    // From the seat next to the driver, or beside the car: above it, the text would cover the next crossing.
+    const inside = save.view === 'inside',
+      right = this.player.spec.width / 2 + 0.5;
+    hud.say(
+      pick(chat),
+      new THREE.Vector3(),
+      3.4,
+      () =>
+        inside
+          ? new THREE.Vector3(0.5, -0.12, -1).applyMatrix4(stage.camera.matrixWorld)
+          : new THREE.Vector3()
+              .setFromMatrixColumn(stage.camera.matrixWorld, 0)
+              .multiplyScalar(right)
+              .add(c)
+              .setY(c.y + 1.3),
+      !inside,
     );
   }
   private showProgress(job: Job) {

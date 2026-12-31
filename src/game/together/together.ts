@@ -7,7 +7,7 @@ import { COURSES } from '../../rules/jobs';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import type { Contender } from '../../rules/together';
-import type { MapPin } from '../../ui/hud';
+import type { MapPin } from '../../ui/mapPins';
 import { type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
 import type { CountryTraffic } from '../../world/countryTraffic';
@@ -185,6 +185,7 @@ export class Together implements TogetherView {
       z: o.z,
       icon: o.badge || (o.paused ? '⏸️' : '🙂'),
       far: true,
+      drives: true,
     }));
   }
   /** Cars with lamps at night. */

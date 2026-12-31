@@ -1,6 +1,6 @@
 import { MAP_NAME, WORLD } from '../world/plan';
 import { h } from './dom';
-import type { MapPin } from './hud';
+import type { MapPin } from './mapPins';
 import type { WorldMap } from './worldMap';
 
 export interface MapView {

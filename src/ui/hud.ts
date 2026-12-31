@@ -18,6 +18,7 @@ import {
   shoreLine,
 } from '../world/plan';
 import { coins, h } from './dom';
+import { MAP, type MapPin, spreadPins } from './mapPins';
 import { WorldMap } from './worldMap';
 
 const SCALE = 2,
@@ -25,14 +26,6 @@ const SCALE = 2,
 /** Dots of the round map for each metre. */
 const CITY_ZOOM = 2.1,
   COUNTRY_ZOOM = 1.05;
-
-/** `far` pins stay on the edge of the map when they are out of it. */
-export interface MapPin {
-  x: number;
-  z: number;
-  icon: string;
-  far?: boolean;
-}
 
 export class Hud {
   readonly root = h('div', { class: 'hidden' });
@@ -54,7 +47,13 @@ export class Hud {
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });
-  private bubbles: { el: HTMLElement; at: THREE.Vector3; time: number; follow?: () => THREE.Vector3 }[] = [];
+  private bubbles: {
+    el: HTMLElement;
+    at: THREE.Vector3;
+    time: number;
+    follow?: () => THREE.Vector3;
+    beside: number;
+  }[] = [];
   readonly world: WorldMap;
   /** Dots for each metre on the round map. */
   private zoom = CITY_ZOOM;
@@ -180,6 +179,9 @@ export class Hud {
     if (this.fixButton.textContent !== text) this.fixButton.textContent = text;
   }
 
+  hideJob() {
+    this.job.classList.add('hidden');
+  }
   showJob(title: string, text: string, bars?: { time: number; care: number; icon?: string }) {
     this.job.classList.remove('hidden');
     if (this.jobTitle.textContent !== title) this.jobTitle.textContent = title;
@@ -202,11 +204,13 @@ export class Hud {
     setTimeout(() => t.remove(), seconds * 1000 + 350);
   }
 
-  say(text: string, at: THREE.Vector3, seconds = 2.6, follow?: () => THREE.Vector3) {
+  /** `beside`: the text begins at its place, instead of being in the middle above it. */
+  say(text: string, at: THREE.Vector3, seconds = 2.6, follow?: () => THREE.Vector3, beside = false) {
     if (this.bubbles.length > 3) this.bubbles.shift()!.el.remove();
     const el = h('div', { class: 'chip bubble' }, text);
     this.root.append(el);
-    this.bubbles.push({ el, at: at.clone(), time: seconds, follow });
+    // Its width is asked once: in every frame that would cost the browser a new layout.
+    this.bubbles.push({ el, at: at.clone(), time: seconds, follow, beside: beside ? el.offsetWidth : 0 });
   }
   updateBubbles(camera: THREE.Camera, dt: number) {
     for (const b of this.bubbles) {
@@ -217,9 +221,9 @@ export class Hud {
       v.applyMatrix4(camera.projectionMatrix);
       const show = ahead && Math.abs(v.x) < 1.1;
       b.el.style.visibility = show ? 'visible' : 'hidden';
-      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - 90),
+      const x = clamp(((v.x + 1) / 2) * innerWidth, 90, innerWidth - (b.beside + 10 || 90)),
         y = clamp(((1 - v.y) / 2) * innerHeight, 150, innerHeight - 60);
-      b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      b.el.style.transform = `translate(${x}px, ${y}px) translate(${b.beside ? '0, -50%' : '-50%, -100%'})`;
       if (b.time <= 0) b.el.remove();
     }
     this.bubbles = this.bubbles.filter((b) => b.time > 0);
@@ -266,23 +270,22 @@ export class Hud {
     g.font = '44px system-ui';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const p of pins) {
+    const shown = pins.flatMap(({ icon, far, goal, drives, ...p }) => {
       const dx = (p.x - x) * zoom,
-        dz = (p.z - z) * zoom;
-      let sx = dx * Math.cos(a) - dz * Math.sin(a),
-        sy = dx * Math.sin(a) + dz * Math.cos(a) + 50;
-      // Far pins stick to the edge of the map.
-      const d = Math.hypot(sx, sy);
-      if (d > 172 && !p.far) continue;
-      if (d > 172) {
-        sx *= 172 / d;
-        sy *= 172 / d;
-      }
+        dz = (p.z - z) * zoom,
+        sx = dx * Math.cos(a) - dz * Math.sin(a),
+        sy = dx * Math.sin(a) + dz * Math.cos(a) + MAP.arrow.y,
+        // Far pins stick to the edge of the map.
+        out = Math.max(1, Math.hypot(sx, sy) / MAP.edge);
+      return out > 1 && !far ? [] : [{ icon, goal, drives, x: sx / out, y: sy / out }];
+    });
+    for (const p of spreadPins(shown)) {
+      const y = p.y - MAP.arrow.y;
       g.fillStyle = '#fffaf0';
       g.beginPath();
-      g.arc(sx, sy - 50, 29, 0, 7);
+      g.arc(p.x, y, MAP.pin, 0, 7);
       g.fill();
-      g.fillText(p.icon, sx, sy - 48);
+      g.fillText(p.icon, p.x, y + 2);
     }
     g.fillStyle = '#f2553d';
     g.strokeStyle = '#fff';

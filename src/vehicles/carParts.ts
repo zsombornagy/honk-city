@@ -55,13 +55,17 @@ export interface CarDrawing {
   back: number;
 }
 
+/** The upper edge of the windscreen is at least so steep above the eyes: 1 up on 2.2 ahead, or 24 degrees. */
+const LEAN = 2.2;
 type Cabin = NonNullable<CarDefinition['cabin']>;
 /** The driver sits on the left, close to the windscreen, and looks over the bonnet. */
 function seatIn(cabin: Cabin, eyeY: number, top: (z: number) => number): Seat {
   const { low, high } = cabin,
-    belt = top(low.front);
+    belt = top(low.front),
+    // Under a very low roof the driver leans forward, or they would see more roof than road.
+    back = Math.min(0.4, (high.y - eyeY) * LEAN);
   return {
-    eye: [low.w * 0.4, eyeY, high.front - 0.4],
+    eye: [low.w * 0.4, eyeY, high.front - back],
     cowl: low.front,
     cowlY: Math.min(belt + 0.02, eyeY - 0.27),
     half: low.w - 0.03,

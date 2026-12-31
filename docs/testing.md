@@ -63,7 +63,9 @@ cannot reach, add it there first and see it fail.
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
 | `hunt.test.ts` | The chase from the menu: when it is won and lost, police that come back, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
-| `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body |
+| `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body, and what the driver of each car can see: a windscreen that is more than a slit, a mirror above the road |
+| `bridges.test.ts` | Nothing that a bridge stands on is on a road below, and no bridge hangs in the air because of that |
+| `mapPins.test.ts` | Pins on the small map: beside each other, the goal in its true place, the police beside the arrow of the player, no jumps |
 | `car.test.ts` | Gears and jumps; the order of the garage, and that a car is as long as its drawing, that it reaches the speed on its card, and needs all its gears; that every car climbs every hill; that a car pushed into a slope comes out again |
 | `playerCar.test.ts` | The real car of the player among real walls: every car at every angle comes off a thin wall or the train that it stands across, without a jump, and out again wherever one drives off the roof of the tunnel. A car that is put back on its slope does not tremble in the picture |
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |

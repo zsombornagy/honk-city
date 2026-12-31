@@ -202,6 +202,15 @@ real one. The mirror is a second, small picture of the city. It costs about a si
 it is drawn in every frame: at half the rhythm it jerks, and the frames are not even. Only a computer that has no other quality left to give up
 (`Stage.simplest`) draws it every other frame.
 
+**What the driver must see** in every car, from the ice cream van to the Rocket (`cockpit.ts`, `seatIn` in `carParts.ts`, checked by
+`carDetails.test.ts`; `node tools/inside.mjs <folder>` takes a picture from every seat):
+
+- **The gauges** are always the same distance below the eyes. In a van the dashboard is far below, so there they stand on a foot. The
+  speed is also a number between the two dials, because in a corner a spoke of the steering wheel is in front of the needle.
+- **The mirror** hangs at the upper edge of the windscreen, partly in front of the roof (`mirrorPlace`). In the middle of the windscreen of a low car it
+  covered the next crossing. It hangs nearer to the eyes than the glass and is smaller, so it looks the same size.
+- **The windscreen** begins at least 24 degrees above the eyes. Under a very low roof the driver leans forward until that is true.
+
 **Looking around.** `Input.look` says what the player wants, and the rig turns it into an angle to the left (`look`) and up or
 down (`tilt`). Both are added to the direction of whatever view is on, so there is no extra view for it.
 

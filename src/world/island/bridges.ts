@@ -70,7 +70,46 @@ function along(line: Station[], s: number): Station {
   return { x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), s, rx: mix(a.rx, b.rx), rz: mix(a.rz, b.rz) };
 }
 
-function build({ style, line, half }: Bridge, solid: Batch, steel: Batch) {
+/** How much further than the edge of the deck the legs of a wooden bridge stand at their feet, for each metre of height. */
+const SPREAD = 0.12;
+/** Between a leg and the edge of a road below, in metres. */
+const CLEAR = 1.5;
+
+/** Whether what stands here, `reach` metres to both sides, is in the way of a road below. */
+function inTheWay(p: Station, reach: number) {
+  for (let r = -reach; r <= reach; r += 1) {
+    const road = land.roads.near(p.x + p.rx * r, p.z + p.rz * r, CLEAR);
+    // The bridge's own road begins on the ground as well, but not below the deck.
+    if (road && road.y < p.y - 3) return true;
+  }
+  return false;
+}
+/** Where a bridge stands on the ground: evenly, but a support moves aside from a road below, or is left out. */
+export function supports({ style, line, half }: Bridge): Station[] {
+  const from = line[0].s,
+    long = line[line.length - 1].s - from,
+    stone = style === 'stone',
+    count = Math.max(1, Math.round(long / (style === 'wood' ? 13 : stone ? 16 : 28))),
+    all: Station[] = [];
+  for (let k = stone ? 0 : 1; k < count + (stone ? 1 : 0); k++) {
+    const place = (move: number) => along(line, from + Math.min(0.9999 * long, Math.max(0, (long * k) / count + move))),
+      free = (p: Station) => {
+        const high = p.y - land.open(p.x, p.z);
+        return !inTheWay(p, half + RAIL + (style === 'wood' ? high * SPREAD : 0));
+      };
+    for (let move = 0; move <= long / count; move++) {
+      const p = [place(move), place(-move)].find(free);
+      if (!p) continue;
+      // Two that were moved to the same side of the road are one.
+      if (!all.length || p.s - all[all.length - 1].s > 3) all.push(p);
+      break;
+    }
+  }
+  return all;
+}
+
+function build(bridge: Bridge, solid: Batch, steel: Batch) {
+  const { style, line, half } = bridge;
   const edge = half + RAIL,
     from = line[0].s,
     long = line[line.length - 1].s - from,
@@ -102,15 +141,13 @@ function build({ style, line, half }: Bridge, solid: Batch, steel: Batch) {
   }
 
   // What it stands on
-  const count = Math.max(1, Math.round(long / (style === 'wood' ? 13 : style === 'stone' ? 16 : 28)));
-  for (let k = style === 'stone' ? 0 : 1; k < count + (style === 'stone' ? 1 : 0); k++) {
-    const p = at(k / count),
-      foot = land.open(p.x, p.z) - 2.5,
+  for (const p of supports(bridge)) {
+    const foot = land.open(p.x, p.z) - 2.5,
       yaw = Math.atan2(-p.rz, p.rx);
     const high = p.y - 0.6 - foot;
     if (style === 'wood') {
       for (const s of [-1, 1]) {
-        rod(solid, WOOD, spot(p, s * edge * 0.9, -0.6), spot(p, s * (edge + high * 0.12), -0.6 - high), 0.45);
+        rod(solid, WOOD, spot(p, s * edge * 0.9, -0.6), spot(p, s * (edge + high * SPREAD), -0.6 - high), 0.45);
         rod(solid, 0x755034, spot(p, s * edge * 0.9, -0.8), spot(p, -s * edge, -0.6 - high * 0.6), 0.25);
       }
       rod(solid, 0x755034, spot(p, -edge, -0.8 - high * 0.5), spot(p, edge, -0.8 - high * 0.5), 0.3);

@@ -254,6 +254,7 @@ button {
   text-align: center;
   min-width: 260px;
   color: #fff;
+  background: #d92d20;
   animation: alarm 0.5s steps(1) infinite;
 }
 .chase b {

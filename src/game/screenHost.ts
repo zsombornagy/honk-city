@@ -124,6 +124,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     }),
     changed() {
       game.applySettings();
+      game.showPurse();
       game.store();
     },
     redraw: () => game.loop.drawStill(),

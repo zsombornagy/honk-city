@@ -1,4 +1,4 @@
-import type { MapPin } from '../ui/hud';
+import type { MapPin } from '../ui/mapPins';
 import { Plane } from '../vehicles/plane';
 import { circlesOf, nearestTo } from '../world/motion';
 import { AIRPORT, CAR_PARK, PARKED_PLANE, TAKE_OFF, WORLD } from '../world/plan';
@@ -70,7 +70,7 @@ export class PlaneTrips implements Trips {
   get pins(): MapPin[] {
     return this.aboard
       ? [
-          { ...this.sky.next, icon: '💫', far: true },
+          { ...this.sky.next, icon: '💫', far: true, goal: true },
           { ...PARKED_PLANE, icon: '✈️', far: true },
         ]
       : [];

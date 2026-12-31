@@ -485,6 +485,9 @@ export class Game implements GameContext {
     this.player.stop();
     this.police.hide();
     this.player.repairAtOnce();
+    // The display stays behind the garage, and nothing draws it again until the car drives out.
+    this.showPurse();
+    this.drawGears();
     this.screens.garage();
   }
   /** The screen for the wheel, the controller or the keys. `back` opens the one before it. */
@@ -761,6 +764,7 @@ export class Game implements GameContext {
       if (contact) player.hitTraffic(contact);
     const { playing: match } = together.match;
     police.update(dt, speed, job, !!ride || match);
+    jobs.chased = police.police.active;
     jobs.closed = !!(police.police.hunt || police.police.arrest || ride || match);
     this.thief.update(dt);
     police.soundSiren(dt, job, together.siren);
@@ -793,7 +797,7 @@ export class Game implements GameContext {
       dt,
       this.time,
     );
-    hud.purse(save.money, this.stars.found, this.stars.count);
+    this.showPurse();
     hud.clock(this.hour);
     if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, ride.dial);
     else this.drawGears();
@@ -801,6 +805,10 @@ export class Game implements GameContext {
       this.atGarage = false;
       this.openGarage();
     }
+  }
+  /** Also while the game waits: in the garage money is spent. */
+  showPurse() {
+    this.hud.purse(this.save.money, this.stars.found, this.stars.count);
   }
   private drawGears() {
     const { speed, gearbox } = this.player.physics,

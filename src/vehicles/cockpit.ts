@@ -30,6 +30,21 @@ export interface CockpitState {
   damage: number;
 }
 
+/** The mirror hangs so far on the way from the eye to the windscreen. */
+const NEAR = 0.75;
+/** Degrees: so much below the upper edge of the windscreen the mirror hangs, and no higher than that, or the chips of the display would cover it. */
+const MIRROR = { below: 5, most: 19 };
+/**
+ * In the middle, at the upper edge of the windscreen. In a low car that window is narrow, and a mirror in its middle would hide the next crossing.
+ */
+export function mirrorPlace({ eye: [x, y, z], roof, header }: Seat) {
+  const far = header + 0.03 - z,
+    degrees = Math.PI / 180,
+    edge = Math.atan2(roof - y, header - z) / degrees,
+    up = Math.min(MIRROR.most, edge - MIRROR.below) * degrees;
+  return new THREE.Vector3(x * (1 - NEAR), y + Math.tan(up) * far * NEAR, z + far * NEAR);
+}
+
 /**
  * What the driver sees: dashboard, working gauges, steering wheel, gear stick, and a mirror that shows
  * the road behind. Pillars, roof and doors are the car's own shell seen from the inside.
@@ -118,9 +133,12 @@ export class Cockpit {
       soft.add(pebble(0.09, 0.08, 1.7, 6), LIGHT, s * half, Math.max(cowlY - 0.03, belt - 0.02), eye.z);
 
     // Gauges behind the wheel
-    const gy = Math.min(cowlY + 0.035, eye.y - 0.225),
-      gz = eye.z + 0.6;
+    // Always so far below the eyes. In a van the dashboard is much lower, and there they stand on a foot: on the dashboard nobody could read them.
+    const gy = eye.y - 0.225,
+      gz = eye.z + 0.6,
+      foot = gy - cowlY;
     soft.add(pebble(0.44, 0.2, 0.24, 5), SOFT, eye.x, gy, gz + 0.085);
+    if (foot > 0.05) soft.box(SOFT, 0.2, foot + 0.1, 0.12, eye.x, cowlY - 0.05, gz + 0.1);
     this.gauges.width = 640;
     this.gauges.height = 256;
     this.gaugeMap = new THREE.CanvasTexture(this.gauges);
@@ -190,7 +208,7 @@ export class Cockpit {
       .add(new THREE.ConeGeometry(0.06, 0.1, 14), 0x121317, eye.x - 0.36, eye.y - 0.45, eye.z + 0.47);
 
     // Mirror, sun visors, and dice that swing with every corner
-    const at = new THREE.Vector3(0, Math.min(roof - 0.115, eye.y + 0.19), header + 0.03),
+    const at = mirrorPlace(seat),
       glass = new THREE.Mesh(
         new THREE.PlaneGeometry(0.27, 0.08),
         new THREE.MeshBasicMaterial({ map: this.mirror.texture }),
@@ -209,7 +227,9 @@ export class Cockpit {
     // Glass and frame hang on one arm, which a crash knocks loose.
     for (const o of [glass, frame]) o.position.sub(at);
     this.arm.add(glass, frame);
-    soft.box(0x141519, 0.015, 0.09, 0.015, 0, roof - 0.09, header + 0.05);
+    // Nearer to the eye than the windscreen, and just as much smaller: there is room for it below the roof.
+    this.arm.scale.setScalar(NEAR);
+    soft.box(0x141519, 0.012, roof - at.y, 0.012, at.x, at.y, at.z + 0.03);
     if (roof - eye.y > 0.17) {
       soft.add(pebble(half * 0.62, 0.02, 0.15, 6), 0xb9b4a8, eye.x, roof - 0.035, header, 0.25);
       const visor = new Batch();
@@ -251,7 +271,8 @@ export class Cockpit {
       string.position.set(x, y / 2, 0);
       this.charm.add(die, string);
     }
-    this.charm.position.set(at.x, at.y - 0.045, at.z);
+    this.charm.position.set(at.x, at.y - 0.045 * NEAR, at.z);
+    this.charm.scale.setScalar(NEAR);
 
     // A passenger who never complains
     const d = new Batch();
@@ -432,8 +453,14 @@ export class Cockpit {
     dial(134, s.kmh / (count * step), count, (i) => String(i * step), 1, 'km/h');
     dial(506, s.rev / 1.1, 7, String, 0.86, 'x1000');
     g.fillStyle = '#ffc93c';
-    g.font = `700 92px ${FONT}`;
-    g.fillText(s.gear < 0 ? 'R' : s.gear === 0 ? 'N' : String(s.gear), 320, 130);
+    g.font = `700 84px ${FONT}`;
+    g.fillText(s.gear < 0 ? 'R' : s.gear === 0 ? 'N' : String(s.gear), 320, 106);
+    // In a corner a spoke of the steering wheel is in front of the needle.
+    if (!warn) {
+      g.fillStyle = '#f2f4f7';
+      g.font = `700 50px ${FONT}`;
+      g.fillText(String(Math.round(s.kmh)), 320, 180);
+    }
     if (warn) {
       g.fillStyle = '#ff3020';
       g.beginPath();

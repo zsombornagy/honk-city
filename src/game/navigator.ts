@@ -1,5 +1,5 @@
 import { MARKER_RADIUS, RoadArrows } from '../effects';
-import type { MapPin } from '../ui/hud';
+import type { MapPin } from '../ui/mapPins';
 import { type Point, pathLength, Wayfinder } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
@@ -71,20 +71,30 @@ export class Navigator {
       { jobs, police } = this,
       job = jobs.current;
     const pins: MapPin[] = job
-      ? [{ x: job.stop.spot.x, z: job.stop.spot.z, icon: job.definition.chasesThief ? '🧦' : '📍', far: true }]
+      ? [
+          {
+            x: job.stop.spot.x,
+            z: job.stop.spot.z,
+            icon: job.definition.chasesThief ? '🧦' : '📍',
+            far: true,
+            goal: true,
+          },
+        ]
       : (jobs.closed ? [] : jobs.startPoints).map((p) => ({
           x: p.x,
           z: p.z,
           icon: p.icon,
           far: p === to || p.alwaysOnMap,
+          goal: p === to,
         }));
     pins.push(...this.extraPins());
     // Something that has no ring of its own: a place to find, or a pin that the player has put on the map.
     const { destination } = jobs;
     if (!job && destination && !destination.marker)
-      pins.push({ x: destination.x, z: destination.z, icon: destination.icon, far: true });
+      pins.push({ x: destination.x, z: destination.z, icon: destination.icon, far: true, goal: true });
     if (police.active)
-      for (const car of police.cars) if (car.visible) pins.push({ x: car.x, z: car.z, icon: '🚓', far: true });
+      for (const car of police.cars)
+        if (car.visible) pins.push({ x: car.x, z: car.z, icon: '🚓', far: true, drives: true });
     this.game.hud.drawMap(c.x, c.z, c.yaw, this.path, pins);
   }
 }

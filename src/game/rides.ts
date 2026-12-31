@@ -1,4 +1,4 @@
-import type { MapPin } from '../ui/hud';
+import type { MapPin } from '../ui/mapPins';
 import type { Ride } from '../vehicles/ride';
 import type { GameContext } from './context';
 import { PlaneTrips } from './planeTrips';

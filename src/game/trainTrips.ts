@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
 import { Marker } from '../effects/marker';
 import { STEAM } from '../effects/puffs';
-import type { MapPin } from '../ui/hud';
+import type { MapPin } from '../ui/mapPins';
 import { Train } from '../vehicles/train';
 import { TrainDriver } from '../vehicles/trainDriver';
 import type { LevelCrossings } from '../world/island/levelCrossings';
@@ -96,7 +96,13 @@ export class TrainTrips implements Trips {
   get pins(): MapPin[] {
     const { x, z } = this.train.pose;
     if (!this.aboard) return [{ x, z, icon: '🚂', far: false }];
-    return RAILWAY!.stations.map((s) => ({ x: s.ring.x, z: s.ring.z, icon: '🚉', far: s === this.next }));
+    return RAILWAY!.stations.map((s) => ({
+      x: s.ring.x,
+      z: s.ring.z,
+      icon: '🚉',
+      far: s === this.next,
+      goal: s === this.next,
+    }));
   }
   /** What drives along in front of the train. */
   get nose() {
