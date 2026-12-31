@@ -61,6 +61,7 @@ const car = (more: Partial<CarState> = {}): CarState => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  grabbed: 0,
   ...more,
 });
 
@@ -71,6 +72,9 @@ const match = {
   id: 1,
   game: 'race',
   phase: 'run',
+  asker: 0,
+  yes: [0, 1],
+  rules: [0, 3, 1, 0],
   round: 0,
   clock: 3,
   total: 0,

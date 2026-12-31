@@ -85,6 +85,11 @@ export class Police {
   holding = 0;
   /** Caught: seconds since then, and seconds of standing. The player cannot drive as long as it goes on. */
   arrest?: { since: number; stood: number };
+  /**
+   * Set when these cars help the police of a game with others. Then the referee decides when it is over: nobody is won, caught or found here, and
+   * all of them come one after the other. The number says how many.
+   */
+  helpers?: number;
   /** Seconds until those who drive home are gone. */
   private going = 0;
   private time = 0;
@@ -121,7 +126,7 @@ export class Police {
   }
   private end() {
     this.active = false;
-    this.hunt = this.arrest = undefined;
+    this.hunt = this.arrest = this.helpers = undefined;
     this.caught = this.going = this.holding = 0;
   }
   startHunt(seconds: number, headStart = HEAD_START) {
@@ -132,9 +137,18 @@ export class Police {
     this.rest = headStart;
     this.spot = { x: 0, z: 0, seconds: 0 };
   }
+  /** Some cars help to catch this player, until `sendHome`. */
+  help(cars: number, headStart: number) {
+    this.startHunt(Number.POSITIVE_INFINITY, headStart);
+    this.helpers = cars;
+  }
+  /** Nobody is chased any more, and they drive away. */
+  sendHome() {
+    if (this.active) this.leave();
+  }
   /** How nearly somebody who stays in one place is found, 0..1. */
   get found() {
-    return this.hunt ? Math.min(1, this.spot.seconds / HIDING.seconds) : 0;
+    return this.hunt && !this.helpers ? Math.min(1, this.spot.seconds / HIDING.seconds) : 0;
   }
   private lookAround(p: PlayerBody, dt: number) {
     const { spot } = this;
@@ -143,7 +157,8 @@ export class Police {
   }
   /** Whether it is time for a car that is not there yet. */
   private joins(i: number, { total, left }: Hunt) {
-    return total - left > JOINS[i] && this.time > i * APART && this.cars[i].away <= 0;
+    const invited = this.helpers ? i < this.helpers : total - left > JOINS[i];
+    return invited && this.time > i * APART && this.cars[i].away <= 0;
   }
   private enter(c: PoliceCar, p: PlayerBody) {
     let best = Infinity,
@@ -239,7 +254,7 @@ export class Police {
     this.holding = holding;
     const change =
       touching && speed < CREEPS ? 1 / PATIENCE : holding > 1 ? 1 / GRIP_SECONDS[holding] : -1 / LOOSE_SECONDS;
-    this.caught = clamp(this.caught + change * dt, 0, 1);
+    this.caught = this.helpers ? 0 : clamp(this.caught + change * dt, 0, 1);
     if (this.caught >= 1) {
       this.arrest = { since: 0, stood: 0 };
       this.hunt = undefined;

@@ -3,25 +3,10 @@ import { shortName } from '../core/text';
 import { VERSION } from '../rules/releases';
 import { VIEWS, type View } from '../rules/save';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
-import { button, h } from './dom';
+import { button, choice, h, setting } from './dom';
 import type { ScreenHost } from './screens';
 
-/** One of several, side by side. Shows the new choice without building the screen again, so the selected button stays where it is. */
-function choice<T extends string>(names: Record<T, string>, now: () => T, set: (v: T) => void) {
-  const all = (Object.keys(names) as T[]).map((v) => ({
-    v,
-    b: button(names[v], () => {
-      set(v);
-      draw();
-    }),
-  }));
-  const draw = () => {
-    for (const { v, b } of all) b.classList.toggle('on', v === now());
-  };
-  draw();
-  return h('div', { class: 'row' }, ...all.map(({ b }) => b));
-}
-const setting = (name: string, ...what: (Node | false)[]) => h('div', { class: 'setting' }, name, ...what);
+const entries = <T extends string>(names: Record<T, string>) => Object.entries(names) as [T, string][];
 const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
   setting(
     label,
@@ -61,7 +46,7 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
     setting(
       'Camera',
       choice<View>(
-        VIEWS,
+        entries(VIEWS),
         () => save.view,
         (v) => {
           save.view = v;
@@ -72,7 +57,7 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
     setting(
       'Gears',
       choice<GearMode>(
-        GEAR_MODES,
+        entries(GEAR_MODES),
         () => save.gearMode,
         (m) => {
           save.gearMode = m;
@@ -86,7 +71,7 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
     setting(
       'Time of day',
       choice<DayMode>(
-        Object.fromEntries(Object.entries(DAY_MODES).map(([m, { name }]) => [m, name])) as Record<DayMode, string>,
+        (Object.entries(DAY_MODES) as [DayMode, { name: string }][]).map(([m, { name }]) => [m, name]),
         () => save.dayMode,
         (m) => {
           save.dayMode = m;
@@ -103,7 +88,10 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
     setting(
       'Frame rate',
       choice(
-        { no: 'Hide', yes: 'Show' },
+        [
+          ['no', 'Hide'],
+          ['yes', 'Show'],
+        ],
         () => (save.showFrames ? 'yes' : 'no'),
         (v) => {
           save.showFrames = v === 'yes';
@@ -160,7 +148,10 @@ export function controlsScreen(host: ScreenHost, back: () => void, again: () => 
       setting(
         'Controller shakes',
         choice(
-          { no: 'No', yes: 'Yes' },
+          [
+            ['no', 'No'],
+            ['yes', 'Yes'],
+          ],
           () => (save.rumble ? 'yes' : 'no'),
           (v) => {
             save.rumble = v === 'yes';

@@ -18,11 +18,42 @@ export interface Contender {
   gates: number;
   /** Metres to the next gate. */
   ahead: number;
+  /** Police cars of the computer at the bumper. */
+  grabbed: number;
 }
+
+/** What somebody can choose about cops and robbers before it begins. */
+export interface CopsRules {
+  /** To get away. 0 is what fits the number of police cars. */
+  seconds: number;
+  /** Seconds that the police wait at the start. */
+  headStart: number;
+  /** How long the police have to hold the robber: 1 is as usual, more is easier for the robber. */
+  grip: number;
+  /** Police cars that the computer drives. */
+  helpers: number;
+}
+/** Everything that can be chosen. Another computer may ask for anything, and gets the usual then. */
+export const COPS_CHOICES: { readonly [K in keyof CopsRules]: readonly number[] } = {
+  seconds: [0, 60, 120, 180, 300],
+  headStart: [3, 10, 20],
+  grip: [1.7, 1, 0.6],
+  helpers: [0, 1, 2, 3],
+};
+export const USUAL: CopsRules = { seconds: 0, headStart: 3, grip: 1, helpers: 0 };
+const RULE_NAMES = ['seconds', 'headStart', 'grip', 'helpers'] as const;
+/** As a row of numbers, for a message. */
+export const packRules = (rules: CopsRules): number[] => RULE_NAMES.map((name) => rules[name]);
+export const readRules = (row: readonly number[]): CopsRules =>
+  Object.fromEntries(
+    RULE_NAMES.map((name, i) => [name, COPS_CHOICES[name].includes(row[i]) ? row[i] : USUAL[name]]),
+  ) as unknown as CopsRules;
 
 /** Seconds at the start before everybody may go, and seconds in which the result is shown. */
 export const READY = 5,
-  SHOWN = 8;
+  SHOWN = 8,
+  /** So long everybody has time to say yes or no. Who says nothing does not play. */
+  ASKED = 20;
 /** Seconds that a robber has to get away from one, two or three police cars: against more of them it is harder. */
 export const GET_AWAY = [180, 120, 90];
 /**
@@ -47,12 +78,31 @@ export const AWAY_COINS = 30,
   CAUGHT_COINS = 20,
   BEATEN_COINS = 15;
 
-const roundOf = (players: readonly number[], round: number, robber: number): Partial<MatchState> => ({
+/** "3 minutes · 10 seconds head start · 2 extra police cars" */
+export function rulesText({ seconds, headStart, grip, helpers }: CopsRules): string {
+  const minutes = seconds / 60;
+  return [
+    seconds ? `${minutes} minute${minutes === 1 ? '' : 's'}` : 'As long as fits',
+    `${headStart} seconds head start`,
+    grip > 1 && 'gentle police',
+    grip < 1 && 'strict police',
+    helpers && `${helpers} extra police car${helpers === 1 ? '' : 's'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const roundOf = (
+  players: readonly number[],
+  round: number,
+  robber: number,
+  { seconds, helpers }: CopsRules,
+): Partial<MatchState> => ({
   phase: 'ready',
   round,
   robber,
   clock: READY,
-  total: GET_AWAY[clamp(players.length - 2, 0, GET_AWAY.length - 1)],
+  total: seconds || GET_AWAY[clamp(players.length - 2 + helpers, 0, GET_AWAY.length - 1)],
   held: 0,
   result: '',
 });
@@ -67,8 +117,9 @@ export class Match {
   private swims = new Map<number, number>();
   /** Those who were through all gates and left before anybody looked. */
   private readonly through = new Set<number>();
+  private readonly rules: CopsRules;
 
-  /** `place` picks the street where cops and robbers begins, a new one for each round. */
+  /** `place` picks the street where cops and robbers begins, a new one for each round. With an `asker` the others have to say yes first. */
   constructor(
     id: number,
     game: MatchState['game'],
@@ -76,16 +127,21 @@ export class Match {
     private readonly place: () => number,
     course = '',
     cars: MatchState['cars'] = [],
+    { asker, rules = USUAL }: { asker?: number; rules?: CopsRules } = {},
   ) {
+    this.rules = rules;
     // In the order of their numbers, because the next robber is the next number.
     const all = [...players].sort((a, b) => a - b);
     this.state = {
       kind: 'match',
       id,
       game,
-      phase: 'ready',
+      phase: 'ask',
+      asker: asker ?? all[0],
+      yes: asker === undefined ? all : [asker],
+      rules: packRules(rules),
       round: 0,
-      clock: READY,
+      clock: ASKED,
       total: 0,
       players: all,
       robber: all[0],
@@ -96,7 +152,34 @@ export class Match {
       cars,
       list: [],
     };
-    if (game === 'cops') Object.assign(this.state, roundOf(all, 0, all[0]));
+    if (asker === undefined) this.begin();
+  }
+  /** Everybody who wants to play is known. */
+  private begin() {
+    const { state } = this;
+    Object.assign(state, { phase: 'ready', clock: READY, robber: state.players[0] });
+    if (state.game === 'cops') Object.assign(state, roundOf(state.players, 0, state.players[0], this.rules));
+  }
+  /** Somebody says whether they play. Later answers change nothing. */
+  answer(id: number, plays: boolean) {
+    const { state } = this;
+    if (state.phase !== 'ask' || !state.players.includes(id) || state.yes.includes(id)) return;
+    if (plays) state.yes = [...state.yes, id];
+    else state.players = state.players.filter((p) => p !== id);
+  }
+  /** Those who are asked: true when it is decided. */
+  private ask(dt: number) {
+    const { state } = this;
+    state.clock -= dt;
+    state.yes = state.yes.filter((id) => state.players.includes(id));
+    const wanted = state.yes.includes(state.asker) && state.players.length > 1;
+    if (wanted && state.clock > 0 && state.yes.length < state.players.length) return;
+    state.players = [...state.yes].sort((a, b) => a - b);
+    if (wanted && state.players.length > 1) this.begin();
+    else {
+      state.result = 'nobody';
+      this.stop();
+    }
   }
   get ended() {
     return this.state.phase === 'ended';
@@ -120,6 +203,10 @@ export class Match {
     const here = state.players.filter((id) => everybody.some((c) => c.id === id)),
       robberLeft = !here.includes(state.robber);
     state.players = here;
+    if (state.phase === 'ask') {
+      this.ask(dt);
+      return;
+    }
     const all = everybody.filter((c) => here.includes(c.id)),
       racing = state.game === 'race' && state.phase === 'run';
     // Before anything else: who is through may have left already, and the race may be decided by that.
@@ -161,14 +248,17 @@ export class Match {
     // A menu is no hiding place, and nobody can be caught in it.
     if (robber.paused) return;
     state.clock -= dt;
-    const near = all.filter(
+    // The police of the computer are with the robber, who tells how many of them have a hold of the car.
+    const people = all.filter(
         (c) =>
           c !== robber &&
           !c.paused &&
           Math.abs(c.body.y - robber.body.y) < LEVEL &&
           gapBetween(c.body, robber.body) < GRIP,
       ).length,
-      seconds = robber.speed < STANDS ? STANDS_SECONDS : GRIP_SECONDS / Math.sqrt(near || 1);
+      near = people + Math.min(robber.grabbed, this.rules.helpers),
+      usual = robber.speed < STANDS ? STANDS_SECONDS : GRIP_SECONDS / Math.sqrt(near || 1),
+      seconds = usual * this.rules.grip;
     state.held = clamp(state.held + (near ? dt / seconds : -dt / LOOSE_SECONDS), 0, 1);
     // The water is no way out: the police have a boat.
     const wet = robber.swims !== (this.swims.get(robber.id) ?? robber.swims);
@@ -186,7 +276,7 @@ export class Match {
     const { state } = this,
       next = state.players.find((id) => id > state.robber);
     if (next === undefined || state.players.length < 2) this.stop();
-    else Object.assign(state, roundOf(state.players, state.round + 1, next), { place: this.place() });
+    else Object.assign(state, roundOf(state.players, state.round + 1, next, this.rules), { place: this.place() });
   }
 
   // ---- The race ---------------------------------------------------------------------------------

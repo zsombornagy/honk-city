@@ -46,3 +46,21 @@ export const tile = (icon: string, text: string, onclick: () => void, closed?: s
     text,
     !!closed && h('small', {}, ` ${closed}`),
   );
+
+/** One of several, side by side. Shows the new choice without building the screen again, so the selected button stays where it is. */
+export function choice<T>(all: readonly (readonly [value: T, text: string])[], now: () => T, set: (v: T) => void) {
+  const buttons = all.map(([value, text]) => ({
+    value,
+    b: button(text, () => {
+      set(value);
+      draw();
+    }),
+  }));
+  const draw = () => {
+    for (const { value, b } of buttons) b.classList.toggle('on', value === now());
+  };
+  draw();
+  return h('div', { class: 'row' }, ...buttons.map(({ b }) => b));
+}
+/** A line of a settings page: what it is about, and then the choice. */
+export const setting = (name: string, ...what: (Node | false)[]) => h('div', { class: 'setting' }, name, ...what);

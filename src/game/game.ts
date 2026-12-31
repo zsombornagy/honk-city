@@ -68,6 +68,7 @@ import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
 import { Surprises } from './surprises';
 import { ThiefSystem } from './thiefSystem';
+import type { Question } from './together/matchPlay';
 import { Together } from './together/together';
 
 /** Seconds without a picture after which nobody can have been driving. */
@@ -343,10 +344,11 @@ export class Game implements GameContext {
       traffic: this.traffic,
       countryTraffic: this.countryTraffic,
       train: this.rides?.train,
-      get playing() {
-        return game.playing;
+      get running() {
+        return game.running;
       },
       gather: (place: Stand) => this.gather(place),
+      ask: (question?: Question) => this.ask(question),
       leaveRide: () => this.rides?.leave(),
       cheer: (x: number, z: number) => this.people.cheer(x, z),
     };
@@ -437,9 +439,34 @@ export class Game implements GameContext {
 
   /** In a menu nothing moves, so nothing is calculated or drawn. Only the title and the wheel set-up go on. */
   private get mayRest() {
-    return !this.playing && !this.setup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
+    return !this.running && !this.setup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
   }
 
+  /**
+   * Cars move. With others in the room that is so behind a menu as well: they drive on, and a car that suddenly stands like a rock in the middle of the road is
+   * strange. A plane or a train cannot roll to a stop without its driver, so there everything waits as it does alone.
+   */
+  private get running() {
+    return this.playing || (this.together.inCompany && !this.setup && !this.player.ride && this.hud.visible);
+  }
+  /** Somebody asks this player something. In a menu that comes afterwards, and in the screens for the wheel not at all. */
+  private question?: Question;
+  private ask(question?: Question) {
+    const { question: before, screens } = this;
+    this.question = question;
+    if (!question) {
+      // Too late, or answered.
+      if (before && screens.asking) this.play();
+      return;
+    }
+    if (this.setup || !this.hud.visible) {
+      this.hud.toast(question.title, 'Open “Play together” to answer.', true, 6);
+      return;
+    }
+    this.playing = false;
+    this.input.forgetMenuKeys();
+    screens.question(question);
+  }
   /** Whether a new driver has heard where to begin. Once is enough, also after a pause. */
   private greeted = false;
 
@@ -467,9 +494,13 @@ export class Game implements GameContext {
   pause() {
     if (!this.playing) return;
     this.playing = false;
-    this.sound.pause(true);
+    this.quiet();
     this.store();
     this.screens.pause();
+  }
+  /** The world stops, and with it the sound. */
+  private quiet() {
+    if (!this.running) this.sound.pause(true);
   }
   /** The map is open because of a button for it, and the same button closes it. */
   private mapOpen = false;
@@ -477,7 +508,7 @@ export class Game implements GameContext {
     if (!this.playing) return;
     this.playing = false;
     this.mapOpen = true;
-    this.sound.pause(true);
+    this.quiet();
     this.store();
     this.screens.map(() => this.play());
   }
@@ -738,11 +769,24 @@ export class Game implements GameContext {
       this.input.forgetMenuKeys();
     }
 
-    if (this.playing && !this.rescuing) this.updateGame(controls, dt);
+    if (this.running && !this.rescuing) this.updateGame(this.playing ? controls : this.letGo, dt);
     this.player.atThisMoment(() => this.showWorld(dt));
     this.hud.updateBubbles(this.stage.camera, dt);
   }
 
+  /** Nobody holds the wheel while a menu is open: the car brakes and then stands. */
+  private get letGo(): CarInput {
+    const rolls = this.player.velocity > 0.6;
+    return {
+      steer: 0,
+      gas: 0,
+      brake: rolls ? 0.5 : 0,
+      handbrake: !rolls,
+      clutch: 0,
+      shiftUp: false,
+      shiftDown: false,
+    };
+  }
   /** The order matters: the car moves first, then everything that can touch it, then jobs and texts. */
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
@@ -780,12 +824,13 @@ export class Game implements GameContext {
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
     this.rides?.update(dt);
-    jobs.update(dt, speed);
+    // Behind a menu a job goes on, but none begins because the car stands in its ring.
+    if (this.playing || jobs.current) jobs.update(dt, speed);
     this.navigator.update(dt);
     jobs.placeTarget();
     together.after(dt, controls.brake > 0.1);
     this.claimGoals();
-    if (!ride) this.hintAtNeutral(controls.gas, speed, dt);
+    if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
     sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
@@ -806,10 +851,8 @@ export class Game implements GameContext {
     hud.clock(this.hour);
     if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, ride.dial);
     else this.drawGears();
-    if (this.atGarage) {
-      this.atGarage = false;
-      this.openGarage();
-    }
+    if (this.atGarage && this.playing) this.openGarage();
+    this.atGarage = false;
   }
   /** Also while the game waits: in the garage money is spent. */
   showPurse() {
@@ -875,7 +918,7 @@ export class Game implements GameContext {
   private showWorld(dt: number) {
     const { player, stage, time } = this,
       c = player.physics;
-    if (!this.playing) {
+    if (!this.running) {
       const parked = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, r: 1 };
       this.people.update(dt, time, parked);
       this.traffic.update(dt, time, parked);

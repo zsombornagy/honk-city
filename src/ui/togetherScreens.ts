@@ -1,6 +1,7 @@
 import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/messages';
-import { button, h, tile, waitingTile } from './dom';
+import { COPS_CHOICES, type CopsRules } from '../rules/together';
+import { button, choice, h, setting, tile, waitingTile } from './dom';
 
 /** What the menu knows about playing together. */
 export interface TogetherView {
@@ -16,7 +17,11 @@ export interface TogetherView {
     coming: boolean;
     /** The game that goes on. */
     playing?: 'cops' | 'race';
+    /** Not everybody has said yet whether they play. */
+    asking: boolean;
   };
+  /** What was chosen for cops and robbers. The screen changes it. */
+  readonly rules: CopsRules;
   readonly courses: { id: string; name: string }[];
   open(): void;
   join(code: string): void;
@@ -61,11 +66,13 @@ interface Ways {
   type(): void;
   /** To the list of race courses. */
   race(): void;
+  /** To the choices for cops and robbers. */
+  cops(): void;
   play(): void;
 }
 /** Who is there, and what they could do together. */
-export function togetherScreen(together: TogetherView, { back, type, race, play }: Ways) {
-  const { phase, trouble, code, players, coming, playing, referee } = together.view(),
+export function togetherScreen(together: TogetherView, { back, type, race, cops, play }: Ways) {
+  const { phase, trouble, code, players, coming, playing, asking, referee } = together.view(),
     said =
       phase === 'opening'
         ? 'Opening a room …'
@@ -106,7 +113,14 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
         'Made for people in the same Wi-Fi. Give the number only to people you know. A free helper on the internet (PeerJS) introduces the computers to each other. It learns the number of the room and the address of your internet connection. After that they talk directly.',
       ),
     );
-  const wait = players.length < 2 ? 'when somebody is here' : coming ? 'in a moment' : playing && 'after this game';
+  const wait =
+    players.length < 2
+      ? 'when somebody is here'
+      : coming
+        ? 'in a moment'
+        : asking
+          ? 'when all have answered'
+          : playing && 'after this game';
   return page(
     '👥 Play together',
     back,
@@ -125,7 +139,7 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
       'div',
       { class: 'tiles' },
       tile('🚗', 'Drive around', play),
-      waitingTile('🚓', 'Cops and robbers', () => together.start('cops'), wait || undefined),
+      waitingTile('🚓', 'Cops and robbers', cops, wait || undefined),
       waitingTile('🏁', 'Race', race, wait || undefined),
       !!playing && tile('🏳️', 'Stop the game', () => together.stop()),
       tile('👋', referee ? 'Close the room' : 'Leave the room', () => together.leave()),
@@ -133,7 +147,7 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
     h(
       'small',
       {},
-      'Cops and robbers: one drives away, all others try to stay at the bumper. Everybody is the robber once. Coins, cars and jobs stay your own.',
+      'Whoever starts a game asks the others, and everybody says yes or no. The city does not wait while you are in a menu. Coins, cars and jobs stay your own.',
     ),
   );
 }
@@ -173,6 +187,51 @@ export function codeScreen(back: () => void, enter: (code: string) => void) {
     else if (e.key === 'Backspace') remove();
   });
   return screen;
+}
+
+const TIMES: Record<string, string> = {
+  0: 'What fits',
+  60: '1 minute',
+  120: '2 minutes',
+  180: '3 minutes',
+  300: '5 minutes',
+};
+const GRIPS: Record<string, string> = { 1.7: 'Gentle', 1: 'Normal', 0.6: 'Strict' };
+/** How cops and robbers goes this time. */
+export function copsScreen(together: TogetherView, back: () => void, begin: () => void) {
+  const { rules } = together;
+  const row = (name: string, key: keyof CopsRules, text: (value: number) => string) =>
+    setting(
+      name,
+      choice(
+        COPS_CHOICES[key].map((value) => [value, text(value)] as const),
+        () => rules[key],
+        (value) => {
+          rules[key] = value;
+        },
+      ),
+    );
+  return page(
+    '🚓 Cops and robbers',
+    back,
+    h('p', {}, 'One drives away, all others try to stay at the bumper. Everybody is the robber once.'),
+    row('Time to get away', 'seconds', (v) => TIMES[v]),
+    row('Head start', 'headStart', (v) => `${v} seconds`),
+    row('The police are', 'grip', (v) => GRIPS[v]),
+    row('Extra police cars', 'helpers', (v) => (v ? String(v) : 'None')),
+    h(
+      'div',
+      { class: 'row start' },
+      button(
+        '🙋 Ask the others',
+        () => {
+          together.start('cops');
+          begin();
+        },
+        'main',
+      ),
+    ),
+  );
 }
 
 /** Which course everybody races on. */

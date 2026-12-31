@@ -10,10 +10,16 @@ export async function serve() {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 /**
+ * No more browsers than this at the same time, and only one tool at a time. Each of them draws the whole city. With eight of them a virtual
+ * machine has crashed twice, and with it everything else that was open.
+ */
+const MOST_BROWSERS = 2;
+
+/**
  * Runs parts of a tool in processes of their own, with one server for all of them: several servers that
  * start together would rebuild the same cache at the same time. Returns true when every part went well.
  */
-export async function runParts(script, parts, { atOnce = 4, args = (part) => [part] } = {}) {
+export async function runParts(script, parts, { atOnce = MOST_BROWSERS, args = (part) => [part] } = {}) {
   const server = await serve(),
     waiting = [...parts],
     codes = [];
@@ -30,7 +36,7 @@ export async function runParts(script, parts, { atOnce = 4, args = (part) => [pa
       process.stdout.write(text);
     }
   };
-  await Promise.all(Array.from({ length: atOnce }, worker));
+  await Promise.all(Array.from({ length: Math.min(atOnce, MOST_BROWSERS) }, worker));
   await server.close();
   return codes.every((code) => code === 0);
 }

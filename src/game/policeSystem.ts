@@ -32,8 +32,10 @@ export class PoliceSystem {
       { hud, sound, save, time } = this.game,
       body = player.chaseBody;
     // It is gone when the police say how it ended.
-    const { hunt } = police;
-    switch (police.update(dt, time, body, this.game)) {
+    const { hunt, helpers } = police,
+      event = police.update(dt, time, body, this.game);
+    // In a game with others the referee has the word.
+    switch (helpers ? undefined : event) {
       case 'caught':
         this.lose(hunt!);
         break;
@@ -52,7 +54,7 @@ export class PoliceSystem {
       case 'won':
         this.win(hunt!);
     }
-    if (police.hunt) this.showHunt(police.hunt);
+    if (police.hunt && !police.helpers) this.showHunt(police.hunt);
     // One feels it when they have a hold of the car, and the end is no wall.
     if (police.arrest) player.holdBack(STOPPED, dt);
     else player.holdBack(HELD * police.caught + SURROUNDED * Math.max(0, police.holding - 1), dt);
@@ -75,8 +77,9 @@ export class PoliceSystem {
   }
   /** The car is in the water. That is no way out: the police have a boat. */
   swim() {
-    const hunt = this.police.fishOut();
-    if (hunt) this.lose(hunt, '🚤 The police boat has you!');
+    const { helpers } = this.police,
+      hunt = this.police.fishOut();
+    if (hunt && !helpers) this.lose(hunt, '🚤 The police boat has you!');
   }
   /** Everybody is gone at once, without a word: something else begins. */
   leave() {

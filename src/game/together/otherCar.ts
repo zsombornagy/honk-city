@@ -115,11 +115,11 @@ export class OtherCar {
   }
   /** For the referee, who may have a menu open. Then nobody moves the cars on that computer, so this asks where it is now. */
   contender(id: number, now: number): Contender {
-    const { car, paint, swims, gates, ahead } = this.state!,
+    const { car, paint, swims, gates, ahead, grabbed } = this.state!,
       { paused } = this,
       { vx, vz } = this.motion,
       body = bumperOf(this.spec, { ...this.track.at(now), vx, vz });
-    return { id, car, paint, body, speed: this.speed, paused, swims, gates, ahead };
+    return { id, car, paint, body, speed: this.speed, paused, swims, gates, ahead, grabbed };
   }
   private get moving() {
     const { x, y, z, yaw } = this,

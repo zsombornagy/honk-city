@@ -13,10 +13,12 @@ import { type CarState, type MatchState, readMessage } from '../src/link/message
 import { COURSES } from '../src/rules/jobs';
 import { Referee } from '../src/rules/referee';
 import {
+  ASKED,
   AWAY_COINS,
   BEATEN_COINS,
   CAUGHT_COINS,
   type Contender,
+  type CopsRules,
   FINISHED,
   GET_AWAY,
   LAST_CHANCE,
@@ -26,8 +28,10 @@ import {
   prize,
   READY,
   racers,
+  readRules,
   SHOWN,
   standings,
+  USUAL,
 } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { TrainPhysics } from '../src/vehicles/trainPhysics';
@@ -72,6 +76,7 @@ const somebody = (
   swims: 0,
   gates: 0,
   ahead: 100,
+  grabbed: 0,
   ...more,
 });
 /** Lets time pass until `done`, at most so many seconds. Returns how many it were. */
@@ -118,6 +123,21 @@ describe('cops and robbers', () => {
     expect(one).toBeGreaterThan(4);
     expect(two).toBeLessThan(one);
     expect(standing).toBeLessThan(two);
+  });
+  it('goes by the rules that were chosen', () => {
+    const heldFor = (rules: Partial<CopsRules>, grabbed = 0, x = 5) => {
+      const all = [somebody(0, { x: 0, grabbed }), somebody(1, { x })],
+        match = new Match(1, 'cops', [0, 1], () => 7, '', [], { rules: { ...USUAL, ...rules } });
+      play(match, () => all, running);
+      return play(match, () => all, over, 60);
+    };
+    const usual = heldFor({});
+    expect(heldFor({ grip: 1.7 })).toBeGreaterThan(usual * 1.5);
+    expect(heldFor({ grip: 0.6 })).toBeLessThan(usual * 0.7);
+    // Police cars of the computer count like people, but no more of them than there are.
+    expect(heldFor({ helpers: 2 }, 2, 900)).toBeLessThan(usual);
+    expect(heldFor({ helpers: 1 }, 3, 900)).toBeCloseTo(usual, 0);
+    expect(heldFor({ helpers: 0 }, 3, 900)).toBeGreaterThan(50);
   });
   it('forgets a grip that was shaken off', () => {
     let near = true;
@@ -347,7 +367,14 @@ describe('a race', () => {
 });
 
 describe('the referee', () => {
-  const two = [somebody(0), somebody(1)];
+  const two = [somebody(0), somebody(1)],
+    says = (wish: 'yes' | 'no') => ({ kind: 'wish', wish, course: '', rules: [] }) as const,
+    /** A game that everybody wants to play. */
+    begun = (referee: Referee, now = 0) => {
+      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [] }, 0, now);
+      referee.update(0.001, now, two);
+      referee.grant(says('yes'), 1, now);
+    };
   /** Ten beats a second, and everything that was told. */
   const watch = (referee: Referee, seconds: number, from = 0) => {
     const told: MatchState[] = [];
@@ -359,7 +386,7 @@ describe('the referee', () => {
   };
   it('starts only what is possible', () => {
     const referee = new Referee(() => 0),
-      wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course }) as const;
+      wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course, rules: [] }) as const;
     referee.grant(wish('cops'), 0, 0);
     expect(referee.update(0.1, 0, [somebody(0)])).toBeUndefined();
     referee.grant(wish('race', 'to the moon'), 0, 0);
@@ -370,7 +397,7 @@ describe('the referee', () => {
     expect(watch(referee, 1)[0]).toMatchObject({ id: 1, game: 'race' });
   });
   it('waits for somebody who is just coming in, but not for ever', () => {
-    const cops = { kind: 'wish', wish: 'cops', course: '' } as const,
+    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [] } as const,
       three = [...two, somebody(2)];
     // The wish of number 2 was faster than its car.
     const referee = new Referee(() => 0);
@@ -395,7 +422,7 @@ describe('the referee', () => {
   });
   it('takes the next wish when the first one has left', () => {
     const referee = new Referee(() => 0),
-      race = { kind: 'wish', wish: 'race', course: COURSES[0].id } as const;
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [] } as const;
     referee.grant({ ...race, wish: 'cops', course: '' }, 2, 0);
     referee.grant(race, 1, 0.5);
     // Nobody can wish away the wish of somebody else, and changing one's mind does not count.
@@ -405,7 +432,7 @@ describe('the referee', () => {
     expect(referee.update(0.1, 0.8, two)).toMatchObject({ game: 'race', players: [0, 1] });
   });
   it('forgets the wish of somebody who leaves, and does not start without the one who wished', () => {
-    const cops = { kind: 'wish', wish: 'cops', course: '' } as const;
+    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [] } as const;
     const left = new Referee(() => 0);
     left.grant(cops, 2, 0);
     expect(left.update(0.1, 0.1, two, true)).toBeUndefined();
@@ -422,7 +449,7 @@ describe('the referee', () => {
   });
   it('gives each wish its own patience', () => {
     const referee = new Referee(() => 0),
-      race = { kind: 'wish', wish: 'race', course: COURSES[0].id } as const;
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [] } as const;
     // Number 3 has wished and is gone, without ever saying where it was. Number 1 comes in only now.
     referee.grant(race, 3, 0);
     referee.left(3, 0);
@@ -432,7 +459,7 @@ describe('the referee', () => {
   });
   it('tells about five times a second how it stands', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0, 0);
+    begun(referee);
     const told = watch(referee, READY + 2),
       phases = told.map((m) => m.phase);
     expect(told.length).toBeGreaterThan((READY + 2) * 4);
@@ -443,20 +470,75 @@ describe('the referee', () => {
   });
   it('does not wait with the start until it is time for the next message', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0, 0);
-    expect(referee.update(READY - 0.05, 0, two)?.phase).toBe('ready');
-    expect(referee.update(0.1, 0.1, two)?.phase).toBe('run');
-    expect(referee.update(0.05, 0.15, two)).toBeUndefined();
+    begun(referee);
+    expect(referee.update(0.1, 0.1, two)?.phase).toBe('ready');
+    expect(referee.update(READY + 0.1, 0.15, two)?.phase).toBe('run');
+    expect(referee.update(0.05, 0.2, two)).toBeUndefined();
   });
   it('says once that it is over, and the next match has another number', () => {
     const referee = new Referee(() => 0),
-      cops = { kind: 'wish', wish: 'cops', course: '' } as const;
+      cops = { kind: 'wish', wish: 'cops', course: '', rules: [] } as const;
     referee.grant(cops, 0, 0);
     watch(referee, 1);
     referee.grant({ ...cops, wish: 'stop' }, 0, 0);
     expect(watch(referee, 2, 1).map((m) => m.phase)).toEqual(['ended']);
     referee.grant(cops, 0, 0);
-    expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ready' });
+    expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ask' });
+  });
+  it('asks everybody, and only those play who have said yes', () => {
+    const four = [0, 1, 2, 3].map((id) => somebody(id)),
+      referee = new Referee(() => 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [] }, 2, 0);
+    expect(referee.update(0.1, 0, four)).toMatchObject({ phase: 'ask', asker: 2, yes: [2], players: [0, 1, 2, 3] });
+    referee.grant(says('no'), 1, 1);
+    referee.grant(says('yes'), 3, 1);
+    // Whoever has said yes stays with it, and the asker is not asked.
+    referee.grant(says('no'), 3, 1);
+    referee.grant(says('no'), 2, 1);
+    expect(referee.update(0.1, 1, four)).toMatchObject({ phase: 'ask', yes: [2, 3], players: [0, 2, 3] });
+    referee.grant(says('yes'), 0, 2);
+    expect(referee.update(0.1, 2, four)).toMatchObject({ phase: 'ready', robber: 0, players: [0, 2, 3] });
+    // Too late
+    referee.grant(says('yes'), 1, 3);
+    expect(referee.update(0.1, 3, four)?.players).toEqual([0, 2, 3]);
+  });
+  it('does not wait for ever for an answer, and nobody plays alone', () => {
+    const three = [0, 1, 2].map((id) => somebody(id)),
+      ask = (answers: ['yes' | 'no', number][], who = three) => {
+        const referee = new Referee(() => 0);
+        referee.grant({ kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [] }, 0, 0);
+        referee.update(0.1, 0, three);
+        for (const [answer, from] of answers) referee.grant(says(answer), from, 0.1);
+        referee.update(ASKED - 1, 1, who);
+        return referee.update(1.1, 2, who);
+      };
+    expect(ask([['yes', 1]])).toMatchObject({ phase: 'ready', players: [0, 1] });
+    expect(ask([])).toMatchObject({ phase: 'ended', result: 'nobody' });
+    const no = new Referee(() => 0);
+    no.grant({ kind: 'wish', wish: 'cops', course: '', rules: [] }, 0, 0);
+    no.update(0.1, 0, two);
+    no.grant(says('no'), 1, 0.1);
+    expect(no.update(0.1, 0.2, two)).toMatchObject({ phase: 'ended', result: 'nobody' });
+    // Without the one who wanted it there is no game.
+    const gone = new Referee(() => 0);
+    gone.grant({ kind: 'wish', wish: 'cops', course: '', rules: [] }, 0, 0);
+    gone.update(0.1, 0, three);
+    gone.grant(says('yes'), 1, 0.1);
+    expect(gone.update(0.1, 0.5, three.slice(1))).toMatchObject({ phase: 'ended' });
+  });
+  it('plays by the rules of the asker, and by the usual ones when they make no sense', () => {
+    const rulesOf = (rules: number[]) => {
+      const referee = new Referee(() => 0);
+      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules }, 0, 0);
+      referee.update(0.1, 0, two);
+      referee.grant(says('yes'), 1, 0);
+      return referee.update(0.1, 0.1, two)!;
+    };
+    expect(rulesOf([300, 20, 0.6, 2])).toMatchObject({ total: 300, rules: [300, 20, 0.6, 2] });
+    // What fits: with one player and two cars of the computer as many police as three players
+    expect(rulesOf([0, 3, 1, 2]).total).toBe(GET_AWAY[2]);
+    for (const nonsense of [[], [7, -4, 0, 99], [Number.NaN, 1e9, 5, 0.5]])
+      expect(readRules(rulesOf(nonsense).rules)).toEqual(USUAL);
   });
   it('does not break the game of somebody else with a course that does not exist', () => {
     const gather = vi.fn(),
@@ -492,13 +574,22 @@ describe('whatever happens in a room', () => {
           referee.left(some, car.gates);
           cars.delete(some);
         } else if (what < 0.06)
-          referee.grant({ kind: 'wish', wish: chance() < 0.7 ? 'race' : 'cops', course: COURSES[0].id }, 0, now);
-        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '' }, 0, now);
+          referee.grant(
+            { kind: 'wish', wish: chance() < 0.7 ? 'race' : 'cops', course: COURSES[0].id, rules: [60, 3, 0.6, 3] },
+            0,
+            now,
+          );
+        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '', rules: [] }, 0, now);
         else if (what < 0.1) car.paused = !car.paused;
         else if (what < 0.15) car.gates = FINISHED;
+        else if (what < 0.5)
+          referee.grant({ kind: 'wish', wish: chance() < 0.85 ? 'yes' : 'no', course: '', rules: [] }, some, now);
+        else if (what < 0.52) car.grabbed = Math.floor(chance() * 4);
         now += 0.25;
         const state = referee.update(0.25, now, [...cars.values()]);
-        if (!state) continue;
+        if (!state || state.phase === 'ask' || state.phase === 'ended') continue;
+        // Nobody plays who has not said yes.
+        for (const id of state.players) expect(state.yes).toContain(id);
         // A new match: everybody begins at the first gate, and whoever comes later is not in it.
         if (state.phase === 'ready') {
           for (const c of cars.values()) c.gates = 0;
@@ -812,6 +903,7 @@ const news = (more: Partial<CarState> = {}): CarState => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  grabbed: 0,
   ...more,
 });
 const game = { stage: { scene: new Group() }, save: { car: 'bean', horn: 'beep' } } as never;
@@ -1035,7 +1127,7 @@ describe('bumps between players', () => {
 
 describe('what others hear of the own car', () => {
   const physics = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 1, pitch: 0, roll: 0, yawRate: 1, steer: 0 },
-    progress = { gates: 2, ahead: 50 },
+    progress = { gates: 2, ahead: 50, grabbed: 0 },
     say = (ride: string, resting: boolean) => {
       const player = {
           physics: { ...physics, airborne: true },

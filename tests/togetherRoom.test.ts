@@ -1,10 +1,11 @@
 import { Group } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Friend } from '../src/dev/friends';
+import type { Question } from '../src/game/together/matchPlay';
 import { Together } from '../src/game/together/together';
 import type { CarState } from '../src/link/messages';
 import { COURSES } from '../src/rules/jobs';
-import { BEATEN_COINS, FINISHED, READY } from '../src/rules/together';
+import { ASKED, BEATEN_COINS, FINISHED, READY } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 
 /**
@@ -13,7 +14,20 @@ import { CAR_SPECS } from '../src/vehicles/catalog';
  */
 
 // Painting a car needs a browser.
-vi.mock('../src/vehicles/carMesh', () => ({ CarMesh: class {} }));
+vi.mock('../src/vehicles/carMesh', () => ({
+  CarMesh: class {
+    root = new Group();
+    body = new Group();
+    broken = false;
+    constructor(readonly spec: unknown) {}
+    decorate() {}
+    repair() {}
+    update() {}
+    sitInside() {}
+    dispose() {}
+    setColor() {}
+  },
+}));
 
 /** Seconds until the next look of the referee. */
 const LOOK = 0.1;
@@ -30,6 +44,7 @@ afterEach(() => {
 });
 
 function computer() {
+  let question: Question | undefined;
   const nothing = () => {},
     /** Every sound, and everything else that nobody asks about here. */
     silent = new Proxy({}, { get: () => nothing }),
@@ -49,22 +64,27 @@ function computer() {
     },
     physics = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0, yawRate: 0, steer: 0 },
     gathered = vi.fn(),
+    /** Police cars that were called, one entry for each change. */
+    helped: number[] = [],
     together = new Together(
       {
         save,
         sound: silent,
         hud: { toast: (title: string, text = '') => told.push(`${title} ${text}`) },
-        stage: { scene: new Group() },
+        stage: { scene: new Group(), camera: new Group() },
         store: nothing,
       } as never,
       {
         player: { physics, spec: CAR_SPECS[0], velocity: 0, damage: 0, paint: 0xf2553d },
         jobs,
-        police: { police: { cars: [] } },
+        police: { police: { cars: [], help: (cars: number) => helped.push(cars), sendHome: () => helped.push(0) } },
         traffic: none,
         countryTraffic: none,
-        playing: false,
+        running: true,
         gather: gathered,
+        ask: (q?: Question) => {
+          question = q;
+        },
         leaveRide: nothing,
         cheer: nothing,
       } as never,
@@ -74,6 +94,10 @@ function computer() {
     save,
     told,
     gathered,
+    helped,
+    get question() {
+      return question;
+    },
     get match() {
       return together.match.state;
     },
@@ -82,7 +106,8 @@ function computer() {
     },
   };
 }
-const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id } as const;
+const YES = { kind: 'wish', wish: 'yes', course: '', rules: [] } as const;
+const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [] } as const;
 
 describe('between two looks of the referee', () => {
   /** A race of three that has begun. */
@@ -95,6 +120,9 @@ describe('between two looks of the referee', () => {
     };
     alive();
     one.say(RACE);
+    alive();
+    host.question!.answer(true);
+    two.say(YES);
     for (let t = 0; t < READY + 1; t += LOOK) alive();
     expect(host.match).toMatchObject({ phase: 'run', players: [0, 1, 2] });
     return { host, one, two };
@@ -137,6 +165,70 @@ describe('between two looks of the referee', () => {
     expect(host.match).toMatchObject({ players: [0, 2] });
     expect(host.match!.list.map(([who]) => who)).toEqual([2]);
   });
+  it('a question comes, and goes away with the answer or when it is too late', () => {
+    const host = computer(),
+      [one, two] = [new Friend(host.together), new Friend(host.together)];
+    const alive = (seconds: number) => {
+      for (let t = 0; t < seconds; t += LOOK) {
+        for (const f of [one, two]) f.show({});
+        pass(LOOK);
+      }
+    };
+    alive(LOOK);
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [180, 10, 1, 2] });
+    alive(LOOK);
+    expect(host.question?.title).toMatch(/Yellow Bean asks.*cops and robbers/);
+    expect(host.question?.text).toBe('3 minutes · 10 seconds head start · 2 extra police cars');
+    // Nobody is brought anywhere before everybody has answered.
+    alive(2);
+    expect(host.gathered).not.toHaveBeenCalled();
+    host.question!.answer(false);
+    alive(0.5);
+    expect(host.question).toBeUndefined();
+    two.say(YES);
+    alive(READY + 1);
+    // The others play without this one.
+    expect(host.match).toMatchObject({ phase: 'run', players: [1, 2] });
+    expect(host.gathered).not.toHaveBeenCalled();
+    expect(host.together.match.playing).toBe(false);
+    one.say({ ...YES, wish: 'stop' });
+    alive(1);
+    // The next one, and this time nobody answers.
+    two.say(RACE);
+    alive(LOOK);
+    expect(host.question?.text).toMatch(/A race/);
+    alive(ASKED + 1);
+    expect(host.question).toBeUndefined();
+    expect(host.match).toBeUndefined();
+  });
+  it('the police of the computer come to the robber, and go home when the round is over', () => {
+    const host = computer(),
+      one = new Friend(host.together);
+    const alive = (seconds: number, state: Partial<CarState> = {}) => {
+      for (let t = 0; t < seconds; t += LOOK) {
+        // Its pictures go on, so it is no break.
+        host.together.before(LOOK);
+        one.show({ x: 900, ...state });
+        pass(LOOK);
+      }
+    };
+    alive(LOOK);
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [60, 3, 1, 3] });
+    alive(LOOK);
+    host.question!.answer(true);
+    alive(READY - 1);
+    expect(host.helped).toEqual([]);
+    alive(2);
+    // This computer has the lowest number, so it is the first robber.
+    expect(host.helped).toEqual([3]);
+    alive(61);
+    expect(host.match).toMatchObject({ phase: 'over', result: 'away' });
+    expect(host.helped).toEqual([3, 0]);
+    // In the next round it is one of the police, and the cars come to the other computer.
+    alive(30);
+    expect(host.match).toMatchObject({ phase: 'run', robber: 1 });
+    expect(host.helped).toEqual([3, 0]);
+  });
   it('a wish leaves together with whoever had it', () => {
     const host = computer(),
       [one, two] = [new Friend(host.together), new Friend(host.together)];
@@ -163,7 +255,7 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
     return seed / 2147483647;
   };
   const seen = { races: 0, wins: 0, gone: 0, waits: 0 };
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 80; seed++) {
     const chance = dice(seed * 7919),
       host = computer(),
       where = `seed ${seed}`;
@@ -219,8 +311,13 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
         } else if (what < 0.1 && g.here && !g.stuck) finish(id, g);
         else if (what < 0.13) host.finish();
         else if (what < 0.135) g.stuck = true;
-        else if (what < 0.15) g.stuck = false;
-        else if (what < 0.18) g.state.paused = !g.state.paused;
+        else if (what < 0.15) {
+          // Its first word: somebody who stays silent for too long is thrown out.
+          g.stuck = false;
+          show(g);
+        } else if (what < 0.18) g.state.paused = !g.state.paused;
+        else if (what < 0.3 && !g.stuck) g.friend.say({ ...YES, wish: chance() < 0.85 ? 'yes' : 'no' });
+        else if (what < 0.34) host.question?.answer(chance() < 0.85);
         else if (!g.stuck) show(g);
       }
       const purse = host.save.money,
@@ -244,7 +341,7 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
       if (state.id !== match) {
         expect(
           wishers.some((id) => state.players.includes(id)),
-          where,
+          `${where} step ${step} ${JSON.stringify(state)} ${wishers} before ${JSON.stringify(before)}`,
         ).toBe(true);
         wishers = [];
         match = state.id;

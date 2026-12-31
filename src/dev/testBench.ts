@@ -227,6 +227,10 @@ export class TestBench {
   pause() {
     this.game.pause();
   }
+  /** The question of another player is on the screen. */
+  get asking() {
+    return this.game.screens.asking;
+  }
   showTitle() {
     this.game.screens.title();
   }

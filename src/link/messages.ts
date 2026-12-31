@@ -37,6 +37,8 @@ export interface CarState {
   /** In a race: gates passed, and metres to the next one. */
   gates: number;
   ahead: number;
+  /** Police cars of the computer that are at the bumper of this one now. */
+  grabbed: number;
 }
 /** Everything that all players share: other cars, the train and the time of day. Only one computer sends it. */
 export interface WorldState {
@@ -93,18 +95,28 @@ export interface MatchState {
   /** A new number for every game. */
   id: number;
   game: 'cops' | 'race';
-  /** `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`: there is no game any more. */
-  phase: 'ready' | 'run' | 'over' | 'ended';
+  /**
+   * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
+   * there is no game any more.
+   */
+  phase: 'ask' | 'ready' | 'run' | 'over' | 'ended';
+  /** Who has started it, and who has said yes, the asker first. */
+  asker: number;
+  yes: number[];
+  /** What the asker has chosen, see `packRules` in `rules/together.ts`. */
+  rules: number[];
   /** Rounds of cops and robbers, from 0. */
   round: number;
-  /** Seconds: until the start, or in cops and robbers until the robber has won. In a race those since the start. */
+  /** Seconds: until nobody is asked any more, until the start, or in cops and robbers until the robber has won. In a race those since the start. */
   clock: number;
   total: number;
+  /** Those who play. In `ask` those who have not said no. */
   players: number[];
   robber: number;
   /** How nearly the robber is caught, 0..1. */
   held: number;
-  result: '' | 'away' | 'caught';
+  /** `nobody`: only the asker wanted to play. */
+  result: '' | 'away' | 'caught' | 'nobody';
   /** Which street or course. */
   place: number;
   course: string;
@@ -116,11 +128,13 @@ export interface MatchState {
   /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. */
   list: number[][];
 }
-/** Somebody would like to start or to stop a game. */
+/** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'stop';
+  wish: 'cops' | 'race' | 'stop' | 'yes' | 'no';
   course: string;
+  /** Only for cops and robbers. */
+  rules: readonly number[];
 }
 /**
  * Between two computers that get to know each other. The room deals with these itself. `hello` and `no` have to stay as they are for
@@ -195,6 +209,8 @@ const DRIVER = [metres, metres, metres, angle, speed, within(10), speed, speed, 
   POLICE = row(metres, metres, metres, angle, speed, angle),
   /** Metres along the line, speed, throttle */
   TRAIN = row(metres, speed, share),
+  /** Seconds, head start, how hard to catch, police of the computer. Which values are possible is known to the referee. */
+  RULES = row(seconds, seconds, within(10), within(10)),
   /** Speed along x and z, spin */
   SLIDE = full(row(speed, speed, angle));
 /** Every number only once: a player who stands in a list twice would count twice. `who` finds the number in an entry. */
@@ -241,6 +257,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     swims: count,
     gates: count,
     ahead: within(1e5),
+    grabbed: count,
   },
   sky: { hour: within(24), passes: yesOrNo, choice: count },
   world: {
@@ -258,21 +275,24 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   match: {
     id: count,
     game: oneOf('cops', 'race'),
-    phase: oneOf('ready', 'run', 'over', 'ended'),
+    phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
+    asker: count,
+    yes: once(list(count, MOST_PLAYERS)),
+    rules: RULES,
     round: count,
     clock: seconds,
     total: seconds,
     players: once(list(count, MOST_PLAYERS)),
     robber: count,
     held: share,
-    result: oneOf('', 'away', 'caught'),
+    result: oneOf('', 'away', 'caught', 'nobody'),
     place: count,
     course: text,
     cars: once(list(full(row(count, text, color)), MOST_PLAYERS), first),
     // Who, and how many seconds
     list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
-  wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
+  wish: { wish: oneOf('cops', 'race', 'stop', 'yes', 'no'), course: text, rules: RULES },
 };
 
 /**

@@ -39,6 +39,7 @@ const STANDING: CarState = {
   swims: 0,
   gates: 0,
   ahead: 0,
+  grabbed: 0,
 };
 
 /** Somebody who only pretends to sit at another computer: for photos, and to measure how much work the others are. */

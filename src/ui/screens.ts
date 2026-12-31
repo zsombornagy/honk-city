@@ -14,7 +14,7 @@ import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { otherRow } from './rows';
 import { controlsScreen, settingsScreen } from './settingsScreens';
-import { codeScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
+import { codeScreen, copsScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
 
 export interface Task {
   icon: string;
@@ -110,6 +110,9 @@ const PIN_STEP = 0.02,
   PIN_SPEED = 0.5;
 const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
+/** Milliseconds in which a question that comes up while driving hears nothing. */
+const QUIET = 900;
+
 /** What a button is called, without what it is waiting for. */
 const nameOf = (item?: HTMLElement) => item?.dataset.name ?? item?.textContent;
 
@@ -121,6 +124,10 @@ export class Screens {
   private column?: number;
   /** The paddles move the selected slider. */
   private holding = false;
+  /** Until then keys do nothing: somebody who honks while a question comes up has not answered it. */
+  private deafUntil = 0;
+  /** The question of another player is on the screen. */
+  asking = false;
   private onBack?: () => void;
   /** While a pin is moved over the map, everything else has to wait. */
   private aiming?: { key(k: MenuKey): void; move(right: number, down: number): void; middle?: number };
@@ -157,6 +164,7 @@ export class Screens {
   /** Somebody has come or left, or there is something to say about it. */
   togetherChanged?: () => void;
   close() {
+    this.asking = false;
     this.devicesChanged = this.togetherChanged = undefined;
     this.el?.remove();
     this.el = undefined;
@@ -192,6 +200,7 @@ export class Screens {
     if (right || down) aiming.move(right * PIN_SPEED * dt, down * PIN_SPEED * dt);
   }
   key(k: MenuKey) {
+    if (performance.now() < this.deafUntil) return;
     if (this.aiming) {
       this.aiming.key(k);
       return;
@@ -373,6 +382,30 @@ export class Screens {
       back,
     );
   }
+  /** Another player would like to play something. */
+  question({ title, text, answer }: { title: string; text: string; answer(plays: boolean): void }) {
+    const say = (plays: boolean) => () => {
+      answer(plays);
+      this.host.play();
+    };
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h('h2', {}, title),
+          h('p', {}, text),
+          h('div', { class: 'row' }, button('👍 Yes, I play', say(true), 'main'), button('👎 Not now', say(false))),
+          h('small', {}, 'Your job ends when the game begins. With “Not now” you just drive on.'),
+        ),
+      ),
+      say(false),
+    );
+    this.asking = true;
+    this.deafUntil = performance.now() + QUIET;
+  }
   /** Several computers in one city. It draws itself again when somebody comes. */
   together(back: () => void, focus = 1) {
     const { together } = this.host;
@@ -391,7 +424,8 @@ export class Screens {
             again,
             1,
           ),
-        race: () => this.show(raceScreen(together, again, again), again, 1),
+        race: () => this.show(raceScreen(together, again, play), again, 1),
+        cops: () => this.show(copsScreen(together, again, play), again, `.start`),
         play,
       }),
       back,

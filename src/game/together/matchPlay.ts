@@ -2,15 +2,22 @@ import { clockText } from '../../core/text';
 import type { CarState, MatchState } from '../../link/messages';
 import type { Job } from '../../rules/jobs';
 import { COURSES, jobById } from '../../rules/jobs';
-import { type Contender, FINISHED, placeOf, placeText, prize, racers, standings } from '../../rules/together';
+import {
+  type Contender,
+  FINISHED,
+  placeOf,
+  placeText,
+  prize,
+  racers,
+  readRules,
+  rulesText,
+  standings,
+} from '../../rules/together';
 import type { Point, Stand } from '../../world/plan';
 import type { GameContext } from '../context';
 import type { Destination, JobDirector } from '../jobDirector';
 import type { PlayerCar } from '../playerCar';
 import { startPlace } from './startPlaces';
-
-/** The police drive off so many seconds after the robber. */
-const HEAD_START = 3;
 
 /** What the games need from everything around them. */
 export interface MatchWorld {
@@ -21,6 +28,15 @@ export interface MatchWorld {
   stateOf(id: number): (Point & Pick<CarState, 'paused'>) | undefined;
   /** Out of every menu, job, plane and chase, and to this place. */
   gather(place: Stand): void;
+  /** Shows a question with two answers, or takes it away when it is too late for one. */
+  ask(question?: Question): void;
+  /** Police cars of the computer come after this player, or drive home. */
+  help(cars: number, headStart: number): void;
+}
+export interface Question {
+  title: string;
+  text: string;
+  answer(plays: boolean): void;
 }
 
 /** A game of several players, as it is seen by one of them. The rules are with the referee, see `rules/together.ts`. */
@@ -34,18 +50,22 @@ export class MatchPlay {
   /** The robber, for the arrows of the police. */
   private readonly target: Destination = { x: 0, z: 0, icon: '🦝', name: 'The robber' };
   private count = 0;
+  /** The game about which this player is asked now. */
+  private asked = 0;
+  private helped = false;
 
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
     private readonly jobs: JobDirector,
     private readonly world: MatchWorld,
+    private readonly answer: (plays: boolean) => void = () => {},
   ) {}
 
   /** This player takes part. */
   get playing(): boolean {
     const { state } = this;
-    return !!state && state.phase !== 'ended' && state.players.includes(this.world.me);
+    return !!state && state.phase !== 'ended' && state.phase !== 'ask' && state.players.includes(this.world.me);
   }
   private get isRobber() {
     return this.state?.game === 'cops' && this.state.robber === this.world.me;
@@ -55,7 +75,12 @@ export class MatchPlay {
     const { state } = this;
     if (!state || !this.playing) return false;
     if (state.phase === 'ready') return true;
-    return state.phase === 'run' && state.game === 'cops' && !this.isRobber && state.total - state.clock < HEAD_START;
+    return (
+      state.phase === 'run' &&
+      state.game === 'cops' &&
+      !this.isRobber &&
+      state.total - state.clock < readRules(state.rules).headStart
+    );
   }
   /** The police have a hand on the car already. */
   get held(): boolean {
@@ -63,7 +88,8 @@ export class MatchPlay {
   }
   badgeOf(id: number): string {
     const { state } = this;
-    if (state?.game !== 'cops' || state.phase === 'ended' || !state.players.includes(id)) return '';
+    if (state?.game !== 'cops' || state.phase === 'ended' || state.phase === 'ask' || !state.players.includes(id))
+      return '';
     return id === state.robber ? '🦝' : '🚓';
   }
   /** How far this player is in the race. */
@@ -82,6 +108,8 @@ export class MatchPlay {
     // Somebody comes in when a game is over already.
     if (state.phase === 'ended' && !before) return;
     this.state = state;
+    this.askWhether(state);
+    this.callHelpers(state);
     if (state.phase === 'ended') {
       this.finish(before);
       return;
@@ -102,16 +130,49 @@ export class MatchPlay {
       this.tell(state);
     }
   }
+  /** Somebody would like to play. The question goes away with its answer, or when it is decided without this player. */
+  private askWhether({ id, phase, asker, yes, players, game, course, rules }: MatchState) {
+    const { me } = this.world,
+      open = phase === 'ask' && players.includes(me) && !yes.includes(me);
+    if (!open) {
+      if (this.asked) this.world.ask();
+      this.asked = 0;
+      return;
+    }
+    if (this.asked === id) return;
+    this.asked = id;
+    const race = COURSES.find((c) => c.id === course)?.name;
+    this.game.sound.pop();
+    this.world.ask({
+      title: `${this.nameOf(asker)} asks: do you play ${game === 'race' ? 'along' : 'cops and robbers'}?`,
+      text: game === 'race' ? `🏁 A race: ${race}` : rulesText(readRules(rules)),
+      answer: this.answer,
+    });
+  }
+  /** The robber brings the police of the computer along: they need to know every moment where that car is. */
+  private callHelpers(state: MatchState) {
+    const { helpers, headStart } = readRules(state.rules),
+      needed = this.playing && state.phase === 'run' && this.isRobber && helpers > 0;
+    if (needed === this.helped) return;
+    this.helped = needed;
+    this.world.help(needed ? helpers : 0, headStart);
+  }
   /** The room is closed. */
   clear() {
     const before = this.state;
     this.state = undefined;
+    if (this.asked) this.world.ask();
+    if (this.helped) this.world.help(0, 0);
+    this.asked = 0;
+    this.helped = false;
     // The next room counts its games from the beginning again.
     this.gathered = this.told = this.running = '';
     if (before) this.finish();
   }
   private finish(before?: MatchState) {
     this.endJob();
+    if (before?.phase === 'ask' && before.asker === this.world.me && this.state?.result === 'nobody')
+      this.game.hud.toast('🙈 Nobody wants to play right now', '', true, 4);
     if (this.jobs.destination === this.target) this.jobs.destination = undefined;
     const [best] = before?.game === 'cops' ? before.list : [];
     if (before && best && before.list.length > 1)
@@ -193,6 +254,11 @@ export class MatchPlay {
   update() {
     const { state, jobs } = this,
       { hud, sound } = this.game;
+    if (state?.phase === 'ask' && state.asker === this.world.me)
+      hud.showJob(
+        '🙋 You have asked the others',
+        `${state.yes.length - 1} of ${state.players.length - 1} said yes · ${Math.ceil(state.clock)}`,
+      );
     if (!state || !this.playing) return;
     if (state.phase === 'ready') {
       const left = Math.ceil(state.clock);

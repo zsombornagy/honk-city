@@ -1,7 +1,7 @@
 import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { COURSES } from './jobs';
-import { type Contender, Match } from './together';
+import { type Contender, Match, readRules } from './together';
 
 /** Seconds between two messages about a match that goes on. */
 const EVERY = 0.2;
@@ -27,7 +27,8 @@ export class Referee {
     if (wish.wish === 'stop') {
       this.wishes.clear();
       this.match?.stop();
-    } else if (
+    } else if (wish.wish === 'yes' || wish.wish === 'no') this.match?.answer(from, wish.wish === 'yes');
+    else if (
       !this.match &&
       !this.wishes.has(from) &&
       (wish.wish === 'cops' || COURSES.some((c) => c.id === wish.course))
@@ -50,16 +51,17 @@ export class Referee {
       if (coming && now < wish.until) return;
       this.wishes.delete(from);
       if (players.includes(from)) {
-        this.start(wish, players, everybody);
+        this.start(wish, from, players, everybody);
         return;
       }
     }
   }
-  private start(wish: WishMessage, players: readonly number[], everybody: readonly Contender[]) {
+  private start(wish: WishMessage, asker: number, players: readonly number[], everybody: readonly Contender[]) {
     this.wishes.clear();
-    if (this.match || wish.wish === 'stop' || players.length < 2) return;
+    const { wish: game, course, rules } = wish;
+    if (this.match || (game !== 'cops' && game !== 'race') || players.length < 2) return;
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
-    this.match = new Match(++this.count, wish.wish, players, this.place, wish.course, cars);
+    this.match = new Match(++this.count, game, players, this.place, course, cars, { asker, rules: readRules(rules) });
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */
   update(dt: number, now: number, everybody: readonly Contender[], coming = false): MatchState | undefined {

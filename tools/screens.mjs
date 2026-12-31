@@ -19,7 +19,7 @@ if (!process.env.GAME_URL) {
   }
   await mkdir(FOLDER, { recursive: true });
   const start = Date.now();
-  const good = await runParts(process.argv[1], WORKERS, { atOnce: 4, args: (worker) => [worker, ...names] });
+  const good = await runParts(process.argv[1], WORKERS, { args: (worker) => [worker, ...names] });
   // Another folder may hold files of somebody else, so only the album itself is tidied.
   if (FOLDER === ALBUM) {
     for (const f of await readdir(ALBUM))

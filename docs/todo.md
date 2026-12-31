@@ -41,10 +41,10 @@ tells about itself in the news, and its group goes away here some versions later
 
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
-- [ ] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
-- [ ] The others are asked, and can say yes or no, before a game begins.
-- [ ] Extra police cars that the computer drives can help the police.
-- [ ] In a room with others the menu does not stop the world.
+- [~] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
+- [~] The others are asked, and can say yes or no, before a game begins.
+- [~] Extra police cars that the computer drives can help the police.
+- [~] In a room with others the menu does not stop the world.
 
 ## 2.18.0 · Real police cars, traffic and water
 

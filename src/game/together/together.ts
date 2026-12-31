@@ -7,6 +7,7 @@ import { COURSES } from '../../rules/jobs';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import type { Contender } from '../../rules/together';
+import { type CopsRules, packRules, USUAL } from '../../rules/together';
 import type { MapPin } from '../../ui/mapPins';
 import { type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
@@ -23,7 +24,7 @@ import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
 import { Bumps } from './bumps';
 import { bumperOf } from './contact';
-import { MatchPlay } from './matchPlay';
+import { MatchPlay, type MatchWorld, type Question } from './matchPlay';
 import { OthersPolice, policeNews } from './othersPolice';
 import { OwnCar } from './ownCar';
 import { Players } from './players';
@@ -53,9 +54,11 @@ export interface TogetherParts {
   readonly traffic: Traffic;
   readonly countryTraffic: CountryTraffic;
   readonly train?: TrainTrips;
-  /** No menu is open. */
-  readonly playing: boolean;
+  /** The world moves on this computer, perhaps behind a menu. */
+  readonly running: boolean;
   gather(place: Stand): void;
+  /** Asks this player something, or takes the question away. */
+  ask(question?: Question): void;
   /** Back into the car. */
   leaveRide(): void;
   /** People who see a car that honks. */
@@ -109,14 +112,14 @@ export class Together implements TogetherView {
       },
       get resting() {
         // A browser stops the pictures of a covered window, sometimes without saying so.
-        return !parts.playing || together.now - together.lastFrame > STUCK;
+        return !parts.running || together.now - together.lastFrame > STUCK;
       },
     });
     this.own = new OwnCar(game, player);
     this.bumps = new Bumps(player);
     this.world = new SharedWorld(parts);
     this.squads = new OthersPolice(game, player);
-    this.match = new MatchPlay(game, player, jobs, {
+    const world: MatchWorld = {
       get me() {
         return together.players.me;
       },
@@ -129,7 +132,10 @@ export class Together implements TogetherView {
         return o?.here ? { x: o.x, z: o.z, paused: o.paused } : undefined;
       },
       gather: (place) => parts.gather(place),
-    });
+      ask: (question) => parts.ask(question),
+      help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),
+    };
+    this.match = new MatchPlay(game, player, jobs, world, (plays) => this.reply(plays));
     lobby.onEnter = (room) => this.enter(room);
     lobby.onLeave = () => this.quit();
     lobby.onTrouble = (trouble) => game.hud.toast(`👋 ${troubleText(trouble)}`, '', false, 6);
@@ -363,11 +369,18 @@ export class Together implements TogetherView {
   }
   private sendCar(now: number, braking: boolean) {
     const { resting } = this.players;
-    this.send(this.own.state(now, { resting, braking }, this.world.trainRow, this.match.progress));
+    this.send(
+      this.own.state(now, { resting, braking }, this.world.trainRow, { ...this.match.progress, grabbed: this.grabbed }),
+    );
   }
 
   // ---- Also while a menu is open ----------------------------------------------------------------
 
+  /** Police cars of the computer that have a hold of this car. */
+  private get grabbed() {
+    const { helpers, holding } = this.parts.police.police;
+    return helpers ? holding : 0;
+  }
   private beat() {
     const { now, players } = this,
       dt = Math.min(2, now - this.lastBeat);
@@ -406,6 +419,7 @@ export class Together implements TogetherView {
         speed: player.velocity,
         paused: players.resting,
         swims: own.swims,
+        grabbed: this.grabbed,
         ...this.match.progress,
       },
       ...players.here.map(([id, o]) => o.contender(id, now)),
@@ -436,7 +450,16 @@ export class Together implements TogetherView {
         : [],
       coming: players.coming,
       playing: match.state?.game,
+      asking: match.state?.phase === 'ask',
     };
+  }
+  /** To the question of another player. */
+  reply(plays: boolean) {
+    this.wish({ kind: 'wish', wish: plays ? 'yes' : 'no', course: '', rules: [] });
+  }
+  /** Somebody else is in the room: then a menu does not stop the world. */
+  get inCompany() {
+    return this.active && this.players.count > 0;
   }
   get courses() {
     return COURSES.map(({ id, name }) => ({ id, name }));
@@ -450,11 +473,13 @@ export class Together implements TogetherView {
   leave() {
     this.lobby.leave();
   }
+  /** What this player has chosen last for cops and robbers. */
+  readonly rules: CopsRules = { ...USUAL };
   start(game: 'cops' | 'race', course = '') {
-    this.wish({ kind: 'wish', wish: game, course });
+    this.wish({ kind: 'wish', wish: game, course, rules: game === 'cops' ? packRules(this.rules) : [] });
   }
   stop() {
-    this.wish({ kind: 'wish', wish: 'stop', course: '' });
+    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [] });
   }
   /** Anybody may choose a game. The referee starts it. */
   private wish(wish: WishMessage) {

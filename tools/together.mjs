@@ -9,7 +9,7 @@ import { runParts, serve } from './browser.mjs';
 
 const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments'];
 const [part] = process.argv.slice(2);
-if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
+if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 1 })) ? 0 : 1);
 
 const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 const failed = [];
@@ -73,7 +73,8 @@ async function computer(car) {
         const now = performance.now(),
           dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        if (dt > 0) bench.run(dt, () => window.drive, false, 1 / dt);
+        // A computer that is stuck: no pictures, and nothing moves.
+        if (dt > 0 && !window.stuck) bench.run(dt, () => window.drive, false, 1 / dt);
         window.each?.(dt);
       }, 16);
     },
@@ -91,6 +92,15 @@ async function computer(car) {
     money: () => ask(() => window.bench.save.money),
     toasts: () => ask(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent)),
   };
+}
+/** Says yes or no to the question of another player, with the keys. It hears nothing for the first moment. */
+async function answer(c, plays = true) {
+  await until('the question', () => c.ask(() => window.bench.asking), 5);
+  await wait(1);
+  if (!plays) await c.page.keyboard.press('ArrowRight');
+  await wait(0.05);
+  await c.page.keyboard.press('Enter');
+  await until('the answer', async () => !(await c.ask(() => window.bench.asking)), 3);
 }
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 async function openRoom(referee) {
@@ -210,10 +220,29 @@ const tests = {
       assert.ok(worst < middle * 0.8 + 3, `a jump: ${worst.toFixed(1)} m/s more than the usual ${middle.toFixed(1)}`);
       return `${off.toFixed(2)} m apart at ${real.v.toFixed(0)} m/s`;
     });
-    await check('a menu shows as a break, and the other one drives on', async () => {
+    await check('a menu does not stop the world: the car rolls to a stop, and that is no break', async () => {
+      await stand(b, 'Cabbage Road', 60, 14);
       await b.ask(() => window.bench.pause());
-      await until('the sign', async () => (await a.see()).others[0].paused);
+      const before = await b.me();
+      await wait(2.5);
+      const after = await b.me(),
+        [seen] = (await a.see()).others;
+      assert.ok(
+        apart(before, after) > 3 && after.v < 0.5,
+        `${apart(before, after).toFixed(1)} m, ${after.v.toFixed(1)} m/s`,
+      );
+      assert.ok(!seen.paused && apart(seen, after) < 1, JSON.stringify(seen));
+      assert.equal(await b.ask(() => window.bench.playing), false);
       await b.ask(() => window.bench.play());
+    });
+    await check('a computer without pictures shows as a break, and the other one drives on', async () => {
+      await b.ask(() => {
+        window.stuck = true;
+      });
+      await until('the sign', async () => (await a.see()).others[0].paused);
+      await b.ask(() => {
+        window.stuck = false;
+      });
       await until('no sign', async () => !(await a.see()).others[0].paused);
     });
     await check('whoever rams a friend moves both cars, and none is inside of the other', async () => {
@@ -298,15 +327,28 @@ const tests = {
       assert.ok(Math.abs(p.train - q.train) < 3, `the train is ${Math.abs(p.train - q.train).toFixed(1)} m apart`);
       assert.ok(Math.abs(p.hour - q.hour) < 0.02, `${p.hour} and ${q.hour}`);
     });
-    await check('when the referee opens a menu, the traffic of the other one goes on', async () => {
+    await check('when the referee opens a menu, it goes on driving the traffic of everybody', async () => {
+      const before = await cars(b);
       await a.ask(() => window.bench.pause());
+      await wait(2);
+      const moved = (await cars(b)).city.filter((c, i) => apart(c, before.city[i]) > 5).length;
+      assert.ok(moved > 8, `only ${moved} cars moved`);
+      assert.ok((await a.see()).leads);
+      await a.ask(() => window.bench.play());
+    });
+    await check('when the referee is stuck, the traffic of the other one goes on', async () => {
+      await a.ask(() => {
+        window.stuck = true;
+      });
       await until('the other one leads', async () => (await b.see()).leads);
       const before = await cars(b);
       await wait(2);
       const after = await cars(b),
         moved = after.city.filter((c, i) => apart(c, before.city[i]) > 5).length;
       assert.ok(moved > 8, `only ${moved} cars moved`);
-      await a.ask(() => window.bench.play());
+      await a.ask(() => {
+        window.stuck = false;
+      });
       await until('the referee leads again', async () => !(await b.see()).leads && (await a.see()).leads);
       await wait(0.6);
       const { city } = await compare(),
@@ -370,11 +412,39 @@ const tests = {
 
   async games() {
     const [a, b] = await pair();
+    await check('whoever is asked can say no, and then nobody is brought anywhere', async () => {
+      await stand(a, 'Cabbage Road', 60);
+      const before = await a.me();
+      await b.ask(() => window.bench.together.start('cops'));
+      await until('the question', () => a.ask(() => window.bench.asking), 5);
+      assert.match(
+        await a.ask(() => document.querySelector('.screen').textContent),
+        /cops and robbers\?.*seconds head start/,
+      );
+      assert.match(await b.ask(() => document.querySelector('.job').textContent), /0 of 1 said yes/);
+      // A horn that was meant for the road is no answer.
+      await a.page.keyboard.press('Enter');
+      await wait(0.2);
+      assert.ok(await a.ask(() => window.bench.asking), 'answered by mistake');
+      await answer(a, false);
+      await until('nobody plays', async () => !(await a.match()) && !(await b.match()));
+      assert.ok((await b.toasts()).some((t) => /Nobody wants/.test(t)));
+      assert.ok(apart(before, await a.me()) < 2 && (await a.ask(() => window.bench.playing)));
+    });
     await check('cops and robbers brings both to the start, and holds them there', async () => {
       await stand(b, 'Cabbage Road', 100);
       await a.ask(() => window.bench.pause());
-      await b.ask(() => window.bench.together.start('cops'));
-      await until('both know of it', async () => (await a.match()) && (await b.match()));
+      await b.ask(() => {
+        const { together } = window.bench;
+        Object.assign(together.rules, { seconds: 120, helpers: 2 });
+        together.start('cops');
+      });
+      await answer(a);
+      await until(
+        'both know of it',
+        async () => (await a.match())?.phase === 'ready' && (await b.match())?.phase === 'ready',
+      );
+      assert.equal((await b.match()).total, 120);
       await wait(1);
       for (const c of [a, b])
         await c.ask(() => {
@@ -388,12 +458,20 @@ const tests = {
       assert.deepEqual([(await b.see()).others[0].badge, (await a.see()).others[0].badge], ['🦝', '🚓']);
       assert.ok(await a.ask(() => window.bench.playing), 'the referee is still in the menu');
     });
-    await check('the police need some seconds at the bumper, and then they have the robber and get coins', async () => {
+    await check('police cars of the computer come to the robber, and both see them', async () => {
       await until('go', async () => (await b.match()).phase === 'run', 9);
       for (const c of [a, b])
         await c.ask(() => {
           window.drive = { gas: 0, brake: 0, handbrake: true };
         });
+      // The other player far away, so that only those cars are near.
+      await b.ask(() => window.bench.place(200, 200, 0));
+      await until('two cars', async () => (await b.see()).police.length === 2, 20);
+      const mine = await a.ask(() => window.bench.police.cars.filter((c) => c.visible).map(({ x, z }) => ({ x, z })));
+      assert.equal(mine.length, 2);
+      await until('they have a hold of it', async () => (await b.match()).held > 0.1, 25);
+    });
+    await check('the police need some seconds at the bumper, and then they have the robber and get coins', async () => {
       const [poor, rich] = await Promise.all([a.money(), b.money()]);
       const chase = setInterval(async () => {
         const at = await a.me();
@@ -422,6 +500,7 @@ const tests = {
           window.drive = {};
         });
       await a.ask(() => window.bench.together.start('race', 'block'));
+      await answer(b);
       await until('go', async () => (await a.match())?.phase === 'run' && (await b.match())?.phase === 'run', 12);
       const [p, q] = await Promise.all([a.me(), b.me()]);
       assert.ok(apart(p, q) < 14, `${apart(p, q).toFixed(0)} m between them at the start`);
@@ -451,6 +530,7 @@ const tests = {
     });
     await check('nothing is left of a game when the referee leaves in the middle of it', async () => {
       await a.ask(() => window.bench.together.start('cops'));
+      await answer(b);
       await until('it has begun', async () => (await b.match())?.phase === 'ready');
       await a.ask(() => window.bench.together.leave());
       await until('alone', async () => (await b.view()).phase === 'alone');
@@ -509,34 +589,44 @@ const tests = {
     });
     await check('the referee changes the time of day in a menu while a friend drives', async () => {
       await a.ask(() => window.bench.pause());
-      await until('the friend leads', async () => (await b.see()).leads);
       await a.ask(() => window.bench.together.setDay(23, false));
       await wait(0.6);
       const hours = await Promise.all([a, b].map((c) => c.ask(() => window.bench.hour)));
       assert.deepEqual(hours, [23, 23]);
     });
-    await check('a car with an open menu is a rock: no dents, and it does not shoot off afterwards', async () => {
-      await b.ask(() => window.bench.play());
-      await stand(a, 'Cabbage Road', 140);
-      await a.ask(() => window.bench.fix());
-      const before = await a.me();
-      for (let i = 0; i < 4; i++) {
-        await stand(b, 'Cabbage Road', 130, 14);
-        await wait(0.9);
-      }
-      // The last one has bounced off and stands.
-      await stand(b, 'Cabbage Road', 100);
-      await wait(0.3);
-      await a.ask(() => window.bench.play());
-      await wait(0.3);
-      const after = await a.me();
-      assert.ok(
-        after.v < 1 && apart(before, after) < 1,
-        `${after.v.toFixed(1)} m/s, ${apart(before, after).toFixed(1)} m`,
-      );
-      assert.equal(await a.ask(() => window.bench.damage), 0);
-      assert.ok((await b.ask(() => window.bench.damage)) > 0, 'nobody has hit anything');
-    });
+    await check(
+      'the car of a computer that is stuck is a rock: no dents, and it does not shoot off afterwards',
+      async () => {
+        await a.ask(() => window.bench.play());
+        await b.ask(() => window.bench.play());
+        await stand(a, 'Cabbage Road', 140);
+        await a.ask(() => window.bench.fix());
+        await wait(2);
+        await a.ask(() => {
+          window.stuck = true;
+        });
+        await until('the break', async () => (await b.see()).others[0].paused);
+        const before = await a.me();
+        for (let i = 0; i < 4; i++) {
+          await stand(b, 'Cabbage Road', 130, 14);
+          await wait(0.9);
+        }
+        // The last one has bounced off and stands.
+        await stand(b, 'Cabbage Road', 100);
+        await wait(0.3);
+        await a.ask(() => {
+          window.stuck = false;
+        });
+        await wait(0.3);
+        const after = await a.me();
+        assert.ok(
+          after.v < 1 && apart(before, after) < 1,
+          `${after.v.toFixed(1)} m/s, ${apart(before, after).toFixed(1)} m`,
+        );
+        assert.equal(await a.ask(() => window.bench.damage), 0);
+        assert.ok((await b.ask(() => window.bench.damage)) > 0, 'nobody has hit anything');
+      },
+    );
     await check('pins that a friend knocks over do not count here', async () => {
       const pins = () => Promise.all([a, b].map((c) => c.ask(() => window.bench.save.stats.pins)));
       const [mine, theirs] = await pins();
@@ -559,7 +649,10 @@ const tests = {
         window.bench.place(x, z, 0);
       });
       await until('the dark screen', () => b.ask(() => window.bench.rescuing), 6);
+      // Both have said yes a moment ago. A question would come behind the dark screen.
       await a.ask(() => window.bench.together.start('cops'));
+      await until('it is asked', async () => (await b.match())?.phase === 'ask', 3);
+      await b.ask(() => window.bench.together.reply(true));
       await until('the start', async () => (await b.match())?.phase === 'ready', 2);
       await wait(1.2);
       assert.equal((await a.see()).others.find((o) => o.id === 1).ride, '');
@@ -588,7 +681,7 @@ const tests = {
       window.hit = () => window.friend.say({ kind: 'hit', to: 0, vx: 8, vz: 0, nx: 1, nz: 0, speed: 12 });
       window.car = () => ({ damage: bench.damage, vx: bench.car.vx, vz: bench.car.vz });
     });
-    await check('a hit that comes right after a menu has opened does nothing, whichever menu it is', async () => {
+    await check('a hit counts behind every menu, but not on a computer that is stuck', async () => {
       const ways = ['pause', 'openMap', 'openGarage', 'blur'];
       const results = await ask((ways) => {
         const { bench } = window;
@@ -607,9 +700,21 @@ const tests = {
       }, ways);
       assert.deepEqual(
         results,
-        ways.map((way) => [way, true]),
+        ways.map((way) => [way, false]),
       );
-      // The same hit while driving counts, also the first one after the break: the ignored ones have started no pause.
+      const ignored = await ask(async () => {
+        window.bench.play();
+        window.bench.run(1, undefined, false);
+        window.stuck = true;
+        await new Promise((done) => setTimeout(done, 1200));
+        const before = JSON.stringify(window.car());
+        window.hit();
+        const same = before === JSON.stringify(window.car());
+        window.stuck = false;
+        return same;
+      });
+      assert.ok(ignored, 'a stuck computer was hit');
+      // The same hit while driving counts, also the first one after the break: the ignored one has started no pause.
       const after = await ask(() => {
         window.bench.play();
         window.bench.run(0.1, undefined, false);
@@ -854,6 +959,7 @@ const tests = {
       'three police cars against one robber: a short round, and everybody has a place of their own',
       async () => {
         await guests[2].ask(() => window.bench.together.start('cops'));
+        for (const c of all) if (c !== guests[2]) await answer(c);
         await until('all know', async () => (await Promise.all(all.map((c) => c.match()))).every(Boolean));
         await wait(1.5);
         assert.equal((await referee.match()).total, 90);

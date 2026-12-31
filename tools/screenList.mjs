@@ -162,23 +162,30 @@ const room = (
   friends(bench, places);
   bench.run(0.3, undefined, false);
 };
+/** A game with everybody, as the referee tells it. */
+const GAME = {
+  kind: 'match',
+  id: 1,
+  phase: 'ready',
+  asker: 1,
+  yes: [1, 0, 2, 3],
+  rules: [0, 3, 1, 0],
+  round: 0,
+  clock: 2.4,
+  total: 120,
+  players: [0, 1, 2, 3],
+  robber: 0,
+  held: 0,
+  result: '',
+  place: 20,
+  course: 'block',
+  cars: [],
+  list: [],
+};
 const match = async (bench, game, more, phase = 'run') => {
   const state = {
-    kind: 'match',
-    id: 1,
+    ...GAME,
     game,
-    phase: 'ready',
-    round: 0,
-    clock: 2.4,
-    total: 120,
-    players: [0, 1, 2, 3],
-    robber: 0,
-    held: 0,
-    result: '',
-    place: 20,
-    course: 'block',
-    cars: [],
-    list: [],
     ...more,
   };
   const { match } = bench.together;
@@ -448,6 +455,39 @@ export const SCREENS = [
           number(bench);
           room(bench);
           pause(bench, 'Play together');
+        },
+      },
+      together_rules: {
+        title: 'Cops and robbers: how it goes',
+        set: (bench) => {
+          number(bench);
+          room(bench);
+          pause(bench, 'Play together', 'Cops and robbers');
+        },
+      },
+      together_question: {
+        title: 'Somebody asks whether one plays',
+        set: async (bench) => {
+          room(bench);
+          bench.clearToasts();
+          bench.together.match.receive({
+            ...GAME,
+            game: 'cops',
+            phase: 'ask',
+            clock: 17,
+            yes: [1],
+            rules: [180, 10, 1, 2],
+          });
+          await until(() => document.querySelector('.screen'));
+        },
+      },
+      together_asked: {
+        title: 'One has asked the others',
+        set: (bench) => {
+          room(bench);
+          bench.clearToasts();
+          bench.together.match.receive({ ...GAME, game: 'cops', phase: 'ask', clock: 12, asker: 0, yes: [0, 2] });
+          now(bench);
         },
       },
       together_courses: {
