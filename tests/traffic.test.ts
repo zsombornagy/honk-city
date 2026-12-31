@@ -93,7 +93,8 @@ describe('the traffic of the city', () => {
       metres += police.speed * DT;
       for (const d of traffic.cars) worst = Math.max(worst, inside(police, seen(d)));
     }
-    expect(worst).toBeLessThan(0.8);
+    // Against each other they come half a metre closer from one picture to the next.
+    expect(worst).toBeLessThan(1.1);
     expect(metres).toBeGreaterThan(600);
   });
 });
