@@ -108,6 +108,9 @@ const PIN_STEP = 0.02,
   PIN_SPEED = 0.5;
 const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
+/** What a button is called, without what it is waiting for. */
+const nameOf = (item?: HTMLElement) => item?.dataset.name ?? item?.textContent;
+
 /** One screen at a time over the game. Works with a mouse, the arrow keys and the buttons of the wheel. */
 export class Screens {
   private el?: HTMLElement;
@@ -383,7 +386,15 @@ export class Screens {
       back,
       focus,
     );
-    this.togetherChanged = () => this.together(back, this.focus);
+    // What one can press changes while one looks at it. The same thing has to stay selected, or somebody closes the room who wanted to race.
+    this.togetherChanged = () => {
+      const name = nameOf(this.items()[this.focus]);
+      this.together(back);
+      const same = this.items().findIndex((item) => nameOf(item) === name);
+      if (same < 0) return;
+      this.focus = same;
+      this.mark(false);
+    };
   }
   settings(back: () => void) {
     this.show(

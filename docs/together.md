@@ -326,7 +326,9 @@ beaten is worth 15 coins more; the last one loses nothing.
   has up to a second more.
 
 **A wish waits.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
-all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in.
+all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in. The tiles
+can still be selected then, and pressing them does nothing: if they could not, the selection would move to *Close the room* under the thumb of somebody
+with a wheel.
 
 During a match there are no jobs, no police of the game, no garage and no quick travel.
 

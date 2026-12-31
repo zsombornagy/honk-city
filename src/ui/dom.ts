@@ -23,6 +23,19 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export const coins = (n: number) => h('span', {}, h('span', { class: 'coin' }), String(n));
 export const button = (text: string, onclick: () => void, cls = '') =>
   h('button', { class: `btn ${cls}`, onclick }, text);
+/**
+ * A tile that has to wait for something that others do. One can still select it, and pressing it does nothing. If it could not be selected,
+ * the others would move up at any moment, and the next press would be for another one.
+ */
+export const waitingTile = (icon: string, text: string, onclick: () => void, closed?: string) => {
+  const it = tile(icon, text, closed ? () => {} : onclick);
+  it.dataset.name = text;
+  if (closed) {
+    it.setAttribute('aria-disabled', 'true');
+    it.append(h('small', {}, ` ${closed}`));
+  }
+  return it;
+};
 /** A big button with a picture. `closed` says why it cannot be used now. */
 export const tile = (icon: string, text: string, onclick: () => void, closed?: string) =>
   h(

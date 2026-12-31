@@ -550,7 +550,7 @@ button {
 .btn.on {
   background: #cdeedb;
 }
-.btn:disabled {
+.btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
 }

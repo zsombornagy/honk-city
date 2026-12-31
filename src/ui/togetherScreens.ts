@@ -1,6 +1,6 @@
 import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/room';
-import { button, h, tile } from './dom';
+import { button, h, tile, waitingTile } from './dom';
 
 /** What the menu knows about playing together. */
 export interface TogetherView {
@@ -125,8 +125,8 @@ export function togetherScreen(together: TogetherView, { back, type, race, play 
       'div',
       { class: 'tiles' },
       tile('🚗', 'Drive around', play),
-      tile('🚓', 'Cops and robbers', () => together.start('cops'), wait || undefined),
-      tile('🏁', 'Race', race, wait || undefined),
+      waitingTile('🚓', 'Cops and robbers', () => together.start('cops'), wait || undefined),
+      waitingTile('🏁', 'Race', race, wait || undefined),
       !!playing && tile('🏳️', 'Stop the game', () => together.stop()),
       tile('👋', referee ? 'Close the room' : 'Leave the room', () => together.leave()),
     ),

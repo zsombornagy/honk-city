@@ -618,6 +618,42 @@ const tests = {
       });
       assert.ok(after.damage > 0 && Math.abs(after.vx) > 1, JSON.stringify(after));
     });
+    await check(
+      'the selected tile stays selected when somebody comes in, so nobody closes the room by mistake',
+      async () => {
+        const wrong = await ask(async () => {
+          const { bench } = window,
+            pause = () => new Promise((done) => setTimeout(done, 250)),
+            selected = () => document.querySelector('.screen .focus')?.textContent ?? 'nothing',
+            tileOf = (name) => [...document.querySelectorAll('.tile')].find((t) => t.textContent.includes(name)),
+            wrong = [];
+          window.friend.show({ x: 40, z: 0 });
+          bench.play();
+          bench.pause();
+          tileOf('Play together').click();
+          for (const name of ['Drive around', 'Cops and robbers', 'Race', 'Close the room']) {
+            tileOf(name).focus();
+            const look = (when) => selected().includes(name) || wrong.push(`${name} ${when}: ${selected()}`);
+            look('at first');
+            const next = bench.friend();
+            await pause();
+            look('while somebody comes in');
+            // It waits, so pressing it does nothing.
+            if (name === 'Race') tileOf(name).click();
+            look('after a press');
+            next.show({ x: 50, z: 0 });
+            await pause();
+            look('when they are there');
+            next.leave();
+            await pause();
+            look('when they have left');
+          }
+          bench.play();
+          return wrong;
+        });
+        assert.deepEqual(wrong, []);
+      },
+    );
     await check('police with a broken message in between stay whole, and more of them can come', async () => {
       const seen = await ask(async () => {
         const { bench } = window,
