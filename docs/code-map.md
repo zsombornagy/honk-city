@@ -28,6 +28,17 @@ Small things that everybody may use. No graphics, no browser.
 | `signal.ts` | Tells several listeners that something happened |
 | `text.ts` | Race times as text, 1:05 |
 
+## `src/link`
+
+The way to other computers. See [together.md](together.md). Nothing of it runs when somebody plays alone.
+
+| File | What for |
+|---|---|
+| `messages.ts` | Everything that computers say to each other, and the check of every word that comes in |
+| `peer.ts` | Opens and enters rooms with PeerJS. The only file that knows it |
+| `room.ts` | Who is there, who gets which message, and who has gone |
+| `track.ts` | Where a car is between two messages |
+
 ## `src/graphics`
 
 How things are drawn. Knows nothing about cars or cities.
@@ -329,6 +340,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
+| `together.ts` | Cops and robbers, and a race of several players: the clock, who has won, the coins |
 
 ## `src/rules/jobs`
 
@@ -368,6 +380,7 @@ What the player reads and presses.
 | `screens.ts` | All menus, and moving through them without a mouse |
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
+| `togetherScreens.ts` | The room: who is there, its number, and which game to play |
 | `touchControls.ts` | Buttons for phones and tablets |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
 | `worldMap.ts` | Paints the map that both maps use |
@@ -404,6 +417,20 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `thiefSystem.ts` | The thief as part of a job |
 | `trainTrips.ts` | A trip by train: stations, passengers, coins, steam and sounds |
 
+## `src/game/together`
+
+Other players. See [together.md](together.md).
+
+| File | What for |
+|---|---|
+| `beacon.ts` | Blue and red lamps on the roof of a player who is the police |
+| `contact.ts` | What happens when two players bump into each other |
+| `matchPlay.ts` | A game as one of the players sees it: start, words, arrows, coins |
+| `othersPolice.ts` | Police that chase somebody else |
+| `otherCar.ts` | The car of another player: its place, paint, dents, plane, horn, and the picture over it |
+| `sharedWorld.ts` | Traffic, train and time of day that are the same for all |
+| `together.ts` | Joins everything: the room, who leads, what is sent, and what the rest of the game asks |
+
 ## `src/game/pursuit`
 
 Cars that chase or flee. They know nothing about coins or messages.
@@ -424,5 +451,6 @@ Only for development; the build leaves it out.
 | File | What for |
 |---|---|
 | `autopilot.ts` | Drivers for the tests: a careful one, a racer and a hunter |
+| `friends.ts` | Players who only pretend to be there, for photos and measurements |
 | `index.ts` | Puts `window.bench` on the page |
 | `testBench.ts` | The one door for tools. See [testing.md](testing.md#the-test-bench) |

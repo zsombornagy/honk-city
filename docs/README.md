@@ -11,6 +11,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [controls.md](controls.md) | Steering wheels, pedals, gear sticks, keys and phones, and why learning a pedal is hard |
 | [driving.md](driving.md) | Physics, gears, car bodies, crashes, cameras, sound |
 | [smooth-frames.md](smooth-frames.md) | Why even frames matter more than many, and how the game keeps them even |
+| [together.md](together.md) | Several computers in one city: who talks to whom, who owns what, and the two games |
 | [rules.md](rules.md) | Jobs, goals, police, the thief, and saved games |
 | [surprises.md](surprises.md) | **Spoilers!** What is hidden in the world, and how to hide more |
 | [code-map.md](code-map.md) | Every source file and what it is for |
@@ -43,5 +44,7 @@ New here? Read architecture.md, then the recipe in extending.md that is closest 
 | Obstacle, collider | Something that does not move: a house, a tree |
 | Prop | Something in the street that can be knocked over |
 | Catalog | The list of cars |
+| Room, referee | Computers that play together, and the one that opened the room |
+| Leader | The computer that drives the traffic for everybody at the moment |
 | System | A class in `src/game` that looks after one part of the running game |
 | Bench | The test bench: the only way for tools to reach into the running game |

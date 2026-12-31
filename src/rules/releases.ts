@@ -12,6 +12,26 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.15.0',
+    date: '2026-12-31',
+    title: 'Play together!',
+    news: [
+      {
+        icon: '👥',
+        text: 'Up to four computers in the same Wi-Fi can share one city. Menu, Play together: one opens a room, the others type its number.',
+      },
+      {
+        icon: '🦝',
+        text: 'Cops and robbers: one drives away, all others are the police. Everybody is the robber once.',
+      },
+      { icon: '🏁', text: 'Race against each other on every course. Everybody starts at the same time.' },
+      {
+        icon: '🚗',
+        text: 'Honk, bump into each other, and wave when a friend drives the train. Coins, cars and jobs stay your own.',
+      },
+    ],
+  },
+  {
     version: '2.14.0',
     date: '2026-12-30',
     title: 'All aboard!',

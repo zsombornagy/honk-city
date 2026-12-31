@@ -15,6 +15,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, through all rings in the sky, over a tower, against it and onto a roof, under a bridge, a roll, a landing, and back into the car, also in the middle of the air | 14 s | no |
 | `npm run train` | A whole trip by train: into the ring, once around the island with every stop, past a station, back into the car. Then the train that drives itself: a car on the rails, a car against a coach, barriers, and traffic that waits | 30 s | no |
+| `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 100 s | no |
@@ -36,7 +37,7 @@ cannot reach, add it there first and see it fail.
 | `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, chosen keys that cannot be used, a browser that refuses to store |
-| `licences.test.ts` | The licence of everything in the published game is shown |
+| `licences.test.ts` | The licence of everything in the published game is shown, also of what a package brings along |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, and that every spot can be reached |
 | `island.test.ts` | The land and its roads: no road too steep, no step in the ground, every bridge and tunnel can be driven, and there is a way from everywhere to everywhere |
@@ -67,6 +68,8 @@ cannot reach, add it there first and see it fail.
 | `plane.test.ts` | The airport is flat and free; the plane takes off, lands softly, flies over every mountain, keeps off the water, turns back at the end of the world; the rings hang free and can be reached; houses are solid up to their roof |
 | `train.test.ts` | The line has no corner and is not too steep, lies on dry ground or on its bridge, and meets each road at the same height; stations can be reached by car; the train stops, climbs and drives itself; when a crossing closes; what the driver sees on the rails, and the whistle; solid things that move |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
+| `link.test.ts` | Messages that are broken or invented are thrown away; who is let into a room, who hears what, who is gone; a car that moves evenly although messages are late, lost or in the wrong order |
+| `together.test.ts` | Cops and robbers and the race from start to end; a free place for everybody at every start; two cars that bump come to the same end on both computers; traffic that is the same on two computers |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
@@ -136,6 +139,7 @@ npm run controls
 npm run island
 npm run plane
 npm run train
+npm run together
 npm run place
 npm run calm
 ```
@@ -146,4 +150,5 @@ GitHub Actions runs the first line again and then publishes. If it fails, the ol
 
 Said openly, so that nobody relies on it: the wheel tests use pretend devices shaped like a Thrustmaster T248 with a
 separate stick, not the real ones. The same goes for game controllers. Sounds are measured, not heard. Touch controls
-are tested with a pretended phone, never on a real one.
+are tested with a pretended phone, never on a real one. Playing together is tested with several browsers on one computer: a real Wi-Fi with
+its delays is only imitated in `link.test.ts`.

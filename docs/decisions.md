@@ -98,6 +98,7 @@ more than the player has.
 ## 14. Saves with versions, on this computer only
 
 **Why.** Progress matters to players more than anything else in this repository. No account, no server and no personal data.
+Playing together changes nothing about that: everybody keeps their own save ([46](#46-everybody-drives-their-own-car-and-one-computer-drives-the-rest)).
 **Costs.** Progress does not follow to another computer, and clearing the browser deletes it.
 
 ## 15. The news and the version are one list
@@ -379,3 +380,25 @@ a second line and a timetable. That is a different game, and one can build it on
 **Costs.** The train jumps to the station when somebody gets in. The screen is dark at that moment, but whoever has just seen it drive away may
 wonder. It is solid and it moves, so every car has to ask for it (`Colliders.moving`). It never runs into the player: the driver
 brakes in time, or it would push a car in front of it for kilometres.
+
+## 46. Everybody drives their own car, and one computer drives the rest
+
+When several computers play together, each one calculates its own car and tells the others where it is. Traffic, train and time of
+day belong to one computer at a time ([together.md](together.md)).
+**Why.** A steering wheel that answers a moment too late feels broken. This way nobody ever waits for the network. A wrong guess about
+somebody else's car is small and fades away.
+**Instead of** the same calculation on every computer, with only the keys being sent (lockstep, or rollback as in Photon Quantum). There every
+computer needs exactly the same numbers, so all physics, chance and island would have to be written again with fixed-point numbers, and one forgotten
+`Math.random` would tear the worlds apart. Also instead of one computer that calculates all cars: then three of four drive with a delay.
+**Costs.** When two cars touch, each computer sees it a moment earlier or later. And one could cheat, by claiming to be somewhere
+else. These are people in the same living room.
+
+## 47. A free server introduces, and nobody else helps
+
+PeerJS brings two browsers together. Helpers that lead through the internet are switched off.
+**Why.** Browsers cannot find each other in a network by themselves. A server of our own would cost money and somebody who looks after it.
+Without helpers from outside a room only opens to the same home, so four digits are enough, and they can be typed with the
+buttons of a steering wheel.
+**Instead of** a program that one computer in the house has to start. It would need no internet, but a page from the web may not
+talk to it without certificates.
+**Costs.** Without internet nobody can open a room. If the server of PeerJS disappears, one line in `src/link/peer.ts` has to name another one.

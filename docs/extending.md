@@ -175,6 +175,6 @@ Where today's design would need to change first:
 |---|---|
 | A bigger city | `BLOCKS` and `MAP`. Then hide or load blocks by distance, as the towns of the island do: Honk City itself is always there |
 | Honk City twice | `makeLayout()` reads `MAP` directly, as do `blockAt` and the measures in `grid.ts`. Turn them into a parameter |
-| Playing together | Physics is repeatable for the same input, but traffic, people and jobs use `Math.random`. They would need seeds |
+| One job for several players | The job runs on each computer alone. Its stops and clock would have to belong to the referee, like the games in `src/rules/together.ts` |
 | Other languages | Texts are in the definitions and in `src/ui`. Replace them with keys |
 | Stories | A `JobDefinition` that depends on the save: `startsAt` and `plan` get the layout only, so pass the save as well |

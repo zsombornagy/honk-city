@@ -1,14 +1,15 @@
 # Architecture
 
-Honk City is a single page that runs in the browser. There is no server: the build is a folder of static files, and
-progress is kept in the browser of the player. TypeScript, Three.js and Vite are the only big dependencies. There is no
+Honk City is a single page that runs in the browser. There is no server of ours: the build is a folder of static files, and
+progress is kept in the browser of the player. Several players connect their browsers directly ([together.md](together.md)). TypeScript, Three.js and Vite are the only big dependencies. There is no
 game engine and no user interface framework.
 
 ## The layers
 
 ```mermaid
 flowchart BT
-  core[core<br>maths, control types] --> graphics & audio & input
+  core[core<br>maths, control types] --> link[link<br>other computers]
+  link --> graphics & audio & input
   graphics[graphics<br>batches, surfaces, light and air] --> vehicles
   audio[audio<br>sounds] --> vehicles
   input[input<br>keyboard, wheel, touch] --> vehicles
@@ -24,7 +25,7 @@ A folder may only import from folders **below** it in this picture. `src/main.ts
 `tests/architecture.test.ts` checks this on every push, together with two more rules:
 
 - **No circles** between files.
-- **No graphics** in `core`, `input`, `rules` and `world/plan`. These decide what happens, so they have to run in a
+- **No graphics** in `core`, `link`, `input`, `rules` and `world/plan`. These decide what happens, so they have to run in a
   unit test without a browser. Types may be imported, because they disappear in the build.
 
 The order is a line on purpose. "May `audio` use `input`?" has an answer without a discussion.
@@ -32,6 +33,7 @@ The order is a line on purpose. "May `audio` use `input`?" has an answer without
 | Folder | Answers | Good files to start with |
 |---|---|---|
 | `src/core` | What does everybody need? | `math.ts`, `controls.ts`, `signal.ts` |
+| `src/link` | How do several computers talk? | `room.ts`, `messages.ts` |
 | `src/graphics` | How do we draw a lot, cheaply, and make it look warm? | `batch.ts`, `textures.ts`, `picture.ts` |
 | `src/audio` | What does it sound like? | `sound.ts` |
 | `src/input` | What does the player want to do? | `bindings.ts`, `input.ts` |
@@ -83,6 +85,7 @@ frame. What the parts do is in the parts.
 | `rides.ts` | What is driven instead of the car: `planeTrips.ts` with `skyRound.ts`, and `trainTrips.ts`. See [driving.md](driving.md#the-plane) |
 | `explorer.ts` | Which places of the island were found |
 | `surprises.ts` | What is found without being announced: messages, coins, the mail at night |
+| `together/` | Everything about other players: their cars, shared traffic, games. Does nothing when one plays alone. See [together.md](together.md) |
 | `screenHost.ts` | Everything that menus can see and do |
 
 ### The context
@@ -133,7 +136,8 @@ sequenceDiagram
   G->>S: draw (and the mirror)
 ```
 
-The order in `updateGame` matters:
+The order in `updateGame` matters. In front of everything the other players are moved to where they are now, and at the end the
+own news is sent.
 
 1. **The car first.** Everybody else reacts to where it is now, not to where it was.
 2. **Traffic, police, thief, the train.** Whatever can touch the car, before anything asks about its speed or damage.
@@ -145,7 +149,8 @@ The order in `updateGame` matters:
 
 ## Resting
 
-A menu that is open costs no processor time at all: `GameLoop` does not ask for another frame. It rests when
+A menu that is open costs no processor time at all: `GameLoop` does not ask for another frame. (In a room with others it still
+says "I am here" now and then, without drawing.) It rests when
 `mayRest()` says so, and wakes up when
 
 - a key is pressed or the mouse moves on the title screen (events),

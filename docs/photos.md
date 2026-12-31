@@ -26,6 +26,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Cars](#cars)
 - [What the player sees](#what-the-player-sees)
 - [Other cars](#other-cars)
+- [Playing together](#playing-together)
 - [Broken cars](#broken-cars)
 - [People](#people)
 - [The big island](#the-big-island)
@@ -968,6 +969,22 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![The thief](photos/thief_back_dawn.webp)](photos/thief_back_dawn.webp) | [![The thief](photos/thief_back_day.webp)](photos/thief_back_day.webp) | [![The thief](photos/thief_back_evening.webp)](photos/thief_back_evening.webp) | [![The thief](photos/thief_back_night.webp)](photos/thief_back_night.webp) |
 | `thief_back_dawn` | `thief_back_day` | `thief_back_evening` | `thief_back_night` |
+
+## Playing together
+
+### Four cars from four computers. One of them has a break
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Four cars from four computers. One of them has a break](photos/together_street_dawn.webp)](photos/together_street_dawn.webp) | [![Four cars from four computers. One of them has a break](photos/together_street_day.webp)](photos/together_street_day.webp) | [![Four cars from four computers. One of them has a break](photos/together_street_evening.webp)](photos/together_street_evening.webp) | [![Four cars from four computers. One of them has a break](photos/together_street_night.webp)](photos/together_street_night.webp) |
+| `together_street_dawn` | `together_street_day` | `together_street_evening` | `together_street_night` |
+
+### Cops and robbers: the raccoon marks the robber
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Cops and robbers: the raccoon marks the robber](photos/together_cops_dawn.webp)](photos/together_cops_dawn.webp) | [![Cops and robbers: the raccoon marks the robber](photos/together_cops_day.webp)](photos/together_cops_day.webp) | [![Cops and robbers: the raccoon marks the robber](photos/together_cops_evening.webp)](photos/together_cops_evening.webp) | [![Cops and robbers: the raccoon marks the robber](photos/together_cops_night.webp)](photos/together_cops_night.webp) |
+| `together_cops_dawn` | `together_cops_day` | `together_cops_evening` | `together_cops_night` |
 
 ## Broken cars
 

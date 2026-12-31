@@ -55,6 +55,8 @@ end of a jump, stars in hidden places, and 53 goals. *Menu → Things to do* lis
 - **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
   [How it works](docs/maps.md).
+- **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
+  bump into each other, play cops and robbers, or race. [How it works](docs/together.md).
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide in.
 - **Police:** more than 90 km/h in town starts a chase. Get out of their sight, hide in the garage, or shake them off for a
   minute. If they stay at your bumper, they stop you, and that costs 10 coins. Fire engines, ambulances and racing cars may be fast, and so may everybody at the beach.
@@ -80,7 +82,7 @@ Designed and built with AI: [Zsombor Nagy](https://zsombor42.dev) directing, Cla
 Three.js draws it, TypeScript and Vite build it. There are no model or picture files: the city, cars,
 people, sky, signs and engine sounds are made in code. The other sounds are free recordings.
 
-The code is built in layers, each using only the ones before it: `src/core`, `src/graphics`, `src/audio`, `src/input`,
+The code is built in layers, each using only the ones before it: `src/core`, `src/link`, `src/graphics`, `src/audio`, `src/input`,
 `src/vehicles`, `src/world`, `src/effects`, `src/rules`, `src/ui`, `src/game`. A test checks that it stays that way.
 A new job, car or building is one file and one line in a list.
 
@@ -121,6 +123,7 @@ npm run events     # police, crashes and repairs, bowling, sounds, and the pause
 npm run island     # robots on the big island: races, jobs, places, bridges, police
 npm run plane      # a whole trip by plane
 npm run train      # once around the island by train, with level crossings
+npm run together   # several browsers play in one city
 npm run place      # robots on the map of a real place
 npm run calm       # nothing pops up, flickers or jumps
 npm run map        # makes such a map: npm run map -- "Hallstatt, Austria"
@@ -147,4 +150,4 @@ Recordings from [OpenGameArt.org](https://opengameart.org), nearly all public do
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), converted and evened out in volume. Everybody who made one
 is listed in [CREDITS.txt](public/sounds/CREDITS.txt).
 
-The licences of Three.js and the font Fredoka are in [licences.txt](public/licences.txt).
+The licences of Three.js, PeerJS and the font Fredoka are in [licences.txt](public/licences.txt).

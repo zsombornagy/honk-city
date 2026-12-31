@@ -456,6 +456,80 @@ export const GROUPS = [
     ],
   },
   {
+    name: 'Playing together',
+    scenes: [
+      {
+        set: (bench) => {
+          bench.place(-10, 219, Math.PI / 2);
+          bench.friends = [
+            ['pickup', 0xf2553d, 9, -3.6, 0.15],
+            ['monster', 0x3fd0c9, -1, -5.5, 0],
+            ['rocket', 0x2f8fd0, 8, 1.5, -0.12],
+          ].map(([car, paint, ahead, side, turn], i) => {
+            const friend = bench.friend(),
+              { x, y, z } = bench.car;
+            return () =>
+              friend.show({ car, paint, x: x + ahead, y, z: z + side, yaw: Math.PI / 2 + turn, paused: i === 1 });
+          });
+          for (const show of bench.friends) show();
+          bench.run(0.3, undefined, false);
+        },
+        photos: {
+          together_street: {
+            title: 'Four cars from four computers. One of them has a break',
+            look: (bench) => {
+              // Whoever says nothing for some seconds is gone.
+              for (const show of bench.friends) show();
+              const { x, z } = bench.car;
+              return { from: [x + 24, 5, z + 4], at: [x + 2, 1.2, z - 2.5], fov: 45 };
+            },
+          },
+        },
+      },
+      {
+        set: (bench) => {
+          bench.place(-30, 140, 0);
+          bench.friends = [
+            ['rocket', 0xffc93c, 26, 219],
+            ['pickup', 0xf2553d, 12, 221],
+            ['bean', 0x2f8fd0, 5, 217],
+          ].map(([car, paint, x, z]) => {
+            const friend = bench.friend();
+            return () => friend.show({ car, paint, x, y: bench.car.y, z, yaw: Math.PI / 2 });
+          });
+          for (const show of bench.friends) show();
+          // A game that the own car only watches.
+          bench.together.match.receive({
+            kind: 'match',
+            id: 1,
+            game: 'cops',
+            phase: 'run',
+            round: 0,
+            clock: 60,
+            total: 120,
+            players: [1, 2, 3],
+            robber: 1,
+            held: 0,
+            result: '',
+            place: 0,
+            course: '',
+            list: [],
+          });
+          bench.run(0.3, undefined, false);
+        },
+        photos: {
+          together_cops: {
+            title: 'Cops and robbers: the raccoon marks the robber',
+            look: (bench) => {
+              for (const show of bench.friends) show();
+              return { from: [37, 4.2, 224], at: [14, 1.2, 219], fov: 48 };
+            },
+          },
+        },
+      },
+    ],
+  },
+  {
     name: 'Broken cars',
     scenes: [
       {
