@@ -30,13 +30,13 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Bricks fly when a car hits them, and do not only fall down.
 - [x] Code review, checks, release.
 
-## 2.17.3 · Cops and robbers your way
+## 2.17.3 · Cops and robbers your way (released)
 
 - [x] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
 - [x] The others are asked, and can say yes or no, before a game begins.
 - [x] Extra police cars that the computer drives can help the police.
 - [x] In a room with others the menu does not stop the world.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.18.0 · Real police cars, traffic and water
 
