@@ -651,7 +651,6 @@ export class Game implements GameContext {
   /** After the car was put somewhere. */
   private land() {
     this.player.forgetSteps();
-    this.together.placed();
     this.camera.snap();
     this.stunts.forgetJump();
     this.rescuing = false;

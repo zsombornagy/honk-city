@@ -280,7 +280,8 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
    centimetres differently must not choose the same side for both. They are apart after two steps at most.
 8. On a slow computer two fast cars can be deep in each other before anybody has looked. Then it goes back along the way they came, to
    where they touched first. Otherwise they would slip past each other without a scratch. Two that already part would be pulled
-   right through each other. So when their middles have passed, it only counts as a crash if they did not touch at the last look.
+   right through each other. So when their middles have passed, it only counts as a crash if they did not touch at the last look
+   and can have driven from there: a car that is put back on the road jumps, and has no crash with everybody on the way.
 
 ### Traffic and police of others
 

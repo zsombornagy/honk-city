@@ -747,8 +747,8 @@ describe('two players who bump into each other', () => {
       for (const v of [9, 16]) {
         const spec = CAR_SPECS.find((c) => c.id === id)!,
           put = (x: number, vx: number) => bumperOf(spec, { x, y: 0, z: 0, vx, vz: 0, yaw: 0 }),
-          // Already in each other at the last look, or put there from far away
-          hits = [undefined, { x: 0.1, z: 0 }, { x: -0.8 * spec.width, z: 0 }, { x: -90, z: 0 }].map(
+          // Already in each other at the last look
+          hits = [undefined, { x: 0.1, z: 0 }, { x: -0.8 * spec.width, z: 0 }].map(
             (before) => playersTouch(put(0.35, v / 2), put(0, -v / 2), true, before)!,
           );
         for (const hit of hits) {
@@ -939,29 +939,38 @@ describe('bumps between players', () => {
   it('are also noticed when a computer stutters and the cars pass each other between two looks', () => {
     const { player, players, bumps } = setup(),
       other = players.get(2)!,
-      put = (mine: number, theirs: number) => {
+      put = (at: number, mine: number, theirs: number) => {
         player.physics.z = mine;
         Object.assign(other, { z: theirs });
-        return bumps.update(mine, 1, players.driving);
+        return bumps.update(at, 1, players.driving);
       };
     player.physics.vz = 35;
     // The own car only moves a little in one long picture, and the other one all the way.
-    expect(put(0, 5.7)).toEqual([]);
-    expect(put(1.75, 0.5)).toMatchObject([{ kind: 'hit', to: 2, speed: 35, nz: 1 }]);
-    // Somebody was put back on the road, right beside a friend who drives past. That is no crash either.
+    expect(put(0, 0, 5.7)).toEqual([]);
+    expect(put(0.2, 1.75, 0.5)).toMatchObject([{ kind: 'hit', to: 2, speed: 35, nz: 1 }]);
+    // A friend is put back on the road on another computer, a little behind the middle of the own car. From here it only looks like a jump.
+    const friend = setup(),
+      back2 = friend.players.get(2)!;
+    friend.player.physics.vz = 20;
+    Object.assign(back2, { z: 12 });
+    friend.bumps.update(0, 1, friend.players.driving);
+    friend.player.physics.z = 0.3;
+    Object.assign(back2, { z: -0.6 });
+    expect(friend.bumps.update(0.016, 1, friend.players.driving)).toEqual([]);
+    // The own player was put back on the road, right beside a friend who drives past.
     const back = setup();
     back.player.physics.vz = 35;
+    back.player.physics.z = -1;
     back.bumps.update(0, 1, back.players.driving);
     back.player.physics.z = 4.2;
-    back.bumps.placed();
-    expect(back.bumps.update(1, 1, back.players.driving)).toEqual([]);
+    expect(back.bumps.update(0.42, 1, back.players.driving)).toEqual([]);
     // Somebody who was far away has jumped here on the map.
     const later = setup();
     later.player.physics.vz = 35;
     later.player.physics.z = -300;
     later.bumps.update(0, 1, later.players.driving);
     later.player.physics.z = 4.2;
-    expect(later.bumps.update(1, 1, later.players.driving)).toEqual([]);
+    expect(later.bumps.update(0.1, 1, later.players.driving)).toEqual([]);
   });
   it('do not count twice when both computers have noticed the same one', () => {
     const { hits, players, bumps } = setup(),

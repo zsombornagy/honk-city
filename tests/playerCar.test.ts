@@ -124,6 +124,28 @@ describe('a car across a thin wall', () => {
     expect(runs).toBe(CAR_SPECS.length * 120);
     expect(wrong).toEqual([]);
   }, 30_000);
+  it('is hit by a train that comes, however far that came in one picture', () => {
+    for (const yaw of [0.3, 0.5, 0.9]) {
+      const rails = new Colliders(),
+        car = player('bean', flat, rails),
+        bump = vi.fn();
+      Object.assign(car, { bump });
+      car.physics.place(0, 0, yaw);
+      const { length, width } = car.spec,
+        offset = Math.max(length * 0.28, length / 2 - width * 0.55),
+        [x, z] = [Math.sin(yaw) * offset, Math.cos(yaw) * offset],
+        train = new Colliders();
+      // Its front is almost at the middle of the front end.
+      train.add({ x: x - 40.2, z: z + 1, hw: 40, hd: 1.42 });
+      rails.moving.push((px, pz, r) => {
+        const hit = train.hit(px, pz, r);
+        return hit && { ...hit, vx: 27, vz: 0 };
+      });
+      car.drive(idle, STEP + 1e-9);
+      expect(bump.mock.calls[0]?.[0].speed, `${yaw}`).toBeGreaterThan(20);
+      expect(car.physics.vx).toBeGreaterThan(20);
+    }
+  });
   it('is pushed aside by a post at its side, and not held back', () => {
     for (const { id, width, length } of CAR_SPECS) {
       const walls = new Colliders(),

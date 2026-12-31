@@ -1,6 +1,6 @@
 import type { HitMessage } from '../../link/messages';
 import type { PlayerCar } from '../playerCar';
-import { bumperOf, type Flat, playersTouch } from './contact';
+import { type Bumper, bumperOf, type Flat, playersTouch } from './contact';
 import type { OtherCar } from './otherCar';
 
 /** Seconds between two bumps of the same two cars. */
@@ -8,20 +8,31 @@ const PAUSE = 0.3;
 /** Each of two cars moves a little more than half of the way apart, because the other one moves a moment later. */
 const SHARE = 0.55;
 
+/**
+ * After so many seconds nobody knows any more what happened since the last look. The dark screen while a car is put somewhere else takes longer.
+ */
+const STUTTER = 0.3;
+/**
+ * Whether two cars came from `last` to `way` by driving. A car that is put back on the road, here or on the other computer, is suddenly somewhere
+ * else, and must not have a crash with everybody on the way there.
+ */
+function drove(last: Flat & { at: number }, way: Flat & { at: number }, own: Bumper, other: Bumper) {
+  const time = way.at - last.at,
+    speed = Math.hypot(own.vx - other.vx, own.vz - other.vz);
+  // A metre more, because where the other one is, is partly a guess.
+  return time < STUTTER && Math.hypot(way.x - last.x, way.z - last.z) < speed * time * 1.3 + 1;
+}
+
 /** Players who bump into each other. Both computers notice it, a moment apart, and each one moves only its own car. */
 export class Bumps {
   /** When the last bump with this player was. */
   private readonly last = new Map<number, number>();
   /** The way from each of them to the own car, at the last look. */
-  private readonly before = new Map<number, Flat>();
+  private readonly before = new Map<number, Flat & { at: number }>();
   constructor(private readonly player: PlayerCar) {}
 
   forget(id: number) {
     this.last.delete(id);
-  }
-  /** The own car was put somewhere else, so nobody knows from where it came. */
-  placed() {
-    this.before.clear();
   }
   /** After the own car has moved. Returns what the others have to hear. */
   update(now: number, me: number, others: readonly [number, OtherCar][]): HitMessage[] {
@@ -34,8 +45,10 @@ export class Bumps {
       // Asked again for each of them: the bump before has moved the own car already, perhaps out of the way of this one.
       const own = bumperOf(player.spec, player.physics),
         { body } = other,
-        hit = playersTouch(own, body, me < id, before.get(id));
-      this.before.set(id, { x: own.x - body.x, z: own.z - body.z });
+        way = { x: own.x - body.x, z: own.z - body.z, at: now },
+        last = before.get(id),
+        hit = playersTouch(own, body, me < id, last && drove(last, way, own, body) ? last : undefined);
+      this.before.set(id, way);
       if (!hit) continue;
       const { nx, nz, speed, mine, theirs } = hit,
         fresh = speed > 0 && this.isNew(id, now);

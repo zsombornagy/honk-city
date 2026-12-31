@@ -29,8 +29,6 @@ const FAST = 8;
 /** So far, in metres, and in such steps, one looks back to where they have met. */
 const BACK = 5,
   STEP = 0.25;
-/** Nobody comes further than so many metres between two looks. Whoever does was put somewhere else. */
-const LEAP = 20;
 /** Less than a hair, in metres. It is only what is left over from calculating, and a car that was just pushed out would touch for ever. */
 const TOUCH = 1e-6;
 
@@ -77,7 +75,7 @@ function whereTheyMet(c: Flat, a: Flat, b: Flat, v: Flat, reach: number, before?
     if (!before || dot(before, v) >= 0) return undefined;
     const last = between(before, a, b);
     most = Math.hypot(c.x - before.x, c.z - before.z);
-    if (most > LEAP || Math.hypot(last.x, last.z) < reach) return undefined;
+    if (Math.hypot(last.x, last.z) < reach) return undefined;
   }
   for (let back = STEP; back <= most; back += STEP) {
     const way = between({ x: c.x - x * back, z: c.z - z * back }, a, b),

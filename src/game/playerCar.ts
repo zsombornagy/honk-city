@@ -350,12 +350,14 @@ export class PlayerCar {
       if (!hit) continue;
       // The car stands across a thin wall, or across the train: this end is behind it. Pushed out there, both ends would pull at the car, each to
       // its own side, and it would never come off.
-      if ((hit.nx * fx + hit.nz * fz) * end > 0.02 && this.cutOff(fx * offset * end, fz * offset * end)) {
+      // What comes towards this end, such as the front of a train, has only just hit it.
+      const { vx = 0, vz = 0 } = hit,
+        comes = vx * hit.nx + vz * hit.nz > 1;
+      if (!comes && (hit.nx * fx + hit.nz * fz) * end > 0.02 && this.cutOff(fx * offset * end, fz * offset * end)) {
         if (!behind || hit.depth > behind.depth) behind = hit;
         continue;
       }
-      const { vx = 0, vz = 0 } = hit,
-        out = this.gently ? Math.min(hit.depth, NUDGE + 2 * STEP * Math.hypot(c.vx - vx, c.vz - vz)) : hit.depth;
+      const out = this.gently ? Math.min(hit.depth, NUDGE + 2 * STEP * Math.hypot(c.vx - vx, c.vz - vz)) : hit.depth;
       deep ||= hit.depth > out;
       c.x += hit.nx * out;
       c.z += hit.nz * out;
