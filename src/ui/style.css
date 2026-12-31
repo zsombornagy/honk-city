@@ -1027,6 +1027,11 @@ h3 {
     align-self: flex-start;
     margin-left: -118px;
   }
+  /* Without a task it stands up there itself, where the stars are on the left. */
+  .is-touch .middle > .job.hidden + .chase {
+    align-self: center;
+    margin-left: 0;
+  }
   .is-touch .toast small {
     font-size: 12px;
   }

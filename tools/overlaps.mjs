@@ -35,6 +35,12 @@ const MOMENTS = {
     hud.showChase({ escaped: 0.4, caught: 0 });
     hud.toast('🚨 Too fast! The police!', 'Get out of their sight, or stop and say sorry.', true, 60);
   },
+  // The city's police on somebody without a task: the box of the task is away.
+  police_only: (hud) => {
+    hud.hideJob();
+    hud.showChase({ escaped: 0.4, caught: 0 });
+    hud.showFix('🔧 Tap to fix the car', true);
+  },
   crash: (hud) => {
     hud.showJob('Free driving', '🍕 Deliver your first pizza  (0/1)');
     hud.showFix('🔧 Tap to fix the car', true);
