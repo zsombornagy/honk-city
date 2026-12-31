@@ -1,0 +1,507 @@
+// Several browsers play in one world, with a PeerJS server on this computer: nothing goes over the internet.
+//   npm run together             everything
+//   npm run together -- games    one part: meet, share, games, four
+import assert from 'node:assert/strict';
+import { PeerServer } from 'peer';
+import { chromium } from 'playwright';
+import { runParts, serve } from './browser.mjs';
+
+const PARTS = ['meet', 'share', 'games', 'four'];
+const [part] = process.argv.slice(2);
+if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
+
+const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+const failed = [];
+const check = async (name, test) => {
+  try {
+    const more = await test();
+    console.log(`good    ${part}: ${name}${more ? ` (${more})` : ''}`);
+  } catch (e) {
+    failed.push(name);
+    console.log(`WRONG   ${part}: ${name}: ${e.message.split('\n').slice(0, 4).join(' ')}`);
+  }
+};
+/** Asks again and again until the answer is yes. */
+const until = async (what, ask, seconds = 8) => {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(0.05)) if (await ask()) return;
+  assert.fail(`waited ${seconds} s for: ${what}`);
+};
+
+const port = 9100 + Math.floor(Math.random() * 800),
+  introducer = await new Promise((done) => {
+    const server = PeerServer({ port, host: '127.0.0.1', path: '/' }, () => done(server));
+  });
+const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
+const browser = await chromium.launch({
+  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+});
+const errors = [];
+
+/** One computer. Time passes in it as on the clock, but nothing is drawn. */
+async function computer(car) {
+  const context = await browser.newContext({ viewport: { width: 800, height: 450 } }),
+    page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    // The browser itself says so when a test asks for a room that does not exist.
+    if (m.type() === 'error' && !/Could not connect to peer/.test(m.text())) errors.push(m.text());
+  });
+  await page.addInitScript(() => {
+    window.holdTime = true;
+  });
+  await page.goto(server.url);
+  await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  await page.evaluate(
+    ([port, car]) => {
+      const { bench } = window;
+      bench.usePeerServer(port);
+      bench.save.stats.pizzas = 1;
+      bench.changeCar(car);
+      window.drive = {};
+      let last = performance.now();
+      setInterval(() => {
+        const now = performance.now(),
+          dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (dt > 0) bench.run(dt, () => window.drive, false, 1 / dt);
+        window.each?.(dt);
+      }, 16);
+    },
+    [port, car],
+  );
+  const ask = (f, arg) => page.evaluate(f, arg);
+  return {
+    page,
+    ask,
+    see: () => ask(() => window.bench.together.inspect()),
+    me: () =>
+      ask(() => ({ x: bench.car.x, y: bench.car.y, z: bench.car.z, v: Math.hypot(bench.car.vx, bench.car.vz) })),
+    match: () => ask(() => window.bench.together.match.state),
+    view: () => ask(() => window.bench.together.view()),
+    money: () => ask(() => window.bench.save.money),
+    toasts: () => ask(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent)),
+  };
+}
+const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+async function openRoom(referee) {
+  await referee.ask(() => window.bench.together.open());
+  await until('a number for the room', async () => (await referee.view()).code);
+  return (await referee.view()).code;
+}
+async function joinRoom(guest, code) {
+  await guest.ask((code) => window.bench.together.join(code), code);
+  await until('the door opens', async () => (await guest.view()).phase === 'open');
+}
+/** Two computers that drive around in one room. */
+async function pair() {
+  const [a, b] = await Promise.all([computer('pickup'), computer('bean')]);
+  for (const c of [a, b]) await c.ask(() => window.bench.play());
+  await joinRoom(b, await openRoom(a));
+  await until('they see each other', async () => (await a.see()).others[0]?.name && (await b.see()).others[0]?.x);
+  return [a, b];
+}
+/** On a road outside of the city, so many metres from its start. */
+const stand = (c, name, s, speed = 0) =>
+  c.ask(
+    ([name, s, speed]) => {
+      const way = window.bench.island.land.roads.roads.find((r) => r.name === name),
+        at = way.points.findIndex((p) => p.s >= s),
+        p = way.points[at],
+        q = way.points[at + 1];
+      window.bench.stand({ x: p.x, y: p.y, z: p.z, yaw: Math.atan2(q.x - p.x, q.z - p.z) }, speed);
+    },
+    [name, s, speed],
+  );
+
+const tests = {
+  async meet() {
+    const [a, b] = await Promise.all([computer('pickup'), computer('bean')]);
+    const press = async (c, ...keys) => {
+      for (const key of keys) {
+        await c.page.keyboard.press(key);
+        await wait(0.05);
+      }
+    };
+    const choose = async (c, text) => {
+      for (let i = 0; i < 20; i++) {
+        if ((await c.ask(() => document.querySelector('.screen .focus')?.textContent))?.includes(text)) {
+          await press(c, 'Enter');
+          return;
+        }
+        await press(c, 'ArrowDown');
+      }
+      assert.fail(`cannot reach "${text}"`);
+    };
+    let code;
+    await check('a room is opened with the keys, and its number is on the screen', async () => {
+      await choose(a, 'Play together');
+      await choose(a, 'Open a room');
+      await until('the number', () => a.ask(() => /\d{4}/.test(document.querySelector('.room-code b')?.textContent)));
+      ({ code } = await a.view());
+      return code;
+    });
+    await check('a wrong number says so in words', async () => {
+      await b.ask(() => window.bench.play());
+      await b.ask(() => window.bench.pause());
+      await choose(b, 'Play together');
+      await choose(b, 'I have a number');
+      await press(b, ...(code === '0000' ? '1111' : '0000'));
+      await until('the message', async () => (await b.view()).said.includes('no room'));
+    });
+    await check('typing the number leads in, and both screens show who is there', async () => {
+      await choose(b, 'I have a number');
+      await press(b, ...code);
+      await until('two players on both screens', async () =>
+        (await Promise.all([a, b].map((c) => c.ask(() => document.querySelectorAll('.screen .task').length)))).every(
+          (n) => n === 2,
+        ),
+      );
+      let names = [];
+      await until('both names', async () => {
+        names = (await a.view()).players.map((p) => p.name);
+        return !names.includes('Somebody');
+      });
+      assert.ok(names.some((n) => n.includes('Bean')) && names.some((n) => n.includes('Muddy Buddy')), names.join());
+      return names.join(' and ');
+    });
+    for (const c of [a, b]) await c.ask(() => window.bench.play());
+    await check('the car of the other one is where it really is, also at speed, and moves smoothly', async () => {
+      await stand(b, 'Cabbage Road', 60);
+      await stand(a, 'Cabbage Road', 30);
+      await b.ask(() => {
+        window.drive = { gas: 0.8, steer: 0, brake: 0 };
+      });
+      await wait(1);
+      // How far the shown car moves in each picture, compared with its neighbours: a jump would be a peak.
+      await a.ask(() => {
+        window.path = [];
+        window.each = (dt) => {
+          const { x, z } = window.bench.together.inspect().others[0];
+          window.path.push([x, z, dt]);
+        };
+      });
+      await wait(2);
+      const path = await a.ask(() => {
+        window.each = undefined;
+        return window.path;
+      });
+      const speeds = path.slice(1).map(([x, z, dt], i) => Math.hypot(x - path[i][0], z - path[i][1]) / dt);
+      const sorted = [...speeds].sort((p, q) => p - q),
+        middle = sorted[sorted.length >> 1],
+        worst = Math.max(...speeds.map((v) => Math.abs(v - middle)));
+      const [seen, real] = await Promise.all([a.see(), b.me()]);
+      const off = apart(seen.others[0], real);
+      await b.ask(() => {
+        window.drive = {};
+      });
+      assert.ok(real.v > 8, `it drives only ${real.v} m/s`);
+      // The two questions are not asked at exactly the same moment.
+      assert.ok(off < 0.6 + real.v * 0.05, `${off.toFixed(2)} m apart at ${real.v.toFixed(1)} m/s`);
+      assert.ok(worst < middle * 0.8 + 3, `a jump: ${worst.toFixed(1)} m/s more than the usual ${middle.toFixed(1)}`);
+      return `${off.toFixed(2)} m apart at ${real.v.toFixed(0)} m/s`;
+    });
+    await check('a menu shows as a break, and the other one drives on', async () => {
+      await b.ask(() => window.bench.pause());
+      await until('the sign', async () => (await a.see()).others[0].paused);
+      await b.ask(() => window.bench.play());
+      await until('no sign', async () => !(await a.see()).others[0].paused);
+    });
+    await check('whoever rams a friend moves both cars, and none is inside of the other', async () => {
+      await stand(b, 'Cabbage Road', 140);
+      const before = await b.me();
+      await stand(a, 'Cabbage Road', 118, 15);
+      await until('the push', async () => apart(before, await b.me()) > 0.8, 4);
+      await wait(1.5);
+      const [p, q, one, two] = await Promise.all([
+        a.me(),
+        b.me(),
+        a.ask(() => bench.damage),
+        b.ask(() => bench.damage),
+      ]);
+      assert.ok(apart(p, q) > 2, `only ${apart(p, q).toFixed(1)} m between them`);
+      assert.ok(one > 0 && two > 0, `damage ${one} and ${two}`);
+      return `the other one was pushed ${apart(before, q).toFixed(1)} m`;
+    });
+    await check('a repair and another car are seen as well', async () => {
+      await b.ask(() => window.bench.fix());
+      await until('whole again', async () => (await a.see()).others[0].damage === 0);
+      await b.ask(() => window.bench.changeCar('monster'));
+      await until('the new name', async () => (await a.see()).others[0].name.includes('Big Stomper'));
+    });
+    await check('who leaves is gone, and both can go on alone', async () => {
+      await b.ask(() => window.bench.together.leave());
+      await until('nobody there', async () => (await a.see()).others.length === 0);
+      assert.equal((await a.view()).phase, 'open');
+      await joinRoom(b, code);
+      await until('back again', async () => (await a.see()).others.length === 1);
+      await a.ask(() => window.bench.together.leave());
+      await until('the room is closed', async () => (await b.view()).phase === 'alone');
+      assert.match((await b.view()).said, /closed/);
+      const { x } = await b.me();
+      await b.ask(() => {
+        window.drive = { gas: 1 };
+      });
+      await until('it still drives', async () => Math.abs((await b.me()).x - x) > 1);
+    });
+  },
+
+  async share() {
+    const [a, b] = await pair();
+    const cars = (c) =>
+      c.ask(() => ({
+        city: window.bench.traffic.map(({ x, z }) => ({ x, z })),
+        country: window.bench.everyCountryCar.map((d) => (d.parked ? undefined : { x: d.x, z: d.z })),
+        train: window.bench.train.pose.s,
+        hour: window.bench.hour,
+      }));
+    /** Both at once, and how far apart the same cars are, the worst one last. */
+    const compare = async () => {
+      const [p, q] = await Promise.all([cars(a), cars(b)]),
+        far = (one, two) =>
+          one.map((c, i) => (c && two[i] ? apart(c, two[i]) : c || two[i] ? 99 : 0)).sort((x, y) => x - y);
+      return { city: far(p.city, q.city), country: far(p.country, q.country), p, q };
+    };
+    await check('both see the same traffic in the city', async () => {
+      await wait(2.5);
+      const { city } = await compare();
+      assert.ok(city.at(-1) < 3, `one car is ${city.at(-1).toFixed(1)} m apart`);
+      return `the worst of ${city.length} is ${city.at(-1).toFixed(2)} m apart`;
+    });
+    await check('on the island there is traffic around both of them, and it is the same', async () => {
+      await stand(a, 'Cabbage Road', 100);
+      await b.ask(() => {
+        const { x, y, z, yaw } = window.bench.island.places.at(-1).arrive;
+        window.bench.stand({ x, y, z, yaw });
+      });
+      await wait(9);
+      const { country, p } = await compare(),
+        [one, two] = await Promise.all([a.me(), b.me()]),
+        there = p.country.filter(Boolean),
+        around = (m) => there.filter((c) => apart(c, m) < 420).length;
+      assert.ok(around(one) >= 2 && around(two) >= 1, `${around(one)} around one, ${around(two)} around the other`);
+      // One may have appeared or gone a moment ago.
+      assert.ok(country.at(-2) < 4, `cars are ${country.at(-2).toFixed(1)} m apart`);
+      return `${around(one)} and ${around(two)} cars`;
+    });
+    await check('the train and the time of day are the same', async () => {
+      const { p, q } = await compare();
+      assert.ok(Math.abs(p.train - q.train) < 3, `the train is ${Math.abs(p.train - q.train).toFixed(1)} m apart`);
+      assert.ok(Math.abs(p.hour - q.hour) < 0.02, `${p.hour} and ${q.hour}`);
+    });
+    await check('when the referee opens a menu, the traffic of the other one goes on', async () => {
+      await a.ask(() => window.bench.pause());
+      await until('the other one leads', async () => (await b.see()).leads);
+      const before = await cars(b);
+      await wait(2);
+      const after = await cars(b),
+        moved = after.city.filter((c, i) => apart(c, before.city[i]) > 5).length;
+      assert.ok(moved > 8, `only ${moved} cars moved`);
+      await a.ask(() => window.bench.play());
+      await until('the referee leads again', async () => !(await b.see()).leads && (await a.see()).leads);
+      await wait(0.6);
+      const { city } = await compare(),
+        jumped = (await cars(b)).city.filter((c, i) => apart(c, after.city[i]) > 40).length;
+      assert.ok(city.at(-2) < 3, `${city.at(-2).toFixed(1)} m apart`);
+      assert.equal(jumped, 0);
+    });
+    await check('a car that the guest hits slides away on both screens', async () => {
+      const spot = await b.ask(() => {
+        const { bench } = window,
+          i = bench.traffic.findIndex((d) => d.dizzy <= 0 && d.speed > 3),
+          d = bench.traffic[i];
+        bench.place(
+          d.x - Math.cos(d.yaw) * 5,
+          d.z + Math.sin(d.yaw) * 5,
+          Math.atan2(Math.cos(d.yaw), -Math.sin(d.yaw)),
+          17,
+        );
+        return i;
+      });
+      await until('it slides here', () => b.ask((i) => window.bench.traffic[i].dizzy > 0, spot), 3);
+      await until('and there', () => a.ask((i) => window.bench.traffic[i].dizzy > 0, spot), 2);
+      await wait(2.5);
+      const { city } = await compare();
+      assert.ok(city.at(-1) < 4, `${city.at(-1).toFixed(1)} m apart afterwards`);
+    });
+    await check('the police of one player are seen, heard and rammed by the other', async () => {
+      await a.ask(() => window.bench.place(-30, 0, 0));
+      await b.ask(() => window.bench.place(-30, 25, 0));
+      await b.ask(() => window.bench.callPolice());
+      await until('a police car', async () => (await a.see()).police.length > 0);
+      await until('it is close, and it howls', async () => (await a.see()).siren < 60, 12);
+      const [seen, real] = await Promise.all([
+        a.see(),
+        b.ask(() => window.bench.police.cars.filter((c) => c.visible).map(({ x, z }) => ({ x, z }))),
+      ]);
+      assert.ok(apart(seen.police[0], real[0]) < 3, `${apart(seen.police[0], real[0]).toFixed(1)} m apart`);
+      assert.equal(await a.ask(() => window.bench.police.active), false);
+      await a.ask(() => {
+        const { bench } = window,
+          [c] = bench.together.inspect().police;
+        bench.place(c.x + 5, c.z, -Math.PI / 2, 24);
+      });
+      await until('it slides', () => b.ask(() => window.bench.police.cars.some((c) => c.dizzy > 0)), 3);
+      await b.ask(() => window.bench.police.stop());
+      await until('all gone', async () => (await a.see()).police.length === 0);
+    });
+    await check('one drives the train, the other one sees that and cannot get in', async () => {
+      await b.ask(() => window.bench.boardTrain(2));
+      await b.ask(() => {
+        window.drive = { gas: 1, brake: 0, handbrake: false };
+      });
+      await wait(3);
+      const { p, q } = await compare();
+      assert.ok(Math.abs(p.train - q.train) < 3, `${Math.abs(p.train - q.train).toFixed(1)} m apart`);
+      assert.equal((await a.see()).others[0].ride, 'train');
+      assert.ok(await a.ask(() => window.bench.together.trainDriver));
+      return `at ${await a.ask(() => window.bench.train.pose.speed.toFixed(0))} m/s`;
+    });
+  },
+
+  async games() {
+    const [a, b] = await pair();
+    await check('cops and robbers brings both to the start, and holds them there', async () => {
+      await stand(b, 'Cabbage Road', 100);
+      await a.ask(() => window.bench.pause());
+      await b.ask(() => window.bench.together.start('cops'));
+      await until('both know of it', async () => (await a.match()) && (await b.match()));
+      await wait(1);
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.drive = { gas: 1 };
+        });
+      const before = await b.me();
+      await wait(1.5);
+      const [p, q] = await Promise.all([a.me(), b.me()]);
+      assert.ok(apart(p, q) < 60 && apart(p, q) > 15, `${apart(p, q).toFixed(0)} m between them`);
+      assert.ok(apart(before, q) < 1.5, 'it drove off before the start');
+      assert.deepEqual([(await b.see()).others[0].badge, (await a.see()).others[0].badge], ['🦝', '🚓']);
+      assert.ok(await a.ask(() => window.bench.playing), 'the referee is still in the menu');
+    });
+    await check('the police need some seconds at the bumper, and then they have the robber and get coins', async () => {
+      await until('go', async () => (await b.match()).phase === 'run', 9);
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.drive = { gas: 0, brake: 0, handbrake: true };
+        });
+      const [poor, rich] = await Promise.all([a.money(), b.money()]);
+      const chase = setInterval(async () => {
+        const at = await a.me();
+        await b.ask(({ x, z }) => window.bench.place(x, z - 5, 0), at);
+      }, 300);
+      await until('caught', async () => (await b.match()).phase === 'over', 9);
+      clearInterval(chase);
+      const { result, list } = await a.match();
+      assert.equal(result, 'caught');
+      assert.equal((await b.money()) - rich, 20);
+      assert.equal(await a.money(), poor);
+      return `after ${list[0][1]} s`;
+    });
+    await check('then the other one is the robber, and the water is no way out', async () => {
+      await until('the second round', async () => (await b.match()).round === 1, 12);
+      await until('the sign over it', async () => (await a.see()).others[0].badge === '🦝');
+      await until('go', async () => (await a.match()).phase === 'run', 9);
+      await b.ask(() => window.bench.together.swam());
+      await until('caught', async () => (await a.match()).phase === 'over', 3);
+      assert.equal((await a.match()).result, 'caught');
+      await until('the end', async () => !(await a.match()) && !(await b.match()), 12);
+    });
+    await check('a race: the same start, everybody through all gates, coins for the first one', async () => {
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.drive = {};
+        });
+      await a.ask(() => window.bench.together.start('race', 'block'));
+      await until('go', async () => (await a.match())?.phase === 'run' && (await b.match())?.phase === 'run', 12);
+      const [p, q] = await Promise.all([a.me(), b.me()]);
+      assert.ok(apart(p, q) < 14, `${apart(p, q).toFixed(0)} m between them at the start`);
+      const before = await b.money();
+      const race = (c) =>
+        c.ask(async () => {
+          const { bench } = window;
+          for (let i = 0; i < 20 && bench.jobKind === 'race'; i++) {
+            const { x, z } = bench.job.stop.spot;
+            bench.place(x, z, 0);
+            await new Promise((r) => setTimeout(r, 120));
+          }
+        });
+      await race(b);
+      await until('the first one is done', async () => (await a.match()).list.length === 1);
+      assert.match(await a.ask(() => document.querySelector('.job b').textContent), /2nd of 2/);
+      await race(a);
+      await until('the result', async () => (await a.match())?.phase === 'over');
+      const { list } = await b.match();
+      assert.deepEqual(
+        list.map(([who]) => who),
+        [1, 0],
+      );
+      assert.ok((await b.money()) - before >= 15, 'no coins');
+      await until('it is over', async () => !(await a.match()) && !(await b.match()), 12);
+      assert.equal(await b.ask(() => window.bench.job), undefined);
+    });
+    await check('nothing is left of a game when the referee leaves in the middle of it', async () => {
+      await a.ask(() => window.bench.together.start('cops'));
+      await until('it has begun', async () => (await b.match())?.phase === 'ready');
+      await a.ask(() => window.bench.together.leave());
+      await until('alone', async () => (await b.view()).phase === 'alone');
+      assert.ok(!(await b.match()), 'the game goes on without a referee');
+      await b.ask(() => {
+        window.drive = { gas: 1 };
+      });
+      await until('it drives', async () => (await b.me()).v > 4);
+    });
+  },
+
+  async four() {
+    const all = await Promise.all(['pickup', 'bean', 'bus', 'goat'].map(computer));
+    for (const c of all) await c.ask(() => window.bench.play());
+    const [referee, ...guests] = all;
+    const code = await openRoom(referee);
+    for (const g of guests) await joinRoom(g, code);
+    await check('four see each other in the right places', async () => {
+      await until('three others everywhere', async () =>
+        (await Promise.all(all.map((c) => c.see()))).every(
+          (s) => s.others.filter((o) => o.ride !== undefined).length === 3,
+        ),
+      );
+      for (const [i, c] of all.entries()) await stand(c, 'Cabbage Road', 40 + i * 30);
+      await wait(1);
+      const real = await Promise.all(all.map((c) => c.me())),
+        seen = await Promise.all(all.map((c) => c.see()));
+      for (const s of seen)
+        for (const o of s.others) assert.ok(apart(o, real[o.id]) < 0.5, `${o.name} is ${apart(o, real[o.id])} m off`);
+    });
+    await check('nobody else gets in', async () => {
+      const fifth = await computer('taxi');
+      await fifth.ask((code) => window.bench.together.join(code), code);
+      await until('the message', async () => (await fifth.view()).said.includes('full'));
+      assert.equal((await fifth.view()).phase, 'alone');
+      await fifth.page.close();
+    });
+    await check(
+      'three police cars against one robber: a short round, and everybody has a place of their own',
+      async () => {
+        await guests[2].ask(() => window.bench.together.start('cops'));
+        await until('all know', async () => (await Promise.all(all.map((c) => c.match()))).every(Boolean));
+        await wait(1.5);
+        assert.equal((await referee.match()).total, 90);
+        const real = await Promise.all(all.map((c) => c.me()));
+        for (const [i, p] of real.entries())
+          for (const q of real.slice(i + 1)) assert.ok(apart(p, q) > 3, `two are ${apart(p, q).toFixed(1)} m apart`);
+      },
+    );
+    await check('a computer that is switched off is gone after a while, and the game goes on', async () => {
+      await all[1].page.context().close();
+      await until('three are left', async () => (await referee.see()).others.length === 2, 14);
+      await until('the others know', async () => (await all[2].see()).others.length === 2);
+      await until('it is out of the game', async () => (await referee.match()).players.length === 3, 2);
+    });
+  },
+};
+assert.ok(tests[part], `there is no part "${part}"`);
+await tests[part]();
+await check('no errors in the browsers', () => assert.deepEqual(errors, []));
+await browser.close();
+await server.close();
+introducer.close?.();
+process.exit(failed.length ? 1 : 0);
