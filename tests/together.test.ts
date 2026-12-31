@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Explorer } from '../src/game/explorer';
 import { type Bumper, playersTouch } from '../src/game/together/contact';
 import { pickStreet, startPlace } from '../src/game/together/matchPlay';
-import { nameOf } from '../src/game/together/otherCar';
+import { nameAmong, nameOf } from '../src/game/together/otherCar';
 import type { MatchState } from '../src/link/messages';
 import { COURSES } from '../src/rules/jobs';
 import {
@@ -287,6 +287,12 @@ it('gives every car a name that nobody has to type', () => {
   expect(nameOf('rocket', 0xf2553d)).toBe('Red Rocket');
   expect(nameOf('rocket', 0x2f8fd0)).toBe('Blue Rocket');
   expect(nameOf('no such car', 0x123456)).toBe('Bean');
+  expect(['Bean', 'Bus', 'Bean', 'Bean'].map((_, i, all) => nameAmong(all, i))).toEqual([
+    'Bean',
+    'Bus',
+    'Bean 2',
+    'Bean 3',
+  ]);
   for (const { id, defaultPaint } of CAR_SPECS) expect(nameOf(id, defaultPaint).length).toBeLessThan(28);
 });
 

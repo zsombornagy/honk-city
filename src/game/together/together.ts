@@ -22,7 +22,7 @@ import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
 import { playersTouch } from './contact';
 import { MatchPlay, pickStreet } from './matchPlay';
-import { nameOf, OtherCar } from './otherCar';
+import { nameAmong, nameOf, OtherCar } from './otherCar';
 import { OthersPolice } from './othersPolice';
 import { SharedWorld } from './sharedWorld';
 
@@ -176,7 +176,7 @@ export class Together implements TogetherView {
   }
   /** Who sits in the train already. */
   get trainDriver(): string | undefined {
-    return this.driver?.name;
+    return this.driver && this.nameOf(this.idOf(this.driver));
   }
   private get driver(): OtherCar | undefined {
     return (
@@ -316,8 +316,10 @@ export class Together implements TogetherView {
   }
   private nameOf(id: number): string {
     const { save } = this.game,
-      { player } = this.parts;
-    return id === this.me ? nameOf(save.car, player.paint) : (this.others.get(id)?.name ?? 'Somebody');
+      { player } = this.parts,
+      all = [this.me, ...this.others.keys()].sort((a, b) => a - b),
+      names = all.map((i) => (i === this.me ? nameOf(save.car, player.paint) : this.others.get(i)!.name));
+    return all.includes(id) ? nameAmong(names, all.indexOf(id)) : 'Somebody';
   }
 
   // ---- Messages ---------------------------------------------------------------------------------
@@ -333,7 +335,7 @@ export class Together implements TogetherView {
       case 'car': {
         const { here, name, paused } = other;
         other.receive(message, now);
-        if (!here) this.game.hud.toast(`🙂 The ${other.name} is here!`, '', false, 4);
+        if (!here) this.game.hud.toast(`🙂 The ${this.nameOf(from)} is here!`, '', false, 4);
         if (!here || name !== other.name || paused !== other.paused) this.changed();
         this.lead();
         if (other === this.driver && !this.parts.train?.aboard) this.world.moveTrain(message.train);
@@ -593,9 +595,9 @@ export class Together implements TogetherView {
       players: this.active
         ? [
             { icon: '🚗', name: this.nameOf(this.me), about: 'That is you.' },
-            ...[...others.values()].map((o) => ({
+            ...[...others].map(([id, o]) => ({
               icon: o.paused ? '⏸️' : '🙂',
-              name: o.name,
+              name: this.nameOf(id),
               about: !o.here ? 'Comes in …' : o.paused ? 'Has a break.' : 'Drives around.',
             })),
           ]

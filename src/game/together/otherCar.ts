@@ -31,6 +31,12 @@ export function nameOf(car: string, paint: number): string {
   return color ? `${color} ${plain}` : name;
 }
 
+/** Two people with the same car: the second one is "Yellow Bean 2", on every computer. `names` are in the order of the players. */
+export function nameAmong(names: readonly string[], at: number): string {
+  const before = names.slice(0, at).filter((n) => n === names[at]).length;
+  return before ? `${names[at]} ${before + 1}` : names[at];
+}
+
 /** The car of another player. It is where its own computer says, and this class only shows it. */
 export class OtherCar {
   readonly track = new Track();
