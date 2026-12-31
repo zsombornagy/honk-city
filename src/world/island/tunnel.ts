@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
 import { surface } from '../../graphics/textures';
 import type { Collider } from '../colliders';
-import { land, type RoadPoint } from '../plan';
+import { land, type RoadPoint, SHELL } from '../plan';
 import { wallBetween } from './bridges';
 import type { Hole } from './landMaterial';
 import { type Station, stations, sweep } from './sweep';
@@ -19,7 +19,7 @@ export const LAMP_EVERY = 14;
 const arch = (r: number, up: number, steps = 12): [number, number][] =>
   Array.from({ length: steps + 1 }, (_, i) => {
     const a = Math.PI * (i / steps);
-    return [-Math.cos(a) * r, 3.4 + Math.sin(a) * up];
+    return [-Math.cos(a) * r, SHELL.walls + Math.sin(a) * up];
   });
 
 export interface Tunnel {
@@ -96,8 +96,8 @@ export function makeTunnels(): THREE.Object3D[] {
       [line.filter((p) => p.s < from + OUTSIDE), 1],
       [line.filter((p) => p.s > to - OUTSIDE), -1],
     ] as const) {
-      const R = INSIDE + THICK;
-      inner.shape(sweep(end, [[-R, -3], ...arch(R, 5.1), [R, -3]], 0x9c9484, 4));
+      const R = SHELL.half;
+      inner.shape(sweep(end, [[-R, -3], ...arch(R, SHELL.up), [R, -3]], 0x9c9484, 4));
       const s = way > 0 ? end[0] : end[end.length - 1];
       // The front looks out, along (0, 0, -1) in its own space.
       const f = new Batch().origin(s.x, s.y, s.z, Math.atan2(s.rz * way, -s.rx * way));

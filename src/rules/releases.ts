@@ -14,8 +14,9 @@ export const RELEASES: [Release, ...Release[]] = [
   {
     version: '2.15.2',
     date: '2026-12-31',
-    title: 'Playing together, finer',
+    title: 'Out of the mountain',
     news: [
+      { icon: '⛰️', text: 'Cars no longer fall into the mountain and get stuck there.' },
       { icon: '🏁', text: 'Whoever wins a race and leaves at once has still won.' },
       { icon: '🚌', text: 'Two buses in the same place no longer get stuck in each other.' },
       {

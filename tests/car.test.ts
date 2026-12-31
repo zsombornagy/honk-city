@@ -214,3 +214,46 @@ describe('the garage', () => {
     }
   });
 });
+
+describe('a car that is pushed aside', () => {
+  /** Flat land, then a slope that goes up along x, and a cliff at x = 60. */
+  const slope: Ground = {
+    height: (x) => (x > 60 ? 80 : Math.max(0, x) * 1.2),
+    surface: () => 'grass',
+    hilly: () => true,
+  };
+  it.each(['bean', 'monster', 'bus'])('into a slope, is on top of it and drives on: %s', (id) => {
+    const car = new CarPhysics(CAR_SPECS.find((c) => c.id === id)!, slope);
+    // Across the slope
+    car.place(20, 0, 0);
+    run(car, {}, 0.5);
+    for (const push of [0.3, 1.5, 3]) {
+      const { x, z } = car;
+      car.x += push;
+      run(car, {}, 0.05);
+      expect(car.x).toBeGreaterThan(x + push - 0.5);
+      expect(slope.height(car.x, car.z) - car.y).toBeLessThan(0.3);
+      run(car, { gas: 1 }, 2);
+      expect(Math.hypot(car.x - x, car.z - z)).toBeGreaterThan(3);
+      expect(slope.height(car.x, car.z) - car.y).toBeLessThan(0.3);
+    }
+  });
+  it('into a cliff, is back where it was, and does not stand on top of it', () => {
+    const car = new CarPhysics(CAR_SPECS[0], slope);
+    car.place(59, 0, 0);
+    run(car, { handbrake: true }, 0.2);
+    const { x, y } = car;
+    car.x += 2;
+    run(car, { handbrake: true }, 0.05);
+    expect(car.x).toBeCloseTo(x, 0);
+    expect(car.y).toBeCloseTo(y, 0);
+  });
+  it('through the air into a slope, lands on it', () => {
+    const car = new CarPhysics(CAR_SPECS[0], slope);
+    car.place(20, 0, 0);
+    Object.assign(car, { y: 26, vy: 0, airborne: true, x: 23 });
+    run(car, {}, 1);
+    expect(car.airborne).toBe(false);
+    expect(slope.height(car.x, car.z) - car.y).toBeLessThan(0.3);
+  });
+});

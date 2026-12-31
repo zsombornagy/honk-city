@@ -12,6 +12,14 @@ export const GRID = 4;
 const DIP = 0.2;
 /** Height of a tunnel, and how far below a bridge somebody still counts as on it. */
 export const TUNNEL_HEIGHT = 6.4;
+/** The outside of a tunnel, where the mountain does not cover it: a round roof on walls. Half its width, the walls, and how much the roof rises over them. */
+export const SHELL = { half: 7.4, walls: 3.4, up: 5.1 };
+/**
+ * How high the roof of a tunnel is over its road, so many metres from the middle. At the sides a little higher than it looks: whoever
+ * stands on the roof must never count as being inside.
+ */
+const roof = (d: number) =>
+  Math.max(TUNNEL_HEIGHT + 0.6, SHELL.walls + SHELL.up * Math.sqrt(Math.max(0, 1 - (d / SHELL.half) ** 2)));
 
 export type GroundKind = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water';
 export const SNOW_LINE = 165;
@@ -78,7 +86,9 @@ export class Land {
   height(x: number, z: number, y = 1e4): number {
     const over = this.roads.overAt(x, z, 0.6);
     if (!over) return this.open(x, z);
-    if (over.over === 'tunnel') return y < over.y + TUNNEL_HEIGHT ? over.y : this.open(x, z);
+    // At both ends the mountain is lower than the tunnel. Up there one drives over the roof, and does not fall through the ground.
+    if (over.over === 'tunnel')
+      return y < over.y + TUNNEL_HEIGHT ? over.y : Math.max(this.open(x, z), over.y + roof(over.d));
     return y > over.y - 2.2 ? over.y : this.open(x, z);
   }
   surface(x: number, z: number, y = 1e4): GroundKind {

@@ -37,7 +37,7 @@ export {
   inYard,
   YARD,
 } from './island/hideouts';
-export { GRID, type GroundKind, land, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
+export { GRID, type GroundKind, land, SHELL, SNOW_LINE, TUNNEL_HEIGHT } from './island/land';
 export { onWay, type Place, type Stand, wayByName } from './island/places';
 export type { Crop, Field, Square } from './island/planner';
 export { PLOT, type Plant, type PlantKind, Plants } from './island/plants';

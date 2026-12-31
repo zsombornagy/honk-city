@@ -60,6 +60,8 @@ an arrow, a police car or a robot finds its way from a pizzeria to a mountain hu
 
 - **Two floors.** `land.height(x, z, y)` wants to know how high the wheel is at the moment. On a bridge it answers with the
   bridge, below it with the river; in the mountain with the tunnel, on top with the meadow.
+  At both ends the mountain is lower than the tunnel. There the roof of the tunnel (`SHELL`) is the ground for whoever is on top, or
+  they would count as being inside and fall through the meadow.
 - **Roads cut the land.** A road follows the land, but never steeper than 8.5 %, unless its two ends leave no choice: bridges reach
   13 %, the track to the summit 15 %. Near it the
   land is pulled up or down to the road, which makes the rock faces beside the bends.

@@ -27,6 +27,9 @@ An arcade car in about 160 lines instead of a physics library:
   (`HELP_UPHILL`), and only slopes over 68° are too steep. Cars for rough ground (`offroad`) are faster on grass and sand, no more.
   On a slope that is too steep a car loses its speed and rolls back. Only what is steeper than 73° is a wall that throws it back and leaves
   dents. The old rule was "more than 2 m higher at the bumper", which made a wall out of every hill for a long car.
+- **Nobody stays in the ground.** Other cars, police, stones and walls push the car aside and know nothing of hills, so a push can end inside of a
+  slope. There every way out looked like a wall, and players sat in the mountain with one corner of the car in the open. Now each step begins with
+  `outOfTheGround()`: the car is lifted onto the slope, or put back when that would be a jump up a cliff.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than
   gravity pulls. Kerbs are too steep to count as ramps.
 

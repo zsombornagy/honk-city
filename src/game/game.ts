@@ -581,8 +581,7 @@ export class Game implements GameContext {
     this.play();
     this.police.startHunt(minutes);
   }
-  /** Puts the car back on the nearest road. */
-  /** Because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
+  /** Puts the car back on the nearest road, because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
     if (this.player.ride) this.changeSeat(() => this.rides?.leave());
     else if (this.police.police.caught > 0 || this.together.match.held) this.hud.toast('👮 Not while they have you!');

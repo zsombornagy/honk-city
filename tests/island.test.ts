@@ -13,6 +13,7 @@ import {
   SEA,
   shore,
   TOWNS,
+  TUNNEL_HEIGHT,
 } from '../src/world/plan';
 
 const ground = makeGround(makeLayout()),
@@ -147,5 +148,41 @@ describe('a car on the hills', () => {
     car.place(p.x, p.z, Math.atan2(points[61].x - p.x, points[61].z - p.z));
     for (let i = 0; i < 300; i++) car.step({ steer: 0, gas: 0, brake: 0, clutch: 0 } as never, 1 / 60);
     expect(Math.hypot(car.x - p.x, car.z - p.z)).toBeLessThan(0.5);
+  });
+});
+
+describe('the mountain above the tunnel', () => {
+  const points = roads.flatMap((r) => r.points).filter((p) => p.over === 'tunnel'),
+    spots = points.flatMap((p) => [-4, -2, 0, 2, 4].flatMap((x) => [-4, -2, 0, 2, 4].map((z) => [p.x + x, p.z + z])));
+  it('has ground everywhere: whoever drives on top is never inside in the next moment', () => {
+    let low = 0;
+    for (const [x, z] of spots) {
+      const over = land.roads.overAt(x, z, 0.6);
+      if (over?.over !== 'tunnel') continue;
+      const top = land.height(x, z);
+      if (land.open(x, z) < over.y + TUNNEL_HEIGHT) low++;
+      expect(top).toBeGreaterThanOrEqual(land.open(x, z));
+      // Uphill a car is always a little lower than the ground.
+      expect(land.height(x, z, top - 0.3)).toBe(top);
+      expect(land.height(x, z, over.y + 1)).toBe(over.y);
+    }
+    // At both ends the mountain is lower than the tunnel. That is where cars fell in.
+    expect(low).toBeGreaterThan(50);
+  });
+  it('carries a car over both ends of the tunnel', () => {
+    for (const [end, inside] of [
+      [points[0], points[9]],
+      [points.at(-1)!, points.at(-10)!],
+    ]) {
+      const car = new CarPhysics(CAR_SPECS[0], ground);
+      car.place(inside.x, inside.z, Math.atan2(end.x - inside.x, end.z - inside.z));
+      expect(car.y).toBeGreaterThan(inside.y + TUNNEL_HEIGHT);
+      for (let t = 0; t < 1200 && land.roads.overAt(car.x, car.z, 0.6)?.over === 'tunnel'; t++) {
+        car.step({ steer: 0, gas: 0.6, brake: 0, clutch: 0 } as never, 1 / 120);
+        const over = land.roads.overAt(car.x, car.z, 0.6);
+        if (over) expect(car.y).toBeGreaterThan(over.y + TUNNEL_HEIGHT);
+      }
+      expect(Math.hypot(car.x - end.x, car.z - end.z)).toBeLessThan(12);
+    }
   });
 });

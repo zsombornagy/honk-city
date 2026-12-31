@@ -40,6 +40,8 @@ const TOO_STEEP = 2.5,
   WALL = 3.2;
 /** Nobody gets so many metres higher in one step of the physics. */
 const SUDDEN = 1.2;
+/** Deeper than this, in metres, the car is in the ground. Uphill it is always a little late. */
+const SUNK = 0.3;
 
 const GRAVITY = 14;
 
@@ -71,6 +73,8 @@ export class CarPhysics {
   /** Set when the car ran into the side of a ramp. */
   bumped = 0;
   readonly gearbox = new Gearbox();
+  /** Where the last step has ended, on the ground or over it. */
+  private good = { x: 0, y: 0, z: 0 };
 
   constructor(
     public spec: CarSpec,
@@ -90,11 +94,13 @@ export class CarPhysics {
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = this.lean = 0;
     this.airborne = false;
     this.airTime = 0;
+    this.good = { x, y: this.y, z };
     this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
   }
 
   step(input: CarInput, dt: number) {
     const spec = this.spec;
+    this.outOfTheGround();
     this.steer = damp(this.steer, input.steer, 18, dt);
     let fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw);
@@ -162,6 +168,23 @@ export class CarPhysics {
     } else {
       this.pitch = damp(this.pitch, 0.12, 0.9, dt);
     }
+  }
+
+  /**
+   * Other cars, stones and walls push the car aside between two steps, and they know nothing of hills. Pushed into a slope it would be under the
+   * ground, and there every way out looks like a wall: nobody ever came out again. So it is lifted onto the slope, or, when that
+   * would be a jump up a wall, put back to where it was.
+   */
+  private outOfTheGround() {
+    const { good } = this,
+      ground = this.ground.height(this.x, this.z, this.y),
+      deep = ground - this.y;
+    if (deep > SUNK) {
+      const pushed = Math.hypot(this.x - good.x, this.z - good.z);
+      if (deep <= SUDDEN + pushed * WALL) this.y = ground;
+      else Object.assign(this, good);
+    }
+    this.good = { x: this.x, y: this.y, z: this.z };
   }
 
   /** How steep the ground is in a direction: metres up for each metre. */
