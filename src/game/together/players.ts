@@ -1,4 +1,3 @@
-import type { CarState } from '../../link/messages';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
 import { nameAmong, nameOf, OtherCar } from './otherCar';
@@ -8,7 +7,7 @@ export class Players {
   /** The own number. */
   me = 0;
   private readonly cars = new Map<number, OtherCar>();
-  /** Names of those who have left: a result can still speak of them. */
+  /** The cars of those who have left during a game: its result can still speak of them. Without a number behind the name. */
   private readonly gone = new Map<number, string>();
 
   constructor(
@@ -53,12 +52,17 @@ export class Players {
   /** The room is closed. The next one gives the same numbers to others. */
   clear() {
     for (const id of [...this.cars.keys()]) this.remove(id);
-    this.gone.clear();
+    this.forgetNames();
   }
-  remove(id: number) {
-    if (this.cars.has(id)) this.gone.set(id, this.nameOf(id));
-    this.cars.get(id)?.dispose();
+  /** `remember`: a game goes on, and they may stand in its result. */
+  remove(id: number, remember = false) {
+    const car = this.cars.get(id);
+    if (car && remember) this.gone.set(id, car.name);
+    car?.dispose();
     this.cars.delete(id);
+  }
+  forgetNames() {
+    this.gone.clear();
   }
 
   /**
@@ -71,16 +75,24 @@ export class Players {
     return awake.length ? Math.min(...awake) : undefined;
   }
   /** Who else sits in the train. If two have got in at the same moment, the one who drives. */
-  get trainDriver(): { id: number; state: CarState } | undefined {
+  get trainDriver(): { id: number; train: number[]; silent: boolean } | undefined {
     const [first] = this.here
       .filter(([, car]) => car.state?.ride === 'train')
       .sort(([a, p], [b, q]) => Number(p.paused) - Number(q.paused) || a - b);
-    return first && { id: first[0], state: first[1].state! };
+    if (!first) return undefined;
+    const [id, { state, silent }] = first;
+    return { id, train: state!.train, silent };
   }
+  /**
+   * Those who have left during a game still count here. Otherwise "Red Bean 2" would become "Red Bean" as soon as the first one is gone, and
+   * stand in the result under the same name.
+   */
   nameOf(id: number): string {
-    const all = [this.me, ...this.cars.keys()].sort((a, b) => a - b);
-    if (!all.includes(id)) return this.gone.get(id) ?? 'Somebody';
-    const names = all.map((i) => this.cars.get(i)?.name ?? nameOf(this.game.save.car, this.player.paint));
+    const all = [this.me, ...this.cars.keys(), ...this.gone.keys()].sort((a, b) => a - b);
+    if (!all.includes(id)) return 'Somebody';
+    const names = all.map(
+      (i) => this.cars.get(i)?.name ?? this.gone.get(i) ?? nameOf(this.game.save.car, this.player.paint),
+    );
     return nameAmong(names, all.indexOf(id));
   }
 }

@@ -1,7 +1,7 @@
 import type { HornId } from '../audio/sound';
 import type { DayMode } from '../core/clock';
 import { DAY_MODES } from '../core/clock';
-import type { Bindings } from '../input/bindings';
+import { type Bindings, STICK_GEARS } from '../input/bindings';
 import { type ButtonChoices, isFreeButton } from '../input/controller';
 import { isFree, type KeyChoices } from '../input/keys';
 import type { CarId } from '../vehicles/catalog';
@@ -224,12 +224,23 @@ const pedal: Check<Table> = (v) =>
   place(v) && (v.kind === 'button' || (v.kind === 'axis' && ends(v.rest, v.full))) ? v : undefined;
 const press: Check<Table> = (v) =>
   place(v) && (v.kind === 'button' || (v.kind === 'hat' && real(v.value))) ? v : undefined;
+/** Only gears that a stick has. "1.5" would drive the car to "not a number" as well. */
+const gears: Check<Table> = (v) => {
+  const good = table(press)(v);
+  return good && Object.fromEntries(Object.entries(good).filter(([name]) => STICK_GEARS.some((g) => g === name)));
+};
 const bindings: Check<Bindings> = (v) => {
   if (!isTable(v)) return undefined;
   const good: Table = {};
   for (const [key, value] of Object.entries(v)) {
     const kept =
-      key === 'gears' || key === 'actions' ? table(press)(value) : key === 'steer' ? steering(value) : pedal(value);
+      key === 'gears'
+        ? gears(value)
+        : key === 'actions'
+          ? table(press)(value)
+          : key === 'steer'
+            ? steering(value)
+            : pedal(value);
     if (kept) good[key] = kept;
   }
   good.gears ??= {};

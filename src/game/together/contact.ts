@@ -1,13 +1,10 @@
-import { type Contact, circlesOf, type MovingBody, outlineOf } from '../../world/motion';
+import { type Contact, type MovingBody, outlineOf } from '../../world/motion';
 
 /** The car of a player, as far as the others can bump into it. */
 export interface Bumper extends MovingBody {
   mass: number;
 }
-/**
- * Traffic is two circles, so one circle is enough for a car that touches it. Here nobody else has more, and with one circle each a nose
- * would be two metres inside of the other car. So every car has a circle at both ends.
- */
+/** Of a short car, `outlineOf` only knows the middle. Here a nose would then be two metres inside of the other car, so every car has a length. */
 export function bumperOf(
   spec: { length: number; width: number; mass: number },
   at: Parameters<typeof outlineOf>[1],
@@ -20,15 +17,67 @@ export function bumperOf(
 const BOUNCE = 1.35;
 /** One car on the bridge and one below it do not touch, in metres. */
 const LEVEL = 2;
+/**
+ * From here on, in metres, two cars stand inside of each other, for example on the same spot after a jump on the map. Driving never leads
+ * there. Two computers see the cars a little differently, so with less than this neither side counts as the nearer one.
+ */
+const INSIDE = 0.3;
+/** Less than a hair, in metres. It is only what is left over from calculating, and a car that was just pushed out would touch for ever. */
+const TOUCH = 1e-6;
 
-/** Closer than this, in metres, there is no direction from one to the other. */
-const SAME = 1e-6;
-/** Then each goes back to where it came from. If both stand, they go to opposite sides. */
-function apart(mine: Bumper, other: Bumper, lower: boolean): { nx: number; nz: number } {
-  const vx = other.vx - mine.vx,
-    vz = other.vz - mine.vz,
-    speed = Math.hypot(vx, vz);
-  return speed > 0.1 ? { nx: vx / speed, nz: vz / speed } : { nx: lower ? 1 : -1, nz: 0 };
+interface Flat {
+  x: number;
+  z: number;
+}
+const NOTHING: Flat = { x: 0, z: 0 };
+const dot = (a: Flat, b: Flat) => a.x * b.x + a.z * b.z;
+const clip = (v: number) => Math.max(-1, Math.min(1, v));
+
+/** The shortest way from any point of one middle line to any point of the other. `c` leads from the middle of `b` to that of `a`. */
+function between(c: Flat, a: Flat, b: Flat): Flat {
+  const from = (s: number, t: number): Flat => ({ x: c.x + a.x * s - b.x * t, z: c.z + a.z * s - b.z * t }),
+    aa = dot(a, a) || 1,
+    bb = dot(b, b) || 1,
+    cross = a.x * b.z - a.z * b.x;
+  if (Math.abs(cross) > 1e-9) {
+    const s = (b.x * c.z - b.z * c.x) / cross,
+      t = (a.x * c.z - a.z * c.x) / cross;
+    if (Math.abs(s) <= 1 && Math.abs(t) <= 1) return NOTHING;
+  }
+  // They do not cross, so the shortest way begins or ends at one of the four ends.
+  const ways = [1, -1].flatMap((end) => [
+    from(end, clip((dot(c, b) + end * dot(a, b)) / bb)),
+    from(clip((end * dot(a, b) - dot(c, a)) / aa), end),
+  ]);
+  return ways.reduce((p, q) => (dot(q, q) < dot(p, p) ? q : p));
+}
+
+/**
+ * Which way `low`, the car with the lower number, has to go, and how far. The other one goes the other way. Both computers calculate it for
+ * the same two cars in the same order, so they come to the same answer.
+ *
+ * A car is everything that is nearer than its radius to its middle line: a box with round ends. An earlier version had three circles for each car. A long bus
+ * then got caught between the circles of another one and never came out.
+ */
+function wayOut(low: Bumper, high: Bumper): Contact | undefined {
+  const c = { x: low.x - high.x, z: low.z - high.z },
+    [a, b] = [low.long ?? NOTHING, high.long ?? NOTHING],
+    reach = low.r + high.r,
+    way = between(c, a, b),
+    d = Math.hypot(way.x, way.z);
+  if (d >= reach - TOUCH) return undefined;
+  if (d > INSIDE) return { nx: way.x / d, nz: way.z / d, depth: reach - d };
+  // Inside of each other: out to the side of one of them, whichever is nearer. With no real difference it is the side of `low`.
+  let best: Contact | undefined;
+  for (const { x, z } of [a, b]) {
+    const long = Math.hypot(x, z),
+      n = long ? { x: z / long, z: -x / long } : { x: 1, z: 0 },
+      off = dot(c, n),
+      depth = reach + Math.abs(dot(a, n)) + Math.abs(dot(b, n)) - Math.abs(off),
+      side = off < -INSIDE ? -1 : 1;
+    if (!best || depth < best.depth - INSIDE) best = { nx: n.x * side, nz: n.z * side, depth };
+  }
+  return best;
 }
 
 export interface PlayerContact extends Contact {
@@ -41,26 +90,16 @@ export interface PlayerContact extends Contact {
 
 /**
  * Where the cars of two players touch: (nx, nz) points from the other one to the own car. Both computers calculate this for the same two
- * cars and come to the same end, and each of them moves only its own car. `lower`: the own number is the lower one. Two cars in exactly the
- * same place, for example on the same spot after a jump on the map, have to know who goes left and who goes right.
+ * cars and come to the same end, and each of them moves only its own car. `lower`: the own number is the lower one.
  */
 export function playersTouch(mine: Bumper, other: Bumper, lower = true): PlayerContact | undefined {
   if (Math.abs(mine.y - other.y) > LEVEL) return undefined;
-  let best: Contact | undefined;
-  for (const a of circlesOf(mine))
-    for (const b of circlesOf(other)) {
-      const ox = a.x - b.x,
-        oz = a.z - b.z,
-        d = Math.hypot(ox, oz),
-        depth = a.r + b.r - d;
-      if (depth <= 0 || (best && depth <= best.depth)) continue;
-      best = d > SAME ? { nx: ox / d, nz: oz / d, depth } : { ...apart(mine, other, lower), depth };
-    }
-  if (!best) return undefined;
-  const { nx, nz } = best,
+  const out = lower ? wayOut(mine, other) : wayOut(other, mine);
+  if (!out) return undefined;
+  const nx = lower ? out.nx : -out.nx,
+    nz = lower ? out.nz : -out.nz,
     speed = -((mine.vx - other.vx) * nx + (mine.vz - other.vz) * nz),
     force = (Math.max(0, speed) * BOUNCE) / (mine.mass + other.mass),
-    push = (mass: number) => ({ vx: nx * force * mass, vz: nz * force * mass }),
-    back = push(-mine.mass);
-  return { ...best, speed, mine: push(other.mass), theirs: back };
+    push = (mass: number) => ({ vx: nx * force * mass, vz: nz * force * mass });
+  return { nx, nz, depth: out.depth, speed, mine: push(other.mass), theirs: push(-mine.mass) };
 }

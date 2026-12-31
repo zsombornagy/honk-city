@@ -388,12 +388,15 @@ export class Screens {
     );
     // What one can press changes while one looks at it. The same thing has to stay selected, or somebody closes the room who wanted to race.
     this.togetherChanged = () => {
-      const name = nameOf(this.items()[this.focus]);
+      const panel = () => this.el?.querySelector('.panel'),
+        name = nameOf(this.items()[this.focus]),
+        down = panel()?.scrollTop ?? 0;
       this.together(back);
+      // The new screen begins at its top, and what is selected may be further down. Nobody should press what they do not see.
+      panel()?.scrollTo(0, down);
       const same = this.items().findIndex((item) => nameOf(item) === name);
-      if (same < 0) return;
-      this.focus = same;
-      this.mark(false);
+      if (same >= 0) this.focus = same;
+      this.mark();
     };
   }
   settings(back: () => void) {

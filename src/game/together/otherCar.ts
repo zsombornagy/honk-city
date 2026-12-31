@@ -89,28 +89,42 @@ export class OtherCar {
    * themselves: it must not lead the traffic, and nobody may catch it.
    */
   get paused() {
-    return !!this.state && (this.state.paused || this.clock.now - this.came > QUIET);
+    return !!this.state && (this.state.paused || this.silent);
+  }
+  /** Its last word is so old that nobody knows what it does now. */
+  get silent() {
+    return this.clock.now - this.came > QUIET;
+  }
+  /**
+   * How it moves. A car whose driver has a break stands. A stuck computer has not said so: its last news still has the speed of before, and
+   * whoever touched the standing car would be hit by that.
+   */
+  private get motion(): Pick<CarState, 'vx' | 'vz' | 'turn'> {
+    return this.state && !this.paused ? this.state : { vx: 0, vz: 0, turn: 0 };
   }
   /** On wheels, and not in a plane or a train. */
   get driving() {
     return this.here && !this.state!.ride;
   }
   get speed() {
-    return this.state ? Math.hypot(this.state.vx, this.state.vz) : 0;
+    const { vx, vz } = this.motion;
+    return Math.hypot(vx, vz);
   }
   get broken() {
     return (this.state?.damage ?? 0) >= 1;
   }
   /** For the referee, who may have a menu open. Then nobody moves the cars on that computer, so this asks where it is now. */
   contender(id: number, now: number): Contender {
-    const { vx, vz, swims, gates, ahead } = this.state!,
+    const { swims, gates, ahead } = this.state!,
       { paused } = this,
+      { vx, vz } = this.motion,
       body = bumperOf(this.spec, { ...this.track.at(now), vx, vz });
     return { id, body, speed: this.speed, paused, swims, gates, ahead };
   }
   private get moving() {
-    const { x, y, z, yaw, state } = this;
-    return { x, y, z, yaw, vx: state?.vx ?? 0, vz: state?.vz ?? 0 };
+    const { x, y, z, yaw } = this,
+      { vx, vz } = this.motion;
+    return { x, y, z, yaw, vx, vz };
   }
   /** What the own car can bump into. */
   get body(): Bumper {
@@ -137,7 +151,8 @@ export class OtherCar {
       mesh = this.mesh!,
       eye = stage.camera.position,
       near = Math.hypot(this.x - eye.x, this.z - eye.z) < SIGHT,
-      speed = state.vx * Math.sin(this.yaw) + state.vz * Math.cos(this.yaw);
+      { vx, vz, turn } = this.motion,
+      speed = vx * Math.sin(this.yaw) + vz * Math.cos(this.yaw);
     mesh.root.visible = near && !state.ride;
     if (mesh.root.visible) {
       mesh.root.position.set(this.x, this.y + 0.08, this.z);
@@ -146,7 +161,7 @@ export class OtherCar {
       mesh.body.position.y = mesh.tilt.z;
       this.showDamage(state, mesh, dt);
       const high = this.y - this.game.ground.height(this.x, this.z, this.y) > 0.6;
-      mesh.update({ speed, steer: state.steer, braking: state.braking, yawRate: state.turn, high }, dt, time);
+      mesh.update({ speed, steer: state.steer, braking: state.braking, yawRate: turn, high }, dt, time);
     }
     this.fly(state, near, dt);
     this.beacon.put(this.badge === '🚓' ? mesh : undefined);

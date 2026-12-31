@@ -11,6 +11,7 @@ import {
   readPedal,
   readSteer,
   readStick,
+  STICK_GEARS,
   SteerDetector,
   same,
 } from '../input/bindings';
@@ -35,7 +36,6 @@ interface Step {
 }
 
 const IN_MENUS = 'It may be one that does something else while you drive.';
-const GEARS = ['1', '2', '3', '4', '5', '6', 'R'];
 
 /** In the words of the picture below, where every button and slider has its number. */
 function where(b: AnyBinding | undefined): string {
@@ -204,7 +204,7 @@ export class WheelSetup implements Learner {
       this.pedal('gas', 'Gas', '🟢 Press the gas pedal'),
       this.pedal('brake', 'Brake', '🔴 Press the brake pedal'),
       this.pedal('clutch', 'Clutch', '🟡 Press the clutch pedal (on the left)', 'I have no clutch'),
-      ...GEARS.map(this.gear),
+      ...STICK_GEARS.map(this.gear),
       this.action('shiftUp', 'Gear up', '⬆️ Gear up', 'Pull the right paddle behind the wheel.'),
       this.action('shiftDown', 'Gear down', '⬇️ Gear down', 'Pull the left paddle behind the wheel.'),
       this.action('horn', 'Horn', '📯 Choose a button for the horn', 'It also chooses things in menus.'),
@@ -259,7 +259,7 @@ export class WheelSetup implements Learner {
       return;
     }
     // Without a first gear there is no H-pattern stick: go straight to the paddles.
-    if (skipped && this.steps[this.at].name === 'Gear 1') this.at += GEARS.length - 1;
+    if (skipped && this.steps[this.at].name === 'Gear 1') this.at += STICK_GEARS.length - 1;
     this.at++;
     if (this.at >= this.steps.length) this.test(this.bindings);
     else this.draw();

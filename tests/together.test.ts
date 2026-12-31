@@ -30,10 +30,11 @@ import {
   standings,
 } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
+import { TrainPhysics } from '../src/vehicles/trainPhysics';
 import { makeColliders } from '../src/world/colliders';
 import { CountryTraffic } from '../src/world/countryTraffic';
 import { addIslandColliders } from '../src/world/island';
-import { land, makeLayout, NETWORK, onWay, PLACES } from '../src/world/plan';
+import { land, makeLayout, NETWORK, onWay, PLACES, RAILWAY } from '../src/world/plan';
 import { Traffic } from '../src/world/traffic';
 
 // Painting a car needs a browser, driving it does not.
@@ -247,6 +248,53 @@ describe('a race', () => {
     expect([1, 0, 2].map((id) => placeOf(state, id))).toEqual([1, 2, 3]);
     expect([0, 2].map((id) => prize(state, id))).toEqual([BEATEN_COINS, 0]);
   });
+  it('counts somebody who finishes and leaves before the referee has looked', () => {
+    let here = [0, 1, 2];
+    const gates = new Map(here.map((id) => [id, 1])),
+      all = () => here.map((id) => somebody(id, { gates: gates.get(id) })),
+      leave = (match: Match, id: number, passed: number) => {
+        here = here.filter((o) => o !== id);
+        match.left(id, passed);
+      };
+    const match = begin(all),
+      { state } = match;
+    leave(match, 1, FINISHED);
+    // In the same moment
+    gates.set(0, FINISHED);
+    match.update(0.1, all());
+    expect(state.list).toEqual([
+      [1, state.clock],
+      [0, state.clock],
+    ]);
+    expect([1, 0].map((id) => placeOf(state, id))).toEqual([1, 1]);
+    gates.set(2, FINISHED);
+    match.update(5, all());
+    expect(state.phase).toBe('over');
+    expect([0, 2].map((id) => prize(state, id))).toEqual([2 * BEATEN_COINS, 0]);
+
+    // One gate is missing, or the race has not begun: no finish.
+    here = [0, 1, 2];
+    gates.set(0, 1).set(2, 1);
+    const early = begin(all);
+    leave(early, 1, 7);
+    early.update(0.1, all());
+    expect(racers(early.state)).toEqual([0, 2]);
+    here = [0, 1, 2];
+    const before = new Match(1, 'race', here, () => 0, 'block');
+    leave(before, 1, FINISHED);
+    play(before, all, running);
+    before.update(0.1, all());
+    expect(before.state.list).toEqual([]);
+  });
+  it('never takes coins away, whatever a list says', () => {
+    const { state } = begin(() => [somebody(0), somebody(2)]);
+    const list = [
+      [0, 1],
+      [0, 2],
+      [2, 3],
+    ];
+    expect(prize({ ...state, phase: 'over', list }, 2)).toBe(0);
+  });
   it('gives the same place and the same coins to two who are through together', () => {
     const gates = [1, 1, 1],
       all = () => gates.map((g, id) => somebody(id, { gates: g })),
@@ -285,13 +333,13 @@ describe('the referee', () => {
   it('starts only what is possible', () => {
     const referee = new Referee(() => 0),
       wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course }) as const;
-    referee.grant(wish('cops'), 0);
+    referee.grant(wish('cops'), 0, 0);
     expect(referee.update(0.1, 0, [somebody(0)])).toBeUndefined();
-    referee.grant(wish('race', 'to the moon'), 0);
+    referee.grant(wish('race', 'to the moon'), 0, 0);
     expect(watch(referee, 1)).toEqual([]);
-    referee.grant(wish('race', COURSES[0].id), 0);
+    referee.grant(wish('race', COURSES[0].id), 0, 0);
     // One at a time
-    referee.grant(wish('cops'), 0);
+    referee.grant(wish('cops'), 0, 0);
     expect(watch(referee, 1)[0]).toMatchObject({ id: 1, game: 'race' });
   });
   it('waits for somebody who is just coming in, but not for ever', () => {
@@ -299,28 +347,44 @@ describe('the referee', () => {
       three = [...two, somebody(2)];
     // The wish of number 2 was faster than its car.
     const referee = new Referee(() => 0);
-    referee.grant(cops, 0);
+    referee.grant(cops, 0, 0);
     expect(referee.update(0.1, 0.1, two, true)).toBeUndefined();
     expect(referee.update(0.1, 0.2, three)?.players).toEqual([0, 1, 2]);
     // Also with two in the room
     const small = new Referee(() => 0);
-    small.grant(cops, 0);
+    small.grant(cops, 0, 0);
     expect(small.update(0.1, 0.1, [somebody(0)], true)).toBeUndefined();
     expect(small.update(0.1, 0.2, two)?.players).toEqual([0, 1]);
     // A computer that never says where it is
     const patient = new Referee(() => 0);
-    patient.grant(cops, 0);
+    patient.grant(cops, 0, 0);
     expect(patient.update(0.1, 2.9, two, true)).toBeUndefined();
     expect(patient.update(0.1, 3.1, two, true)?.players).toEqual([0, 1]);
     // Stop also takes back a wish
     const stopped = new Referee(() => 0);
-    stopped.grant(cops, 0);
-    stopped.grant({ ...cops, wish: 'stop' }, 0.1);
+    stopped.grant(cops, 0, 0);
+    stopped.grant({ ...cops, wish: 'stop' }, 0, 0.1);
     expect(stopped.update(0.1, 0.2, two)).toBeUndefined();
+  });
+  it('forgets the wish of somebody who leaves, and does not start without the one who wished', () => {
+    const cops = { kind: 'wish', wish: 'cops', course: '' } as const;
+    const left = new Referee(() => 0);
+    left.grant(cops, 2, 0);
+    expect(left.update(0.1, 0.1, two, true)).toBeUndefined();
+    left.left(2, 0);
+    // At once it is the turn of somebody else, and only their own leaving would take that back.
+    left.grant({ ...cops, wish: 'race', course: COURSES[0].id }, 1, 0.2);
+    left.left(3, 0);
+    expect(left.update(0.1, 0.4, two)).toMatchObject({ game: 'race', players: [0, 1] });
+    // Still not here after all the patience
+    const never = new Referee(() => 0);
+    never.grant(cops, 2, 0);
+    expect(never.update(0.1, 9, two, true)).toBeUndefined();
+    expect(never.update(0.1, 9.1, [...two, somebody(2)])).toBeUndefined();
   });
   it('tells about five times a second how it stands', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0, 0);
     const told = watch(referee, READY + 2),
       phases = told.map((m) => m.phase);
     expect(told.length).toBeGreaterThan((READY + 2) * 4);
@@ -331,7 +395,7 @@ describe('the referee', () => {
   });
   it('does not wait with the start until it is time for the next message', () => {
     const referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '' }, 0, 0);
     expect(referee.update(READY - 0.05, 0, two)?.phase).toBe('ready');
     expect(referee.update(0.1, 0.1, two)?.phase).toBe('run');
     expect(referee.update(0.05, 0.15, two)).toBeUndefined();
@@ -339,11 +403,11 @@ describe('the referee', () => {
   it('says once that it is over, and the next match has another number', () => {
     const referee = new Referee(() => 0),
       cops = { kind: 'wish', wish: 'cops', course: '' } as const;
-    referee.grant(cops, 0);
+    referee.grant(cops, 0, 0);
     watch(referee, 1);
-    referee.grant({ ...cops, wish: 'stop' }, 0);
+    referee.grant({ ...cops, wish: 'stop' }, 0, 0);
     expect(watch(referee, 2, 1).map((m) => m.phase)).toEqual(['ended']);
-    referee.grant(cops, 0);
+    referee.grant(cops, 0, 0);
     expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ready' });
   });
   it('does not break the game of somebody else with a course that does not exist', () => {
@@ -376,10 +440,12 @@ describe('whatever happens in a room', () => {
           some = ids[Math.floor(chance() * ids.length)],
           car = cars.get(some)!;
         if (what < 0.02 && cars.size < 4) cars.set(next, somebody(next++));
-        else if (what < 0.03 && some) cars.delete(some);
-        else if (what < 0.06)
-          referee.grant({ kind: 'wish', wish: chance() < 0.7 ? 'race' : 'cops', course: COURSES[0].id }, now);
-        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '' }, now);
+        else if (what < 0.03 && some) {
+          referee.left(some, car.gates);
+          cars.delete(some);
+        } else if (what < 0.06)
+          referee.grant({ kind: 'wish', wish: chance() < 0.7 ? 'race' : 'cops', course: COURSES[0].id }, 0, now);
+        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '' }, 0, now);
         else if (what < 0.1) car.paused = !car.paused;
         else if (what < 0.15) car.gates = FINISHED;
         now += 0.25;
@@ -542,10 +608,66 @@ describe('two players who bump into each other', () => {
       expect(gap()).toBeGreaterThan(before);
     }
     expect(playersTouch(bumperOf(spec, a), bumperOf(spec, b))).toBeUndefined();
-    // Whoever has driven into it goes back to where they came from.
-    const hit = playersTouch(at(0, 10), at(0, 0), true)!;
-    expect(hit).toMatchObject({ nx: -1, speed: 10 });
-    expect(playersTouch(at(0, 0), at(0, 10), false)).toMatchObject({ nx: 1, speed: 10 });
+  });
+  it('come apart in two steps at most, however long they are and however they stand in each other', () => {
+    for (const id of ['bus', 'limo', 'monster', 'bean'])
+      for (const share of [0.55, 1])
+        for (const yaw of [0, 0.7, Math.PI / 2, 2.5])
+          for (const turned of [0, 0.02, 0.3, 1.2, Math.PI])
+            for (const along of [0, 0.001, 0.4, 1, 2, 3])
+              for (const side of [0, 0.01, 0.2, 0.8]) {
+                const spec = CAR_SPECS.find((c) => c.id === id)!,
+                  [sin, cos] = [Math.sin(yaw), Math.cos(yaw)],
+                  a = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw },
+                  b = { ...a, x: sin * along + cos * side, z: cos * along - sin * side, yaw: yaw + turned };
+                let steps = 0;
+                for (; steps < 9; steps++) {
+                  const one = playersTouch(bumperOf(spec, a), bumperOf(spec, b), true),
+                    two = playersTouch(bumperOf(spec, b), bumperOf(spec, a), false);
+                  expect(!one).toBe(!two);
+                  if (!one || !two) break;
+                  // Both computers have the same picture of it.
+                  expect([one.nx + two.nx, one.nz + two.nz, one.depth - two.depth]).toEqual([0, 0, 0]);
+                  a.x += one.nx * one.depth * share;
+                  a.z += one.nz * one.depth * share;
+                  // With a menu open it does not move, and the other one goes all the way.
+                  if (share === 1) continue;
+                  b.x += two.nx * two.depth * share;
+                  b.z += two.nz * two.depth * share;
+                }
+                expect(steps, `${id} ${share} ${yaw} ${turned} ${along} ${side}`).toBeLessThanOrEqual(2);
+              }
+  });
+  it('go to opposite sides although each computer sees the other car a little elsewhere', () => {
+    const spec = CAR_SPECS.find((c) => c.id === 'bus')!;
+    for (const wrong of [-0.1, -0.03, 0, 0.03, 0.1])
+      for (const yaw of [0, 1, 2]) {
+        const put = (off: number) => ({
+          x: Math.cos(yaw) * off,
+          y: 0,
+          z: -Math.sin(yaw) * off,
+          vx: 0,
+          vz: 0,
+          yaw,
+        });
+        // Each knows where its own car is, and is wrong about the other one.
+        const one = playersTouch(bumperOf(spec, put(0)), bumperOf(spec, put(wrong)), true)!,
+          two = playersTouch(bumperOf(spec, put(0)), bumperOf(spec, put(wrong)), false)!;
+        expect(one.nx * two.nx + one.nz * two.nz, `${wrong} ${yaw}`).toBeCloseTo(-1);
+        expect(Math.abs(one.nx * Math.cos(yaw) - one.nz * Math.sin(yaw)), 'to the side').toBeCloseTo(1);
+      }
+  });
+  it('are thrown back along the road head-on, and to the side from the side', () => {
+    const spec = CAR_SPECS.find((c) => c.id === 'bus')!,
+      put = (x: number, z: number, yaw: number, vx = 0, vz = 0) => bumperOf(spec, { x, y: 0, z, vx, vz, yaw });
+    expect(playersTouch(put(0, 0, 0, 0, 10), put(0, spec.length - 0.3, Math.PI, 0, -10))).toMatchObject({
+      nz: -1,
+      speed: 20,
+    });
+    // Into the flank, between its middle and its end
+    const flank = playersTouch(put(-(spec.length / 2 + 1), 1.2, Math.PI / 2, 10), put(0, 0, 0))!;
+    expect(flank.nx).toBeCloseTo(-1);
+    expect(flank.speed).toBeCloseTo(10);
   });
   it('do not touch from a bridge, from far away, or when they part already', () => {
     expect(playersTouch(at(0, 0), { ...at(1, 0), y: 6 })).toBeUndefined();
@@ -630,6 +752,24 @@ describe('everybody in the room', () => {
     players.get(0)!.receive(news({ t: 9 }), clock.now);
     expect(players.leader).toBe(0);
   });
+  it('does not hit anybody with the speed that a stuck computer had', () => {
+    const players = room([0, { z: -8, vz: 20, turn: 1 }]),
+      other = players.get(0)!;
+    clock.now = 0.9;
+    expect(other.body.vz).toBe(20);
+    clock.now = 1.5;
+    Object.assign(other, { z: -3 });
+    expect([other.body.vz, other.outline.vz, other.speed, other.contender(0, clock.now).body.vz]).toEqual([0, 0, 0, 0]);
+    expect(
+      playersTouch(bumperOf(CAR_SPECS[0], { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0 }), other.body, false),
+    ).toMatchObject({
+      speed: -0,
+      mine: { vx: -0, vz: 0 },
+    });
+    // It is back.
+    other.receive(news({ t: 2, vz: 12 }), clock.now);
+    expect(other.body.vz).toBe(12);
+  });
   it('has one driver for the train: whoever has no menu open, then the lowest number', () => {
     expect(room([0, {}]).trainDriver).toBeUndefined();
     expect(room([2, { ride: 'train' }], [0, { ride: 'train' }]).trainDriver?.id).toBe(0);
@@ -639,11 +779,18 @@ describe('everybody in the room', () => {
     const players = room([0, {}], [2, {}]);
     expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2', 'Red Bean 3']);
     players.remove(0);
-    expect(players.nameOf(1)).toBe('Red Bean');
-    // The one who has left can still have won.
-    expect(players.nameOf(0)).toBe('Red Bean');
-    players.clear();
+    expect([1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2']);
     expect(players.nameOf(0)).toBe('Somebody');
+  });
+  it('keeps the names during a game: the winner who has left is not the one who is still there', () => {
+    const players = room([0, {}], [2, {}]);
+    players.remove(0, true);
+    expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Red Bean', 'Red Bean 2', 'Red Bean 3']);
+    players.forgetNames();
+    expect([0, 1, 2].map((id) => players.nameOf(id))).toEqual(['Somebody', 'Red Bean', 'Red Bean 2']);
+    players.remove(2, true);
+    players.clear();
+    expect(players.nameOf(2)).toBe('Somebody');
   });
 });
 
@@ -803,6 +950,27 @@ describe('what all of them share', () => {
     // From then on the clock of the leader counts again.
     receive(referee, { t: 2, hour: 22.5, choice: referee.sky.choice });
     expect(referee.hour).toBe(22.5);
+  });
+  it('stops the train where it is when the computer of its driver is stuck, until there is news', () => {
+    const pose = new TrainPhysics({ length: RAILWAY!.track.length, at: RAILWAY!.at }, 4),
+      none = { follow() {}, pack: () => [], grow() {}, cars: [], everyCar: [] },
+      world = new SharedWorld({
+        traffic: none,
+        countryTraffic: none,
+        train: { elsewhere: true, aboard: false, setElsewhere() {}, train: { pose } },
+      } as never),
+      train = [100, 20, 1];
+    world.setLead(true, { train, silent: false });
+    pose.glide(0.5);
+    const there = pose.s;
+    expect(there).toBeGreaterThan(105);
+    for (let i = 0; i < 10; i++) {
+      world.setLead(true, { train, silent: true });
+      pose.glide(0.1);
+    }
+    expect(pose).toMatchObject({ s: there, speed: 0, throttle: 0 });
+    world.setLead(true, { train: [112, 10, 1], silent: false });
+    expect(pose.speed).toBe(10);
   });
   it('moves the train that nobody drives, but not under the hands of its driver', () => {
     for (const aboard of [false, true]) {

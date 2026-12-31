@@ -633,7 +633,15 @@ const tests = {
           tileOf('Play together').click();
           for (const name of ['Drive around', 'Cops and robbers', 'Race', 'Close the room']) {
             tileOf(name).focus();
-            const look = (when) => selected().includes(name) || wrong.push(`${name} ${when}: ${selected()}`);
+            tileOf(name).scrollIntoView({ block: 'nearest' });
+            const look = (when) => {
+              if (!selected().includes(name)) wrong.push(`${name} ${when}: ${selected()}`);
+              // On a small screen the last tiles are further down. What one can press has to be in sight.
+              const it = tileOf(name).getBoundingClientRect(),
+                panel = document.querySelector('.screen .panel').getBoundingClientRect();
+              if (it.top < panel.top - 1 || it.bottom > panel.bottom + 1)
+                wrong.push(`${name} ${when}: out of sight, ${Math.round(it.top)} to ${Math.round(it.bottom)}`);
+            };
             look('at first');
             const next = bench.friend();
             await pause();
@@ -679,6 +687,34 @@ const tests = {
       assert.deepEqual([broken.length, whole.length], [1, 3]);
       assert.ok(seen.flat(2).every(Number.isFinite), JSON.stringify(seen));
     });
+    await check('the train waits when the computer of its driver is stuck, and goes on with it', async () => {
+      const [rolls, stuck, later, again] = await ask(async () => {
+        const { bench } = window,
+          pose = bench.train.pose,
+          drive = (s) => window.friend.show({ x: 0, z: 0, ride: 'train', train: [s, 20, 1] }),
+          pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000)),
+          at = () => [pose.s, pose.speed];
+        bench.play();
+        drive(300);
+        bench.run(0.5, undefined, false);
+        const rolls = at();
+        // Real time: nobody hears anything for longer than a second.
+        await pause(1.3);
+        bench.run(0.1, undefined, false);
+        const stuck = at();
+        bench.run(1, undefined, false);
+        const later = at();
+        drive(later[0]);
+        bench.run(0.5, undefined, false);
+        const again = at();
+        window.friend.show({ x: 0, z: 60 });
+        return [rolls, stuck, later, again];
+      });
+      assert.ok(rolls[0] > 305 && rolls[1] === 20, `${rolls}`);
+      assert.equal(stuck[1], 0);
+      assert.deepEqual(later, stuck);
+      assert.ok(again[0] > later[0] + 5, `${again}`);
+    });
     await check('leaving a room changes nothing in the save but the time of day', async () => {
       const changed = await ask(() => {
         const { bench } = window,
@@ -721,8 +757,10 @@ const tests = {
         }
         return counts;
       });
-      const late = counts.slice(-6);
-      assert.ok(Math.max(...late) - Math.min(...late) <= 1 && late.at(-1) <= late[0], counts.join(' '));
+      // What friends leave behind adds up with each of them. Something of the city that comes into sight for the first time does so once.
+      const late = counts.slice(-9),
+        grown = late.filter((n, i) => i && n > late[i - 1]).length;
+      assert.ok(grown <= 2, counts.join(' '));
       return `${late.at(-1)} shapes`;
     });
   },

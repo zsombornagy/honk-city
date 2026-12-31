@@ -1,3 +1,6 @@
+/** Everybody in a room together. */
+export const MOST_PLAYERS = 4;
+
 /** Where a car of somebody else is and what it does. Sent for every picture, so it says everything again each time and none has to arrive. */
 export interface CarState {
   kind: 'car';
@@ -138,6 +141,7 @@ const within =
     typeof v === 'number' && Math.abs(v) <= most ? v : undefined;
 /** Seconds: a page that has been open for months. */
 const seconds = within(1e7),
+  since: Check = (v) => (Number(v) >= 0 ? seconds(v) : undefined),
   /** The island is a few kilometres wide. */
   metres = within(2e4),
   /** Metres a second. The plane does less than a hundred. */
@@ -188,6 +192,13 @@ const DRIVER = [metres, metres, metres, angle, speed, within(10), speed, speed, 
   TRAIN = row(metres, speed, share),
   /** Speed along x and z, spin */
   SLIDE = full(row(speed, speed, angle));
+/** Every number only once: a player who stands in a list twice would count twice. `who` finds the number in an entry. */
+const once =
+  (check: Check, who: (entry: unknown) => unknown = (entry) => entry): Check =>
+  (v) => {
+    const good = check(v) as unknown[] | undefined;
+    return good && new Set(good.map(who)).size === good.length ? good : undefined;
+  };
 /** More cars than the leader ever sends, and more police than ever chase somebody. Each one costs memory here. */
 const MOST_TRAFFIC = 60,
   MOST_POLICE = 4;
@@ -245,14 +256,14 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     round: count,
     clock: seconds,
     total: seconds,
-    players: list(count, 8),
+    players: once(list(count, MOST_PLAYERS)),
     robber: count,
     held: share,
     result: oneOf('', 'away', 'caught'),
     place: count,
     course: text,
     // Who, and how many seconds
-    list: list(full(row(count, seconds)), 8),
+    list: once(list(full(row(count, since)), MOST_PLAYERS), (entry) => (entry as number[])[0]),
   },
   wish: { wish: oneOf('cops', 'race', 'stop'), course: text },
 };
@@ -270,6 +281,11 @@ export function readMessage(data: unknown): Message | undefined {
     const value = check((data as Record<string, unknown>)[name]);
     if (value === undefined) return undefined;
     out[name] = value;
+  }
+  // Whoever has left can still stand in the result. But no more people than a room has places have ever begun a game together.
+  if (kind === 'match') {
+    const { players, list } = out as unknown as MatchState;
+    if (new Set([...players, ...list.map(([who]) => who)]).size > MOST_PLAYERS) return undefined;
   }
   return out as unknown as Message;
 }

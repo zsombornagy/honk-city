@@ -249,7 +249,8 @@ export class Together implements TogetherView {
     this.world.prepare(this.players.count + 1);
   }
   private part(who: number) {
-    this.players.remove(who);
+    this.referee?.left(who, this.players.get(who)?.state?.gates ?? 0);
+    this.players.remove(who, !!this.match.state);
     this.squads.forget(who);
     this.bumps.forget(who);
     this.lead();
@@ -300,7 +301,7 @@ export class Together implements TogetherView {
         this.follow(message);
         break;
       case 'wish':
-        this.grant(message);
+        this.grant(message, from);
     }
   }
   private moved(from: number, message: Extract<GameMessage, { kind: 'car' }>, now: number) {
@@ -315,7 +316,7 @@ export class Together implements TogetherView {
   private lead() {
     const { players, world, parts } = this,
       { leader, me, trainDriver } = players;
-    world.setLead(leader === undefined || leader === me, trainDriver?.state.train);
+    world.setLead(leader === undefined || leader === me, trainDriver);
     // Two have got in at the same moment.
     if (trainDriver && trainDriver.id < me && parts.train?.aboard) parts.leaveRide();
   }
@@ -386,6 +387,8 @@ export class Together implements TogetherView {
   }
   private follow(state: MatchState) {
     this.match.receive(state);
+    // No result speaks of them any more, so their names are free again.
+    if (!this.match.state) this.players.forgetNames();
   }
   private get contenders(): Contender[] {
     const { players, own, now } = this,
@@ -449,11 +452,11 @@ export class Together implements TogetherView {
   }
   /** Anybody may choose a game. The referee starts it. */
   private wish(wish: WishMessage) {
-    if (this.referee) this.grant(wish);
+    if (this.referee) this.grant(wish, this.players.me);
     else this.send(wish);
   }
-  private grant(wish: WishMessage) {
-    this.referee?.grant(wish, this.now);
+  private grant(wish: WishMessage, from: number) {
+    this.referee?.grant(wish, from, this.now);
   }
 
   // ---- For the tools ----------------------------------------------------------------------------

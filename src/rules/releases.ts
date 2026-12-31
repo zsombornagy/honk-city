@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.15.2',
+    date: '2026-12-31',
+    title: 'Playing together, finer',
+    news: [
+      { icon: '🏁', text: 'Whoever wins a race and leaves at once has still won.' },
+      { icon: '🚌', text: 'Two buses in the same place no longer get stuck in each other.' },
+      {
+        icon: '🚂',
+        text: 'When the computer of a friend is stuck, their car and their train wait for them.',
+      },
+      { icon: '👥', text: 'A game only starts when whoever wanted it is still there.' },
+    ],
+  },
+  {
     version: '2.15.1',
     date: '2026-12-31',
     title: 'Playing together, more solid',

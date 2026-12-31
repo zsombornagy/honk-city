@@ -181,6 +181,7 @@ break or slow down the game of somebody else.
 | Rows (a car of the traffic, the police, the train) | Every number has its own limit. A row that is too short makes the whole message worthless; an empty one is a car that is not there |
 | Players | Three others, however many a referee announces |
 | Course of a race | One that exists, or the whole match is not believed |
+| Players and results of a match | Everybody once, no more than four together, no time below zero |
 
 Whoever knocks and does not say `hello` within 8 seconds is sent away, whatever else they say.
 
@@ -265,7 +266,8 @@ Shown with a `Track` like the cars of players. Gone when nothing was heard of th
 
 Both computers see the same two cars, a moment apart. Each one moves **only its own** car, with the same formula, so the result fits.
 
-1. Every car has a circle at the nose, in the middle and at the tail.
+1. Every car is a box with round ends: everything that is nearer than its radius to its middle line. The shortest way between two middle lines
+   says where they touch, and in which direction each is pushed.
 2. Who notices first bounces, and sends `hit` with what it means for the other one.
 3. The other one either has noticed it too and has bounced already, or does it now. For 0.3 s after a bump the same two do not count
    another one.
@@ -273,8 +275,9 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
 5. Somebody with an open menu is a rock: not pushed, not dented, and the other one gets out of the way alone. Whether a menu is open
    is asked at the moment of the bump, and not remembered from the last frame.
 6. In a pile-up one bump is calculated after the other, each with the car where the one before has left it.
-7. Two cars in exactly the same place have no direction to part. Then each goes back to where it came from, and if both stand, the lower
-   number goes to one side and the higher one to the other.
+7. Two cars that stand inside of each other, for example on the same spot after a jump on the map, part to their sides, which is the
+   shortest way out. The car with the lower number always goes to the same side, because two computers that see the cars a few
+   centimetres differently must not choose the same side for both. They are apart after two steps at most.
 
 ### Traffic and police of others
 
@@ -319,14 +322,19 @@ beaten is worth 15 coins more; the last one loses nothing.
 
 - **Who counts:** those who are still there, and those who were through before they left. Whoever leaves on the way counts as if they had
   never been there. Places, coins and "2nd of 3" all use this one list (`racers`).
+- **Finishing and leaving at once:** when somebody leaves, the referee looks at their gates once more before it forgets them. The finish counts,
+  also when both happened between two looks.
+- **Names in the result:** as long as a game goes on, those who have left keep their place in the counting. "Red Bean 2" does not become "Red Bean"
+  because the first one has gone. After the game the names are free again.
 - **A tie:** the referee looks ten times a second. Two who are through between two looks share the better place and its coins.
 - **Two clocks:** the place is decided by the clock of the referee, which goes on in a menu. The medal and the best time use the clock of
   the job on the own computer, as when one plays alone: it stops in a menu, and is slower on a computer with fewer than 20 pictures a second.
 - **The start rows** are up to 9 metres apart. The time for a medal is calculated from where the own car really starts, so the second row
   has up to a second more.
 
-**A wish waits.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
-all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in. The tiles
+**A wish waits, and belongs to somebody.** Somebody who has just come in can press *Race* before anybody knows where their car is. The referee keeps the first wish until
+all have said where they are, at most 3 seconds. The menu says "in a moment" as long as somebody is still coming in. When the one who
+wished leaves, or is still not there after the 3 seconds, the wish is forgotten: nobody else has asked for that game. The tiles
 can still be selected then, and pressing them does nothing: if they could not, the selection would move to *Close the room* under the thumb of somebody
 with a wheel.
 
@@ -353,7 +361,7 @@ computer of the referee.
 | The number does not exist | "There is no room with this number" |
 | The computers do not reach each other | After 12 s of looking for the way, with the hint about Wi-Fi and the question that macOS asks |
 | The pictures of a computer stop, but it still runs (a covered window) | After 1 s it tells the others that it has a break, and somebody else leads |
-| A whole computer is stuck and says nothing | After 1 s without a word everybody counts it as somebody with a break: it does not lead, and cannot be caught. If it comes back, it goes on |
+| A whole computer is stuck and says nothing | After 1 s without a word everybody counts it as somebody with a break: it does not lead, and cannot be caught. Its car stands and hits nobody with the speed it had, and its train waits where it is. If it comes back, it goes on |
 | The computer of the referee is stuck | Nobody hears anybody. After 1 s each one drives the traffic alone, and after 8 s the room is closed |
 | Two versions | Refused, with the advice to load the page again |
 | A fifth player | Refused, "full" |
@@ -416,6 +424,7 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 |---|---|
 | Messages that are broken, invented or too large; who is let in and who hears what; the way in, with *Stop* and late answers; tracks with late and lost messages | `tests/link.test.ts` |
 | Both games from start to end, the referee, places at the start, who leads, bumps, the own car as a message, traffic on two computers, the clock | `tests/together.test.ts` |
+| The real `Together` as the referee, and friends who join, finish, leave, wish and get stuck in any order between two looks | `tests/togetherRoom.test.ts` |
 | Real browsers with a PeerJS server on this computer: everything above in the real game | `npm run together` |
 | Playing alone is unchanged | `npm run record -- compare` |
 
@@ -451,6 +460,7 @@ Start with `src/link/messages.ts`, then `room.ts` and `lobby.ts`, then `src/game
 5. Whoever has a menu open loses nothing by it, and the others can go on.
 6. The referee is number 0 for as long as the room exists, and no other number is given twice. The leader may change at any moment.
 7. No match takes coins away, and each round pays once.
+8. What happens between two looks of the referee counts as much as what it sees: somebody who leaves is asked for their last news first.
 
 Known limits, so that nobody has to find them again: players could cheat; the room ends with the referee; the way of a message always
 counts as 20 ms; a real Wi-Fi has never been measured; for a moment two computers can both think that they lead; nobody has to say yes before a guest comes in.

@@ -1,4 +1,4 @@
-import { type GameMessage, type Message, readMessage } from './messages';
+import { type GameMessage, type Message, MOST_PLAYERS, readMessage } from './messages';
 
 /** The way to one other computer. `fast` messages may get lost, all others arrive one after the other. */
 export interface Wire {
@@ -7,8 +7,6 @@ export interface Wire {
   onData: (data: unknown) => void;
   onClose: () => void;
 }
-/** Everybody together. */
-export const MOST_PLAYERS = 4;
 /** The computer that has opened the room. */
 export const REFEREE = 0;
 /** Seconds without a word after which somebody is gone: a computer fell asleep, or left the network. */

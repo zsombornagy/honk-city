@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Bindings, readStick } from '../src/input/bindings';
 import { RELEASES, releasesSince } from '../src/rules/releases';
 import { load, migrate, newSave, progressOn, SAVE_VERSION, store } from '../src/rules/save';
+import { CAR_SPECS } from '../src/vehicles/catalog';
+import { Gearbox } from '../src/vehicles/gearbox';
 
 /** A browser that keeps one text. */
 const browserWith = (text: string | null) => {
@@ -54,6 +57,17 @@ describe('saves', () => {
     ])
       expect(after({ brake })).toEqual(good);
     expect(after({ actions: { horn: button, map: { ...at, kind: 'hat' } } })).toEqual(good);
+    // Gears that no stick has. One of them, pressed, once gave a car without a speed.
+    const odd = { ...good, gears: { '1.5': button, first: button, '-3': button } };
+    expect(after({ gears: { ...good.gears, ...odd.gears } })).toEqual(good);
+    const pads = [{ id: 'Wheel', n: 0, standard: false, axes: [], buttons: [0, 0, 0, 0, 1] }];
+    for (const gears of [after(odd)!.gears, odd.gears as Bindings['gears']]) {
+      const box = new Gearbox();
+      box.mode = 'stick';
+      const pedals = { gas: 1, brake: 0, clutch: 0, shiftUp: false, shiftDown: false, stick: readStick(pads, gears) };
+      expect(Number.isFinite(box.step(CAR_SPECS[0], 5, pedals, 0.02).accel)).toBe(true);
+      expect(Number.isFinite(box.rev)).toBe(true);
+    }
     const whole = {
       steer: { ...at, left: -1, right: 1 },
       brake: button,

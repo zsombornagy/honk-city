@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loudnessAt } from '../src/core/math';
 import { Rhythm } from '../src/core/rhythm';
 import { type Doors, Lobby } from '../src/link/lobby';
-import { type CarState, type GameMessage, readMessage } from '../src/link/messages';
+import { type CarState, type GameMessage, MOST_PLAYERS, readMessage } from '../src/link/messages';
 import { enterRoom, LinkError, type OpenedRoom, openRoom } from '../src/link/peer';
-import { type Goodbye, GuestRoom, HostRoom, MOST_PLAYERS, type Room, type Wire } from '../src/link/room';
+import { type Goodbye, GuestRoom, HostRoom, type Room, type Wire } from '../src/link/room';
 import { type Moment, Track } from '../src/link/track';
 
 /** PeerJS without a network: it says what the test wants it to say. */
@@ -89,6 +89,8 @@ describe('messages from other computers', () => {
       car(),
       { kind: 'bye' },
       match,
+      // Two have won and left.
+      { ...match, list: [2, 3].map((who) => [who, 9]) },
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3] },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW], country: [[]], train: [1, 2, 1] },
       { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []] },
@@ -120,6 +122,17 @@ describe('messages from other computers', () => {
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW.map(String)], country: [], train: [] },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill(CAR_ROW), country: [], train: [] },
       { kind: 'police', t: 1, howls: true, cars: Array(5).fill([1, 2, 3, 4, 5, 0]) },
+      // Nobody is there twice, nobody finishes before the start, and no more people have begun than a room has places.
+      { ...match, players: [0, 1, 1] },
+      { ...match, players: [0, 1, 2, 3, 4] },
+      ...[
+        [
+          [0, 1],
+          [0, 2],
+        ],
+        [[1, -0.5]],
+        [2, 3, 4].map((who) => [who, 9]),
+      ].map((list) => ({ ...match, list })),
       // A row is whole, or it is nothing.
       ...[[1], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 0, 7], [1, 2, 3, 4, 900, 0]].map((row) => ({
         kind: 'police',

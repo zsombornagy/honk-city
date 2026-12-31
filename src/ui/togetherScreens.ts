@@ -1,5 +1,5 @@
 import type { Trouble } from '../link/lobby';
-import { MOST_PLAYERS } from '../link/room';
+import { MOST_PLAYERS } from '../link/messages';
 import { button, h, tile, waitingTile } from './dom';
 
 /** What the menu knows about playing together. */

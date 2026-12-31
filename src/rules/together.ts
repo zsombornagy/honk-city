@@ -62,6 +62,8 @@ export class Match {
   readonly state: MatchState;
   /** How often each of them had been in the water when the round began. */
   private swims = new Map<number, number>();
+  /** Those who were through all gates and left before anybody looked. */
+  private readonly through = new Set<number>();
 
   /** `place` picks the street where cops and robbers begins, a new one for each round. */
   constructor(
@@ -96,6 +98,15 @@ export class Match {
   }
   stop() {
     this.state.phase = 'ended';
+  }
+
+  /**
+   * Somebody leaves with so many gates. Between two updates they can both finish and leave. The finish counts, or their first place and the last
+   * chance for the others would be lost.
+   */
+  left(id: number, gates: number) {
+    const { game, phase, players } = this.state;
+    if (game === 'race' && phase === 'run' && gates >= FINISHED && players.includes(id)) this.through.add(id);
   }
 
   update(dt: number, everybody: readonly Contender[]) {
@@ -176,7 +187,9 @@ export class Match {
       done = (id: number) => state.list.some(([who]) => who === id);
     // The clock is the same for everybody. In a menu it goes on.
     state.clock += dt;
-    for (const c of all) if (c.gates >= FINISHED && !done(c.id)) state.list.push([c.id, short(state.clock)]);
+    for (const c of all) if (c.gates >= FINISHED) this.through.add(c.id);
+    // Since the last look: all of them at the same time.
+    for (const id of this.through) if (!done(id)) state.list.push([id, short(state.clock)]);
     const first = state.list[0]?.[1];
     if (
       state.players.every(done) ||
@@ -223,7 +236,8 @@ export function prize(state: MatchState, me: number): number {
   if (!players.includes(me)) return 0;
   if (game === 'race') {
     const place = placeOf(state, me);
-    return place ? (racers(state).length - place) * BEATEN_COINS : 0;
+    // Never less than nothing: this goes into a save, whatever the list says.
+    return place ? Math.max(0, racers(state).length - place) * BEATEN_COINS : 0;
   }
   if (result === 'away') return me === robber ? AWAY_COINS : 0;
   return result === 'caught' && me !== robber ? CAUGHT_COINS : 0;

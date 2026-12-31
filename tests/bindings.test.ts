@@ -242,5 +242,8 @@ describe('the gear stick', () => {
     expect(readStick([stick([0, 0, 1])], gears)).toBe(-1);
     expect(readStick([stick([0, 0, 0])], gears)).toBe(0);
     expect(readStick([wheel([0])], gears)).toBeUndefined();
+    // Names that no stick has, from a damaged save
+    expect(readStick([stick([1, 1, 0])], { '1.5': b(0), first: b(0), 2: b(1) })).toBe(2);
+    expect(readStick([stick([1, 0, 0])], { '1.5': b(0), first: b(0), 2: b(1) })).toBe(0);
   });
 });

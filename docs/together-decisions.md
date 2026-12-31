@@ -210,4 +210,21 @@ inherit it. That happened: traffic stood still for one player because the new nu
 
 ### T33. The first wish counts, and waits for everybody
 
-**Why.** The wish and the first news of a car travel on different lanes. Without waiting, somebody could start a race and not be in it.
+**Why.** The wish and the first news of a car travel on different lanes. Without waiting, somebody could start a race and not be in it. The wish carries the
+number of its sender and goes when they go, or two players would be pulled out of their jobs into a game that nobody there wanted.
+
+### T34. A car is one shape, not three circles
+
+**Why.** With a circle at the nose, in the middle and at the tail, two buses in the same place could get caught: pushed out of one circle, they were in the next one, back and
+forth. In 9 of 560 tried positions they never came out. A box with round ends has no gaps, so there is always a shortest way out, and it is
+the same one on both computers.
+**Instead of** a special rule for "exactly the same place". That was the first repair, and it only moved the problem a centimetre further.
+**Costs.** A little more geometry in `contact.ts`. Traffic and police keep their circles: they are driven by one computer and never start inside of each other.
+
+### T35. Anything can happen between two looks
+
+The referee looks ten times a second. Messages are read at once, so somebody can finish and leave in between.
+**Why it is written down.** Two reviews found the same kind of mistake again and again: each part was right, and the tests moved everything in the same tidy
+steps as the referee. `tests/togetherRoom.test.ts` therefore uses the real `Together` with chance deciding what comes between two looks, and then
+checks results, purses, names and who has wished.
+**Instead of** a referee that works through every message as it comes. A tenth of a second is fair for a tie, and one place that decides is easier to check than many.

@@ -50,13 +50,20 @@ export class SharedWorld {
   end() {
     this.setLead(true);
   }
-  /** Does this computer decide? And if another player sits in the train: how it moves. */
-  setLead(leads: boolean, train?: number[]) {
-    const { train: trips } = this.parts;
+  /**
+   * Does this computer decide? And if another player sits in the train: how it moves. When their computer is `silent`, the train waits where
+   * everybody sees it now, or it would roll on for ever with nobody at the brake.
+   */
+  setLead(leads: boolean, driver?: { train: number[]; silent: boolean }) {
+    const { train: trips } = this.parts,
+      train = driver?.train;
     this.leads = leads;
     this.driven = !!train;
     trips?.setElsewhere(this.driven || !leads);
-    if (train && !trips?.aboard && train !== this.lastTrain) this.moveTrain(train);
+    if (train && trips && !trips.aboard) {
+      if (driver.silent) this.moveTrain([trips.train.pose.s, 0, 0]);
+      else if (train !== this.lastTrain) this.moveTrain(train);
+    }
     this.lastTrain = train;
   }
   private setSky({ hour, passes, choice }: Omit<SkyMessage, 'kind'>) {

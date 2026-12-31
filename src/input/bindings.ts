@@ -65,6 +65,8 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/** The places of a stick with its own gears. */
+export const STICK_GEARS = ['1', '2', '3', '4', '5', '6', 'R'] as const;
 export interface Bindings {
   steer?: SteerBinding;
   gas?: PedalBinding;
@@ -154,7 +156,9 @@ export class CrossFinder {
 /** 0 is neutral, -1 is reverse, undefined means there is no H-pattern stick connected. */
 export function readStick(pads: PadFrame[], gears: Bindings['gears']): number | undefined {
   let present = false;
-  for (const [name, b] of Object.entries(gears)) {
+  // Only the known ones: "1.5" from a damaged save would be a gear without a speed.
+  for (const name of STICK_GEARS) {
+    const b = gears[name];
     if (!b || !findPad(pads, b)) continue;
     present = true;
     if (readButton(pads, b)) return name === 'R' ? -1 : Number(name);
