@@ -44,12 +44,19 @@ vi.mock('../src/vehicles/carMesh', () => ({
   },
 }));
 
-const somebody = (id: number, more: Partial<Contender> = {}): Contender => ({
+/** All of them look along x, so `x` is the way from bumper to bumper and `z` the way to the side. */
+const somebody = (
+  id: number,
+  {
+    x = id * 500,
+    y = 0,
+    z = 0,
+    length = 4.3,
+    ...more
+  }: Partial<Contender & Record<'x' | 'y' | 'z' | 'length', number>> = {},
+): Contender => ({
   id,
-  x: id * 500,
-  y: 0,
-  z: 0,
-  length: 4.3,
+  body: bumperOf({ length, width: 2, mass: 1 }, { x, y, z, vx: 0, vz: 0, yaw: Math.PI / 2 }),
   speed: 15,
   paused: false,
   swims: 0,
@@ -164,6 +171,12 @@ describe('cops and robbers', () => {
       match = begin([0, 1], () => all);
     play(match, () => all, over, 10);
     expect(match.state.result).toBe('caught');
+  });
+  it('does not catch from the other side of the street, however long the cars are', () => {
+    const all = [somebody(0, { x: 0, length: 6.8, speed: 0 }), somebody(1, { x: 0, z: 8.5, length: 6.6 })],
+      match = begin([0, 1], () => all);
+    play(match, () => all, over, 10);
+    expect(match.state.held).toBe(0);
   });
   it('goes on with the next robber when this one has left, and ends when nobody else is there', () => {
     let all = [0, 1, 2].map((id) => somebody(id));

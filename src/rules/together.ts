@@ -1,14 +1,12 @@
 import { clamp } from '../core/math';
 import type { MatchState } from '../link/messages';
+import { gapBetween, type MovingBody } from '../world/motion';
 
 /** What the referee knows about somebody who plays. */
 export interface Contender {
   id: number;
-  x: number;
-  y: number;
-  z: number;
-  /** Of the car, in metres. */
-  length: number;
+  /** The whole car, from nose to tail. */
+  body: MovingBody;
   /** m/s */
   speed: number;
   paused: boolean;
@@ -25,8 +23,8 @@ export const READY = 5,
 /** Seconds that a robber has to get away from one, two or three police cars: against more of them it is harder. */
 export const GET_AWAY = [180, 120, 90];
 /**
- * The police have the robber when the gap to one of them stays that small, in metres from bumper to bumper, for so many seconds. Two
- * or three are faster.
+ * The police have the robber when the gap between the two cars stays that small, in metres, for so many seconds. Two or three are
+ * faster.
  */
 const GRIP = 2.2,
   GRIP_SECONDS = 5,
@@ -147,8 +145,8 @@ export class Match {
         (c) =>
           c !== robber &&
           !c.paused &&
-          Math.abs(c.y - robber.y) < LEVEL &&
-          Math.hypot(c.x - robber.x, c.z - robber.z) < GRIP + (c.length + robber.length) / 2,
+          Math.abs(c.body.y - robber.body.y) < LEVEL &&
+          gapBetween(c.body, robber.body) < GRIP,
       ).length,
       seconds = robber.speed < STANDS ? STANDS_SECONDS : GRIP_SECONDS / Math.sqrt(near || 1);
     state.held = clamp(state.held + (near ? dt / seconds : -dt / LOOSE_SECONDS), 0, 1);

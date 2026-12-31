@@ -568,15 +568,11 @@ export class Together implements TogetherView {
     if (before !== this.match.state?.phase) this.changed();
   }
   private get contenders(): Contender[] {
-    const { player, playing } = this.parts,
-      { x, y, z } = player.physics;
+    const { player, playing } = this.parts;
     return [
       {
         id: this.me,
-        x,
-        y,
-        z,
-        length: player.spec.length,
+        body: bumperOf(player.spec, player.physics),
         speed: player.velocity,
         paused: !playing,
         swims: this.swims,
@@ -585,10 +581,10 @@ export class Together implements TogetherView {
       ...[...this.others]
         .filter(([, o]) => o.here)
         .map(([id, o]) => {
-          const { swims, gates, ahead } = o.state!,
+          const { swims, gates, ahead, vx, vz } = o.state!,
             // This computer may have a break, and then nobody moves the others here.
-            { x, y, z } = o.track.at(this.now);
-          return { id, x, y, z, length: o.spec.length, speed: o.speed, paused: o.paused, swims, gates, ahead };
+            body = bumperOf(o.spec, { ...o.track.at(this.now), vx, vz });
+          return { id, body, speed: o.speed, paused: o.paused, swims, gates, ahead };
         }),
     ];
   }

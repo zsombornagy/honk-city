@@ -107,7 +107,7 @@ plays a whole evening in a moment. `MatchPlay` is what one player sees of it: th
 |---|---|
 | Time to get away | 180 s from one police car, 120 s from two, 90 s from three |
 | Head start | 34 m and 3 s |
-| Caught | A police car no more than 2.2 m from its bumper for 5 s; faster with two or three; 2 s when the robber stands |
+| Caught | No more than 2.2 m of air between it and a police car for 5 s; faster with two or three; 2 s when the robber stands |
 | Shaken off | The grip is gone after 3 s |
 | Into the water | Caught, or it would be the best way out |
 | Menu of the robber | The clock stops, and nobody can catch it |

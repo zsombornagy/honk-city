@@ -34,6 +34,11 @@ export function outlineOf(
     long: length > LONG ? { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } : undefined,
   };
 }
+/** Metres of air between two bodies, whichever way they stand. Less than nothing when they touch. */
+export function gapBetween(a: MovingBody, b: MovingBody): number {
+  const gaps = circlesOf(a).flatMap((p) => circlesOf(b).map((q) => Math.hypot(p.x - q.x, p.z - q.z) - p.r - q.r));
+  return Math.min(...gaps);
+}
 /** The part of a car that is nearest to a place. */
 export const nearestTo = (circles: MovingBody[], x: number, z: number): MovingBody =>
   circles.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
