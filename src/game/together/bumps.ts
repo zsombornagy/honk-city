@@ -11,14 +11,15 @@ const SHARE = 0.55;
 /**
  * After so many seconds nobody knows any more what happened since the last look. The dark screen while a car is put somewhere else takes longer.
  */
-const STUTTER = 0.3;
+const STUTTER = 0.4;
 /**
  * Whether two cars came from `last` to `way` by driving. A car that is put back on the road, here or on the other computer, is suddenly somewhere
  * else, and must not have a crash with everybody on the way there.
  */
 function drove(last: Flat & { at: number }, way: Flat & { at: number }, own: Bumper, other: Bumper) {
   const time = way.at - last.at,
-    speed = Math.hypot(own.vx - other.vx, own.vz - other.vz);
+    // Not the difference: in a long picture the own car moves for a shorter time than the other one.
+    speed = Math.hypot(own.vx, own.vz) + Math.hypot(other.vx, other.vz);
   // A metre more, because where the other one is, is partly a guess.
   return time < STUTTER && Math.hypot(way.x - last.x, way.z - last.z) < speed * time * 1.3 + 1;
 }

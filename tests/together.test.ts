@@ -948,6 +948,17 @@ describe('bumps between players', () => {
     // The own car only moves a little in one long picture, and the other one all the way.
     expect(put(0, 0, 5.7)).toEqual([]);
     expect(put(0.2, 1.75, 0.5)).toMatchObject([{ kind: 'hit', to: 2, speed: 35, nz: 1 }]);
+    // The same from behind, by a faster friend, in a very long picture
+    const rammed = setup(),
+      faster = rammed.players.get(2)!;
+    rammed.player.physics.vz = 26;
+    faster.receive(news({ t: 2, z: -4, vz: 35 }), 0);
+    expect(faster.speed).toBe(35);
+    Object.assign(faster, { z: -4 });
+    rammed.bumps.update(0, 1, rammed.players.driving);
+    rammed.player.physics.z = 1.3;
+    Object.assign(faster, { z: 3 });
+    expect(rammed.bumps.update(0.35, 1, rammed.players.driving)).toHaveLength(1);
     // A friend is put back on the road on another computer, a little behind the middle of the own car. From here it only looks like a jump.
     const friend = setup(),
       back2 = friend.players.get(2)!;
