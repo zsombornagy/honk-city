@@ -109,20 +109,28 @@ const onPhones = async () => {
     '.dash',
     '.touch button',
   ];
-  for (const [name, show] of Object.entries(MOMENTS))
+  // From inside some of it stands elsewhere.
+  for (const [name, show, inside] of Object.entries(MOMENTS).flatMap(([n, f]) => [
+    [n, f, false],
+    [`${n}, inside`, f, true],
+  ]))
     for (const [width, height] of PHONES) {
       await page.setViewportSize({ width, height });
-      await page.evaluate((text) => {
-        const { hud } = window.bench.game;
-        window.bench.clearToasts();
-        hud.showFix('', false);
-        const s = document.createElement('script');
-        s.textContent = `(${text})(window.bench.game.hud)`;
-        document.head.append(s);
-        s.remove();
-        // The messages move when the column above them has changed.
-        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      }, String(show));
+      await page.evaluate(
+        ([text, inside]) => {
+          const { hud } = window.bench.game;
+          document.querySelector('.map').parentElement.classList.toggle('inside', inside);
+          window.bench.clearToasts();
+          hud.showFix('', false);
+          const s = document.createElement('script');
+          s.textContent = `(${text})(window.bench.game.hud)`;
+          document.head.append(s);
+          s.remove();
+          // The messages move when the column above them has changed.
+          return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        },
+        [String(show), inside],
+      );
       tell(`${name} on ${width} x ${height}`, await page.evaluate(look, boxes));
       if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/${name}_${width}.png` });
     }

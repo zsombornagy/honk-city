@@ -43,6 +43,15 @@ export function duckMesh(): THREE.Mesh {
   PROPS.duck.draw(b);
   return b.mesh(material)!;
 }
+/** Paints something darker than it was made, or as it was made with 1. In headlights at night light yellow is only a white spot. */
+export function shade({ geometry }: THREE.Mesh, part: number) {
+  const { color } = geometry.attributes,
+    made: Float32Array = (geometry.userData.made ??= Float32Array.from(color.array));
+  if (geometry.userData.part === part) return;
+  geometry.userData.part = part;
+  for (let i = 0; i < made.length; i++) color.array[i] = made[i] * part;
+  color.needsUpdate = true;
+}
 
 /** Everything in the street that can be knocked over. It all comes back when nobody is looking. */
 export class Props {

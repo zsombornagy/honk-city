@@ -1044,6 +1044,76 @@ await check('somebody whose browser keeps nothing is told once', async () => {
   assert.deepEqual(told, [1, true]);
 });
 
+await check('the list of things to do goes on with the job that is going on', async () => {
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.startJob('pizza');
+    window.bench.pause();
+  });
+  await find('Things to do');
+  await press('Enter');
+  await find('Go on with it');
+  await press('Enter');
+  assert.deepEqual(await page.evaluate(() => [window.bench.playing, window.bench.jobKind]), [true, 'pizza']);
+});
+
+await check('the last stop of a job is one message, with the sum of everything', async () => {
+  const said = await page.evaluate(() => {
+    const { bench } = window,
+      said = [];
+    for (; bench.job; ) {
+      bench.clearToasts();
+      const before = bench.save.money;
+      bench.game.jobs.arrive(bench.job);
+      said.push({
+        coins: bench.save.money - before,
+        texts: [...document.querySelectorAll('.toast')].map((e) => e.textContent).filter((t) => !/Goal/.test(t)),
+      });
+    }
+    return said;
+  });
+  assert(said.length > 1);
+  const { coins, texts } = said.at(-1),
+    sum = said.reduce((all, s) => all + s.coins, 0);
+  assert.equal(texts.length, 1, texts.join(' | '));
+  assert(texts[0].includes(`You earned ${sum} coins · the last stop ${coins}`), texts[0]);
+});
+
+await check('on phones the chosen time of a chase, the room and the coins are in sight', async () => {
+  const phone = await open({ width: 740, height: 360, phone: true }),
+    p = phone.page,
+    inSight = (selector) =>
+      p.evaluate((selector) => {
+        const r = document.querySelector(selector).getBoundingClientRect(),
+          at = document.elementFromPoint((r.left + r.right) / 2, r.top + 4),
+          low = document.elementFromPoint((r.left + r.right) / 2, r.bottom - 4),
+          e = document.querySelector(selector);
+        return e.contains(at) && e.contains(low);
+      }, selector);
+  for (const [width, height] of [
+    [740, 360],
+    [360, 740],
+  ])
+    for (const minutes of [1, 5, 15]) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate((minutes) => {
+        window.bench.play();
+        window.bench.pause();
+        const { screens } = window.bench.game;
+        screens.huntMinutes = minutes;
+        screens.hunt(() => {});
+      }, minutes);
+      assert(await inSight('.card.focus'), `${minutes} minutes in ${width} x ${height}`);
+    }
+  await p.evaluate(() => {
+    window.bench.openGarage();
+    const panel = document.querySelector('.panel');
+    panel.scrollTop = panel.scrollHeight;
+  });
+  assert(await inSight('.panel h2'), 'the coins in the garage');
+  await phone.close();
+});
+
 await check('phones have a horn, and buttons that do not lie on each other', async () => {
   const phone = await open({ width: 320, height: 568, phone: true }),
     p = phone.page;

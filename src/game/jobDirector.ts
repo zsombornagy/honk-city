@@ -17,7 +17,7 @@ import {
 } from '../rules/jobs';
 import { RingStay, SLOW } from '../rules/ringStay';
 import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point, RAILWAY } from '../world/plan';
-import { duckMesh } from '../world/props';
+import { duckMesh, shade } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
 import type { PlayerCar } from './playerCar';
@@ -31,6 +31,8 @@ const GATE_RADIUS = 4.2;
 /** A pin on the map lies in the middle of the road, and nobody has to hit it exactly. */
 const PIN_REACHED = 12;
 /** Metres on a sign: nobody counts single ones. */
+/** How bright the yellow of the duck is at night. */
+const DUCK_AT_NIGHT = 0.4;
 const roundMetres = (m: number) => Math.round(m / 10) * 10;
 
 /** Where the arrow may lead: a ring, or a place to find. */
@@ -321,6 +323,7 @@ export class JobDirector {
   /** Moving pictures, also while nobody plays. */
   animate(dt: number, time: number) {
     if (this.duck.visible) {
+      shade(this.duck, this.game.stage.light.night > 0.5 ? DUCK_AT_NIGHT : 1);
       this.duck.rotation.y = time * 1.4;
       this.duck.position.y = this.duckFloor + Math.abs(Math.sin(time * 5)) * 0.5;
     }

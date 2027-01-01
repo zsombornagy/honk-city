@@ -269,6 +269,7 @@ export const SCREENS = [
         title: 'Really stop this job?',
         set: (bench) => {
           pizza(bench);
+          // The pizza is the one that it can go on with.
           pause(bench, 'Things to do', 'Show me');
         },
       },
@@ -607,11 +608,22 @@ export const SCREENS = [
         set: (bench) => {
           played(bench);
           bench.startJob('pizza');
-          bench.job.arrive();
           beforeStop(bench, 0);
           bench.clearToasts();
           const { index } = bench.job;
           for (let i = 0; i < 40 && bench.job?.index === index; i++) bench.run(0.1, () => ({ handbrake: true }), false);
+          bench.run(0.3, () => ({ handbrake: true }));
+        },
+      },
+      drive_job_done: {
+        title: 'The last one is delivered: one message says what there was for all of it',
+        set: (bench) => {
+          played(bench);
+          bench.startJob('pizza');
+          bench.job.arrive();
+          beforeStop(bench, 0);
+          bench.clearToasts();
+          for (let i = 0; i < 40 && bench.job; i++) bench.run(0.1, () => ({ handbrake: true }), false);
           bench.run(0.3, () => ({ handbrake: true }));
         },
       },

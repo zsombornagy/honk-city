@@ -1067,3 +1067,22 @@ body:not(:has(.is-touch)) .for-touch {
     bottom: 254px;
   }
 }
+/* Inside the car the mirror is at the top right and the gauges are at the bottom: both stay free. */
+@media (orientation: landscape) and (max-height: 620px) and (min-width: 640px) {
+  .is-touch .inside .middle {
+    left: 258px;
+    right: auto;
+    max-width: calc(66vw - 258px);
+  }
+  .is-touch .inside .clock {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) and (min-height: 700px) {
+  /* Above the horn */
+  .is-touch .inside .map {
+    bottom: 336px;
+    width: 92px;
+    height: 92px;
+  }
+}
