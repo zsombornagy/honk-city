@@ -9,8 +9,6 @@ Whoever works on something reads its part first, and corrects it. When it is rel
 **When:** after the shop, the water, the games menu and the derby, because those still change much.
 **Noticed already, to look at first:**
 
-- `src/world/people.ts` does too much: walking, leaping, pairs, dogs, benches, photographs, and who gets a body with joints. Better: one file for where people are and what they decide, one for how that is shown, and one for each thing they do.
-- `src/vehicles/extras.ts` has grown from stripes to engines, iron, tape and tyres. Better: one file for each kind of part, and one that puts them onto a car and cuts them up for a wreck.
 - `src/game/game.ts` is more than a thousand lines: test drive, stadium and garage could be systems of their own.
 - Three kinds of drivers: the traffic (`Driver`), police and bots (`RoadCar`) and the robots of the tests. The first two have a physics, pedals and a steering wheel each.
 - The tools measure time in different ways; `together.mjs` waits in the time of the game, others by the clock.
@@ -47,7 +45,7 @@ as well. Tests and photos need a fixed weather, and that is sun.
 ## More life in the city (2.29.2)
 
 **Said:** first for later, then wanted for sure. It began with "the people could look and behave more realistically" and "the other cars are not driving realistically"; the first half of that is released (2.26.0 to 2.26.2).
-**Today:** people are in `src/world/people.ts`, their poses in `src/graphics/people/pose.ts`. Everybody near by has joints, at most 24. They walk around their block or along their street and never cross one. Traffic is in `src/world/traffic.ts` (city) and `countryTraffic.ts`
+**Today:** people are in `src/world/people/`, their poses in `src/graphics/people/pose.ts`. Everybody near by has joints, at most 24. They walk around their block or along their street and never cross one. Traffic is in `src/world/traffic.ts` (city) and `countryTraffic.ts`
 (island), one driver is `src/world/driver.ts`, with a real physics, pedals and a steering wheel.
 **Bus stops:** a shelter as a new thing beside the road, people with the pose for waiting, and the bus job uses them. So that job looks less made up.
 **Zebras:** the difficult part. People need a way from one block to the next, and traffic has to know about them: `agree` in `traffic.ts` decides who is on a crossing, and somebody on foot can be one more who asks there. Cars of players do not have to stop, people leap back as they do today.

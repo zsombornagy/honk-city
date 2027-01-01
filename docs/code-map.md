@@ -204,7 +204,6 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `looseThings.ts` | Trees, stones, cacti and rails that fly away when a car hits them, and come back later |
 | `materials.ts` | Materials that take their colours from the corners |
 | `motion.ts` | What people, things and cars know about a moving car |
-| `people.ts` | People: walking, leaping aside, rolling over, cheering |
 | `propKinds.ts` | The list of things that can be knocked over |
 | `props.ts` | Knocks them over and puts them back when nobody looks |
 | `roads.ts` | Asphalt, lines, wear and pavements of the city |
@@ -212,6 +211,21 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `traffic.ts` | Drivers in the city |
 | `walks.ts` | The ways that people walk |
 | `water.ts` | Waves and foam |
+
+## `src/world/people`
+
+Everybody on foot.
+
+| File | What for |
+|---|---|
+| `crowd.ts` | Who there is, and where they begin: on a pavement, on a way, in pairs, or on a bench |
+| `dogs.ts` | Dogs beside their owners, and the leashes |
+| `feet.ts` | Where somebody can stand and go: on the ground, around cars, and not through houses |
+| `index.ts` | What everybody is in the middle of, for each picture |
+| `joints.ts` | Bodies with joints for those who are near by, and which pose they are in |
+| `leap.ts` | Out of the way of a car, through the air, and over the ground |
+| `rests.ts` | What people stop for: a talk, a shop window, the phone, a photo of a funny car |
+| `walker.ts` | Everything that is known about one of them |
 
 ## `src/world/buildings`
 

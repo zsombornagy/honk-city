@@ -241,7 +241,7 @@ comes near, and the picture stands still for a moment.
 |---|---|
 | `driver.ts` | What all drivers in traffic share: steering, braking, sliding away, dents |
 | `traffic.ts` | 16 cars that keep to the right lane, brake for what is ahead, give way to who is at a crossing first (`Driver.givesWay`), choose a street at each crossing, and slide away when hit |
-| `people.ts`, `walks.ts` | People walk around their block, leap aside, look after the car and walk back, and cheer when you honk. Nobody gets hurt: whoever is bumped rolls over and gets up |
+| `people/`, `walks.ts` | People walk around their block, leap aside, look after the car and walk back, and cheer when you honk. Nobody gets hurt: whoever is bumped rolls over and gets up |
 | `props.ts` | Cones, bins, pins… Shapes of one kind are drawn together (`InstancedMesh`). They fly, lie down, and return when nobody looks |
 | `propKinds.ts` | Properties of each kind: how much it slows a car, how it sounds, whether it topples others |
 | `colliders.ts` | Houses and trees as boxes and circles, sorted into squares of 24 m, so a car only checks its neighbourhood |
@@ -251,7 +251,7 @@ They all see the player as a `MovingBody`: a circle with a speed. None of them k
 What happened comes back as a return value (`TrafficContact`, the speed that is kept) or a callback (`onKnock`,
 `onOuch`, `onHonk`).
 
-## People (`src/world/people.ts`)
+## People (`src/world/people/`)
 
 Each person is one mesh; all life comes from moving, turning and squashing it. What somebody does is a `State`:
 

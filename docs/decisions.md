@@ -519,7 +519,7 @@ In the city a bend is a curve from one lane into the other, and people agree who
 Somebody nearer than 40 metres is a skin over thirteen bones. Everybody else is one stiff shape, simpler than the one that all of them had before.
 **Why.** A stiff shape can hop and sway, but it cannot walk. And at 40 metres nobody sees a knee.
 **How.** `personShape.ts` makes a body with its clothes as one shape, once with all details and once with few. `pose.ts` says where the joints are, as plain numbers, so a test can ask it. `body.ts` puts the bones there. There are 24 bodies with bones,
-and `people.ts` lends them to whoever is near.
+and `people/joints.ts` lends them to whoever is near.
 **Walking is worked out backwards:** first where the foot is, then the knee and the hip that fit. A foot on the ground goes back as fast as the body goes forward, and so it stays in its place. Animations that are drawn by hand slide as soon as
 somebody is a little faster or smaller.
 **Instead of** people that somebody else has made, with recorded movements. They are large, all of them look the same after a while, and they would not fit to cars and houses that are made here.

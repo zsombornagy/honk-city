@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeColliders } from '../src/world/colliders';
 import { type MovingBody, wholeOf } from '../src/world/motion';
 import { People } from '../src/world/people';
+import { way } from '../src/world/people/walker';
 import { BLOCK_HALF, makeLayout } from '../src/world/plan';
 
 const DT = 1 / 60,
@@ -166,7 +167,7 @@ describe('people with something to do', () => {
   });
   it('wait with a talk until both are back on the pavement', () => {
     const people = makePeople(),
-      inside = people as unknown as { list: Resting[]; way(p: Resting): { x: number; z: number } },
+      inside = people as unknown as { list: Resting[] },
       first = inside.list.find((p) => p.friend)!,
       friend = first.friend as Resting,
       here = { ...nobody, x: first.x + 12, z: first.z + 12 };
@@ -176,7 +177,7 @@ describe('people with something to do', () => {
     friend.z += Math.cos(away) * 0.9;
     first.next = 0;
     for (let t = 2; t < 6 && !friend.rest; t += DT) people.update(DT, t, here);
-    const at = inside.way(friend);
+    const at = way(friend as never);
     expect(friend.rest).toBeDefined();
     expect(Math.hypot(friend.x - at.x, friend.z - at.z)).toBeLessThan(0.55);
   });
@@ -187,16 +188,16 @@ describe('people with something to do', () => {
       here = { ...nobody, x: who.x + 12, z: who.z + 12 };
     people.update(DT, 0, here);
     // As after a leap: six metres beside the pavement, and it would be time for a rest
-    const way = (people as unknown as { way(p: Resting): { x: number; z: number } }).way.bind(people);
+    const at = () => way(who as never);
     who.x += 4;
     who.z += 4;
     who.next = 0;
     for (let t = 0; t < 8; t += DT) {
       people.update(DT, t, here);
-      const { x, z } = way(who);
+      const { x, z } = at();
       if (who.rest) expect(Math.hypot(who.x - x, who.z - z)).toBeLessThan(0.6);
     }
-    expect(Math.hypot(who.x - way(who).x, who.z - way(who).z)).toBeLessThan(0.6);
+    expect(Math.hypot(who.x - at().x, who.z - at().z)).toBeLessThan(0.6);
   });
   it('stop to talk, to look into a window, or at their phone, and go on again', () => {
     const seen = new Map<string, number>(),
