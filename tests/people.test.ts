@@ -97,3 +97,62 @@ describe('the bodies with joints', () => {
     expect(joints().length).toBeGreaterThan(0);
   });
 });
+
+describe('people with something to do', () => {
+  type Busy = { x: number; z: number; does?: string; friend?: Busy; mesh: { rotation: { y: number } }; state: string };
+  const watch = (seconds: number, each: (list: Busy[], t: number) => void) => {
+    const people = makePeople(),
+      list = (people as unknown as { list: Busy[] }).list,
+      // Where two live who walk together
+      pair = list.find((p) => p.friend)!,
+      here = { ...nobody, x: pair.x + 12, z: pair.z + 12 };
+    for (let t = 0; t < seconds; t += DT) {
+      people.update(DT, t, here);
+      each(list, t);
+    }
+  };
+  it('walk in pairs, side by side', () => {
+    let together = 0,
+      apart = 0;
+    watch(60, (list, t) => {
+      if (t < 5) return;
+      for (const p of list)
+        if (p.friend && p.state === 'walk') {
+          const d = Math.hypot(p.x - p.friend.x, p.z - p.friend.z);
+          if (d > 0.5 && d < 2) together++;
+          else apart++;
+        }
+    });
+    expect(together).toBeGreaterThan(1000);
+    // Around a corner one of them has the longer way.
+    expect(apart / together).toBeLessThan(0.1);
+  });
+  it('stop to talk, to look into a window, or at their phone, and go on again', () => {
+    const seen = new Map<string, number>(),
+      was = new Map<Busy, string | undefined>();
+    let wentOn = 0,
+      talks = 0,
+      faces = 0;
+    watch(150, (list) => {
+      for (const p of list) {
+        if (!p.does) continue;
+        seen.set(p.does, (seen.get(p.does) ?? 0) + DT);
+        const before = was.get(p);
+        if (before && ['talk', 'look', 'phone'].includes(before) && p.does === 'walk') wentOn++;
+        was.set(p, p.does);
+        // Two who talk look at each other.
+        if (p.does === 'talk' && p.friend?.does === 'talk') {
+          const turn = Math.cos(p.mesh.rotation.y - Math.atan2(p.friend.x - p.x, p.friend.z - p.z));
+          talks++;
+          if (turn > 0.9) faces++;
+        }
+      }
+    });
+    for (const does of ['talk', 'look', 'phone']) expect(seen.get(does) ?? 0, does).toBeGreaterThan(2);
+    expect(wentOn).toBeGreaterThan(2);
+    // All but the moment in which they turn to each other
+    expect(faces / talks).toBeGreaterThan(0.85);
+    // Most of the time they are on their way.
+    expect(seen.get('walk')!).toBeGreaterThan((seen.get('talk')! + seen.get('look')! + seen.get('phone')!) * 0.8);
+  });
+});

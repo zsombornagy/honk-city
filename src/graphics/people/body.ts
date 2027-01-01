@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Batch } from '../batch';
 import { JOINTS, type Joint, PARENTS, type Pose } from './pose';
 
 const NAMES = Object.keys(JOINTS) as Joint[];
@@ -21,11 +22,18 @@ const TIPS: [Joint, x: number, y: number, z: number, thick: number][] = [
   ]),
 ];
 const AT = new THREE.Vector3();
+/** Black, with a screen that looks at whoever holds it. */
+const PHONE = new Batch()
+  .box(0x1c1d22, 0.075, 0.15, 0.012, 0, -0.075, 0)
+  .box(0xa8d8ff, 0.065, 0.132, 0.003, 0, -0.066, 0.007)
+  .geometry()!;
 
 /** A body with joints. Its shape and its clothes can change, its bones are the same for everybody. */
 export class Body {
   readonly mesh: THREE.SkinnedMesh;
   private readonly bones: Record<Joint, THREE.Bone>;
+  /** In the right hand, for those who need one. */
+  readonly phone: THREE.Mesh;
 
   constructor(shape: THREE.BufferGeometry, material: THREE.Material) {
     this.mesh = new THREE.SkinnedMesh(shape, material);
@@ -40,6 +48,11 @@ export class Body {
       (parent ? bones[parent] : this.mesh).add(bones[name]);
     }
     this.bones = bones;
+    this.phone = new THREE.Mesh(PHONE, material);
+    this.phone.position.set(0, -0.33, 0.035);
+    this.phone.rotation.x = 0.5;
+    this.phone.visible = false;
+    bones.elbowR.add(this.phone);
     this.mesh.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(NAMES.map((name) => bones[name])), new THREE.Matrix4());
   }

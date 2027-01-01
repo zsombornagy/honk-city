@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, makeRng, type Rng, wrapAngle } from '../core/math';
+import { clamp, damp, lerp, makeRng, type Rng, wrapAngle } from '../core/math';
 import { dissolve } from '../graphics/dissolve';
 import { Body } from '../graphics/people/body';
 import { personShape } from '../graphics/people/personShape';
@@ -8,12 +8,15 @@ import {
   cheering,
   crouching,
   leaping,
+  looking,
   lying,
   type Pose,
+  phoning,
   RUNS,
   scolding,
   standing,
   strideOf,
+  talking,
   tumbling,
   walking,
 } from '../graphics/people/pose';
@@ -30,6 +33,14 @@ const NEAR = [40, 46] as const,
 const FACES = 24;
 /** Seconds from one pose into another one. */
 const SOFT = 0.28;
+/** One of so many has somebody with them, and then each walks so far beside the middle of their way. */
+const PAIRS = 4,
+  BESIDE = 0.48;
+/** Seconds between two things to do, and how long one of them takes. */
+const WALKS = [9, 26] as const,
+  RESTS = [5, 12] as const;
+/** A shop window is nearer than this. */
+const WINDOW = 3.2;
 /** People turn their head to a car that is nearer than this. */
 const LOOKS = 15;
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
@@ -89,6 +100,13 @@ interface Walker {
   /** Which of the faces, and how tall, 1 is a grown-up. */
   face: number;
   size: number;
+  /** Who walks with them, and on which side of their way they are, in metres. The one who `leads` says where to. */
+  friend?: Walker;
+  leads: boolean;
+  beside: number;
+  /** What they stop for, how many seconds are left of it, and where they look. And seconds until the next time. */
+  rest?: { does: 'talk' | 'look' | 'phone'; left: number; yaw: number };
+  next: number;
   /** Only near by: the body with joints, how it is held, how it was held before, and how far it is from there to here, 0 to 1. */
   body?: Body;
   pose?: Pose;
@@ -156,6 +174,9 @@ export class People {
         side: 0,
         free: 9,
         face,
+        leads: true,
+        beside: 0,
+        next: this.between(WALKS),
         size: near[face].size,
         mix: 1,
         stride: rng() * 2,
@@ -164,7 +185,18 @@ export class People {
         look: 0,
       });
     };
-    for (let i = 0; i < count; i++) add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
+    /** Now and then the last one gets company. */
+    const pair = () => {
+      const [a, b] = this.list.slice(-2);
+      Object.assign(a, { friend: b, beside: BESIDE });
+      const { s, dir, pace, walk, x, y, z, floor } = a;
+      // They begin where the first one is.
+      Object.assign(b, { friend: a, beside: -BESIDE, leads: false, s, dir, pace, walk, x, y, z, floor, was: { x, z } });
+    };
+    for (let i = 0; i < count; i++) {
+      add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
+      if (i % PAIRS === 1) pair();
+    }
     const free = COUNTRY_RNG();
     for (const walk of countryWalks()) add(walk, free() * walk.length, free);
   }
@@ -187,6 +219,7 @@ export class People {
     for (const p of this.list)
       if (p.state === 'walk' && Math.hypot(p.x - x, p.z - z) < 18) {
         p.state = 'cheer';
+        p.rest = undefined;
         p.time = 0;
       }
   }
@@ -296,6 +329,11 @@ export class People {
       this.live(p, d, dx, dz, dt, time);
     }
   }
+  /** Chance of their own, so that a test sees the same people every time. */
+  private readonly dice = makeRng(31);
+  private between([from, to]: readonly [number, number]) {
+    return lerp(from, to, this.dice());
+  }
   private squash(p: Walker, wide: number, high: number) {
     p.mesh.scale.set(wide * p.size, high * p.size, wide * p.size);
   }
@@ -340,6 +378,7 @@ export class People {
     const turn = wrapAngle(Math.atan2(-dx, -dz) - yaw),
       sees = (does === 'walk' || does === 'stand') && d < LOOKS && Math.abs(turn) < 1.9;
     p.look = damp(p.look, sees ? clamp(turn, -1.1, 1.1) : 0, 5, dt);
+    p.body.phone.visible = does === 'phone';
     const [nod, tilt, side] = p.pose.head;
     p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
     // Whoever rolls over the ground has hands and feet everywhere.
@@ -366,6 +405,10 @@ export class People {
       case 'flat':
         return p.time < 0.7 ? ['lie', lying()] : ['rise', crouching()];
     }
+    if (p.rest) {
+      const { does } = p.rest;
+      return [does, { talk: talking, look: looking, phone: phoning }[does](own)];
+    }
     if (pace < 0.15) return ['stand', standing(own)];
     return [pace < RUNS ? 'walk' : 'run', walking(p.stride, pace)];
   }
@@ -388,6 +431,7 @@ export class People {
     p.vy = hit ? 6 + Math.min(speed, 25) * 0.08 : 4.2;
     p.spin = (Math.random() < 0.5 ? -1 : 1) * 9;
     p.state = hit ? 'tumble' : 'jump';
+    p.rest = undefined;
     p.time = 0;
     this.onOuch(p.x, p.floor + 2.2, p.z, hit);
   }
@@ -481,10 +525,58 @@ export class People {
     }
     return Math.atan2(to.x, to.z);
   }
+  /** The place on the way, for somebody who has company a little beside it. */
+  private way(p: Walker) {
+    const at = p.walk.at(p.s);
+    if (!p.beside) return at;
+    return { ...at, x: at.x + Math.cos(at.yaw) * p.beside, z: at.z - Math.sin(at.yaw) * p.beside };
+  }
+  /** Now and then somebody stops. Whoever has company talks, whoever stands at a shop looks into its window, and the others have a phone. */
+  private stop(p: Walker, dt: number): boolean {
+    const { rest, friend } = p;
+    if (rest) {
+      rest.left -= dt;
+      if (friend) rest.yaw = Math.atan2(friend.x - p.x, friend.z - p.z);
+      if (rest.left <= 0) {
+        p.rest = undefined;
+        p.next = this.between(WALKS);
+      }
+      return true;
+    }
+    p.next -= dt;
+    // Nobody sees what people do far away, and two stop together.
+    if (p.next > 0 || !p.body || !p.leads || p.free < 1) return false;
+    const left = this.between(RESTS);
+    if (friend) {
+      if (friend.state !== 'walk' || Math.hypot(friend.x - p.x, friend.z - p.z) > 2) return false;
+      for (const q of [p, friend]) q.rest = { does: 'talk', left, yaw: q.mesh.rotation.y };
+      return true;
+    }
+    const { yaw } = p.walk.at(p.s),
+      // Is there a wall on one of the two sides?
+      side = [Math.PI / 2, -Math.PI / 2].find((s) =>
+        this.wall(p.x + Math.sin(yaw + s) * WINDOW, p.z + Math.cos(yaw + s) * WINDOW, 0.4, p.floor + 1),
+      );
+    p.rest =
+      side !== undefined && this.dice() < 0.6
+        ? { does: 'look', left, yaw: yaw + side }
+        : { does: 'phone', left, yaw: p.mesh.rotation.y };
+    return true;
+  }
   private walk(p: Walker, dt: number, time: number) {
     const m = p.mesh,
       r = m.rotation;
-    let at = p.walk.at(p.s),
+    if (this.stop(p, dt)) {
+      // A car that rolls against somebody still moves them.
+      const car = this.carAt(p.x, p.z, p.floor);
+      if (car) this.stepTo(p, p.x + car.nx, p.z + car.nz, 1.5, dt);
+      r.set(0, r.y + wrapAngle((p.rest?.yaw ?? r.y) - r.y) * Math.min(1, dt * 5), 0, 'XYZ');
+      p.y = p.floor;
+      this.squash(p, 1, 1);
+      return;
+    }
+    if (p.friend && !p.leads && p.friend.state === 'walk') Object.assign(p, { s: p.friend.s, dir: p.friend.dir });
+    let at = this.way(p),
       yaw = at.yaw + (p.dir < 0 ? Math.PI : 0),
       hurry = 1;
     const d = Math.hypot(at.x - p.x, at.z - p.z),
@@ -492,7 +584,7 @@ export class People {
     // Nobody can stand where a car is, so the place to walk to is behind it.
     if (d <= 0.5 || (taken && d < FAR_ROUND)) {
       p.s += p.dir * p.pace * (taken ? 2 : 1) * dt;
-      at = p.walk.at(p.s);
+      at = this.way(p);
     }
     if (d > 0.5 || p.free < 1) {
       yaw = this.stepTo(p, at.x, at.z, d > 0.5 ? 2.6 : p.pace, dt);

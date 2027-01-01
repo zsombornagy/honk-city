@@ -226,6 +226,38 @@ export function tumbling(time: number): Pose {
     ],
   };
 }
+/** Somebody who talks with their hands, and now and then only listens and nods. */
+export function talking(time: number): Pose {
+  const pose = standing(time),
+    speaks = clamp(Math.sin(time * 0.8) * 3, 0, 1),
+    hand = Math.sin(time * 5.3) * 0.25;
+  pose.head = [Math.sin(time * 3.1) * 0.09 * (1 - speaks * 0.5), 0, Math.sin(time * 0.9) * 0.1];
+  pose.arms = [
+    { up: lerp(0.1, 0.55 + hand, speaks), out: 0.16, bend: lerp(0.3, 1.25 - hand, speaks) },
+    { up: lerp(0.05, 0.4 - hand, speaks), out: 0.18, bend: lerp(0.25, 1.4 + hand, speaks) },
+  ];
+  return pose;
+}
+/** Head down, one hand with a phone in front of the chest. */
+export function phoning(time: number): Pose {
+  const pose = standing(time);
+  pose.head = [0.5, 0, 0];
+  pose.chest = [0.1, 0, 0];
+  pose.arms[1] = { up: 0.62, out: 0.05, bend: 1.55 + Math.sin(time * 7) * 0.03 };
+  return pose;
+}
+/** In front of a window: a little forward, a hand at the chin. */
+export function looking(time: number): Pose {
+  const pose = standing(time);
+  pose.hips = [0.06, 0, 0];
+  pose.chest = [0.08, 0, 0];
+  pose.head = [0.12, Math.sin(time * 0.6) * 0.1, Math.sin(time * 0.7) * 0.5];
+  pose.arms = [
+    { up: 0.35, out: -0.02, bend: 1.5 },
+    { up: 0.75, out: 0, bend: 2.15 },
+  ];
+  return pose;
+}
 /** On the way up again: knees bent, hands on them. */
 export const crouching = (): Pose => ({
   sink: 0.34,
