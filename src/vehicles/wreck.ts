@@ -76,6 +76,8 @@ export interface Extra {
   piece?: PieceId;
   /** Painted on: it folds with the metal below it. */
   painted?: boolean;
+  /** An engine on the bonnet, see `Extras.duck`: its foot, and what is left of its height for whoever sits inside. */
+  duck?: { base: number; inside: number };
 }
 
 interface Piece {
@@ -177,6 +179,7 @@ export class Wreck {
   /** Part of the body of the car. */
   readonly group = new THREE.Group();
   private readonly windows: THREE.Object3D[] = [];
+  private readonly ducks: { mesh: THREE.Object3D; base: number; inside: number }[] = [];
   private readonly lining: Lining[] = [];
   /** The glass of one side: in the body, in a door, or both. `shatter` shows the cracks. */
   private readonly panes = new Map<Side, { strain: number; broken: boolean; shatter: (() => void)[] }>();
@@ -249,8 +252,13 @@ export class Wreck {
       put(small(shapes.windows), shiny, false, this.windows);
       put(small(shapes.lamps), lamps());
       put(small(shapes.brakes), brakes);
-      for (const e of extras)
-        if (e.piece === piece) put(take(e.shape, !!e.painted, e.painted ? give : 1), e.material, true);
+      for (const e of extras) {
+        if (e.piece !== piece) continue;
+        const made = put(take(e.shape, !!e.painted, e.painted ? give : 1), e.material, true);
+        if (!made || !e.duck) continue;
+        made.userData.engine = e.duck.base;
+        this.ducks.push({ mesh: made, ...e.duck });
+      }
     };
     build(parts.rest, this.group);
     for (const { side, shape } of parts.panes) {
@@ -410,6 +418,12 @@ export class Wreck {
 
   sitInside(on: boolean) {
     for (const m of this.windows) m.visible = !on;
+    for (const { mesh, base, inside } of this.ducks) {
+      mesh.visible = !on || inside > 0;
+      const high = (on && inside) || 1;
+      mesh.scale.y = high;
+      mesh.position.y = base * (1 - high);
+    }
     for (const { mesh, open } of this.lining) mesh.geometry = on ? open : closed(open);
   }
   setColor(color: THREE.Color) {

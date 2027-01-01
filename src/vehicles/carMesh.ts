@@ -232,10 +232,14 @@ export class CarMesh {
           ? cutStripes(stripes.geometry, pieces).map((s) => ({ ...s, material: stripes.material, painted: true }))
           : [],
         // The engine is drawn from its own foot, and a wreck knows only the car.
-        screwed = loose
-          .map((g) => (g === duck?.mesh.geometry ? g.clone().translate(0, duck.base, 0) : g))
-          .flatMap((g) => cutThings(g, pieces))
-          .map((s) => ({ ...s, material: detail }));
+        screwed = loose.flatMap((g) => {
+          const engine = duck && g === duck.mesh.geometry;
+          return cutThings(engine ? g.clone().translate(0, duck.base, 0) : g, pieces).map((s) => ({
+            ...s,
+            material: detail,
+            duck: engine ? { base: duck.base, inside: duck.inside } : undefined,
+          }));
+        });
       this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, [...this.extras, ...painted, ...screwed]);
       this.body.add(this.wreck.group);
       this.showParts();

@@ -120,30 +120,54 @@ export function cutStripes(shape: THREE.BufferGeometry, pieces: WreckParts['piec
 }
 
 /** So much further than a piece of the car reaches what sits on it, in metres: to the side, up and down, along. */
-const SITS_ON: Partial<Record<PieceId, [number, number, number]>> = {
-  bonnet: [0.1, 0.5, 0.06],
-  boot: [0.1, 0.3, 0.06],
-  doorLeft: [0.12, 0.1, 0.02],
-  doorRight: [0.12, 0.1, 0.02],
-  bumperFront: [0.2, 0.25, 0.45],
+const SITS_ON: Partial<Record<PieceId, [side: number, up: number, down: number, along: number]>> = {
+  bumperFront: [0.2, 0.25, 0.25, 0.45],
+  doorLeft: [0.12, 0.1, 0.1, 0.02],
+  doorRight: [0.12, 0.1, 0.1, 0.02],
+  bonnet: [0.1, 0.5, 0.05, 0.06],
+  boot: [0.1, 0.3, 0.05, 0.06],
 };
+/** What touches belongs together: a plate and its rivets, a ram with its teeth and its arms. */
+function touching(shape: THREE.BufferGeometry) {
+  let groups = thingsIn(shape).map((corners) => {
+    const box = new THREE.Box3();
+    for (const c of corners) box.expandByPoint(FROM.fromBufferAttribute(shape.attributes.position, c));
+    return { box, boxes: [box.clone()], corners };
+  });
+  for (let n = 0; n < groups.length; n++) {
+    const one = groups[n];
+    for (let again = true; again; ) {
+      // Not the box around all of them: two plates beside each other do not touch.
+      const more = groups.filter((g) => g !== one && g.boxes.some((a) => one.boxes.some((b) => a.intersectsBox(b))));
+      for (const g of more) {
+        one.box.union(g.box);
+        one.boxes.push(...g.boxes);
+        one.corners = [...one.corners, ...g.corners];
+      }
+      groups = groups.filter((g) => !more.includes(g));
+      n = groups.indexOf(one);
+      again = more.length > 0;
+    }
+  }
+  return groups;
+}
 /** Sorts everything that was put onto the car by the piece of it on which it sits: that takes it along when it flies open or off. Each thing stays whole. */
 export function cutThings(shape: THREE.BufferGeometry, pieces: WreckParts['pieces']) {
-  const at = shape.attributes.position,
-    from = shape.index!,
-    boxes = Object.entries(SITS_ON).flatMap(([id, more]) => {
+  const from = shape.index!,
+    boxes = Object.entries(SITS_ON).flatMap(([id, [side, up, down, along]]) => {
       const box = new THREE.Box3();
       const { skins = [], painted, detail: small, shiny } = pieces[id as PieceId] ?? {};
       // A bumper may be nothing but a chrome bar.
       for (const g of [...skins, painted, small, shiny])
         if (g) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute));
-      return box.isEmpty() ? [] : [{ id: id as PieceId, box: box.expandByVector(new THREE.Vector3(...more)) }];
+      if (box.isEmpty()) return [];
+      box.min.sub(new THREE.Vector3(side, down, along));
+      box.max.add(new THREE.Vector3(side, up, along));
+      return [{ id: id as PieceId, box }];
     }),
     owner = new Map<number, PieceId | undefined>(),
     faces = new Map<PieceId | undefined, number[]>();
-  for (const corners of thingsIn(shape)) {
-    const thing = new THREE.Box3();
-    for (const c of corners) thing.expandByPoint(FROM.fromBufferAttribute(at, c));
+  for (const { box: thing, corners } of touching(shape)) {
     const middle = thing.getCenter(new THREE.Vector3()),
       id = boxes.find(({ box }) => box.containsPoint(middle))?.id;
     for (const c of corners) owner.set(c, id);
@@ -255,7 +279,7 @@ function bonnetOf({ id, stretch = 0 }: CarSpec) {
   return { z: (from + to) / 2 + stretch / 2, long: to - from };
 }
 /** An engine that one sees: it did not fit under the bonnet, or nobody wanted to hide it. */
-function engineOn(b: Batch, kind: string, y: number, at: Surface, spec: CarSpec) {
+function engineOn(b: Batch, kind: string, y: number, spec: CarSpec) {
   const { z, long } = bonnetOf(spec),
     w = spec.width;
   if (kind === 'big') {
@@ -293,31 +317,6 @@ function engineOn(b: Batch, kind: string, y: number, at: Surface, spec: CarSpec)
       z - 0.05,
       0.5,
     );
-    // The cable lies along the car, beside the windows, and its plug hangs down behind
-    // Some cars have wheels that stand beside the body, and there is nothing below a cable.
-    let side = w * 0.43;
-    while (side > 0.2 && [z - 0.2, 0, -spec.length * 0.36].some((cz) => at(side, cz) === undefined)) side -= 0.03;
-    let last: [number, number] | undefined;
-    for (let k = 0; k <= 30; k++) {
-      const cz = z - 0.15 - ((z - 0.15 + spec.length / 2 - 0.12) * k) / 30,
-        cy = at(side, cz);
-      if (cy === undefined) continue;
-      if (last) {
-        const [pz, py] = last,
-          dz = cz - pz,
-          dy = cy - py;
-        b.add(
-          new THREE.CylinderGeometry(0.022, 0.022, Math.hypot(dz, dy) + 0.02, 6),
-          0x2a8f4f,
-          side,
-          (cy + py) / 2 + 0.02,
-          (cz + pz) / 2,
-          Math.atan2(dz, dy),
-        );
-      }
-      last = [cz, cy];
-    }
-    if (last) b.soft(0xf4f1e8, 0.09, 0.14, 0.07, side, last[1] - 0.16, last[0] - 0.05, 0.02);
   } else if (kind === 'small') {
     b.soft(0x4f9a66, w * 0.15, 0.13, 0.2, 0, y, z, 0.03).cylinder(STEEL, 0.03, 0.03, 0.05, 0.06, y + 0.12, z + 0.04, 8);
     // A chimney, and the wheel that one turns to start it
@@ -336,13 +335,41 @@ function engineOn(b: Batch, kind: string, y: number, at: Surface, spec: CarSpec)
       b.add(new THREE.BoxGeometry(0.014, 0.19, 0.018), 0xe0b23e, w * 0.075 + 0.05, y + 0.1, z, (i * Math.PI) / 2);
   }
 }
-/** On a roof rack, but not on a giant ice cream. */
-const lowRoof = (roof?: number, top?: number) =>
-  roof !== undefined && top !== undefined && top - roof < 0.35 ? top : roof;
+/** From the battery to a plug that hangs down behind. */
+function cableOn(b: Batch, at: Surface, spec: CarSpec) {
+  const { z } = bonnetOf(spec),
+    w = spec.width;
+  // The cable lies along the car, beside the windows, and its plug hangs down behind
+  // Some cars have wheels that stand beside the body, and there is nothing below a cable.
+  let side = w * 0.43;
+  while (side > 0.2 && [z - 0.2, 0, -spec.length * 0.36].some((cz) => at(side, cz) === undefined)) side -= 0.03;
+  let last: [number, number] | undefined;
+  for (let k = 0; k <= 30; k++) {
+    const cz = z - 0.15 - ((z - 0.15 + spec.length / 2 - 0.12) * k) / 30,
+      cy = at(side, cz);
+    if (cy === undefined) continue;
+    if (last) {
+      const [pz, py] = last,
+        dz = cz - pz,
+        dy = cy - py;
+      b.add(
+        new THREE.CylinderGeometry(0.022, 0.022, Math.hypot(dz, dy) + 0.02, 6),
+        0x2a8f4f,
+        side,
+        (cy + py) / 2 + 0.02,
+        (cz + pz) / 2,
+        Math.atan2(dz, dy),
+      );
+    }
+    last = [cz, cy];
+  }
+  if (last) b.soft(0xf4f1e8, 0.09, 0.14, 0.07, side, last[1] - 0.16, last[0] - 0.05, 0.02);
+}
 /** Plates with rivets on both sides and on the roof, and a ram in front. */
 function ironOn(
   b: Batch,
   at: Surface,
+  over: Surface,
   flank: Flank,
   nose: ReturnType<typeof noseOf>,
   { id, length, width, wheelRadius }: CarSpec,
@@ -369,7 +396,13 @@ function ironOn(
   // Over the roof, where it is highest
   let top = 0;
   for (let k = -1.2; k <= 0.8; k += 0.1) if ((at(0, k) ?? 0) > (at(0, top) ?? 0) + 0.01) top = k;
-  const y = at(0, top) ?? 1.2;
+  // On what stands there already, if that is as flat and as large as the plate. Not on a sign, and not on a giant ice cream.
+  const roof = at(0, top) ?? 1.2,
+    above = over(0, top) ?? roof,
+    flat = [-1, 1].every((s) =>
+      [-1, 1].every((e) => Math.abs((over(s * width * 0.2, top + e * 0.2) ?? 0) - above) < 0.06),
+    ),
+    y = flat && above - roof < 0.35 ? above : roof;
   b.soft(IRON, width * 0.5, 0.035, 0.5, 0, y - 0.005, top, 0.012);
   for (const s of [-1, 1]) for (const e of [-1, 1]) b.ball(RIVET, 0.022, s * width * 0.21, y + 0.03, top + e * 0.19, 6);
   // The ram: a beam with teeth, held by two arms
@@ -546,8 +579,7 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
   if (wing) extras.body.push(...spoiler(wing, at, spec, paint));
   if (shows.body === 'armour' || shows.body === 'light') {
     const b = new Batch();
-    if (shows.body === 'armour')
-      ironOn(b, (x, z) => lowRoof(at(x, z), over(x, z)), flankOf({ shell, cabin }), noseOf({ shell }), spec);
+    if (shows.body === 'armour') ironOn(b, at, over, flankOf({ shell, cabin }), noseOf({ shell }), spec);
     else tapeOn(b, at, flankOf({ shell, cabin }), spec);
     fix(b.geometry());
   }
@@ -555,10 +587,17 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
     const b = new Batch(),
       { z } = bonnetOf(spec),
       base = (over(0, z) ?? 0.8) - 0.05;
-    engineOn(b, shows.engine, base, at, spec);
+    engineOn(b, shows.engine, base, spec);
+    if (shows.engine === 'electric') {
+      // Apart from the battery: when that ducks, the cable stays where it is.
+      const cable = new Batch();
+      cableOn(cable, at, spec);
+      fix(cable.geometry());
+    }
     const shape = b.geometry();
     if (shape) {
       const mesh = fix(shape.translate(0, -base, 0))!;
+      mesh.userData.engine = base;
       mesh.position.y = base;
       shape.computeBoundingBox();
       const high = shape.boundingBox!.max.y,

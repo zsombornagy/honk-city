@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { CarMesh } from '../src/vehicles/carMesh';
 import { carParts } from '../src/vehicles/carParts';
 import { CAR_CATALOG, CAR_SPECS, type CarSpec } from '../src/vehicles/catalog';
 import { cutThings, makeExtras } from '../src/vehicles/extras';
@@ -7,6 +8,7 @@ import { itemsOf } from '../src/vehicles/looks';
 import { thingsIn } from '../src/vehicles/stretch';
 import { type Setup, SHELVES, tuned } from '../src/vehicles/tuning';
 import { trialText, triedPart } from '../src/vehicles/tuningShop';
+import { crashAt } from '../src/vehicles/wreck';
 import { wreckParts } from '../src/vehicles/wreckParts';
 
 vi.mock('../src/vehicles/materials', async (real) => ({
@@ -122,7 +124,7 @@ describe('parts that one sees', () => {
   it('the battery has a cable along every car, and a plug', () => {
     for (const plain of CAR_SPECS) {
       const spec = tuned(plain, { engine: 'electric' }),
-        all = centres(extras(spec)!.loose!.at(-1)!);
+        all = extras(spec)!.loose!.flatMap(centres);
       expect(all.length, plain.id).toBeGreaterThan(18);
       expect(Math.min(...all.map((c) => c.z)), plain.id).toBeLessThan(-plain.length * 0.3);
     }
@@ -173,11 +175,115 @@ describe('parts that one sees', () => {
     const spec = tuned(CAR_SPECS[0], { engine: 'big', body: 'armour' }),
       { pieces } = wreckParts(spec),
       made = extras(spec)!,
-      cut = made.loose!.flatMap((g) => cutThings(g, pieces));
+      // The engine is drawn from its foot.
+      cut = made.loose!.flatMap((g) =>
+        cutThings(g === made.duck!.mesh.geometry ? g.clone().translate(0, made.duck!.base, 0) : g, pieces),
+      );
     const of = (piece?: string) => cut.filter((c) => c.piece === piece).reduce((n, c) => n + c.shape.index!.count, 0);
     for (const piece of ['bonnet', 'doorLeft', 'doorRight', 'bumperFront'])
       expect(of(piece), piece).toBeGreaterThan(50);
     expect(cut.reduce((n, c) => n + c.shape.index!.count, 0)).toBe(made.loose!.reduce((n, g) => n + g.index!.count, 0));
+  });
+});
+
+describe('parts on a wreck', () => {
+  it('stay together: no rivet without its plate, and no arm of the ram without the ram', () => {
+    for (const plain of CAR_SPECS) {
+      const spec = tuned(plain, { body: 'armour' }),
+        { pieces } = wreckParts(spec),
+        cut = extras(spec)!.loose!.flatMap((g) => cutThings(g, pieces)),
+        // For each thing its box and the piece with which it goes
+        things = cut.flatMap(({ piece, shape }) => {
+          const used = new Set(shape.index!.array);
+          return thingsIn(shape)
+            .filter((corners) => corners.some((c) => used.has(c)))
+            .map((corners) => {
+              const box = new THREE.Box3();
+              for (const c of corners)
+                box.expandByPoint(new THREE.Vector3().fromBufferAttribute(shape.attributes.position, c));
+              return { piece, box };
+            });
+        });
+      for (const a of things)
+        for (const b of things) if (a.box.intersectsBox(b.box)) expect(a.piece, plain.id).toBe(b.piece);
+    }
+  });
+  it('the roof plate lies on the roof and not in the air, also under the sign of a taxi', () => {
+    for (const plain of CAR_SPECS) {
+      const spec = tuned(plain, { body: 'armour' }),
+        parts = carParts(spec),
+        meshes = [parts.shell, parts.cabin, parts.detail, parts.shiny, parts.painted].flatMap((g) =>
+          g
+            ? [
+                new THREE.Mesh(
+                  g,
+                  Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
+                ),
+              ]
+            : [],
+        );
+      for (const m of meshes)
+        if (!m.geometry.groups.length) m.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) as never;
+      const [plates] = extras(spec)!.loose!,
+        plate = thingsIn(plates)
+          .map((corners) => {
+            const box = new THREE.Box3();
+            for (const c of corners)
+              box.expandByPoint(new THREE.Vector3().fromBufferAttribute(plates.attributes.position, c));
+            return box;
+          })
+          .filter(
+            (b) => b.max.y - b.min.y < 0.06 && b.max.x - b.min.x > spec.width * 0.4 && b.max.z - b.min.z > 0.4,
+          )[0];
+      expect(plate, plain.id).toBeDefined();
+      // Something is right under it, on most of it.
+      let held = 0;
+      for (const x of [-0.7, 0, 0.7])
+        for (const z of [-0.7, 0, 0.7]) {
+          const c = plate.getCenter(new THREE.Vector3()),
+            size = plate.getSize(new THREE.Vector3()),
+            from = new THREE.Vector3(c.x + (x * size.x) / 2, plate.max.y + 0.02, c.z + (z * size.z) / 2),
+            hit = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0)).intersectObjects(meshes, false)[0];
+          if (hit && hit.distance < 0.14) held++;
+        }
+      expect(held, plain.id).toBeGreaterThan(5);
+    }
+  });
+  it('whoever sits inside sees the road over the engine after a crash as well, and a battery that fits stays as it is', () => {
+    const made = extras(tuned(CAR_SPECS.find((s) => s.id === 'camper')!, { engine: 'electric' }))!;
+    expect(made.duck!.high).toBeLessThan(0.45);
+    const paints: object = new Proxy(() => paints, {
+      get: (_, n) => (n === Symbol.toPrimitive ? () => 0 : paints),
+      set: () => true,
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => paints }) });
+    for (const plain of CAR_SPECS) {
+      const spec = tuned(plain, { engine: 'big' }),
+        mesh = new CarMesh(spec, 0xffffff),
+        height = () => {
+          let top = -9;
+          mesh.root.updateMatrixWorld(true);
+          const { bonnet } = { bonnet: extras(spec)!.duck! };
+          mesh.root.traverseVisible((o) => {
+            if (!(o instanceof THREE.Mesh) || o.userData.engine === undefined) return;
+            top = Math.max(top, new THREE.Box3().setFromObject(o, true).max.y - bonnet.base);
+          });
+          return top;
+        };
+      mesh.sitInside(true);
+      const before = height();
+      mesh.crash(crashAt(spec, 0, { nx: 0, nz: -1, end: 1 }, 6), 0, 5, {
+        scene: new THREE.Scene(),
+        ground: () => 0,
+        wall: () => undefined,
+      } as never);
+      const after = height();
+      if (before < 0) expect(after, plain.id).toBeLessThan(0);
+      else expect(after, plain.id).toBeLessThan(before + 0.12);
+      mesh.sitInside(false);
+      expect(height(), plain.id).toBeGreaterThan(0.25);
+    }
+    vi.unstubAllGlobals();
   });
 });
 
