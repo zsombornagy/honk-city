@@ -83,6 +83,9 @@ export function readPads(): PadFrame[] {
   return out;
 }
 
+/** Of two hands on the same thing the one that pushes more. */
+const stronger = (a = 0, b = 0) => (Math.abs(b) > Math.abs(a) ? b : a);
+
 /** Keyboard, touch, game controllers and the wheel, mixed into one set of controls. */
 export class Input {
   bindings?: Bindings;
@@ -137,6 +140,8 @@ export class Input {
   readonly aim = { x: 0, y: 0 };
   /** The right stick of a controller: on the map it moves the pin. */
   readonly pinStick = { x: 0, y: 0 };
+  /** The player sits in a plane: then sticks, triggers and a few keys mean something else. */
+  pilot = false;
   private keySteer = 0;
   /** Where the wheel, pedals and stick were when they last moved. */
   private ownWas?: number[];
@@ -300,6 +305,18 @@ export class Input {
     return this.controller !== undefined && all.includes(this.controller) ? this.controller : all[0];
   }
 
+  /**
+   * The arrows move the nose like the pedals of a wheel, W and S are the power. The largest key shoots paint, because that is needed most, and the horn
+   * rolls instead.
+   */
+  private pilotKeys(out: CarInput) {
+    const { touch } = this,
+      arrow = (code: string) => Number(this.keys.has(code));
+    out.lift = Math.max(arrow('ArrowUp'), Number(touch.gas)) - Math.max(arrow('ArrowDown'), Number(touch.brake));
+    out.boost = Number(this.isDown('gas')) - Number(this.isDown('brake'));
+    out.fire = this.isDown('handbrake');
+    out.handbrake = this.isDown('horn');
+  }
   poll(dt: number): CarInput {
     const pads = readPads();
     this.pads = pads;
@@ -333,6 +350,7 @@ export class Input {
       shiftDown: false,
     };
 
+    if (this.pilot) this.pilotKeys(out);
     const { look } = this;
     Object.assign(look, this.drag);
     this.drag.x = this.drag.y = 0;
@@ -380,6 +398,17 @@ export class Input {
       out.clutch = Math.max(out.clutch, readPedal(pads, b.clutch));
       out.stick ??= readStick(pads, b.gears);
       out.handbrake ||= readButton(pads, b.actions.handbrake);
+      if (this.pilot) {
+        const gas = readPedal(pads, b.gas),
+          brake = readPedal(pads, b.brake);
+        out.fire ||= readButton(pads, b.actions.horn);
+        // The pedals of a wheel move the nose. A controller has a stick for that, and its triggers are the power.
+        if (own) out.lift = stronger(out.lift, gas - brake);
+        else {
+          out.lift = stronger(out.lift, stickSteer(controllers[i - (sets.length - controllers.length)]?.axes[1] ?? 0));
+          out.boost = stronger(out.boost, gas - brake);
+        }
+      }
       look.turn += Number(readButton(pads, b.actions.lookRight)) - Number(readButton(pads, b.actions.lookLeft));
       look.back ||= readButton(pads, b.actions.lookBack);
       if (own)

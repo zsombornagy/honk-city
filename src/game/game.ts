@@ -19,6 +19,7 @@ import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
 import { type CarId, carSpec } from '../vehicles/catalog';
+import type { PlaneId } from '../vehicles/planes';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
@@ -129,6 +130,8 @@ export class Game implements GameContext {
   private setup?: Learner;
   /** The car stands at the garage: the door opens when this frame is done. */
   private atGarage = false;
+  /** It stands at the planes. */
+  private atPlanes = false;
   /** The game was played in another tab since, so this one must not save any more. */
   private outdated = false;
   /** The pictures of the cars in the garage. */
@@ -313,11 +316,9 @@ export class Game implements GameContext {
     hud.menuButton.onclick = () => this.pause();
     hud.map.onclick = () => this.openMap();
     hud.fixButton.onclick = () => this.player.repair();
-    jobs.onPlane = () =>
-      this.changeSeat(() => {
-        this.police.leave();
-        this.rides?.plane.board();
-      });
+    jobs.onPlane = () => {
+      this.atPlanes = true;
+    };
     jobs.onTrain = (station) => {
       const { trainDriver } = this.together;
       if (trainDriver) {
@@ -567,6 +568,24 @@ export class Game implements GameContext {
     this.store();
     this.screens.map(() => this.play());
   }
+  /** In the ring of the airport: which one shall it be? */
+  private choosePlane() {
+    this.playing = false;
+    this.hear();
+    this.player.stop();
+    this.screens.planes((id) => {
+      this.save.plane = id;
+      this.store();
+      this.play();
+      this.flyOff(id);
+    });
+  }
+  private flyOff(id: PlaneId) {
+    this.changeSeat(() => {
+      this.police.leave();
+      this.rides?.plane.board(id);
+    });
+  }
   openGarage() {
     this.playing = false;
     // Horns can be tried here, so the sound stays on without the engine.
@@ -780,7 +799,8 @@ export class Game implements GameContext {
     if (pressed.has('reset')) this.backToRoad();
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
     if (player.ride) {
-      if (!pressed.has('horn')) return;
+      // In a plane the horn is the paint.
+      if (!pressed.has('horn') || this.rides?.plane.aboard) return;
       if (this.rides?.train.aboard) this.rides.train.whistle();
       else this.sound.horn(save.horn);
     } else if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
@@ -919,7 +939,8 @@ export class Game implements GameContext {
     if (ride) hud.drawPower(Math.abs(c.speed) * 3.6, ride.power, ride.dial, ride.hurry);
     else this.drawGears();
     if (this.atGarage && this.playing) this.openGarage();
-    this.atGarage = false;
+    else if (this.atPlanes && this.playing) this.choosePlane();
+    this.atGarage = this.atPlanes = false;
   }
   /** Also while the game waits: in the garage money is spent. */
   showPurse() {

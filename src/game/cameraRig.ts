@@ -19,7 +19,18 @@ const UNDER_ROOF = 5.6;
 const TURN = new THREE.Quaternion(),
   HEAD_TURN = new THREE.Quaternion(),
   EULER = new THREE.Euler();
+const NOSE = new THREE.Vector3(),
+  UP = new THREE.Vector3(),
+  VIEW = new THREE.Vector3(),
+  AIM = new THREE.Vector3(),
+  BASIS = new THREE.Matrix4();
 type Point3 = [x: number, y: number, z: number];
+/** How something is turned that points to `ahead`, with its top at `top`. */
+function turnOf({ ahead, top }: NonNullable<Ride['axes']>, into: THREE.Quaternion) {
+  NOSE.copy(ahead as THREE.Vector3);
+  UP.copy(top as THREE.Vector3);
+  return into.setFromRotationMatrix(BASIS.makeBasis(VIEW.crossVectors(UP, NOSE), UP, NOSE));
+}
 
 /** Where the player looks from: behind the car, inside, on the bonnet, or flying over the city before the start. */
 export class CameraRig {
@@ -34,6 +45,8 @@ export class CameraRig {
   private tilt = 0;
   /** Seconds since the player last looked around. */
   private idle = 0;
+  /** Behind a plane: where the camera looks and where its top is, a little later than the plane. */
+  private chased?: { ahead: THREE.Vector3; top: THREE.Vector3 };
   private frames = 0;
   /** The car whose mirror has a picture already. */
   private mirrorOf?: CarMesh;
@@ -46,6 +59,7 @@ export class CameraRig {
   /** Straight behind the car at once, after it was put somewhere else. */
   snap() {
     this.yaw = this.player.physics.yaw;
+    this.chased = undefined;
     this.look = this.tilt = 0;
     this.leash.drop();
   }
@@ -63,6 +77,7 @@ export class CameraRig {
     else if (ride && (save.view === 'inside' || save.view === 'bonnet')) this.sitInRide(ride, save.view);
     else if (save.view === 'inside') this.sitInside(dt);
     else if (save.view === 'bonnet') this.standOnBonnet();
+    else if (ride?.axes) this.chasePlane(dt, ride, ride.axes, save.view === 'far');
     else this.follow(dt, save.view === 'far');
   }
 
@@ -116,10 +131,12 @@ export class CameraRig {
     this.widen(68, 82, 45);
   }
   /** The eyes of a pilot. They lean with the plane. */
-  private sitInRide({ eyes }: Ride, view: 'inside' | 'bonnet') {
+  private sitInRide({ eyes, axes }: Ride, view: 'inside' | 'bonnet') {
     const { x, y, z, yaw, pitch, roll } = this.player.physics,
       { up, ahead, left = 0 } = eyes[view];
-    this.ride(TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ')), { x, y, z }, [left, up, ahead], 0.3);
+    if (axes) turnOf(axes, TURN);
+    else TURN.setFromEuler(EULER.set(pitch, yaw, roll, 'YXZ'));
+    this.ride(TURN, { x, y, z }, [left, up, ahead], 0.3);
     this.widen(64, 76, 60);
   }
   /** Puts the camera onto something that is turned like this, `from` its middle, and lets the head turn there. */
@@ -177,6 +194,43 @@ export class CameraRig {
     const ahead = 5 * Math.max(0, Math.cos(this.around));
     camera.lookAt(c.x + cx * ahead, c.y + 1.5, c.z + cz * ahead);
     this.widen(58, 76, 50);
+  }
+  /**
+   * Behind a plane, wherever that points. In a loop it goes along over the top, and in a bend it leans only half as far as the plane: whoever
+   * sees the horizon stand on its side does not know any more where the ground is.
+   */
+  private chasePlane(dt: number, { chaseDistance }: Ride, { ahead, top }: NonNullable<Ride['axes']>, far: boolean) {
+    const c = this.player.physics,
+      { camera } = this.game.stage;
+    NOSE.copy(ahead as THREE.Vector3);
+    // The more upright and level it is, the more the world decides what is up.
+    const upright = clamp((top.y + 0.5) / 0.8, 0, 1) * (1 - ahead.y * ahead.y);
+    UP.copy(top as THREE.Vector3);
+    UP.y += 0.9 * upright;
+    UP.normalize();
+    this.chased ??= { ahead: NOSE.clone(), top: UP.clone() };
+    const { chased } = this;
+    chased.ahead.lerp(NOSE, 1 - Math.exp(-6 * dt)).normalize();
+    chased.top.lerp(UP, 1 - Math.exp(-4 * dt));
+    chased.top.addScaledVector(chased.ahead, -chased.top.dot(chased.ahead)).normalize();
+    const back = (far ? 14 : 8) * chaseDistance,
+      up = (far ? 5 : 2.6) * chaseDistance;
+    // Looking around turns it around the plane.
+    VIEW.copy(chased.ahead).applyAxisAngle(chased.top, this.around);
+    camera.position
+      .set(c.x, c.y + 1.5, c.z)
+      .addScaledVector(VIEW, -back)
+      .addScaledVector(chased.top, up + this.tilt * back);
+    camera.position.x += this.jolt;
+    camera.position.y += this.jolt;
+    const { x, z } = camera.position,
+      { y: floor } = this.game.ground.below(x, z, c.y + 4);
+    camera.position.y = Math.max(camera.position.y, floor + 1.3);
+    camera.up.copy(chased.top);
+    AIM.set(c.x, c.y + 1.5, c.z).addScaledVector(VIEW, 9 * Math.max(0, Math.cos(this.around)));
+    camera.lookAt(AIM);
+    camera.up.set(0, 1, 0);
+    this.widen(60, 84, 120);
   }
   /** Eyes of the driver: fixed to the seat, with a small glance into corners. */
   private sitInside(dt: number) {

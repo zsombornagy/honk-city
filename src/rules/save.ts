@@ -92,6 +92,8 @@ export interface Save extends Progress {
   keys: KeyChoices;
   buttons: ButtonChoices;
   view: View;
+  /** The plane that was flown last, see `PLANES`. */
+  plane: string;
   /** Time of day in the game, 0 to 24, and whether it passes. */
   hour: number;
   dayMode: DayMode;
@@ -166,6 +168,7 @@ export const newSave = (): Save => ({
   keys: {},
   buttons: {},
   view: 'behind',
+  plane: 'stunt',
   // Enough of the day left to learn how to drive
   hour: 9,
   dayMode: 'passes',
@@ -327,6 +330,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   keys: table((v) => (typeof v === 'string' && isFree(v) ? v : undefined)),
   buttons: table((v) => (Number.isInteger(v) && Number(v) >= 0 && isFreeButton(Number(v)) ? Number(v) : undefined)),
   view: oneOf(names(VIEWS)),
+  // A plane that this version does not know becomes the first one where it is used.
+  plane: text,
   hour: number(0, 24),
   dayMode: oneOf(names(DAY_MODES)),
   seenVersion: text,

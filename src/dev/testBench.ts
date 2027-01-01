@@ -7,6 +7,7 @@ import { testServer } from '../link/peer';
 import { JOBS, jobById } from '../rules/jobs';
 import { CAR_SPECS, type CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
+import type { PlaneId } from '../vehicles/planes';
 import { moveGrass } from '../world/grassField';
 import { moveLeaves } from '../world/greenery';
 import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, type Stand } from '../world/plan';
@@ -105,8 +106,8 @@ export class TestBench {
     this.game.police.police.startHunt(300, 0.01);
   }
   /** Out of the car and into the plane, without the way to the airport. */
-  boardPlane() {
-    this.game.rides?.plane.board();
+  boardPlane(id?: PlaneId) {
+    this.game.rides?.plane.board(id);
   }
   get riding() {
     return !!this.game.player.ride;

@@ -14,6 +14,7 @@ export {
   inAirport,
   onTarmac,
   PARKED_PLANE,
+  PARKED_PLANES,
   RUNWAY,
   TAKE_OFF,
   TARMAC,

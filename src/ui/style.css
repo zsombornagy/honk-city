@@ -710,6 +710,12 @@ kbd {
   height: auto;
   aspect-ratio: 300 / 196;
 }
+.card.plane .picture {
+  display: block;
+  font-size: 84px;
+  line-height: 1.35;
+  text-align: center;
+}
 .card b {
   display: block;
   font-size: 21px;

@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { EngineVoice } from '../audio/engineModel';
 import type { CarInput } from '../core/controls';
+import type { Vector } from './planePhysics';
 
 /** Where something is, and how it moves. */
 export interface Pose {
@@ -34,6 +35,8 @@ export interface Ride {
     size: number;
   }[];
   readonly pose: Pose;
+  /** Something that can point anywhere, also straight up: its nose and its top as arrows. Nothing for whatever stays on the ground. */
+  readonly axes?: { ahead: Vector; top: Vector };
   /** From its middle to its nose: there it touches others, and there its lamp is. Nothing for whatever is short. */
   readonly nose: number;
   /** What the dial says, where a car shows its gear. */

@@ -34,7 +34,9 @@ export const AIRPORT_HOUSES = {
 export const BOARDING = stand(ax + 80, az - 32, 0);
 /** The car stands here when its driver got out in the air: beside the ring, and not in it. */
 export const CAR_PARK = stand(ax + 62, az - 32, 0);
-/** The plane waits for its pilot here. */
-export const PARKED_PLANE = stand(ax + 36, az - 18, Math.PI / 2);
+/** The planes wait for their pilot here, side by side, in the order of `PLANES`. */
+export const PARKED_PLANES = [36, 20, 3].map((at) => stand(ax + at, az - 18, Math.PI / 2));
+/** The first of them, for whatever only needs to know where planes are. */
+export const [PARKED_PLANE] = PARKED_PLANES;
 /** Ready to go: at the west end, looking along the runway. */
 export const TAKE_OFF = stand(RUNWAY.x - RUNWAY.w / 2 + 30, RUNWAY.z, Math.PI / 2);

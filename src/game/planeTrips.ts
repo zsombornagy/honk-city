@@ -1,7 +1,8 @@
 import type { MapPin } from '../ui/mapPins';
 import { Plane } from '../vehicles/plane';
+import { PLANES, type PlaneId } from '../vehicles/planes';
 import { circlesOf, nearestTo } from '../world/motion';
-import { AIRPORT, CAR_PARK, PARKED_PLANE, TAKE_OFF, WORLD } from '../world/plan';
+import { AIRPORT, CAR_PARK, PARKED_PLANE, PARKED_PLANES, type Stand, TAKE_OFF, WORLD } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 import type { Trips } from './rides';
@@ -14,9 +15,11 @@ const OUT = 450,
 /** Seconds between two words about the same thing. */
 const TELL_AGAIN = 6;
 
-/** The plane of the airport: when one gets in and out, and what a pilot is told. How it flies is in `vehicles`. */
+/** The planes of the airport: when one gets in and out, and what a pilot is told. How they fly is in `vehicles`. */
 export class PlaneTrips implements Trips {
-  readonly plane: Plane;
+  private readonly planes: readonly Plane[];
+  /** The one that was taken last. */
+  plane: Plane;
   readonly sky: SkyRound;
   private told = 0;
 
@@ -24,10 +27,11 @@ export class PlaneTrips implements Trips {
     private readonly game: GameContext,
     private readonly player: PlayerCar,
   ) {
-    this.plane = new Plane(game.ground, EDGES);
+    this.planes = PLANES.map(({ id }) => new Plane(game.ground, EDGES, id));
+    [this.plane] = this.planes;
     this.sky = new SkyRound(game);
-    game.stage.scene.add(this.plane.root, this.sky.group);
-    this.park();
+    game.stage.scene.add(...this.planes.map((p) => p.root), this.sky.group);
+    for (const p of this.planes) this.park(p);
   }
   get ride() {
     return this.plane;
@@ -35,34 +39,51 @@ export class PlaneTrips implements Trips {
   get aboard() {
     return this.player.ride === this.plane;
   }
-  private park() {
-    const { x, y, z, yaw } = PARKED_PLANE,
-      { pose } = this.plane;
-    this.plane.running = false;
-    pose.place(x, z, yaw, y);
+  private placeOf(plane: Plane): Stand {
+    return PARKED_PLANES[this.planes.indexOf(plane)];
+  }
+  private park(plane: Plane) {
+    const { x, y, z, yaw } = this.placeOf(plane);
+    plane.running = false;
+    plane.pose.place(x, z, yaw, y);
     // The propeller stops.
-    this.plane.show({ x, y, z, yaw, pitch: 0, roll: 0 }, 0, 0);
+    plane.show({ x, y, z, yaw, pitch: 0, roll: 0 }, 0, 0);
+  }
+  /** What a pilot has to know first, in the words of what they hold. */
+  private get lesson() {
+    const { input } = this.game;
+    if (input.wheelConnected) return 'Gas pedal: nose up. Brake: nose down. Gear stick: power. Horn: paint!';
+    if (input.controllerButton('horn'))
+      return `Left stick: lean, pull back to climb. Triggers: power. ${input.controllerButton('horn')}: paint!`;
+    return input.fingers
+      ? 'Green: nose up. Red: nose down.'
+      : `Arrows: fly. ${input.keyName('gas')} and ${input.keyName('brake')}: power. ${input.keyName('handbrake')}: paint!`;
   }
 
-  /** The car stands in the ring of the airport. */
-  board() {
-    const { sound, hud } = this.game;
+  /** The car stands in the ring of the airport, and somebody has chosen. */
+  board(id: PlaneId = this.plane.id) {
+    const { sound, hud, input } = this.game;
+    this.plane = this.planes.find((p) => p.id === id) ?? this.planes[0];
+    input.pilot = true;
     this.plane.pose.place(TAKE_OFF.x, TAKE_OFF.z, TAKE_OFF.yaw, TAKE_OFF.y);
     this.plane.running = true;
     this.player.board(this.plane);
     this.sky.start();
     sound.fanfare();
-    hud.toast('✈️ You are the pilot!', 'Gas: faster and up. Brake: down again. Steer as in a car.', true, 6);
+    hud.toast(`${this.plane.pose.spec.icon} ${this.plane.pose.spec.name}`, this.lesson, true, 8);
   }
   /** Out of it, and back into the car. In the air that would be a long step, so there the car waits at the airport. */
   leave() {
-    const { pose } = this.plane,
+    const { plane } = this,
+      { pose } = plane,
+      home = this.placeOf(plane),
       // Also when it still rolls. But the plane goes back to its place, and nobody may stand in there.
-      stays = !pose.flying && Math.hypot(pose.x - PARKED_PLANE.x, pose.z - PARKED_PLANE.z) > 12,
+      stays = !pose.flying && !pose.afloat && Math.hypot(pose.x - home.x, pose.z - home.z) > 12,
       { x, y, z, yaw } = stays ? pose : CAR_PARK;
     this.player.leaveRide(x, z, yaw, y);
     this.sky.stop();
-    this.park();
+    this.park(plane);
+    this.game.input.pilot = false;
     this.game.sound.door();
     this.game.hud.toast('🚗 Back in the car', `The plane waits at ${AIRPORT.name}.`);
   }
@@ -76,15 +97,17 @@ export class PlaneTrips implements Trips {
       : [];
   }
 
-  /** Nobody drives through the plane that waits. */
+  /** Nobody drives through a plane that waits. */
   private touchParked() {
-    const { x, y, z } = this.plane.pose,
-      car = nearestTo(circlesOf(this.player.outline), x, z),
-      dx = car.x - x,
-      dz = car.z - z,
-      d = Math.hypot(dx, dz) || 1,
-      depth = car.r + this.plane.radius - d;
-    if (depth > 0 && Math.abs(car.y - y) < 3) this.player.hitThing({ nx: dx / d, nz: dz / d, depth, vx: 0, vz: 0 });
+    for (const plane of this.planes) {
+      const { x, y, z } = plane.pose,
+        car = nearestTo(circlesOf(this.player.outline), x, z),
+        dx = car.x - x,
+        dz = car.z - z,
+        d = Math.hypot(dx, dz) || 1,
+        depth = car.r + plane.radius - d;
+      if (depth > 0 && Math.abs(car.y - y) < 3) this.player.hitThing({ nx: dx / d, nz: dz / d, depth, vx: 0, vz: 0 });
+    }
   }
 
   update(dt: number) {
@@ -93,7 +116,8 @@ export class PlaneTrips implements Trips {
       return;
     }
     const { hud, time, sound, effects, input } = this.game,
-      { pose } = this.plane;
+      { pose } = this.plane,
+      { icon } = pose.spec;
     this.told -= dt;
     if (pose.turned && this.told < 0) {
       this.told = TELL_AGAIN;
@@ -108,15 +132,28 @@ export class PlaneTrips implements Trips {
       for (const s of [-1, 1])
         for (let i = 0; i < 3; i++)
           effects.puffs.add(pose.x + Math.cos(pose.yaw) * s * 1.2, pose.y + 0.2, pose.z - Math.sin(pose.yaw) * s * 1.2);
-      hud.toast('🛬 What a landing!', '', false, 2);
+      hud.toast(pose.afloat ? '🌊 Splash! What a landing!' : '🛬 What a landing!', '', false, 2);
+      if (pose.afloat) sound.splash(0.8);
       pose.touched = 0;
+    }
+    if (pose.bumped) {
+      // It does not break, but one should feel it.
+      const hard = Math.min(1, pose.bumped / 50),
+        wet = this.game.ground.below(pose.x, pose.z, pose.y + 2).water;
+      if (wet) sound.splash(0.4 + hard * 0.5);
+      else sound.boing();
+      this.player.shake = Math.max(this.player.shake, 0.3 + hard * 0.5);
+      input.rumble(0.3 + hard * 0.6, 0.5, 0.25);
+      for (let i = 0; i < 4 + hard * 10; i++)
+        effects.puffs.add(pose.x + Math.random() * 3 - 1.5, pose.y + 0.3, pose.z + Math.random() * 3 - 1.5, 1.6);
+      pose.bumped = 0;
     }
     this.sky.update(pose, time);
     hud.showJob(
-      pose.flying ? `✈️ ${Math.round(pose.y)} m high` : '✈️ On the ground',
       pose.flying
-        ? `${this.sky.text(pose)}${this.sky.started ? '' : ' · gas: up, brake: down'}`
-        : `Full gas to take off · ${input.wayOut}: back into the car`,
+        ? `${icon} ${Math.round(pose.y)} m high · power ${Math.round(pose.lever * 100)} %`
+        : `${icon} ${pose.afloat ? 'On the water' : 'On the ground'}`,
+      pose.flying ? this.sky.text(pose) : `Full gas to take off · ${input.wayOut}: back into the car`,
     );
   }
 }

@@ -190,10 +190,12 @@ export class PlayerCar {
     this.moved = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   }
   /** Everybody else asks the car where the player is. */
-  private followRide({ pose }: Ride) {
+  private followRide({ pose, axes }: Ride) {
     const c = this.physics,
       { x, y, z, yaw, pitch, roll, speed } = pose;
-    Object.assign(c, { x, y, z, yaw, pitch, roll, vx: Math.sin(yaw) * speed, vz: Math.cos(yaw) * speed });
+    Object.assign(c, { x, y, z, yaw, pitch, roll, vx: Math.sin(yaw) * speed, vz: Math.cos(yaw) * speed, vy: 0 });
+    // It goes where its nose points, and in a dive that is not where the map says.
+    if (axes) Object.assign(c, { vx: axes.ahead.x * speed, vy: axes.ahead.y * speed, vz: axes.ahead.z * speed });
     c.airborne = false;
     c.landed = c.bumped = c.slip = 0;
   }
@@ -251,7 +253,7 @@ export class PlayerCar {
       // Before the step is measured: being put back on the slope is no movement that goes on in the picture.
       if (!this.ride) this.physics.outOfTheGround();
       const { x, y, z, yaw, pitch, roll } = this.physics;
-      if (this.ride) this.stepRide(this.ride, controls);
+      if (this.ride) this.stepRide(this.ride, { ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down });
       else {
         this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
         this.hitObstacles();

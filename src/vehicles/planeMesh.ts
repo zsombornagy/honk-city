@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
 import { dark, glass, PAINT_FINISH } from './materials';
+import { jetShape, type PlaneShape, seaplaneShape } from './planeShapes';
+import type { PlaneId } from './planes';
 
 const RED = 0xd23a2c,
   WHITE = 0xf6f1e6,
@@ -15,10 +17,9 @@ const SEAT = [-0.85, 0.75],
 /** Where the propeller turns, in front of the middle. */
 const NOSE = 3.35;
 
-/** The shapes and colours of the plane. All planes share them, because every friend who flies has one. */
-function build() {
-  const paint = new THREE.MeshPhysicalMaterial({ ...PAINT_FINISH, vertexColors: true }),
-    body = new Batch();
+/** The small red one with an open seat. */
+function stuntShape(): PlaneShape {
+  const body = new Batch();
   // The body is turned like on a lathe and then laid down: y becomes z.
   const round = (color: number, points: [number, number][]) => {
     const g = new THREE.LatheGeometry(
@@ -122,17 +123,32 @@ function build() {
   ])
     rubber.add(new THREE.CylinderGeometry(r, r, w, 18), BLACK, x, y, z, 0, 0, Math.PI / 2);
 
+  return {
+    body: body.geometry()!,
+    rubber: rubber.geometry()!,
+    glass: new THREE.CylinderGeometry(0.52, 0.62, 0.5, 20, 1, true, -1.15, 2.3).translate(0, MIDDLE + 0.98, 0.62),
+    propellers: [{ at: [0, MIDDLE, NOSE], size: 1 }],
+    flames: [],
+  };
+}
+
+const SHAPES: Record<PlaneId, () => PlaneShape> = { stunt: stuntShape, jet: jetShape, sea: seaplaneShape };
+const known = new Map<PlaneId, PlaneShape>();
+function shapeOf(id: PlaneId) {
+  const shape = known.get(id) ?? SHAPES[id]();
+  known.set(id, shape);
+  return shape;
+}
+/** What all kinds share. */
+function makeParts() {
   const blades = new Batch();
   for (const s of [-1, 1])
     blades
       .soft(BLACK, 0.2, 1.05, 0.06, 0, s > 0 ? 0.1 : -1.15, 0, 0.03)
       .soft(YELLOW, 0.21, 0.16, 0.065, 0, s > 0 ? 1.05 : -1.22, 0, 0.03);
   return {
-    paint,
-    body: body.geometry()!,
-    rubber: rubber.geometry()!,
+    paint: new THREE.MeshPhysicalMaterial({ ...PAINT_FINISH, vertexColors: true }),
     blades: blades.geometry()!,
-    shield: new THREE.CylinderGeometry(0.52, 0.62, 0.5, 20, 1, true, -1.15, 2.3).translate(0, MIDDLE + 0.98, 0.62),
     disc: new THREE.CircleGeometry(1.22, 32),
     haze: new THREE.MeshBasicMaterial({
       color: 0xe8e4d8,
@@ -141,45 +157,80 @@ function build() {
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
+    // It points backwards, and its tip is the end.
+    flame: new THREE.ConeGeometry(0.46, 1, 18, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5),
+    fire: new THREE.MeshBasicMaterial({
+      color: 0xffa040,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    }),
   };
 }
-let shared: ReturnType<typeof build> | undefined;
+let parts: ReturnType<typeof makeParts> | undefined;
 
-/** A small red plane with a round nose. It looks along +z and stands on its wheels at height 0. */
+/** A plane of one kind. It looks along +z and stands on its wheels or floats at height 0. */
 export class PlaneMesh {
   readonly root = new THREE.Group();
-  private readonly propeller: THREE.Mesh;
+  private readonly propellers: THREE.Mesh[] = [];
   /** What one sees of a propeller that turns fast. */
-  private readonly blur: THREE.Mesh;
+  private readonly blurs: THREE.Mesh[] = [];
+  private readonly flames: THREE.Mesh[] = [];
   private turned = 0;
+  private running = false;
 
-  constructor() {
-    shared ??= build();
-    const { paint, body, rubber, blades, shield, disc, haze } = shared,
+  constructor(readonly id: PlaneId = 'stunt') {
+    parts ??= makeParts();
+    const { paint, blades, disc, haze, flame, fire } = parts,
+      { body, rubber, glass: pane, propellers, flames } = shapeOf(id),
       solid = (shape: THREE.BufferGeometry, material: THREE.Material) => {
         const mesh = new THREE.Mesh(shape, material);
         mesh.castShadow = mesh.receiveShadow = true;
         return mesh;
       };
-    this.propeller = solid(blades, paint);
-    this.propeller.position.set(0, MIDDLE, NOSE);
-    this.blur = new THREE.Mesh(disc, haze);
-    this.blur.position.copy(this.propeller.position);
-    this.blur.visible = false;
-    this.root.add(solid(body, paint), solid(rubber, dark), new THREE.Mesh(shield, glass), this.propeller, this.blur);
+    this.root.add(solid(body, paint), new THREE.Mesh(pane, glass));
+    if (rubber) this.root.add(solid(rubber, dark));
+    for (const { at, size } of propellers) {
+      const propeller = solid(blades, paint),
+        blur = new THREE.Mesh(disc, haze);
+      for (const m of [propeller, blur]) {
+        m.position.set(...at);
+        m.scale.setScalar(size);
+      }
+      blur.visible = false;
+      this.propellers.push(propeller);
+      this.blurs.push(blur);
+    }
+    for (const at of flames) {
+      const mesh = new THREE.Mesh(flame, fire);
+      mesh.position.set(...at);
+      mesh.visible = false;
+      this.flames.push(mesh);
+    }
+    this.root.add(...this.propellers, ...this.blurs, ...this.flames);
     this.root.rotation.order = 'YXZ';
   }
 
   /** One sees the blades, and not only a blur. */
   get still() {
-    return this.propeller.visible;
+    return !this.running;
   }
   /** `power` is 0 when the engine is off. */
   animate(power: number, dt: number) {
+    this.running = power > 0.25;
     // Not faster than a screen can show, or it seems to stand still.
     this.turned += Math.min(power * 45, 23) * dt;
-    this.propeller.rotation.z = this.turned;
-    this.blur.visible = power > 0.25;
-    this.propeller.visible = !this.blur.visible;
+    for (const [i, propeller] of this.propellers.entries()) {
+      propeller.rotation.z = this.turned * (i % 2 ? -1 : 1);
+      propeller.visible = !this.running;
+      this.blurs[i].visible = this.running;
+    }
+    for (const f of this.flames) {
+      f.visible = power > 0.3;
+      // It flickers.
+      f.scale.set(1, 1, 0.5 + power * 2.6 + Math.sin(this.turned * 7) * 0.25);
+    }
   }
 }

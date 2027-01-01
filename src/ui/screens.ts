@@ -9,6 +9,7 @@ import { RELEASES, type Release, releasesSince, VERSION } from '../rules/release
 import type { Save } from '../rules/save';
 import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS, type CarSpec } from '../vehicles/catalog';
+import { PLANES, type PlaneId } from '../vehicles/planes';
 import { topSpeed } from '../vehicles/topSpeed';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
@@ -981,6 +982,51 @@ export class Screens {
     );
   }
 
+  /** All planes are free: whoever has found the airport should fly, and not save up first. */
+  planes(take: (id: PlaneId) => void) {
+    const back = () => this.host.play(),
+      last = Math.max(
+        0,
+        PLANES.findIndex((p) => p.id === this.host.save.plane),
+      );
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h(
+            'div',
+            { class: 'row', style: 'justify-content:space-between' },
+            h('h2', {}, 'Which plane?'),
+            button('Stay in the car', back),
+          ),
+          h(
+            'div',
+            { class: 'cards' },
+            ...PLANES.map((p) =>
+              h(
+                'button',
+                { class: 'btn card plane', onclick: () => take(p.id) },
+                h('span', { class: 'picture' }, p.icon),
+                h('b', {}, p.name),
+                h('small', {}, p.about),
+                h(
+                  'small',
+                  { class: 'facts' },
+                  `🏁 ${Math.round((p.fast * 3.6) / 10) * 10} km/h${p.floats ? ' · 🌊 lands on water' : ''}`,
+                ),
+                h('em', {}, 'Fly this one'),
+              ),
+            ),
+          ),
+        ),
+      ),
+      back,
+      1 + last,
+    );
+  }
   garage() {
     const s = this.host.save,
       back = () => this.host.play();
