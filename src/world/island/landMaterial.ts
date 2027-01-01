@@ -125,6 +125,9 @@ export function makeLandMaterial(holes: readonly Hole[]): THREE.MeshStandardMate
       float stony = smoothstep(0.17, 0.27, steep + (crack - 0.5) * 0.2 + (patches.b - 0.5) * 0.1 + smoothstep(70.0, 190.0, high) * 0.07
         + ((small.r - 0.5) * 0.22 + (cliff.b - 0.5) * 0.3 + 0.1) * desert * smoothstep(0.03, 0.12, steep));
       vec3 grey = mix(vec3(0.17, 0.16, 0.15), vec3(0.4, 0.375, 0.34), clamp(crack * 0.75 + cliff.r * 0.7 - 0.22, 0.0, 1.0)) * (0.62 + 0.5 * cliff.g + 0.26 * patches.r);
+      // Old beds of stone, a little tilted: some are darker, and they go through a whole mountainside.
+      float bed = texture2D(noise, vec2((vWorld.y + vWorld.x * 0.11 - vWorld.z * 0.07) * 0.0125 + patches.r * 0.02, 0.61)).b;
+      grey *= mix(0.74, 1.16, smoothstep(0.36, 0.64, bed + (crack - 0.5) * 0.3));
       float layer = texture2D(noise, vec2(vWorld.y * 0.021 + patches.r * 0.03, 0.37)).b + (crack - 0.5) * 0.35;
       vec3 red = mix(vec3(0.38, 0.135, 0.06), vec3(0.74, 0.39, 0.19), smoothstep(0.3, 0.7, layer)) * (0.6 + 0.44 * crack + 0.36 * cliff.g);
       ground = mix(ground, mix(grey, red, desert), stony);

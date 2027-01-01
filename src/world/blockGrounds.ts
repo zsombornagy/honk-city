@@ -7,7 +7,9 @@ import { BLOCK_HALF, type Block, type BlockKind, type Point, pondLine } from './
 export const PAVING = 0xd9d2c5;
 const PLAZA = 0xe8d9bd,
   SAND = 0xf3dfa8,
-  CONCRETE = 0xc9c3b8;
+  CONCRETE = 0xc9c3b8,
+  /** Stones on which everybody walks. */
+  WORN = 0xbcae97;
 
 const shapeOf = (points: Point[]) =>
   new THREE.ShapeGeometry(new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, -p.z))));
@@ -92,7 +94,19 @@ export const BLOCK_GROUNDS: Record<BlockKind, BlockGround> = {
   },
   fountainSquare: {
     color: PLAZA,
-    draw(b, { on, fountain, water, add }) {
+    draw(b, { on, top, mark, fountain, water, add }) {
+      // A darker way from the taxi stand leads around the fountain. The middle stays free.
+      const way = new THREE.RingGeometry(7.4, 9.6, 48).rotateX(-Math.PI / 2);
+      on('paving')
+        .ground(WORN, way, 0, top + 0.012, 0)
+        .wall(WORN, 3.2, 0.02, 16.1, 0, top - 0.006, 17.4);
+      for (const x of [-1.75, 1.75]) on('paving').wall(0x9d9384, 0.18, 0.02, 15.6, x, top - 0.003, 17.7);
+      // Where people wait for a taxi, and where the wind throws the water of the fountain
+      mark('stain', -2.6, 23.4, 3.4, 2.4);
+      mark('stain', 2.2, 24, 3, 2, 1.3);
+      mark('drain', 0, 10.2, 0.9, 0.9);
+      mark('leaves', -6.9, -6.4, 2, 2.6, 0.7);
+      mark('leaves', 15.5, 5.5, 2.2, 3, 2.1);
       const turned = (points: [number, number][]) =>
         new THREE.LatheGeometry(
           points.map(([x, y]) => new THREE.Vector2(x, y)),
@@ -149,8 +163,34 @@ export const BLOCK_GROUNDS: Record<BlockKind, BlockGround> = {
   },
   school: {
     color: CONCRETE,
-    draw(_, { flat, top }) {
-      for (let i = 0; i < 6; i++) flat.box([0xf2645a, 0xf5c542, 0x5ab0f2][i % 3], 1.8, 0.02, 1.8, 20, top, -6 + i * 2);
+    draw(_, { on, flat, top, mark }) {
+      const line = (x: number, z: number, w: number, d: number, color = 0xf7f3e8) =>
+        flat.box(color, w, 0.02, d, x, top, z);
+      for (let i = 0; i < 6; i++) line(20, -6 + i * 2, 1.8, 1.8, [0xf2645a, 0xf5c542, 0x5ab0f2][i % 3]);
+      // The way from the street to the door
+      on('paving').wall(WORN, 10.6, 0.02, 3.4, -20.2, top - 0.006, 0);
+      // A court for games, with a circle in the middle and two goals. The south of the yard stays empty, for running.
+      flat.box(0x7fae8a, 11, 0.012, 15, 11.5, top, -15.2);
+      for (const s of [-1, 1]) {
+        line(11.5 + s * 5.4, -15.2, 0.12, 14.9);
+        line(11.5, -15.2 + s * 7.4, 10.9, 0.12);
+        line(11.5, -15.2 + s * 5.6, 4.4, 0.12);
+        for (const e of [-1, 1]) line(11.5 + e * 2.2, -15.2 + s * 6.5, 0.12, 1.8);
+      }
+      line(11.5, -15.2, 10.8, 0.12);
+      flat.ground(0xf7f3e8, new THREE.RingGeometry(1.5, 1.62, 32).rotateX(-Math.PI / 2), 11.5, top + 0.022, -15.2);
+      // Hopscotch. On the third square everybody lands, so its chalk is nearly gone.
+      const squares = [[0], [0], [-0.5, 0.5], [0], [-0.5, 0.5], [0]];
+      squares.forEach((row, i) => {
+        for (const x of row) {
+          const chalk = i === 2 && x > 0 ? 0xcfc9bd : 0xfdfdf8;
+          for (const s of [-1, 1]) {
+            line(8 + x, 10 + i + s * 0.46, 0.96, 0.06, chalk);
+            line(8 + x + s * 0.46, 10 + i, 0.06, 0.92, chalk);
+          }
+        }
+      });
+      mark('leaves', 23, 21, 2.4, 3, 0.5);
     },
   },
 };
