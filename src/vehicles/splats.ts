@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /** More than that nobody can count, and the oldest ones go. */
 const MOST = 40,
   BLOT = 'blot';
+/** Metres over the wheels where there is something solid in every plane, and in every car. */
+const BODY = [1.4, 0.75];
 /** The name of whatever one sees but cannot touch: the shadow below a car, the blur of a propeller, a flame. */
 export const NO_PAINT = 'no-paint';
 const AT = new THREE.Vector3(),
@@ -55,16 +57,18 @@ function firstOn(thing: THREE.Object3D, from: Spot, to: Spot) {
   );
 }
 /** Where a blob that comes from `from` and flies to `aim` touches what one sees of a thing, as seen from that thing: place and direction. */
-export function touchOf(thing: THREE.Object3D, from: Spot, aim: Spot, middle = aim): number[] {
+export function touchOf(thing: THREE.Object3D, from: Spot, aim: Spot): number[] {
   thing.updateWorldMatrix(true, true);
   // Beside the body there is nothing that paint could stick to: then on the body itself.
-  const hit = firstOn(thing, from, aim) ?? firstOn(thing, from, middle);
+  // Its middle turns with it: on its back a plane is below its wheels.
+  const inside = BODY.map((up) => thing.localToWorld(new THREE.Vector3(0, up, 0))),
+    hit = [aim, ...inside].reduce<THREE.Intersection | undefined>((h, to) => h ?? firstOn(thing, from, to), undefined);
   if (hit) {
     AT.copy(hit.point);
     OUT.copy(hit.face!.normal).transformDirection(hit.object.matrixWorld);
   } else {
     // That should not happen: then on the side that it came from.
-    AT.copy(middle as THREE.Vector3).addScaledVector(TO, -0.9);
+    AT.copy(inside[0]);
     OUT.copy(TO).negate();
   }
   thing.worldToLocal(AT);

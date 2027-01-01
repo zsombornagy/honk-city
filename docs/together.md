@@ -502,7 +502,7 @@ Everybody is in a plane with a paint gun. The first one with ten hits has won; f
 2. Whoever shoots sends `shots`. The others only draw these blobs.
 3. On the computer of the one who shoots, a blob meets a plane or a car. It sends `splat` to all, and everybody sticks the blot to the same place of what they see there.
 4. `hits` in the message about the own car counts up. The referee compares it with what it was when the game began, so nobody can lose a hit with a lost message.
-5. `spots` in the same message says how many blots somebody still has. When it is 0, all others wash that plane as well.
+5. `washes` in the same message counts up with every washing. When it has changed, all others wash that plane as well, also somebody who had a menu open meanwhile.
 
 A hit counts only when the last one is two seconds old (`Protection`). Everybody hears of every hit, so all agree on that, except for two hits in the same moment: then both count. Whoever has a menu open cannot be hit.
 

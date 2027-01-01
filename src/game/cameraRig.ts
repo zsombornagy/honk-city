@@ -218,18 +218,21 @@ export class CameraRig {
     // Looking around turns it around the plane.
     VIEW.copy(chased.ahead).applyAxisAngle(chased.top, this.around);
     // Whoever has bounced off a tower has it behind them now, and the camera would be inside.
-    const back = this.leash.update(
-      most,
-      (k) => {
-        const at = (way: 'x' | 'y' | 'z') => c[way] - VIEW[way] * k + (chased.top[way] * up * k) / most;
-        return !!this.game.obstacles.hit(at('x'), at('z'), 0.8, at('y') + 1, () => {});
-      },
-      dt,
-    );
-    camera.position
-      .set(c.x, c.y + 1.5, c.z)
-      .addScaledVector(VIEW, -back)
-      .addScaledVector(chased.top, up + this.tilt * back);
+    const place = (k: number, into: THREE.Vector3) =>
+        into
+          .set(c.x, c.y + 1.5, c.z)
+          .addScaledVector(VIEW, -k)
+          .addScaledVector(chased.top, (up * k) / most + this.tilt * k),
+      // Asked about the very place where the camera would be, or it ends up in a wall all the same.
+      back = this.leash.update(
+        most,
+        (k) => {
+          const { x, y, z } = place(k, AIM);
+          return !!this.game.obstacles.hit(x, z, 0.8, y, () => {});
+        },
+        dt,
+      );
+    place(back, camera.position);
     camera.position.x += this.jolt;
     camera.position.y += this.jolt;
     const { x, z } = camera.position,

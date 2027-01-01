@@ -29,9 +29,9 @@ export interface CarState {
   /** Which plane, and where it points: three numbers for its nose and three for its top. Empty in everything else. */
   plane: string;
   axes: number[];
-  /** How often this player has hit others with paint, and how many blots are on what they drive. With 0 it is clean again for everybody. */
+  /** How often this player has hit others with paint, and how often they have washed what they drive. */
   hits: number;
-  spots: number;
+  washes: number;
   /** Only in the train: metres along the line, speed, and what the engine gives. */
   train: number[];
   /** A menu is open. */
@@ -287,7 +287,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     plane: text,
     axes: row(part, part, part, part, part, part),
     hits: count,
-    spots: count,
+    washes: count,
     train: TRAIN,
     paused: yesOrNo,
     honks: count,

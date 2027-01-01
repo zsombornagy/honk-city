@@ -209,7 +209,8 @@ export class PlanePhysics {
       floor = wet ? under : ground.height(this.x, this.z, this.y + 1),
       lift = input.lift ?? input.gas;
     this.afloat = wet && spec.floats;
-    if (lift < 0.15 || this.speed < spec.takeOff * 0.7) this.settling = false;
+    // Let go, slow by now, or pulled so hard that it can only mean: up again
+    if (lift < 0.15 || lift > 0.5 || this.speed < spec.takeOff * 0.7) this.settling = false;
     const quick = this.speed > spec.takeOff && lift > 0.15 && !this.settling;
     // Whoever forgets to pull leaves the ground a little later, and not at the end of the runway. But nobody who has just landed.
     const late = this.speed > spec.takeOff * 1.35 && input.gas > 0.15 && !this.settling;

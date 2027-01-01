@@ -35,7 +35,7 @@ const STANDING: CarState = {
   plane: '',
   axes: [],
   hits: 0,
-  spots: 0,
+  washes: 0,
   train: [],
   paused: false,
   honks: 0,

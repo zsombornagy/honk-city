@@ -61,7 +61,7 @@ export class OtherCar {
   private readonly sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
   private readonly pictures = new Map<string, THREE.Texture>();
   private smoke = 0;
-  private shown = { damage: 0, honks: -1, spots: 0 };
+  private shown = { damage: 0, honks: -1, washes: -1 };
   private readonly around: Surroundings;
 
   constructor(
@@ -166,9 +166,10 @@ export class OtherCar {
       mesh.update({ speed, steer: state.steer, braking: state.braking, yawRate: turn, high }, dt, time);
     }
     this.fly(state, near, dt);
-    // Its driver has washed it. Not whenever it says 0: the first blot is here before that computer has heard of it.
-    if (!state.spots && this.shown.spots) for (const thing of [mesh.root, this.plane?.root]) if (thing) wash(thing);
-    this.shown.spots = state.spots;
+    // Its driver has washed it, perhaps while a menu was open here.
+    if (this.shown.washes >= 0 && state.washes !== this.shown.washes)
+      for (const thing of [mesh.root, this.plane?.root]) if (thing) wash(thing);
+    this.shown.washes = state.washes;
     this.beacon.put(this.badge === '🚓' ? mesh : undefined);
     this.beacon.flash(time);
     this.showSign(this.paused ? '⏸️' : this.badge, near && state.ride !== 'train');

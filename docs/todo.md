@@ -110,8 +110,8 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 - [x] Paint comes off again: by landing on water, or with the button that mends the car.
 - [x] Code review: 13 findings.
 - [x] All 13 fixed.
-- [~] Browser tests again, and a last look of the review at the fixes.
-- [ ] New pictures of the planes and the menus.
+- [x] A last look of the review at the fixes: 4 more, fixed as well.
+- [~] Browser tests for them, and new pictures of the planes and the menus.
 - [ ] Release.
 
 ## 2.24.0 · Ball, tag and hide and seek

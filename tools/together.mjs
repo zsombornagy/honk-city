@@ -651,6 +651,25 @@ const tests = {
       await wait(1.8);
       await a.ask(() => window.bench.game.player.paintwork.clean());
       await until('clean on the other screen', async () => (await blots()) === 0, 4);
+      // Once more, while the other one has a menu open and sees nothing of it
+      await b.ask(() => window.bench.pause());
+      await a.ask(() => {
+        const { paint } = window.bench.game;
+        const splat = {
+          kind: 'splat',
+          who: window.bench.together.inspect().me,
+          color: 1,
+          at: [0, 2, 0, 0, 1, 0],
+          counts: false,
+        };
+        window.bench.game.together.tell(splat);
+        paint.seeSplat(splat, true, undefined, 'Bean');
+      });
+      await until('the blot', async () => (await blots()) === 1, 4);
+      await a.ask(() => window.bench.game.player.paintwork.clean());
+      await wait(0.8);
+      await b.ask(() => window.bench.play());
+      await until('clean after the menu', async () => (await blots()) === 0, 4);
       await until('the game is over', async () => !(await a.match()) && !(await b.match()), 12);
       assert.deepEqual([(await plane(a)).riding, (await plane(b)).waits], [true, false]);
     });

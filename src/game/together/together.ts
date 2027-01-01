@@ -412,7 +412,7 @@ export class Together implements TogetherView {
         ...this.match.progress,
         grabbed: this.grabbed,
         hits: this.parts.paint.hits,
-        spots: this.parts.paint.spots,
+        washes: this.parts.paint.washes,
       }),
     );
   }

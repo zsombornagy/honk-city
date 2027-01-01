@@ -27,11 +27,23 @@ describe('a blot of paint', () => {
     for (let a = 0; a < 6.28; a += 0.3)
       for (const wide of [0.8, 1.6, 2.4]) {
         const aside = { x: MIDDLE.x + Math.sin(a) * wide, y: MIDDLE.y + 0.3, z: MIDDLE.z + Math.cos(a) * wide },
-          [x, y, z] = touchOf(car(), ABOVE, aside, MIDDLE);
+          [x, y, z] = touchOf(car(), ABOVE, aside);
         expect(Math.abs(x), `${a} ${wide}`).toBeLessThan(0.51);
         expect(Math.abs(z), `${a} ${wide}`).toBeLessThan(2.01);
         expect(y, `${a} ${wide}`).toBeGreaterThan(0.49);
       }
+  });
+  it('finds the body also when it is on its back or on its side', () => {
+    for (let roll = 0; roll < 6.28; roll += 0.5) {
+      const thing = car();
+      thing.rotation.set(0.4, 0.7, roll, 'YXZ');
+      for (const from of [ABOVE, { x: 50, y: 8, z: -90 }, { x: 120, y: 10, z: -20 }]) {
+        const [x, y, z] = touchOf(thing, from, { x: 53, y: 10, z: -18 });
+        expect(Math.abs(x), `${roll}`).toBeLessThan(0.51);
+        expect(Math.abs(y - 1), `${roll}`).toBeLessThan(0.51);
+        expect(Math.abs(z), `${roll}`).toBeLessThan(2.01);
+      }
+    }
   });
   it('does not stick on another blot, can be washed off, and there are never too many', () => {
     const thing = car(),

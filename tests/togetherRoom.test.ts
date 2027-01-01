@@ -81,7 +81,7 @@ function computer() {
         traffic: none,
         countryTraffic: none,
         running: true,
-        paint: { hits: 0, spots: 0, seeShots: nothing, seeSplat: nothing },
+        paint: { hits: 0, washes: 0, seeShots: nothing, seeSplat: nothing },
         gather: gathered,
         ask: (q?: Question) => {
           question = q;

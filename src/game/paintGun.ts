@@ -41,6 +41,8 @@ const MIDDLE = 1.4;
 export class PaintGun {
   /** How often this player has hit others. It only counts up, because a message could get lost. */
   hits = 0;
+  /** How often it has washed its plane or car. A number that counts up, and not "clean now": somebody with a menu open would miss that. */
+  washes = 0;
   private readonly blobs = new Blobs();
   private readonly drops = new PaintDrops();
   private readonly protection = new Protection();
@@ -63,6 +65,7 @@ export class PaintGun {
   }
   clean() {
     if (!this.spots) return;
+    this.washes++;
     wash(this.own);
     this.drops.burst({ ...this.player.physics, y: this.player.physics.y + 1 }, 0xbfe6ff, 3);
     this.game.sound.splash(0.5);
@@ -114,7 +117,7 @@ export class PaintGun {
     // All blobs fly to the middle of whoever is helped to aim. Spread out a little, they look like paint and not like a tower.
     const wide = () => (Math.random() - 0.5) * target.r * 1.1,
       near = { x: target.x + wide(), y: target.y + wide() * 0.4, z: target.z + wide() },
-      at = touchOf(thing, from, near, target).map((v) => short(v, 3));
+      at = touchOf(thing, from, near).map((v) => short(v, 3));
     splat(thing, at, color, who === undefined ? 0.8 : 1);
     const { sound, hud, save, time, input } = this.game;
     sound.splat();

@@ -331,6 +331,17 @@ describe('a plane', () => {
       expect(p.flying, spec.id).toBe(true);
     }
   });
+  it('takes off again at once for whoever touches the ground and pulls hard', () => {
+    for (const spec of PLANES) {
+      const p = cruising(8, flat, spec);
+      p.speed = spec.slow;
+      p.point(0, 0.14);
+      fly(p, 8, { stick: 1 }, () => !p.flying, true);
+      fly(p, 0.2, { lift: 0.3, gas: 0.3 });
+      fly(p, 4, { lift: 1, gas: 1 });
+      expect(p.flying, spec.id).toBe(true);
+    }
+  });
   it('stands still for everybody while it waits for a game', () => {
     const p = cruising(200);
     p.waits = true;
