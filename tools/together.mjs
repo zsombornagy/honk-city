@@ -1065,7 +1065,7 @@ const tests = {
       // It says where it is, as every computer does.
       setInterval(() => window.friend?.show({ x: 200, z: 200 }), 200);
       window.wish = (wish, more = {}) =>
-        window.friend.say({ kind: 'wish', wish, course: '', rules: [], about: 0, ...more });
+        window.friend.say({ kind: 'wish', wish, course: '', rules: [], without: [], about: 0, ...more });
     });
     await wait(0.6);
     await check('whoever drives backwards while a menu opens stops, and does not go on backwards', async () => {

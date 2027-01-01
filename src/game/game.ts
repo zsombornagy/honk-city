@@ -145,6 +145,8 @@ export class Game implements GameContext {
   private atGarage = false;
   /** It stands at the planes. */
   private atPlanes = false;
+  /** It stands in front of the stadium. */
+  private atStadium = false;
   /** The game was played in another tab since, so this one must not save any more. */
   private outdated = false;
   /** The pictures of the cars in the garage. */
@@ -226,7 +228,12 @@ export class Game implements GameContext {
         match: () => {
           const { state } = this.together.match;
           if (state?.game !== 'ball') return undefined;
-          return { id: state.id, counts: state.phase === 'ready' || state.phase === 'run' };
+          const { phase, id } = state;
+          return {
+            id,
+            counts: phase === 'ready' || phase === 'run',
+            plays: phase === 'ask' || this.together.match.playing,
+          };
         },
         waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
         tell: (message) => this.together.tell(message),
@@ -357,6 +364,9 @@ export class Game implements GameContext {
     hud.fixButton.onclick = () => this.player.repair();
     jobs.onPlane = () => {
       this.atPlanes = true;
+    };
+    jobs.onStadium = () => {
+      this.atStadium = true;
     };
     jobs.onTrain = (station) => {
       const { trainDriver } = this.together;
@@ -624,6 +634,14 @@ export class Game implements GameContext {
       this.play();
       this.flyOff(id);
     });
+  }
+  /** In front of the stadium: the game with the ball, unless one is going on already. */
+  private chooseGame() {
+    if (this.together.match.playing) return;
+    this.playing = false;
+    this.hear();
+    this.player.stop();
+    this.screens.game('ball', () => this.play());
   }
   private flyOff(id: PlaneId) {
     this.changeSeat(() => {
@@ -1042,7 +1060,8 @@ export class Game implements GameContext {
     else this.drawGears();
     if (this.atGarage && this.playing) this.openGarage();
     else if (this.atPlanes && this.playing) this.choosePlane();
-    this.atGarage = this.atPlanes = false;
+    else if (this.atStadium && this.playing) this.chooseGame();
+    this.atGarage = this.atPlanes = this.atStadium = false;
   }
   /** Also while the game waits: in the garage money is spent. */
   showPurse() {

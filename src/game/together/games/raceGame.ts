@@ -17,10 +17,10 @@ export class RaceGame extends GameView {
   override plain({ rules }: MatchState) {
     return rules[0] === 1;
   }
-  announce({ course }: MatchState) {
+  announce(state: MatchState) {
     this.hud.toast(
-      `🏁 ${COURSES.find((c) => c.id === course)?.name ?? 'A race'}`,
-      'Everybody at once. Ready …',
+      `🏁 ${COURSES.find((c) => c.id === state.course)?.name ?? 'A race'}`,
+      state.players.length > 1 ? 'Everybody at once. Ready …' : 'Against the clock. Ready …',
       true,
       4,
     );
@@ -40,22 +40,26 @@ export class RaceGame extends GameView {
   show(state: MatchState) {
     const { job, me } = this,
       place = placeOf(state, me) ?? standings(state, this.seat.world.contenders).indexOf(me) + 1,
-      where = `${placeText(place)} of ${racers(state).length}`;
+      all = racers(state).length,
+      // Against the clock there are no places.
+      where = all > 1 ? `${placeText(place)} of ${all}` : 'Against the clock';
     if (!job || job.done) this.hud.showJob(`🏁 Finished: ${where}`, 'The others are still on their way.');
     else this.hud.showJob(`🏁 ${where}`, `Gate ${job.index + 1} of ${job.stops.length} · ${clockText(state.clock)}`);
   }
   tell(state: MatchState, more: string) {
     const place = placeOf(state, this.me);
-    this.hud.toast(
-      place === 1
-        ? `🏆 You have won!${more}`
-        : place
-          ? `🏁 You are ${placeText(place)}!${more}`
-          : '🏁 The race is over',
-      ranking(state, (id) => this.nameOf(id)),
-      true,
-      7,
-    );
+    // Alone the medal says it all, and that comes from the job.
+    if (racers(state).length > 1)
+      this.hud.toast(
+        place === 1
+          ? `🏆 You have won!${more}`
+          : place
+            ? `🏁 You are ${placeText(place)}!${more}`
+            : '🏁 The race is over',
+        ranking(state, (id) => this.nameOf(id)),
+        true,
+        7,
+      );
     this.end();
   }
   override end() {

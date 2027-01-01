@@ -51,6 +51,7 @@ function computer() {
     /** Every sound, and everything else that nobody asks about here. */
     silent = new Proxy({}, { get: () => nothing }),
     told: string[] = [],
+    shown: string[] = [],
     save = { car: 'bean', setups: {}, horn: 'beep', hour: 9, dayMode: 'passes', money: 100 },
     none = { follow: nothing, pack: () => [], grow: nothing, cars: [], everyCar: [] },
     jobs = {
@@ -72,7 +73,11 @@ function computer() {
       {
         save,
         sound: silent,
-        hud: { toast: (title: string, text = '') => told.push(`${title} ${text}`), curtain: () => {} },
+        hud: {
+          toast: (title: string, text = '') => told.push(`${title} ${text}`),
+          curtain: () => {},
+          showJob: (title: string) => shown.push(title),
+        },
         stage: { scene: new Group(), camera: new Group() },
         store: nothing,
       } as never,
@@ -97,6 +102,7 @@ function computer() {
     together,
     save,
     told,
+    shown,
     gathered,
     helped,
     get question() {
@@ -110,8 +116,8 @@ function computer() {
     },
   };
 }
-const YES = { kind: 'wish', wish: 'yes', course: '', rules: [], about: 0 } as const;
-const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 } as const;
+const YES = { kind: 'wish', wish: 'yes', course: '', rules: [], without: [], about: 0 } as const;
+const RACE = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
 
 describe('between two looks of the referee', () => {
   /** A race of three that has begun. */
@@ -179,7 +185,7 @@ describe('between two looks of the referee', () => {
       }
     };
     alive(LOOK);
-    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [180, 10, 1, 2], about: 0 });
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [180, 10, 1, 2], without: [], about: 0 });
     alive(LOOK);
     expect(host.question?.title).toMatch(/Yellow Bean asks.*cops and robbers/);
     expect(host.question?.text).toBe('3 minutes · 10 seconds head start · 2 extra police cars');
@@ -217,7 +223,7 @@ describe('between two looks of the referee', () => {
       }
     };
     alive(LOOK);
-    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [60, 3, 1, 3], about: 0 });
+    one.say({ kind: 'wish', wish: 'cops', course: '', rules: [60, 3, 1, 3], without: [], about: 0 });
     alive(LOOK);
     host.question!.answer(true);
     alive(READY - 1);
@@ -375,4 +381,54 @@ it('whatever happens in whatever order, results are right, nobody loses coins, a
   }
   // It has really happened, or this test would say nothing.
   for (const [what, times] of Object.entries(seen)) expect(times, what).toBeGreaterThan(20);
+});
+
+describe('a game without a room', () => {
+  /** The world moves on for so many seconds. */
+  const drive = ({ together }: ReturnType<typeof computer>, seconds: number) => {
+    for (let t = 0; t < seconds; t += LOOK) {
+      pass(LOOK);
+      together.before(LOOK);
+      together.after(LOOK, false);
+    }
+  };
+  it('goes from the start to the end, and a break stops its clock', () => {
+    const host = computer();
+    host.together.start('race', COURSES[0].id);
+    drive(host, 1);
+    expect(host.match).toMatchObject({ phase: 'ready', players: [0] });
+    expect(host.gathered).toHaveBeenCalledTimes(1);
+    expect(host.together.control({ gas: 1 } as never)).toMatchObject({ gas: 0, handbrake: true });
+    const { clock } = host.match!;
+    pass(60);
+    expect(host.match!.clock).toBe(clock);
+    drive(host, READY + 1);
+    expect(host.match!.phase).toBe('run');
+    host.finish();
+    drive(host, 1);
+    // No coins for having beaten nobody, and the medal comes from the job.
+    expect(host.match!.phase).toBe('over');
+    expect(host.save.money).toBe(100);
+    drive(host, 10);
+    expect(host.match).toBeUndefined();
+    // And once more
+    host.together.start('race', COURSES[0].id);
+    drive(host, 1);
+    expect(host.match).toMatchObject({ phase: 'ready' });
+  });
+  it('ends when somebody stops it, and when a room is opened', () => {
+    const host = computer();
+    host.together.start('race', COURSES[0].id);
+    drive(host, 1);
+    host.together.stop();
+    drive(host, 0.5);
+    expect(host.match).toBeUndefined();
+    host.together.start('race', COURSES[0].id);
+    drive(host, 1);
+    const friend = new Friend(host.together);
+    friend.show({});
+    pass(1);
+    expect(host.match).toBeUndefined();
+    expect(host.together.view().players).toHaveLength(2);
+  });
 });

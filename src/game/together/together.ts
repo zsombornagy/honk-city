@@ -3,17 +3,14 @@ import { Rhythm } from '../../core/rhythm';
 import { Lobby } from '../../link/lobby';
 import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
-import { GOALS_TO_WIN, teamOf } from '../../rules/ball';
-import type { GameKind } from '../../rules/games';
+import { teamOf } from '../../rules/ball';
+import { GAME_KINDS, GAMES, type GameKind, readChoices } from '../../rules/games';
 import { botPlaces } from '../../rules/games/ball';
-import { type CopsRules, packRules, USUAL } from '../../rules/games/cops';
 import type { Contender } from '../../rules/games/game';
-import { HIDE_SECONDS } from '../../rules/games/hide';
-import { GOALS_OF_PAINT } from '../../rules/games/paint';
-import { TAG_MINUTES } from '../../rules/games/tag';
 import { COURSES } from '../../rules/jobs';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
+import type { GamesView } from '../../ui/gameScreens';
 import type { MapPin } from '../../ui/mapPins';
 import { type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
@@ -89,7 +86,7 @@ interface LitCar extends Point {
  * Several computers play in one world. This class only connects: what comes in goes to the part that knows about it, and what the parts
  * have to say goes out. The rest of the game asks here, and without a room every answer is "nobody". See docs/together.md.
  */
-export class Together implements TogetherView {
+export class Together implements TogetherView, GamesView {
   readonly match: MatchPlay;
   private readonly lobby = new Lobby(VERSION, () => this.now);
   private readonly players: Players;
@@ -99,7 +96,7 @@ export class Together implements TogetherView {
   private readonly squads: OthersPolice;
   private readonly bots: BotCars;
   private readonly beacon = new Beacon();
-  /** Only on the computer of the referee. */
+  /** On the computer that has opened the room, and for a game alone. */
   private referee?: Referee;
   private readonly rhythm = {
     car: new Rhythm(CAR_EVERY),
@@ -245,8 +242,13 @@ export class Together implements TogetherView {
   }
   /** Cars that can push the ball. */
   get kickers() {
+    const { state } = this.match,
+      // Whoever does not play may look on, but not help.
+      kicks = (id: number) => state?.game !== 'ball' || state.phase === 'ask' || state.players.includes(id);
     return [
-      ...this.players.driving.map(([, o]) => ({ ...o.outline, vy: o.velocity.vy, mass: o.spec.mass })),
+      ...this.players.driving
+        .filter(([id]) => kicks(id))
+        .map(([, o]) => ({ ...o.outline, vy: o.velocity.vy, mass: o.spec.mass })),
       ...this.bots.cars,
     ];
   }
@@ -281,6 +283,8 @@ export class Together implements TogetherView {
   private enter(room: Room) {
     const { save, sound, hud } = this.game,
       { players, world } = this;
+    // A game alone ends here.
+    this.endAlone();
     players.me = room.me;
     this.parts.ball.meet();
     this.lastBeat = this.lastFrame = this.now;
@@ -425,7 +429,10 @@ export class Together implements TogetherView {
   }
   /** After the own car, the traffic and the police have moved. */
   after(dt: number, braking: boolean) {
-    if (!this.active) return;
+    if (!this.active) {
+      if (this.referee) this.playAlone(dt);
+      return;
+    }
     const { now, players, world, rhythm } = this,
       { player, police } = this.parts;
     police.giveWay(this.near);
@@ -437,7 +444,7 @@ export class Together implements TogetherView {
     this.match.update(dt);
 
     if (!players.count) {
-      this.bots.clear();
+      this.playBall(dt, now);
       return;
     }
     if (rhythm.car.due(now)) this.sendCar(now, braking);
@@ -446,16 +453,30 @@ export class Together implements TogetherView {
     if (news) this.send(news);
     if (police.police.cars.some((c) => c.visible) && rhythm.police.due(now)) this.send(policeNews(police.police, now));
   }
+  /** A game without a room: the referee looks whenever the world has moved on, so a break is a break for everybody. */
+  private playAlone(dt: number) {
+    this.lastFrame = this.now;
+    this.judge(dt);
+    this.match.update(dt);
+    this.playBall(dt, this.now);
+    if (!this.match.state) this.endAlone();
+  }
+  private endAlone() {
+    if (!this.referee) return;
+    this.referee = undefined;
+    this.match.clear();
+    this.bots.clear();
+  }
   /** The cars that the computer drives in the stadium. */
   private playBall(dt: number, now: number) {
-    const { players, bots, world, parts } = this,
+    const { players, bots, parts } = this,
       { state } = this.match,
       places = state ? botPlaces(state) : [];
     bots.fill(places);
     if (!state || !places.length) return;
     const at = (id: number) => (id === players.me ? parts.player.physics : players.get(id)),
       news = bots.update(dt, now, {
-        leads: world.leads,
+        leads: this.leads,
         waits: state.phase !== 'run',
         ball: parts.ball.state,
         people: state.players.flatMap((id) => {
@@ -466,7 +487,7 @@ export class Together implements TogetherView {
         others: players.driving.map(([, o]) => o.outline),
       });
     if (news) this.send(news);
-    for (const push of bots.bump(dt, players.leader, world.leads)) this.send(push);
+    for (const push of bots.bump(dt, players.leader, this.leads)) this.send(push);
   }
   private sendCar(now: number, braking: boolean) {
     const { resting } = this.players;
@@ -496,15 +517,18 @@ export class Together implements TogetherView {
     if (!this.active) return;
     this.lead();
     if (players.resting && this.rhythm.resting.due(now)) this.sendCar(now, false);
-    const news = this.referee?.update(dt, now, this.contenders, players.coming, this.parts.ball.goals);
-    if (news) {
-      this.send(news);
-      this.follow(news);
-    }
+    // With nobody else here a menu stops the world, and then the clock of a game has to wait as well.
+    if (this.inCompany || !players.resting) this.judge(dt);
     // Another name, a break, somebody who is here now: the menu is only drawn again when it would look different.
     const shown = JSON.stringify(this.view());
     if (shown !== this.shown) this.onChange();
     this.shown = shown;
+  }
+  private judge(dt: number) {
+    const news = this.referee?.update(dt, this.now, this.contenders, this.players.coming, this.parts.ball.goals);
+    if (!news) return;
+    this.send(news);
+    this.follow(news);
   }
   private follow(state: MatchState) {
     const { match, players } = this;
@@ -562,7 +586,7 @@ export class Together implements TogetherView {
   }
   /** To the question of another player. */
   reply(plays: boolean, about = this.match.state?.id ?? 0) {
-    this.wish({ kind: 'wish', wish: plays ? 'yes' : 'no', course: '', rules: [], about });
+    this.wish({ kind: 'wish', wish: plays ? 'yes' : 'no', course: '', rules: [], without: [], about });
   }
   /** Somebody else is in the room: then a menu does not stop the world. */
   get inCompany() {
@@ -580,34 +604,34 @@ export class Together implements TogetherView {
   leave() {
     this.lobby.leave();
   }
-  /** What this player has chosen last for cops and robbers. */
-  readonly rules: CopsRules = { ...USUAL };
-  /** Hits that win with paint. */
-  goal: number = GOALS_OF_PAINT[0];
-  /** Goals that win with the ball. */
-  goals: number = GOALS_TO_WIN[0];
-  /** The computer plays as well, until there are two against two. */
-  fill = true;
-  /** A race in which all cars are as they came, without parts. */
-  plain = false;
-  /** Minutes of tag, and seconds to hide. */
-  minutes: number = TAG_MINUTES[0];
-  hide: number = HIDE_SECONDS[0];
-  /** Planes are only at the airport of Honk City. */
-  readonly planes = HONK_CITY;
-  start(game: GameKind, course = '') {
-    const rules = {
-      cops: packRules(this.rules),
-      race: [Number(this.plain), 0, 0, 0],
-      paint: [this.goal, 0, 0, 0],
-      ball: [this.goals, Number(this.fill), 0, 0],
-      tag: [this.minutes, 0, 0, 0],
-      hide: [this.hide, 0, 0, 0],
-    }[game];
-    this.wish({ kind: 'wish', wish: game, course, rules, about: 0 });
+  readonly honkCity = HONK_CITY;
+  /** Maps of real places never leave this computer. */
+  readonly rooms = HONK_CITY;
+  /** What this player has chosen last in each game. */
+  readonly chosen = Object.fromEntries(
+    GAME_KINDS.map((kind) => [kind, readChoices(GAMES[kind].choices, [])]),
+  ) as GamesView['chosen'];
+  get others() {
+    const { players } = this;
+    return this.active ? players.all.map(([id]) => ({ id, icon: '🙂', name: players.nameOf(id) })) : [];
+  }
+  get busy(): string | undefined {
+    const phase = this.match.state?.phase;
+    if (this.players.coming) return 'Somebody is just coming in …';
+    if (phase === 'ask') return 'Wait until all have answered.';
+    return phase && phase !== 'ended' ? 'There is a game already. The next one can begin after it.' : undefined;
+  }
+  /** Alone it begins at once. Otherwise the others are asked, except for some who just want to drive. */
+  start(game: GameKind, course = '', without: number[] = []) {
+    const { choices } = GAMES[game],
+      alone = this.others.every(({ id }) => without.includes(id)),
+      rules = this.chosen[game].map((v, i) => (alone && choices[i]?.onlyTogether ? choices[i].usual : v));
+    // Without a room there is nobody who could decide what happens, so that is done here.
+    if (!this.active) this.referee = new Referee(() => pickStreet());
+    this.wish({ kind: 'wish', wish: game, course, rules, without, about: 0 });
   }
   stop() {
-    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], about: 0 });
+    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: 0 });
   }
   /** Anybody may choose a game. The referee starts it. */
   private wish(wish: WishMessage) {

@@ -1,5 +1,5 @@
 import type { MatchState } from '../../link/messages';
-import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, oneOf } from './game';
+import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, numbers, oneOf } from './game';
 
 /** Hits that win the game: the first is what most will want. */
 export const GOALS_OF_PAINT = [10, 5, 20] as const;
@@ -40,10 +40,11 @@ export const PAINT: GameDefinition = {
   icon: '🎨',
   name: 'Paint in the sky',
   asks: 'with paint',
+  how: 'Everybody gets the plane they have flown last, with a paint gun. Whoever hits the others often enough has won.',
   about: ({ rules }) => `🎨 Everybody in a plane. The first one with ${goalOf(rules)} hits wins.`,
   over: '🎨 Finished!',
   onlyHonkCity: true,
-  read: (wanted) => [goalOf(wanted), 0, 0, 0],
+  choices: [{ name: 'Hits to win', usual: GOALS_OF_PAINT[0], values: numbers(GOALS_OF_PAINT) }],
   prize: (state, me) => (paintPlace(state, me) === 1 ? (state.players.length - 1) * BEATEN_COINS : 0),
   referee: PaintReferee,
 };

@@ -1,6 +1,6 @@
 import type { MatchState } from '../link/messages';
 import { GAMES } from './games';
-import { type Contender, type GameReferee, READY } from './games/game';
+import { type Contender, type GameReferee, READY, readChoices } from './games/game';
 
 /** So many seconds everybody has time to say yes or no. Who says nothing does not play. */
 export const ASKED = 20;
@@ -13,6 +13,8 @@ export const ASKED = 20;
 export class Match {
   readonly state: MatchState;
   private readonly rules: GameReferee;
+  /** Somebody who has begun alone may also end alone. Everybody else needs others. */
+  private readonly least: number;
 
   /** `street` picks where a round begins, if the game needs a street. With an `asker` the others have to say yes first. */
   constructor(
@@ -26,7 +28,7 @@ export class Match {
   ) {
     // In the order of their numbers, because the next robber is the next number.
     const all = [...players].sort((a, b) => a - b),
-      { inStreet, read, referee } = GAMES[game];
+      { inStreet, choices, referee } = GAMES[game];
     this.state = {
       kind: 'match',
       id,
@@ -34,7 +36,7 @@ export class Match {
       phase: 'ask',
       asker: asker ?? all[0],
       yes: asker === undefined ? all : [asker],
-      rules: read(rules),
+      rules: readChoices(choices, rules),
       found: [],
       teams: [],
       score: [],
@@ -51,7 +53,8 @@ export class Match {
       list: [],
     };
     this.rules = new referee(this.state, street);
-    if (asker === undefined) this.begin();
+    this.least = Math.min(2, all.length);
+    if (asker === undefined || all.length < 2) this.begin();
   }
   /** Everybody who wants to play is known. */
   private begin() {
@@ -105,7 +108,7 @@ export class Match {
       state.clock -= dt;
       if (state.clock <= 0) rules.next();
       // A result is still shown to somebody who is left alone. Before that there is no game without others.
-    } else if (!rules.enough) rules.abandoned(dt, all);
+    } else if (state.players.length < this.least || !rules.enough) rules.abandoned(dt, all);
     else if (rules.turns && !state.players.includes(state.robber)) rules.next();
     else if (state.phase === 'run') rules.look(dt, all, goals);
     else this.wait(dt, all, goals);

@@ -1,6 +1,6 @@
 import { type MatchState, MOST_PLAYERS } from '../../link/messages';
 import { GOALS_TO_WIN, teamOf } from '../ball';
-import { type Contender, type GameDefinition, GameReferee, oneOf } from './game';
+import { type Contender, type GameDefinition, GameReferee, numbers, oneOf } from './game';
 
 /** Seconds of cheering after a goal, until the next kick-off, and for a whole game. */
 const CHEERS = 2,
@@ -36,7 +36,7 @@ class BallReferee extends GameReferee {
   /** Everybody who is left may play for the same team. Then the other one needs cars of the computer. */
   override get enough() {
     const { teams, players, rules } = this.state;
-    return super.enough && (!!rules[1] || new Set(players.map((id) => teamOf(teams, id))).size > 1);
+    return !!rules[1] || new Set(players.map((id) => teamOf(teams, id))).size > 1;
   }
   look(dt: number, _all: readonly Contender[], goals: readonly number[]) {
     const { state } = this;
@@ -58,11 +58,24 @@ export const BALL: GameDefinition = {
   icon: '⚽',
   name: 'Ball in the stadium',
   asks: 'ball in the stadium',
+  how: 'Two teams, two goals, and a ball as large as a car. Fast cars are there first, and long ones are good in front of the own goal.',
   about: ({ rules }) =>
     `⚽ Two teams, two goals${rules[1] ? ', and the computer fills up' : ''}. The first team with ${ballGoal(rules)} goals wins.`,
   over: '⚽ Finished!',
   onlyHonkCity: true,
-  read: (wanted) => [ballGoal(wanted), Number(wanted[1] === 1), 0, 0],
+  choices: [
+    { name: 'Goals to win', usual: GOALS_TO_WIN[0], values: numbers(GOALS_TO_WIN) },
+    {
+      name: 'The computer plays too',
+      usual: 1,
+      values: [
+        [1, 'Until it is two against two'],
+        [0, 'No, only we'],
+      ],
+      onlyTogether: true,
+    },
+  ],
+  alone: true,
   prize(state, me) {
     const winner = ballWinner(state);
     return winner !== undefined && teamOf(state.teams, me) === winner ? TEAM_COINS : 0;

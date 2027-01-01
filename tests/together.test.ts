@@ -11,6 +11,7 @@ import { Players } from '../src/game/together/players';
 import { SharedWorld } from '../src/game/together/sharedWorld';
 import { pickStreet } from '../src/game/together/startPlaces';
 import { type CarState, type MatchState, readMessage } from '../src/link/messages';
+import { GAME_KINDS, GAMES, readChoices } from '../src/rules/games';
 import {
   AWAY_COINS,
   CAUGHT_COINS,
@@ -363,10 +364,11 @@ describe('a race', () => {
 
 describe('the referee', () => {
   const two = [somebody(0), somebody(1)],
-    says = (wish: 'yes' | 'no', about = 1) => ({ kind: 'wish', wish, course: '', rules: [], about }) as const,
+    says = (wish: 'yes' | 'no', about = 1) =>
+      ({ kind: 'wish', wish, course: '', rules: [], without: [], about }) as const,
     /** A game that everybody wants to play. */
     begun = (referee: Referee, now = 0) => {
-      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 }, 0, now);
+      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 }, 0, now);
       referee.update(0.001, now, two);
       referee.grant(says('yes'), 1, now);
     };
@@ -381,7 +383,8 @@ describe('the referee', () => {
   };
   it('starts only what is possible', () => {
     const referee = new Referee(() => 0),
-      wish = (wish: 'cops' | 'race', course = '') => ({ kind: 'wish', wish, course, rules: [], about: 0 }) as const;
+      wish = (wish: 'cops' | 'race', course = '') =>
+        ({ kind: 'wish', wish, course, rules: [], without: [], about: 0 }) as const;
     referee.grant(wish('cops'), 0, 0);
     expect(referee.update(0.1, 0, [somebody(0)])).toBeUndefined();
     referee.grant(wish('race', 'to the moon'), 0, 0);
@@ -392,7 +395,7 @@ describe('the referee', () => {
     expect(watch(referee, 1)[0]).toMatchObject({ id: 1, game: 'race' });
   });
   it('waits for somebody who is just coming in, but not for ever', () => {
-    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 } as const,
+    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 } as const,
       three = [...two, somebody(2)];
     // The wish of number 2 was faster than its car.
     const referee = new Referee(() => 0);
@@ -417,7 +420,7 @@ describe('the referee', () => {
   });
   it('takes the next wish when the first one has left', () => {
     const referee = new Referee(() => 0),
-      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 } as const;
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
     referee.grant({ ...race, wish: 'cops', course: '' }, 2, 0);
     referee.grant(race, 1, 0.5);
     // Nobody can wish away the wish of somebody else, and changing one's mind does not count.
@@ -427,7 +430,7 @@ describe('the referee', () => {
     expect(referee.update(0.1, 0.8, two)).toMatchObject({ game: 'race', players: [0, 1] });
   });
   it('forgets the wish of somebody who leaves, and does not start without the one who wished', () => {
-    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 } as const;
+    const cops = { kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 } as const;
     const left = new Referee(() => 0);
     left.grant(cops, 2, 0);
     expect(left.update(0.1, 0.1, two, true)).toBeUndefined();
@@ -444,7 +447,7 @@ describe('the referee', () => {
   });
   it('gives each wish its own patience', () => {
     const referee = new Referee(() => 0),
-      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 } as const;
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
     // Number 3 has wished and is gone, without ever saying where it was. Number 1 comes in only now.
     referee.grant(race, 3, 0);
     referee.left(3, 0);
@@ -472,7 +475,7 @@ describe('the referee', () => {
   });
   it('says once that it is over, and the next match has another number', () => {
     const referee = new Referee(() => 0),
-      cops = { kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 } as const;
+      cops = { kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 } as const;
     referee.grant(cops, 0, 0);
     watch(referee, 1);
     referee.grant({ ...cops, wish: 'stop' }, 0, 0);
@@ -483,7 +486,7 @@ describe('the referee', () => {
   it('asks everybody, and only those play who have said yes', () => {
     const four = [0, 1, 2, 3].map((id) => somebody(id)),
       referee = new Referee(() => 0);
-    referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 }, 2, 0);
+    referee.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 }, 2, 0);
     expect(referee.update(0.1, 0, four)).toMatchObject({ phase: 'ask', asker: 2, yes: [2], players: [0, 1, 2, 3] });
     referee.grant(says('no'), 1, 1);
     referee.grant(says('yes'), 3, 1);
@@ -499,7 +502,7 @@ describe('the referee', () => {
   });
   it('counts an answer only for the game that was asked about', () => {
     const referee = new Referee(() => 0),
-      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 } as const;
+      race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
     referee.grant(race, 0, 0);
     referee.update(0.1, 0, two);
     referee.grant({ ...race, wish: 'stop' }, 0, 0.1);
@@ -516,7 +519,7 @@ describe('the referee', () => {
     const three = [0, 1, 2].map((id) => somebody(id)),
       ask = (answers: ['yes' | 'no', number][], who = three) => {
         const referee = new Referee(() => 0);
-        referee.grant({ kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], about: 0 }, 0, 0);
+        referee.grant({ kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 }, 0, 0);
         referee.update(0.1, 0, three);
         for (const [answer, from] of answers) referee.grant(says(answer), from, 0.1);
         referee.update(ASKED - 1, 1, who);
@@ -525,13 +528,13 @@ describe('the referee', () => {
     expect(ask([['yes', 1]])).toMatchObject({ phase: 'ready', players: [0, 1] });
     expect(ask([])).toMatchObject({ phase: 'ended', result: 'nobody' });
     const no = new Referee(() => 0);
-    no.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 }, 0, 0);
+    no.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 }, 0, 0);
     no.update(0.1, 0, two);
     no.grant(says('no'), 1, 0.1);
     expect(no.update(0.1, 0.2, two)).toMatchObject({ phase: 'ended', result: 'nobody' });
     // Without the one who wanted it there is no game.
     const gone = new Referee(() => 0);
-    gone.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], about: 0 }, 0, 0);
+    gone.grant({ kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 }, 0, 0);
     gone.update(0.1, 0, three);
     gone.grant(says('yes'), 1, 0.1);
     expect(gone.update(0.1, 0.5, three.slice(1))).toMatchObject({ phase: 'ended' });
@@ -539,7 +542,7 @@ describe('the referee', () => {
   it('plays by the rules of the asker, and by the usual ones when they make no sense', () => {
     const rulesOf = (rules: number[]) => {
       const referee = new Referee(() => 0);
-      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules, about: 0 }, 0, 0);
+      referee.grant({ kind: 'wish', wish: 'cops', course: '', rules, without: [], about: 0 }, 0, 0);
       referee.update(0.1, 0, two);
       referee.grant(says('yes'), 1, 0);
       return referee.update(0.1, 0.1, two)!;
@@ -591,17 +594,19 @@ describe('whatever happens in a room', () => {
               wish: chance() < 0.7 ? 'race' : 'cops',
               course: COURSES[0].id,
               rules: [60, 3, 0.6, 3],
+              without: [],
               about: 0,
             },
             0,
             now,
           );
-        else if (what < 0.063) referee.grant({ kind: 'wish', wish: 'stop', course: '', rules: [], about: 0 }, 0, now);
+        else if (what < 0.063)
+          referee.grant({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: 0 }, 0, now);
         else if (what < 0.1) car.paused = !car.paused;
         else if (what < 0.15) car.gates = FINISHED;
         else if (what < 0.5)
           referee.grant(
-            { kind: 'wish', wish: chance() < 0.85 ? 'yes' : 'no', course: '', rules: [], about: latest },
+            { kind: 'wish', wish: chance() < 0.85 ? 'yes' : 'no', course: '', rules: [], without: [], about: latest },
             some,
             now,
           );
@@ -1357,5 +1362,73 @@ describe('traffic that another computer drives', () => {
       other.update(1 / 20, i / 20, nobody, [], 0, [], { others: [], around: [], leads: false });
     expect(other.cars.length).toBeLessThanOrEqual(t.cars.length);
     expect(other.cars.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a game with fewer than everybody', () => {
+  const beat = (referee: Referee, now: number, ids: number[]) =>
+      referee.update(
+        0.1,
+        now,
+        ids.map((id) => somebody(id)),
+      ),
+    wish = (game: 'ball' | 'race' | 'tag', without: number[] = []) =>
+      ({ kind: 'wish', wish: game, course: COURSES[0].id, rules: [], without, about: 0 }) as const;
+  it('begins at once for one alone against the computer or the clock, and never where somebody else is needed', () => {
+    for (const game of ['ball', 'race'] as const) {
+      const referee = new Referee(() => 0);
+      referee.grant(wish(game), 0, 0);
+      expect(beat(referee, 0, [0]), game).toMatchObject({ game, phase: 'ready', players: [0] });
+      for (let t = 0.1; t < READY + 1; t += 0.1) beat(referee, t, [0]);
+      expect(beat(referee, 20, [0]), game).toMatchObject({ phase: 'run', players: [0] });
+    }
+    const referee = new Referee(() => 0);
+    referee.grant(wish('tag'), 0, 0);
+    expect(beat(referee, 0, [0])).toBeUndefined();
+  });
+  it('asks only those who should play, and the others drive around', () => {
+    const referee = new Referee(() => 0);
+    referee.grant(wish('ball', [1, 3]), 2, 0);
+    expect(beat(referee, 0, [0, 1, 2, 3])).toMatchObject({ phase: 'ask', players: [0, 2], yes: [2] });
+  });
+  it('asks nobody when all others are left out, and then it is a game alone', () => {
+    const referee = new Referee(() => 0);
+    referee.grant(wish('tag', [1]), 0, 0);
+    expect(beat(referee, 0, [0, 1])).toBeUndefined();
+    referee.grant(wish('race', [1]), 0, 1);
+    expect(beat(referee, 1, [0, 1])).toMatchObject({ phase: 'ready', players: [0] });
+  });
+  it('cannot leave out the one who asks', () => {
+    const referee = new Referee(() => 0);
+    referee.grant(wish('ball', [0]), 0, 0);
+    expect(beat(referee, 0, [0, 1])).toMatchObject({ players: [0, 1] });
+  });
+  it('still ends when everybody else has gone: nobody asked to play alone', () => {
+    const match = new Match(1, 'ball', [0, 1], () => 0);
+    match.update(0.1, [somebody(0)]);
+    expect(match.ended).toBe(true);
+  });
+});
+describe('what can be chosen', () => {
+  it('is usual at first, and nothing else than one of the choices', () => {
+    for (const kind of GAME_KINDS) {
+      const { choices } = GAMES[kind],
+        usual = readChoices(choices, []);
+      for (const c of choices)
+        expect(
+          c.values.map(([v]) => v),
+          `${kind}: ${c.name}`,
+        ).toContain(c.usual);
+      expect(readChoices(choices, [Number.NaN, 1e9, -7, 0.123]), kind).toEqual(usual);
+      for (const [i, c] of choices.entries())
+        for (const [v] of c.values)
+          expect(
+            readChoices(
+              choices,
+              usual.map((u, at) => (at === i ? v : u)),
+            )[i],
+            `${kind}: ${c.name}`,
+          ).toBe(v);
+    }
   });
 });

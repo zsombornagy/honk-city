@@ -6,7 +6,8 @@ import { PAINT } from './paint';
 import { RACE } from './race';
 import { TAG } from './tag';
 
-export type { Contender, GameDefinition, GameKind } from './game';
+export type { Choice, Contender, GameDefinition, GameKind } from './game';
+export { readChoices } from './game';
 /** All games, in the order of the menu. A new one needs a file here and a line in this list, and one in `src/game/together/games` for what a player sees. */
 export const GAMES: Record<GameKind, GameDefinition> = {
   ball: BALL,

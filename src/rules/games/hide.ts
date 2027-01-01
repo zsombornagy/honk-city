@@ -1,7 +1,7 @@
 import type { MatchState } from '../../link/messages';
 import { gapBetween } from '../../world/motion';
 import { AWAY_COINS } from './cops';
-import { type Contender, type GameDefinition, GameReferee, LEVEL, oneOf, READY } from './game';
+import { type Contender, type GameDefinition, GameReferee, LEVEL, numbers, oneOf, READY } from './game';
 
 /** Seconds to hide. The first is what most will want. */
 export const HIDE_SECONDS = [45, 30, 75] as const;
@@ -86,10 +86,11 @@ export const HIDE: GameDefinition = {
   icon: '🙈',
   name: 'Hide and seek',
   asks: 'hide and seek',
+  how: 'One sees nothing while all others hide. Whoever is found helps to seek. Everybody seeks once.',
   about: ({ rules }) => `🙈 ${hideSeconds(rules)} seconds to hide. Whoever is found helps to seek.`,
   over: '🙈 Hide and seek',
   inStreet: true,
-  read: (wanted) => [hideSeconds(wanted), 0, 0, 0],
+  choices: [{ name: 'Seconds to hide', usual: HIDE_SECONDS[0], values: numbers(HIDE_SECONDS) }],
   // For each round: who was not found at all
   prize: (state, me) => (state.result === 'away' && !seeks(state, me) ? AWAY_COINS : 0),
   referee: HideReferee,

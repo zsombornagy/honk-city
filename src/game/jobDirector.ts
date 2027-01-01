@@ -16,7 +16,18 @@ import {
   type Stop,
 } from '../rules/jobs';
 import { RingStay, SLOW } from '../rules/ringStay';
-import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point, RAILWAY } from '../world/plan';
+import {
+  AIRPORT,
+  BOARDING,
+  directionOf,
+  HONK_CITY,
+  land,
+  MAP_NAME,
+  type Point,
+  RAILWAY,
+  STADIUM,
+  STADIUM_RING,
+} from '../world/plan';
 import { duckMesh, shade } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
@@ -80,6 +91,8 @@ export class JobDirector {
   /** Somebody drove into the ring of the airport, or into that of a railway station. */
   onPlane: () => void = () => {};
   onTrain: (station: number) => void = () => {};
+  /** Somebody drove into the ring in front of the stadium. */
+  onStadium: () => void = () => {};
   /** Somebody drove into the ring of the garage. */
   onGarage: () => void = () => {};
   /** A job begins, moves on to its next stop, or ends. */
@@ -141,6 +154,17 @@ export class JobDirector {
               armed: true,
               board: () => this.onPlane(),
               marker: new Marker('✈️', 0x5ad0ff).set(BOARDING.x, BOARDING.z, BOARDING.y, game.ground),
+            },
+            {
+              icon: '⚽',
+              name: STADIUM.name,
+              about: 'Two teams, two goals, one big ball. Against the computer, or with others.',
+              x: STADIUM_RING.x,
+              z: STADIUM_RING.z,
+              alwaysOnMap: false,
+              armed: true,
+              board: () => this.onStadium(),
+              marker: new Marker('⚽', 0x7ed957).set(STADIUM_RING.x, STADIUM_RING.z, STADIUM_RING.y, game.ground),
             },
             ...RAILWAY!.stations.map(
               ({ name, ring }, number): StartPoint => ({

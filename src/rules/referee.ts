@@ -1,5 +1,6 @@
 import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
+import { GAMES } from './games';
 import type { Contender } from './games/game';
 import { COURSES } from './jobs';
 import { Match } from './together';
@@ -59,10 +60,12 @@ export class Referee {
   }
   private start(wish: WishMessage, asker: number, players: readonly number[], everybody: readonly Contender[]) {
     this.wishes.clear();
-    const { wish: game, course, rules } = wish;
-    if (this.match || game === 'stop' || game === 'yes' || game === 'no' || players.length < 2) return;
+    const { wish: game, course, rules, without } = wish;
+    if (this.match || game === 'stop' || game === 'yes' || game === 'no') return;
+    const asked = players.filter((id) => id === asker || !without.includes(id));
+    if (asked.length < 2 && !GAMES[game].alone) return;
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
-    this.match = new Match(++this.count, game, players, this.place, course, cars, {
+    this.match = new Match(++this.count, game, asked, this.place, course, cars, {
       asker,
       rules,
     });

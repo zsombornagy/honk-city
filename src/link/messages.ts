@@ -181,9 +181,11 @@ export interface WishMessage {
   kind: 'wish';
   wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'stop' | 'yes' | 'no';
   course: string;
-  /** Only for cops and robbers. */
+  /** What was chosen, see `choices` of each game in `rules/games`. */
   rules: readonly number[];
-  /** An answer: the number of the game that was asked about. Another one may have begun on the way. */
+  /** Those who go on driving around and are not asked. */
+  without: readonly number[];
+  /** An answer: the number of the game that was asked without: [], about. Another one may have begun on the way. */
   about: number;
 }
 /**
@@ -378,6 +380,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'stop', 'yes', 'no'),
     course: text,
     rules: RULES,
+    without: once(list(count, MOST_PLAYERS)),
     about: count,
   },
 };

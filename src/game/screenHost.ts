@@ -189,6 +189,8 @@ export function makeScreenHost(game: Game): ScreenHost {
     onlyFingers: () => game.input.fingers,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
+    games: game.together,
+    stopGame: () => (game.together.match.playing ? () => game.together.stop() : undefined),
     together: HONK_CITY ? game.together : undefined,
   };
 }

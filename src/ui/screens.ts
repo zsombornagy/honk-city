@@ -3,6 +3,7 @@ import { clamp } from '../core/math';
 import { distanceText } from '../core/text';
 import type { MenuKey } from '../input/input';
 import { unpack } from '../rules/backup';
+import type { GameKind } from '../rules/games';
 import { GOALS, isDone } from '../rules/goals';
 import { HUNT_MINUTES, huntReward } from '../rules/hunt';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
@@ -15,22 +16,12 @@ import type { Setup } from '../vehicles/tuning';
 import { fit, ownsPart, tunedCar, withPart } from '../vehicles/tuningShop';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
+import { type GamesView, type GameWays, gameScreen, gamesScreen } from './gameScreens';
 import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { otherRow } from './rows';
 import { controlsScreen, settingsScreen } from './settingsScreens';
-import {
-  ballScreen,
-  codeScreen,
-  copsScreen,
-  gamesScreen,
-  hideScreen,
-  paintScreen,
-  raceScreen,
-  type TogetherView,
-  tagScreen,
-  togetherScreen,
-} from './togetherScreens';
+import { codeScreen, type TogetherView, togetherScreen } from './togetherScreens';
 import { partScreen, tuningScreen } from './tuningScreens';
 
 export interface Task {
@@ -128,6 +119,9 @@ export interface ScreenHost {
   surprises(): { found: { icon: string; name: string; text: string }[]; all: boolean } | undefined;
   /** Lets it shake once, to try it. */
   rumble(): void;
+  games: GamesView;
+  /** Ends the game that this player plays. Undefined without one. */
+  stopGame(): (() => void) | undefined;
   /** Undefined on maps of real places: those never leave this computer. */
   together?: TogetherView;
 }
@@ -400,6 +394,7 @@ export class Screens {
       },
       cancelJob = this.host.cancelJob(),
       giveUp = this.host.giveUp(),
+      stopGame = this.host.stopGame(),
       closed = this.host.garageClosed();
     this.show(
       h(
@@ -419,6 +414,7 @@ export class Screens {
             ),
             cancelJob && button('✋ Stop this job', then(cancelJob)),
             giveUp && button('🏳️ Give up the chase', then(giveUp)),
+            stopGame && button('🏳️ Stop the game', then(stopGame)),
           ),
           h(
             'div',
@@ -426,7 +422,7 @@ export class Screens {
             tile('🗺️', 'Map', () => this.map(again)),
             tile('📋', 'Things to do', () => this.tasks(again)),
             tile('🚗', 'Cars', () => this.host.garage(), closed),
-            tile('🚨', 'Police chase', () => this.hunt(again), closed),
+            tile('🎲', 'Games', () => this.games(again)),
             !!this.host.together && tile('👥', 'Play together', () => this.together(again)),
             tile('🏆', 'Goals', () => this.goals(again)),
             !!this.host.surprises() && tile('🔎', 'Surprises', () => this.surprises(again)),
@@ -478,7 +474,7 @@ export class Screens {
             again,
             1,
           ),
-        games: () => this.games(together, again, play),
+        games: () => this.games(again),
         play,
       }),
       back,
@@ -497,21 +493,23 @@ export class Screens {
       this.mark();
     };
   }
-  private games(together: TogetherView, back: () => void, play: () => void) {
-    const again = () => this.games(together, back, play),
-      to = (screen: typeof copsScreen) => () => this.show(screen(together, again, play), again, '.start');
-    this.show(
-      gamesScreen(together, back, {
-        race: () => this.show(raceScreen(together, again, play), again, 1),
-        cops: to(copsScreen),
-        paint: to(paintScreen),
-        ball: to(ballScreen),
-        tag: to(tagScreen),
-        hide: to(hideScreen),
-      }),
+  /** First the game, then who plays, and then it begins. */
+  games(back: () => void) {
+    this.show(gamesScreen(this.host.games, this.gameWays(back), this.host.garageClosed()), back, 1);
+  }
+  /** The ring of a game leads here. */
+  game(kind: GameKind, back: () => void) {
+    this.show(gameScreen(kind, this.host.games, this.gameWays(back)), back, '.start');
+  }
+  private gameWays(back: () => void): GameWays {
+    const again = () => this.games(back);
+    return {
       back,
-      1,
-    );
+      play: () => this.host.play(),
+      game: (kind) => this.game(kind, again),
+      chase: () => this.hunt(again),
+      room: () => this.together(again),
+    };
   }
   settings(back: () => void, said = '') {
     const again = (text?: string) => this.settings(back, text);

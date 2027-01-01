@@ -1,7 +1,7 @@
 import { clamp } from '../../core/math';
 import type { MatchState } from '../../link/messages';
 import { gapBetween } from '../../world/motion';
-import { type Contender, type GameDefinition, GameReferee, LEVEL, READY } from './game';
+import { type Contender, type GameDefinition, GameReferee, LEVEL, numbers, READY } from './game';
 
 /** What somebody can choose about cops and robbers before it begins. */
 export interface CopsRules {
@@ -130,10 +130,32 @@ export const COPS: GameDefinition = {
   icon: '🚓',
   name: 'Cops and robbers',
   asks: 'cops and robbers',
+  how: 'One drives away, all others try to stay at the bumper. Everybody is the robber once.',
   about: ({ rules }) => rulesText(readRules(rules)),
   over: '🚨 Cops and robbers',
   inStreet: true,
-  read: (wanted) => packRules(readRules(wanted)),
+  choices: [
+    {
+      name: 'Minutes to get away',
+      usual: USUAL.seconds,
+      values: COPS_CHOICES.seconds.map((v) => [v, v ? String(v / 60) : 'As it fits']),
+    },
+    { name: 'Head start in seconds', usual: USUAL.headStart, values: numbers(COPS_CHOICES.headStart) },
+    {
+      name: 'The police are',
+      usual: USUAL.grip,
+      values: [
+        [1.7, 'Gentle'],
+        [1, 'Normal'],
+        [0.6, 'Strict'],
+      ],
+    },
+    {
+      name: 'Extra police cars',
+      usual: USUAL.helpers,
+      values: COPS_CHOICES.helpers.map((v) => [v, v ? String(v) : 'None']),
+    },
+  ],
   prize({ result, robber }: MatchState, me) {
     if (result === 'away') return me === robber ? AWAY_COINS : 0;
     return result === 'caught' && me !== robber ? CAUGHT_COINS : 0;

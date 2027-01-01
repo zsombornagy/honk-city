@@ -26,6 +26,20 @@ export interface Contender {
   hits: number;
 }
 
+/** One thing that can be chosen before a game. Its place in the list is its place in `MatchState.rules`. */
+export interface Choice {
+  name: string;
+  /** What most will want. */
+  usual: number;
+  /** In the order in which they stand side by side. */
+  values: readonly (readonly [value: number, text: string])[];
+  /** Somebody who plays alone is not asked, and gets the usual. */
+  onlyTogether?: boolean;
+}
+/** A row of plain numbers to choose from. */
+export const numbers = (values: readonly number[]): Choice['values'] =>
+  [...values].sort((a, b) => a - b).map((v) => [v, String(v)]);
+
 /** Everything about one game, except how it looks for a player: that is in `src/game/together/games`. */
 export interface GameDefinition {
   icon: string;
@@ -33,7 +47,9 @@ export interface GameDefinition {
   name: string;
   /** "Do you play …?" */
   asks: string;
-  /** What it is about, with what the asker has chosen. */
+  /** How it goes, for the screen where it is chosen. */
+  how: string;
+  /** The same in short for whoever is asked, with what the asker has chosen. */
   about(state: Pick<MatchState, 'rules' | 'course'>): string;
   /** While the result is shown. */
   over: string;
@@ -41,8 +57,9 @@ export interface GameDefinition {
   onlyHonkCity?: boolean;
   /** It begins in a street that is picked by chance. */
   inStreet?: boolean;
-  /** What was chosen, as four numbers. Another computer may ask for anything, and gets the usual then. */
-  read(wanted: readonly number[]): number[];
+  choices: readonly Choice[];
+  /** Somebody may play it alone, against the computer or against the clock. */
+  alone?: boolean;
   /** Coins for one of the players when a round is over. */
   prize(state: MatchState, me: number): number;
   referee: new (state: MatchState, street: () => number) => GameReferee;
@@ -59,6 +76,16 @@ export const short = (v: number) => Math.round(v * 100) / 100;
 /** One of the choices, or the first of them. */
 export const oneOf = <T extends number>(all: readonly T[], v: number | undefined): T =>
   all.find((a) => a === v) ?? all[0];
+
+/** Numbers in `MatchState.rules`. */
+const RULES = 4;
+/** What was chosen. Another computer may ask for anything, and gets the usual then. */
+export const readChoices = (choices: readonly Choice[], wanted: readonly number[]): number[] =>
+  Array.from({ length: RULES }, (_, i) => {
+    const choice = choices[i];
+    if (!choice) return 0;
+    return choice.values.some(([v]) => v === wanted[i]) ? wanted[i] : choice.usual;
+  });
 
 /** Says what happens in one game. What is the same in all of them, such as asking, waiting and ending, is in `Match`, see `together.ts`. Everything that the players have to know is in `state`. */
 export abstract class GameReferee {
@@ -85,9 +112,9 @@ export abstract class GameReferee {
   next() {
     this.stop();
   }
-  /** Nobody plays alone. */
+  /** Those who are left can still play against each other. */
   get enough() {
-    return this.state.players.length > 1;
+    return true;
   }
   /** There are not enough of them any more. */
   abandoned(_dt: number, _all: readonly Contender[]) {

@@ -1,5 +1,5 @@
 import { gapBetween } from '../../world/motion';
-import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, LEVEL, oneOf, short } from './game';
+import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, LEVEL, numbers, oneOf, short } from './game';
 import { placeOf } from './places';
 
 /** Minutes of tag. The first is what most will want. */
@@ -64,11 +64,12 @@ export const TAG: GameDefinition = {
   icon: '😈',
   name: 'Tag',
   asks: 'tag',
+  how: 'One is "it" and has to touch somebody with the car. Then that one is "it". Who was it for the shortest time has won.',
   about: ({ rules }) =>
     `😈 ${tagMinutes(rules)} minutes. Whoever is "it" has to touch somebody. Who was it for the shortest time wins.`,
   over: '😈 Finished!',
   inStreet: true,
-  read: (wanted) => [tagMinutes(wanted), 0, 0, 0],
+  choices: [{ name: 'Minutes', usual: TAG_MINUTES[0], values: numbers(TAG_MINUTES) }],
   // Two who were never "it" have both won.
   prize: (state, me) => (placeOf(state, me) === 1 ? (state.players.length - 1) * BEATEN_COINS : 0),
   referee: TagReferee,

@@ -68,10 +68,21 @@ export const RACE: GameDefinition = {
   icon: '🏁',
   name: 'Race',
   asks: 'along',
+  how: 'Everybody starts at the same time. Whoever is through all gates first has won.',
   about: ({ rules, course }) =>
     `🏁 A race: ${COURSES.find((c) => c.id === course)?.name}${rules[0] ? ', all cars as they came' : ''}`,
   over: '🏁 Finished!',
-  read: ([plain]) => [Number(plain === 1), 0, 0, 0],
+  choices: [
+    {
+      name: 'Tuned cars',
+      usual: 0,
+      values: [
+        [0, 'Yes, as they are'],
+        [1, 'No, all as they came'],
+      ],
+    },
+  ],
+  alone: true,
   prize(state, me) {
     const place = placeOf(state, me);
     // Never less than nothing: this goes into a save, whatever the list says.

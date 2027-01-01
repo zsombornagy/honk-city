@@ -65,5 +65,7 @@ export function kickOff(team: 0 | 1, slot: number): Stand {
   const side = team ? 1 : -1;
   return { x: x + side * (30 + slot * 11), y, z: z + (slot % 2 ? 7 : -4) * side, yaw: (-side * Math.PI) / 2 };
 }
+/** The ring on the road in front of it, where a game begins. */
+export const STADIUM_RING = { x, y, z: z + FIELD.width + 18 };
 /** The gate, as somebody drives in. */
 export const GATE: Stand = { x, y, z: z + FIELD.width + 8, yaw: Math.PI };
