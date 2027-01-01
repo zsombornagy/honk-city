@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, pick } from '../core/math';
-import { clockText } from '../core/text';
+import { clockText, metresText } from '../core/text';
 import { MARKER_RADIUS, Marker } from '../effects';
 import { suggestion } from '../rules/goals';
 import {
@@ -246,7 +246,7 @@ export class JobDirector {
     } else if (this.destination) {
       hud.showJob(
         `${this.destination.icon} ${this.destination.name}`,
-        `${roundMetres(this.distance())} m${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
+        `${metresText(roundMetres(this.distance()))}${this.destination.marker ? ' · stop in the glowing ring' : ' to go'}`,
       );
     } else {
       const goal = suggestion(save, HONK_CITY);
@@ -394,7 +394,7 @@ export class JobDirector {
       sound.door();
     }
     if (stop.task !== 'pickup') definition.count?.(save.stats, { stop, perfect: arrival.perfect, riders: left });
-    if (arrival.done) this.finish(job);
+    if (arrival.done) this.finish(job, arrival);
     else this.prepareStop(job);
     this.game.store();
   }
@@ -403,12 +403,14 @@ export class JobDirector {
     const { x, y, z } = this.kerbside(stop);
     this.game.hud.say(say, new THREE.Vector3(x, y + 3, z), 3.5);
   }
-  private pay({ definition }: Job, { pay, tip, stars }: Arrival) {
+  private pay({ definition }: Job, { pay, tip, stars, done }: Arrival) {
     const { save, sound, hud } = this.game,
       { thanks, shows } = definition;
     save.money += pay + tip;
     sound.coin(stars);
     if (shows === 'duck') sound.horn('duck', 0.7);
+    // The last stop and the whole job are one message: two amounts at once look like two rewards.
+    if (done) return;
     hud.toast(
       `${thanks ?? '⭐'.repeat(stars)} +${pay + tip} coins`,
       thanks ? '' : tip ? `with a tip of ${tip}` : 'no tip this time',
@@ -421,13 +423,19 @@ export class JobDirector {
       puffs.add(fire.center.x + (i % 5) - 2, fire.floor + 1 + (i % 4), fire.center.z + (i % 3) - 1, 2);
   }
 
-  private finish(job: Job) {
+  private finish(job: Job, { pay, tip }: Arrival) {
     const { definition } = job,
       { save, sound } = this.game;
     definition.countFinished?.(save.stats);
     if (definition.course) this.finishRace(job, definition.course);
     sound.cheer();
-    this.end(definition.finished, job.earned);
+    const last = pay + tip,
+      tipped = tip ? `with a tip of ${tip}` : '';
+    this.end(
+      definition.finished,
+      job.earned,
+      job.earned > last && last ? `the last stop ${last}${tip ? `, ${tipped}` : ''}` : tipped,
+    );
   }
   private finishRace(job: Job, course: Course) {
     const { save, progress, hud } = this.game,
@@ -449,11 +457,11 @@ export class JobDirector {
     );
   }
   /** Finished or given up. */
-  end(text: string, earned = 0) {
+  end(text: string, earned = 0, details = '') {
     const { effects, hud, sound } = this.game;
     if (earned) {
       sound.fanfare();
-      hud.toast(`🎉 ${text}`, `You earned ${earned} coins`, true, 4.5);
+      hud.toast(`🎉 ${text}`, `You earned ${earned} coins${details && ` · ${details}`}`, true, 4.5);
     } else hud.toast(text);
     this.current = undefined;
     // Many jobs end where they start: only a new visit starts another round.
@@ -510,6 +518,6 @@ export class JobDirector {
   }
   private stopText({ task, spot }: Stop) {
     if (task === 'hose' && this.spraying) return 'Hold still, the water is on!';
-    return `${task === 'ram' || task === 'through' ? '' : `${spot.label} · `}${roundMetres(this.distance())} m`;
+    return `${task === 'ram' || task === 'through' ? '' : `${spot.label} · `}${metresText(roundMetres(this.distance()))}`;
   }
 }

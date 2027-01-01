@@ -33,6 +33,9 @@ interface Speaker {
   beside?: boolean;
 }
 
+const RED = '#f2553d',
+  YELLOW = '#ffc93c';
+
 export class Hud {
   readonly root = h('div', { class: 'hidden' });
   private money = h('div', { class: 'chip' });
@@ -309,7 +312,15 @@ export class Hud {
   }
 
   /** `badge` is the gear, or what else belongs below the speed. */
+  /** For a car: red is where the engine turns too fast. */
   drawDash(kmh: number, rev: number, badge: string, flash = false) {
+    this.drawDial(kmh, rev, badge, flash, rev > 0.92 ? RED : YELLOW, true);
+  }
+  /** For a train and a plane: much power is nothing bad, so red is only for braking. */
+  drawPower(kmh: number, power: number, badge: string, hurry = false) {
+    this.drawDial(kmh, power, badge, hurry, hurry ? RED : '#7cc4ff', false);
+  }
+  private drawDial(kmh: number, rev: number, badge: string, flash: boolean, color: string, redline: boolean) {
     const g = this.dash.getContext('2d')!;
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.clearRect(0, 0, 214, 190);
@@ -328,12 +339,14 @@ export class Hud {
     g.beginPath();
     g.arc(cx, cy, r - 4, from, to);
     g.stroke();
-    g.strokeStyle = '#7a3a48';
-    g.beginPath();
-    g.arc(cx, cy, r - 4, from + (to - from) * 0.88, to);
-    g.stroke();
+    if (redline) {
+      g.strokeStyle = '#7a3a48';
+      g.beginPath();
+      g.arc(cx, cy, r - 4, from + (to - from) * 0.88, to);
+      g.stroke();
+    }
     const v = clamp(rev, 0.02, 1.05) / 1.05;
-    g.strokeStyle = rev > 0.92 ? '#f2553d' : '#ffc93c';
+    g.strokeStyle = color;
     g.beginPath();
     g.arc(cx, cy, r - 4, from, from + (to - from) * v);
     g.stroke();
@@ -343,7 +356,7 @@ export class Hud {
     g.fillText(String(Math.round(kmh)), cx, cy + 14);
     g.font = '600 16px Fredoka, sans-serif';
     g.fillText('km/h', cx, cy + 33);
-    g.fillStyle = flash ? '#f2553d' : '#ffc93c';
+    g.fillStyle = flash ? RED : YELLOW;
     g.beginPath();
     const wide = badge.length > 1 ? 84 : 54;
     g.roundRect(cx - wide / 2, cy + 44, wide, 42, 12);

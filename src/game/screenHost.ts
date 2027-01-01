@@ -66,6 +66,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       name: point.name,
       about: best ? `${point.about} Your best time: ${clockText(best)}` : point.about,
       metres: metresTo(point),
+      going: !!point.job && jobs.current?.definition === point.job,
       go() {
         jobs.destination = point;
         point.armed = true;

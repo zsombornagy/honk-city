@@ -900,7 +900,7 @@ export class Game implements GameContext {
     );
     this.showPurse();
     hud.clock(this.hour);
-    if (ride) hud.drawDash(Math.abs(c.speed) * 3.6, ride.power, ride.dial);
+    if (ride) hud.drawPower(Math.abs(c.speed) * 3.6, ride.power, ride.dial, ride.hurry);
     else this.drawGears();
     if (this.atGarage && this.playing) this.openGarage();
     this.atGarage = false;

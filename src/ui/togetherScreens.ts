@@ -122,7 +122,8 @@ export function togetherScreen(together: TogetherView, { back, type, race, cops,
           ? 'when all have answered'
           : playing && 'after this game';
   return page(
-    '👥 Play together',
+    // The heading stays in sight while the list moves, and somebody may still be typing the number.
+    code ? `👥 Room ${code}` : '👥 Play together',
     back,
     status,
     !!code &&

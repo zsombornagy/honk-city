@@ -133,6 +133,21 @@ export function controlsScreen(host: ScreenHost, back: () => void, again: () => 
       controller ? `${shortName(controller)} is ready.` : 'Plug it in and press a button on it. It needs no setup.',
       !!controller && button('Change buttons', () => host.setUp('controller', again)),
     ),
+    h(
+      'div',
+      { class: 'task for-touch' },
+      h('span', { class: 'icon' }, '👆'),
+      h(
+        'div',
+        {},
+        h('b', {}, 'Buttons on the screen'),
+        h(
+          'small',
+          {},
+          'Left, right, the green one for gas and the red one to brake. Hold the red one to go backwards. The gears change by themselves.',
+        ),
+      ),
+    ),
     device(
       '⌨️',
       'Keyboard',

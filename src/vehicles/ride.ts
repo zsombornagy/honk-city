@@ -38,6 +38,8 @@ export interface Ride {
   readonly nose: number;
   /** What the dial says, where a car shows its gear. */
   readonly dial: string;
+  /** The dial turns red: it is time to brake. */
+  readonly hurry?: boolean;
   /** For the ear and for the dial: 0 idles, 1 is everything the engine has. */
   readonly power: number;
   step(input: CarInput, dt: number): void;

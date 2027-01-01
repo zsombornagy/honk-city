@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import { metresText } from '../core/text';
 import { Marker } from '../effects/marker';
 import { STEAM } from '../effects/puffs';
 import type { MapPin } from '../ui/mapPins';
@@ -278,13 +279,14 @@ export class TrainTrips implements Trips {
       // With a soft foot on the brake
       soon = far > 0 && speed ** 2 / 5 > far;
     this.train.dial = `${metres} m`;
+    this.train.hurry = soon;
     hud.showJob(
       `${this.next.icon} Next stop: ${this.next.name}`,
       far < 0
         ? 'A little too far. Brake once more to go back.'
         : soon
-          ? `${metres} m · 🛑 Brake now!`
-          : `${metres} m · stop in the glowing ring · ${input.wayOut}: back into the car`,
+          ? `${metresText(metres)} · 🛑 Brake now!`
+          : `${metresText(metres)} · stop in the glowing ring · ${input.wayOut}: back into the car`,
     );
   }
 

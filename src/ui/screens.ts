@@ -1,5 +1,6 @@
 import type { HornId } from '../audio/sound';
 import { clamp } from '../core/math';
+import { distanceText } from '../core/text';
 import type { MenuKey } from '../input/input';
 import { GOALS, isDone } from '../rules/goals';
 import { HUNT_MINUTES, huntReward } from '../rules/hunt';
@@ -21,6 +22,8 @@ export interface Task {
   name: string;
   about: string;
   metres: number;
+  /** This is the job that the player is doing. */
+  going: boolean;
   /** Shows the way there. Not in the middle of a job. */
   go(): void;
 }
@@ -108,7 +111,6 @@ export interface ScreenHost {
 /** How far the pin goes over the map with each press of a key, and in a second with the wheel turned all the way. */
 const PIN_STEP = 0.02,
   PIN_SPEED = 0.5;
-const metresText = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`);
 
 /** Milliseconds in which a question that comes up while driving hears nothing. */
 const QUIET = 900;
@@ -148,7 +150,8 @@ export class Screens {
     this.column = undefined;
     this.ui.append(el);
     this.focus = typeof focus === 'number' ? focus : this.items().findIndex((item) => item.matches(`${focus} *`));
-    this.mark(false);
+    // Enter and the horn choose it, so it has to be in sight. The first one is, and the top of the screen should stay.
+    this.mark(this.focus > 0);
     // A click chooses as well.
     el.addEventListener('focusin', (e) => {
       const at = this.items().indexOf(e.target as HTMLElement);
@@ -601,7 +604,7 @@ export class Screens {
           'div',
           { class: 'row' },
           r.show
-            ? button(`Show me · ${metresText(r.metres)}`, go(`Stop it, show me ${r.name}`, r.show))
+            ? button(`Show me · ${distanceText(r.metres)}`, go(`Stop it, show me ${r.name}`, r.show))
             : h('small', {}, 'You are here'),
           r.jump && button('⚡ Jump', go(`Stop it, jump to ${r.name}`, r.jump)),
         ),
@@ -637,6 +640,7 @@ export class Screens {
               ? h(
                   'p',
                   { role: 'status' },
+                  h('b', { class: 'for-touch' }, 'Tap a place on the map, then tap “Show me”. '),
                   'Move the pin with the arrow keys or the little cross, or steer it: turn the wheel for left and right, gas is up and brake is down. Then press Enter or the horn.',
                 )
               : h(
@@ -708,9 +712,13 @@ export class Screens {
               'div',
               { class: 'task' },
               h('span', { class: 'icon' }, t.icon),
-              h('div', {}, h('b', {}, t.name), h('small', {}, t.about)),
+              h('div', {}, h('b', {}, t.name), h('small', {}, t.going ? 'You are doing this now.' : t.about)),
               !this.host.giveUp() &&
-                button(`Show me · ${metresText(t.metres)}`, () => {
+                button(t.going ? '▶️ Go on with it' : `Show me · ${distanceText(t.metres)}`, () => {
+                  if (t.going) {
+                    this.host.play();
+                    return;
+                  }
                   const cancelJob = this.host.cancelJob(),
                     go = () => {
                       cancelJob?.();
@@ -811,7 +819,7 @@ export class Screens {
           h('p', {}, 'How long can you get away? Keep moving: they catch whoever stops, and they find whoever hides.'),
           h(
             'p',
-            {},
+            { class: 'if-room' },
             'They never give up. Shake them off, and you can rest for a moment. Then they come back, and later there are more of them.',
           ),
           h(
@@ -890,6 +898,7 @@ export class Screens {
       this.focus = this.items().indexOf(buttons()[at]);
       this.mark();
     };
+    const paint = s.colors[s.car] ?? CAR_SPECS.find((c) => c.id === s.car)?.defaultPaint;
     const buy = (price: number, f: () => void) => {
       s.money -= price;
       this.host.coin();
@@ -948,13 +957,15 @@ export class Screens {
             }),
           ),
           h('h3', {}, 'Paint (free!)'),
+          !PAINTS.some((p) => p.color === paint) && h('p', {}, 'It has the paint that it came with.'),
           h(
             'div',
             { class: 'row' },
             ...PAINTS.map((p) =>
               h('button', {
-                class: `btn swatch`,
+                class: `btn swatch ${paint === p.color ? 'on' : ''}`,
                 'aria-label': `${p.name} paint`,
+                'aria-pressed': String(paint === p.color),
                 style: `background:#${p.color.toString(16).padStart(6, '0')}`,
                 onclick: again(() => {
                   s.colors[s.car] = p.color;

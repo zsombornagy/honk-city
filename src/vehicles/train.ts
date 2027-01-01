@@ -33,6 +33,8 @@ export class Train implements Ride {
   ];
   /** The journey says what is next. */
   dial = '';
+  /** It is time to brake. */
+  hurry = false;
   /** Metres that it has rolled in its life, backwards less. */
   rolled = 0;
   private readonly mesh = new TrainMesh();

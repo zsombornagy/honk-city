@@ -37,11 +37,23 @@ interface Step {
 
 const IN_MENUS = 'It may be one that does something else while you drive.';
 
-/** In the words of the picture below, where every button and slider has its number. */
-function where(b: AnyBinding | undefined): string {
+/**
+ * In the words of the picture below, where every button and slider has its number. Every device counts from 0, so with
+ * more than one of them it also says whose number that is.
+ */
+export function where(b: AnyBinding | undefined, all: Bindings): string {
   if (!b) return 'nothing';
-  if (!('kind' in b) || b.kind === 'axis') return `slider ${b.index}`;
-  return b.kind === 'hat' ? 'cross' : `button ${b.index}`;
+  const number =
+    !('kind' in b) || b.kind === 'axis' ? `slider ${b.index}` : b.kind === 'hat' ? 'cross' : `button ${b.index}`;
+  return `${number}${deviceOf(b, all)}`;
+}
+function deviceOf(b: AnyBinding, { steer, gas, brake, clutch, gears, actions }: Bindings) {
+  const key = ({ id, n }: AnyBinding) => `${id} ${n}`,
+    used = [steer, gas, brake, clutch, ...Object.values(gears), ...Object.values(actions)].filter((o) => !!o).map(key);
+  if (new Set([...used, key(b)]).size < 2) return '';
+  if (steer && key(steer) === key(b)) return ' of the wheel';
+  if (Object.values(gears).some((o) => o && key(o) === key(b))) return ' of the gear stick';
+  return [gas, brake, clutch].some((o) => o && key(o) === key(b)) ? ' of the pedals' : ' of another device';
 }
 function active(pads: PadFrame[], b: AnyBinding | undefined): boolean {
   if (!b) return false;
@@ -278,7 +290,7 @@ export class WheelSetup implements Learner {
     this.steps = this.makeSteps();
     this.rows = this.steps.map((step, i) => ({
       step,
-      row: button(`${step.name}: ${where(step.now(this.bindings))}`, () => this.only(i)),
+      row: button(`${step.name}: ${where(step.now(this.bindings), this.bindings)}`, () => this.only(i)),
     }));
     this.ask.replaceChildren(
       h('p', { id: 'note' }, note),
@@ -311,7 +323,7 @@ export class WheelSetup implements Learner {
     for (const s of lost) s.clear(this.bindings);
     this.save();
     const without = lost.length ? ` ${lost.map((s) => s.name).join(' and ')} had it before and needs a new one.` : '';
-    this.list(`✅ ${step.name}: ${where(now)}.${without}`, this.at);
+    this.list(`✅ ${step.name}: ${where(now, this.bindings)}.${without}`, this.at);
   }
   private save() {
     this.current = this.bindings;

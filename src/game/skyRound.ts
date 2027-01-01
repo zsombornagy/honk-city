@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { metresText } from '../core/text';
 import { RING_COINS, RING_RADIUS, ROUND_COINS, type SkyRing, skyRings } from '../rules/skyRings';
 import type { GameContext } from './context';
 
@@ -43,7 +44,7 @@ export class SkyRound {
   text({ x, z }: { x: number; z: number }) {
     const { next } = this,
       far = Math.round(Math.hypot(next.x - x, next.z - z) / 10) * 10;
-    return `Golden ring ${this.at + 1} of ${this.rings.length} · ${far} m`;
+    return `Golden ring ${this.at + 1} of ${this.rings.length} · ${metresText(far)}`;
   }
   start() {
     this.at = 0;
