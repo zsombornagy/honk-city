@@ -50,7 +50,9 @@ export function paint(geo: THREE.BufferGeometry, hex: number, own = false): THRE
 }
 
 /** Less high than this, it is a slab on the ground and no wall. */
-const LOW = 1;
+const LOW = 1,
+  /** So far under the top there is neither shade nor rain. */
+  FAR_UP = 100;
 
 /** Melts shapes with the same attributes into one. Only walls have `ends`, counted from 1: 0 says that this is none. */
 function melt(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -98,6 +100,8 @@ export class Batch {
   private parts: THREE.BufferGeometry[] = [];
   /** Applied to everything that is added: where the current building stands. */
   at = new THREE.Matrix4();
+  /** Height of the ground at the house that is being built. Walls without a house, such as the piers of a bridge, have none. */
+  foot?: number;
 
   origin(x: number, y: number, z: number, yaw = 0) {
     this.at.makeRotationY(yaw).setPosition(x, y, z);
@@ -167,15 +171,30 @@ export class Batch {
         flat = Math.abs(n.getY(i)) > 0.5;
       uv.setXY(i, uv.getX(i) * count(side ? d : w), uv.getY(i) * (flat ? count(d) : count(h)));
     }
-    if (h > LOW) this.measure(g, h, y);
+    if (h > LOW && this.foot !== undefined) this.measure(g, h, y, this.foot);
     return this.add(g, hex, x, y + h / 2, z);
   }
-  /** Tells every corner of a wall how high it is over the ground, and how far under the top of the wall: rain and dirt go by that. */
-  private measure(g: THREE.BufferGeometry, h: number, from: number) {
+  /**
+   * Tells every corner of a wall how high it is over the ground of its house, and how far under the top of the wall: rain and dirt go by that.
+   * `y` is its lower edge where the work is, and that may be a roof.
+   */
+  private measure(g: THREE.BufferGeometry, h: number, y: number, foot: number) {
     const at = g.attributes.position,
+      from = this.at.elements[13] + y - foot,
       ends = new Float32Array(at.count * 2);
     for (let i = 0; i < at.count; i++) ends.set([at.getY(i) + h / 2 + from + 1, h / 2 - at.getY(i) + 1], i * 2);
     g.setAttribute('ends', new THREE.BufferAttribute(ends, 2));
+    this.latest = g;
+  }
+  /** The latest wall. */
+  private latest?: THREE.BufferGeometry;
+  /** A gable stands on the latest wall, on the two sides that look along x where the work is. Nothing sticks out there: the wall goes on. */
+  goesOnUp() {
+    const { normal, ends } = this.latest?.attributes ?? {};
+    if (!ends) return;
+    const [x, , z] = this.at.elements;
+    for (let i = 0; i < ends.count; i++)
+      if (Math.abs(normal.getX(i) * x + normal.getZ(i) * z) > 0.9) ends.setY(i, FAR_UP);
   }
   /** Lies on the ground: the picture is laid over it from above. */
   ground(hex: number, geo: THREE.BufferGeometry, x = 0, y = 0, z = 0, cell = TILE) {

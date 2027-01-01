@@ -478,7 +478,7 @@ const WALL = `
       float dirt = smoothstep(0.5, 0.95, streaks) * 0.1;
       vec3 worn = vec3(1.0);
       if (vEnds.x > 0.5) {
-        float up = vEnds.x - 1.0, down = vEnds.y - 1.0, patchy = texture2D(noise, along * vec2(0.21, 0.05)).a;
+        float up = max(0.0, vEnds.x - 1.0), down = vEnds.y - 1.0, patchy = texture2D(noise, along * vec2(0.21, 0.05)).a;
         // Splashes from the street: dark and a little cool, and not everywhere equally high
         worn = mix(worn, vec3(0.66, 0.69, 0.74), exp(-up / (0.22 + 0.5 * patchy)) * 0.75);
         // The shade of whatever sticks out above the wall
@@ -486,6 +486,9 @@ const WALL = `
         // Where rain runs over the edge it leaves a few long stripes.
         float drips = smoothstep(0.6, 0.76, texture2D(noise, vec2(along.x * 0.31, 0.37)).a);
         worn *= 1.0 - 0.2 * drips * exp(-down / (1.2 + 2.6 * patchy));
+      } else {
+        // No house: the piers of bridges, damp near the sea
+        dirt += smoothstep(2.4, 0.1, vWorld.y + age * 1.2) * 0.3;
       }
       diffuseColor.rgb *= (0.9 + 0.2 * age) * mix(vec3(1.0), worn * (1.0 - dirt), step(0.05, tint));`;
 /**

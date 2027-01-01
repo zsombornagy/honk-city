@@ -92,8 +92,9 @@ dissolves from 120 to 165 m.
 
 **Walls have a story.** `Batch.wall` tells every corner how far the foot and the top of its wall are away (`ends`), and the shader of all walls goes by that
 (`WALL` in `src/graphics/textures.ts`): a darker foot where the street splashes, a shade under whatever sticks out at the top, and here and there a few
-stripes where rain runs down. It costs no extra parts. Before, the foot was measured from the sea, so no village on a hill had one. A house
-needs nothing for it, as long as its `y` counts from its own ground.
+stripes where rain runs down. It costs no extra parts. The height counts from the ground of the house (`Batch.foot`, set by `Architect.build`), so a window on a roof has no
+splashes from the street. Under a gable the wall goes on upwards and has no shade there (`goesOnUp`). Walls without a house, such as the piers of bridges, are
+only damp near the sea.
 
 **Doors can be found.** `Architect.lobby` is the way into a tall house: a frame, two glass doors, light and plants. A shop with `corner` has a shop window and an awning
 around that corner, and its plain side faces the yard. The plan says which ones those are (`src/world/plan/blocks.ts`).

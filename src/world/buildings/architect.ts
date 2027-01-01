@@ -22,6 +22,8 @@ export class Architect {
   private batches = new Map<string, Batch>();
   private matrix = new THREE.Matrix4();
   private signs: THREE.Mesh[] = [];
+  /** Height of the ground at the building at work. */
+  private ground = 0;
   /** Belongs to the building at work, so a house never changes when another one does. */
   rng: Rng = Math.random;
 
@@ -33,6 +35,7 @@ export class Architect {
       this.batches.set(name, b);
     }
     b.at = this.matrix;
+    b.foot = this.ground;
     return b;
   }
   get plain() {
@@ -473,6 +476,7 @@ export class Architect {
   }
   /** The two pointed walls under a gable roof whose ridge runs along x. */
   gables(wall: Batch, color: number, w: number, h: number, d: number, y: number) {
+    wall.goesOnUp();
     for (const s of [1, -1])
       wall.poly(color, [
         [(s * w) / 2, y, (s * d) / 2],
@@ -508,11 +512,8 @@ export class Architect {
   }
 
   build(b: Building, draw: DrawBuilding) {
-    this.stand(
-      new THREE.Matrix4()
-        .makeRotationY(YAW[b.facing] + (b.yaw ?? 0))
-        .setPosition(b.x, b.y === undefined ? KERB + 0.06 : b.y + 0.05, b.z),
-    );
+    this.ground = b.y === undefined ? KERB + 0.06 : b.y + 0.05;
+    this.stand(new THREE.Matrix4().makeRotationY(YAW[b.facing] + (b.yaw ?? 0)).setPosition(b.x, this.ground, b.z));
     this.rng = makeRng(Math.round(b.x * 13 + b.z * 7919));
     draw(this, b);
   }
