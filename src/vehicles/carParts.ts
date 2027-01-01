@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
-import { CAR_CATALOG, type CarDefinition, type CarId, type CarSpec, type Seat } from './catalog';
+import { CAR_CATALOG, type CarDefinition, type CarSpec, type Seat } from './catalog';
 import { BLACK, CHROME, PLASTIC } from './catalog/colors';
 import { interiorGeometry } from './interior';
 import {
@@ -14,8 +14,10 @@ import {
   pebble,
   tyreProfile,
 } from './loft';
+import { longer, plainOf, shapeName, stretchedZ } from './stretch';
 
-export const axlesOf = (spec: CarSpec) => [-spec.length * 0.32, spec.length * 0.32];
+export const axlesOf = (spec: CarSpec) =>
+  [-1, 1].map((end) => stretchedZ(end * plainOf(spec).length * 0.32, spec.stretch));
 
 export interface CarParts {
   shell: THREE.BufferGeometry;
@@ -33,7 +35,7 @@ export interface CarParts {
   interior: THREE.BufferGeometry;
   seat: Seat;
 }
-const cache = new Map<CarId, CarParts>();
+const cache = new Map<string, CarParts>();
 
 /** A car as separate shapes, before they are merged. */
 export interface CarDrawing {
@@ -361,10 +363,30 @@ function drawWheel(spec: CarSpec) {
   return { wheel: tyre.geometry()!, rim: hub.geometry()! };
 }
 
+/** The same car as a limousine. Its wheels stay round. */
+function longParts({ wheel, rim, seat, ...shapes }: CarParts, more: number): CarParts {
+  const long = Object.fromEntries(
+      Object.entries(shapes).map(([name, g]) => [name, g && longer(g, more)]),
+    ) as typeof shapes,
+    [x, y, z] = seat.eye,
+    { cowl, header } = seat;
+  return {
+    ...long,
+    wheel,
+    rim,
+    seat: { ...seat, eye: [x, y, stretchedZ(z, more)], cowl: stretchedZ(cowl, more), header: stretchedZ(header, more) },
+  };
+}
 /** All cars of a kind share their shapes, only the paint differs. */
 export function carParts(spec: CarSpec): CarParts {
-  const known = cache.get(spec.id);
+  const name = shapeName(spec),
+    known = cache.get(name);
   if (known) return known;
+  if (spec.stretch) {
+    const all = longParts(carParts(plainOf(spec)), spec.stretch);
+    cache.set(name, all);
+    return all;
+  }
   const { cabin, eyeLevel, seat } = CAR_CATALOG[spec.id],
     drawing = drawCar(spec),
     { top } = drawing;
@@ -384,6 +406,6 @@ export function carParts(spec: CarSpec): CarParts {
     interior: interiorGeometry(spec, place),
     seat: place,
   };
-  cache.set(spec.id, all);
+  cache.set(name, all);
   return all;
 }

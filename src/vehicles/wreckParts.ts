@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Batch } from '../graphics/batch';
 import { carParts, drawCar, mirrorAt } from './carParts';
-import { CAR_CATALOG, type CarId, type CarSpec } from './catalog';
+import { CAR_CATALOG, type CarSpec } from './catalog';
 import { CHROME } from './catalog/colors';
 import { drawSeats } from './interior';
 import { GLASS, pebble } from './loft';
+import { longer, plainOf, shapeName, stretchedZ } from './stretch';
 
 export type PieceId =
   'bonnet' | 'boot' | 'doorLeft' | 'doorRight' | 'bumperFront' | 'bumperBack' | 'mirrorLeft' | 'mirrorRight';
@@ -45,7 +46,7 @@ export interface WreckParts {
 }
 
 type FaceTest = (x: number, y: number, z: number, material: number) => boolean;
-const cache = new Map<CarId, WreckParts>();
+const cache = new Map<string, WreckParts>();
 const MIDDLE = new THREE.Vector3(),
   CORNER = new THREE.Vector3();
 
@@ -105,9 +106,38 @@ function cut(g: THREE.BufferGeometry, test: FaceTest): [taken: THREE.BufferGeome
 const filled = (g: THREE.BufferGeometry) => g.index!.count > 0;
 
 /** The same car as in `carParts`, sawn into the pieces that a crash tears off. Made once for every kind of car. */
+/** The pieces of a limousine: every place along the car moves as the whole car does. */
+function longWreck({ rest, panes, pieces, innards }: WreckParts, more: number): WreckParts {
+  const shapes = <T extends Shapes>(all: T): T =>
+      Object.fromEntries(
+        Object.entries(all).map(([name, g]) => [
+          name,
+          Array.isArray(g)
+            ? g.map((one) => longer(one, more))
+            : g instanceof THREE.BufferGeometry
+              ? longer(g, more)
+              : g,
+        ]),
+      ) as T,
+    moved = ({ x, y, z }: THREE.Vector3) => new THREE.Vector3(x, y, stretchedZ(z, more));
+  return {
+    rest: shapes(rest),
+    panes: panes.map(({ side, shape }) => ({ side, shape: longer(shape, more) })),
+    pieces: Object.fromEntries(
+      Object.entries(pieces).map(([id, p]) => [id, { ...shapes(p), hinge: moved(p.hinge), middle: moved(p.middle) }]),
+    ),
+    innards: longer(innards, more),
+  };
+}
 export function wreckParts(spec: CarSpec): WreckParts {
-  const known = cache.get(spec.id);
+  const name = shapeName(spec),
+    known = cache.get(name);
   if (known) return known;
+  if (spec.stretch) {
+    const long = longWreck(wreckParts(plainOf(spec)), spec.stretch);
+    cache.set(name, long);
+    return long;
+  }
   const { panels, body, cabin, mirrors } = CAR_CATALOG[spec.id],
     car = drawCar(spec),
     { top, width, front, back } = car;
@@ -294,7 +324,7 @@ export function wreckParts(spec: CarSpec): WreckParts {
     pieces,
     innards: innards(spec, top, width),
   };
-  cache.set(spec.id, parts);
+  cache.set(name, parts);
   return parts;
 }
 

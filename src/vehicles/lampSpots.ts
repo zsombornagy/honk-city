@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { carParts } from './carParts';
 import type { CarSpec } from './catalog';
+import { shapeName } from './stretch';
 
 /** Where the lamps of a car are: `side` metres left and right of the middle, height, and how far in front. */
 export interface LampSpot {
@@ -30,12 +31,12 @@ function middle(g: THREE.BufferGeometry, end: 1 | -1, half: number): LampSpot {
   return n ? { side: sum.side / n, y: sum.y / n, z: sum.z / n } : { side: half * 0.35, y: 0.7, z: half * end };
 }
 export function lampSpots(spec: CarSpec) {
-  let spots = known.get(spec.id);
+  let spots = known.get(shapeName(spec));
   if (!spots) {
     const { lamps, brakes } = carParts(spec),
       half = spec.length / 2;
     spots = { head: middle(lamps, 1, half), tail: middle(brakes, -1, half) };
-    known.set(spec.id, spots);
+    known.set(shapeName(spec), spots);
   }
   return spots;
 }

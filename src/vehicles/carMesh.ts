@@ -3,6 +3,7 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
+import { makeExtras } from './extras';
 import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
 import {
@@ -19,6 +20,7 @@ import {
   underneath,
 } from './materials';
 import { NO_PAINT } from './splats';
+import { stretchedZ } from './stretch';
 import { type Crash, type Extra, type Ride, Wreck } from './wreck';
 import type { PieceId } from './wreckParts';
 
@@ -71,6 +73,8 @@ export class CarMesh {
   private readonly interior: THREE.Mesh;
   private readonly spot: THREE.Mesh;
   private readonly seat: Seat;
+  /** Something on the roof that turns. */
+  private readonly spins?: THREE.Object3D;
   private inside?: Cockpit;
 
   constructor(
@@ -117,6 +121,13 @@ export class CarMesh {
     this.spot.position.y = 0.025;
     this.root.add(this.spot);
 
+    const extras = makeExtras(spec, p, this.paint);
+    for (const o of extras?.body ?? []) {
+      this.whole.push(o);
+      this.body.add(o);
+    }
+    for (const o of extras?.road ?? []) this.root.add(o);
+    this.spins = extras?.spins;
     const { wheels, antenna } = CAR_CATALOG[spec.id],
       x = spec.width / 2 - wheels.inset;
     for (const sx of [-1, 1])
@@ -125,7 +136,7 @@ export class CarMesh {
           spin = new THREE.Group(),
           tyre = new THREE.Mesh(p.wheel, detail);
         tyre.castShadow = true;
-        spin.add(tyre, new THREE.Mesh(p.rim, shiny));
+        spin.add(tyre, new THREE.Mesh(p.rim, extras?.rims ?? shiny));
         hub.position.set(sx * x, spec.wheelRadius, z);
         hub.add(spin);
         this.wheels.push({ hub, spin, front: z > 0 });
@@ -135,9 +146,11 @@ export class CarMesh {
       // It swings while driving.
       this.antenna = new THREE.Mesh(antennaShape(), detail);
       this.antenna.castShadow = this.antenna.receiveShadow = true;
-      this.antenna.position.set(...antenna);
+      const [ax, ay, az] = antenna;
+      this.antenna.position.set(ax, ay, stretchedZ(az, spec.stretch));
       this.body.add(this.antenna);
     }
+    this.tilt.z = this.body.position.y = spec.lift ?? 0;
     this.root.add(this.body);
   }
 
@@ -241,7 +254,9 @@ export class CarMesh {
     if (corner) this.lean = corner;
     this.sag += ((corner ? 1 : 0) - this.sag) * Math.min(1, dt * 9);
     const drop = this.sag * this.spec.wheelRadius;
-    this.tilt.set(-drop * 0.13, -this.lean * drop * 0.36, -drop * 0.22);
+    this.tilt.set(-drop * 0.13, -this.lean * drop * 0.36, (this.spec.lift ?? 0) - drop * 0.22);
+    // The wind turns it, and a little of it is always there.
+    if (this.spins) this.spins.rotation.y += (1.5 + Math.abs(speed) * 1.1) * dt;
     this.wreck?.update(dt, { speed, yawRate, time } satisfies Ride);
     // A wreck warns the others.
     const blink = broken && Math.sin(time * 9) > 0;

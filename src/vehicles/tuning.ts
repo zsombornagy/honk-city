@@ -1,5 +1,6 @@
 import type { EngineVoice } from '../audio/engineModel';
 import type { CarSpec } from './catalog/types';
+import { itemsOf, LOOKS, type LookShelf, lookOf, type Style } from './looks';
 
 /** What parts change about how a car drives, beside the numbers that every car has. 1 is as usual, and 0 for what is usually not there. */
 export interface Tune {
@@ -148,6 +149,7 @@ export const TUNING: readonly Group[] = [
         good: 'A bit more hold in fast bends',
         bad: 'A bit less top speed',
         fit(spec, tune) {
+          spec.wing = 'lip';
           tune.downforce += 0.25;
           spec.air = (spec.air ?? 1) * 1.18;
           faster(spec, 0.985);
@@ -158,6 +160,7 @@ export const TUNING: readonly Group[] = [
         good: 'Fast bends, as if on rails',
         bad: 'The wind holds it back',
         fit(spec, tune) {
+          spec.wing = 'wing';
           tune.downforce += 0.42;
           spec.air = (spec.air ?? 1) * 2.1;
           faster(spec, 0.955);
@@ -168,6 +171,7 @@ export const TUNING: readonly Group[] = [
         good: 'The most hold there is at speed',
         bad: 'As fast as a barn door',
         fit(spec, tune) {
+          spec.wing = 'barn';
           tune.downforce += 0.75;
           spec.air = (spec.air ?? 1) * 3.4;
           faster(spec, 0.89);
@@ -187,6 +191,7 @@ export const TUNING: readonly Group[] = [
         good: 'Calm and quick in bends',
         bad: 'Gets stuck in every meadow',
         fit(spec, tune) {
+          spec.lift = -0.07;
           spec.grip *= 1.07;
           tune.softGrip *= 0.85;
           tune.softDrag *= 1.6;
@@ -197,6 +202,7 @@ export const TUNING: readonly Group[] = [
         good: 'Drives over everything',
         bad: 'Leans like a ship in bends',
         fit(spec, tune) {
+          spec.lift = 0.2;
           spec.grip *= 0.9;
           tune.softGrip *= 1.3;
           tune.softDrag *= 0.45;
@@ -265,7 +271,8 @@ export const TUNING: readonly Group[] = [
         good: 'Very calm at speed, and everybody looks',
         bad: 'No bend is wide enough',
         fit(spec, tune) {
-          spec.length *= 1.45;
+          spec.stretch = spec.length * 0.45;
+          spec.length += spec.stretch;
           spec.mass *= 1.3;
           spec.power *= 0.95;
           tune.downforce += 0.14;
@@ -278,19 +285,47 @@ export const TUNING: readonly Group[] = [
   },
 ];
 /** Which part of each group is in a car. What is not there is as usual. */
-export type Setup = Partial<Record<PartGroup, string>>;
+export type Setup = Partial<Record<PartGroup, string>> & Style;
 export const partOf = (group: Group, setup: Setup): Part =>
   group.parts.find((p) => p.id === setup[group.id]) ?? group.parts[0];
 /** Nothing was changed. */
 export const isUsual = (setup: Setup): boolean => TUNING.every((g) => partOf(g, setup) === g.parts[0]);
 
+/** Only what is really chosen: an empty style is none. */
+const chosenLooks = (style: Style): Style | undefined => {
+  const chosen = LOOKS.filter((shelf) => lookOf(shelf, style) !== shelf.looks[0]).map((shelf) => [
+    shelf.id,
+    style[shelf.id],
+  ]);
+  return chosen.length ? Object.fromEntries(chosen) : undefined;
+};
 /** The car with these parts. Without any it is the very same object, so nothing at all is different. */
 export function tuned(spec: CarSpec, setup: Setup = {}): CarSpec {
-  if (isUsual(setup)) return spec;
-  const car: CarSpec = { ...spec, tune: undefined },
+  const style = chosenLooks(setup);
+  if (isUsual(setup)) return style ? { ...spec, style } : spec;
+  const car: CarSpec = { ...spec, style },
     tune = { ...USUAL_TUNE };
   for (const group of TUNING) partOf(group, setup).fit(car, tune);
   // Only what the physics has to ask about.
   car.tune = tune;
   return car;
 }
+/** All shelves of the shop, in their order. The order counts: `packSetup` writes places in it. */
+export const SHELVES: readonly (Group | LookShelf)[] = [...TUNING, ...LOOKS];
+/** What is in a car as a few digits, for other computers: one for each shelf. */
+export const packSetup = (setup: Setup): string => {
+  const places = SHELVES.map((shelf) =>
+    Math.max(
+      0,
+      itemsOf(shelf).findIndex((i) => i.id === setup[shelf.id]),
+    ),
+  );
+  return places.some(Boolean) ? places.join('') : '';
+};
+export const readSetup = (text: string): Setup =>
+  Object.fromEntries(
+    SHELVES.flatMap((shelf, i) => {
+      const item = itemsOf(shelf)[Number(text[i] ?? 0)];
+      return item && item !== itemsOf(shelf)[0] ? [[shelf.id, item.id]] : [];
+    }),
+  );

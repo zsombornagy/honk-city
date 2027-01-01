@@ -111,6 +111,9 @@ How a car moves and looks. See [driving.md](driving.md).
 | `planeShapes.ts` | The shapes of the jet and of the seaplane |
 | `splats.ts` | Blots of paint that stick to a plane or a car, until it is washed |
 | `tuning.ts` | The parts of the tuning shop, and what each of them changes about a car |
+| `looks.ts` | What only looks good: rims, stripes, light below the car, things on the roof |
+| `extras.ts` | The shapes of spoilers, stripes and whatever else was put onto a car |
+| `stretch.ts` | Makes a limousine of any car: everything in front goes further to the front, and everything behind further back |
 | `ride.ts` | What the game has to know about anything that is driven instead of a car |
 | `train.ts` | The train: engine, tender and coaches on their rails, and what is solid of them |
 | `trainDriver.ts` | Drives the train while the player does not |

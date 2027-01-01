@@ -135,15 +135,15 @@ For two to four players in one room. What is missing of four, the computer can p
 
 Every part has a good side and a bad side. So there is no best car, only one that fits what somebody wants to do: race, climb, play ball, crash or look silly.
 
-- [~] Engine: a strong one is fast but heavy in the nose and spins its wheels, an electric one starts like a rocket but has a low top speed, a small one is slow but makes the car light and nimble.
-- [~] Tyres: racing tyres hold on the road and slip on grass, big ones climb everything and are slow in bends, hard ones slide beautifully and stop late.
-- [~] Spoiler: presses the car onto the road in fast bends, and costs top speed. Small, large and ridiculous.
-- [~] Springs: low is calm in bends and bumps on every kerb, high climbs and jumps well and leans over.
-- [~] Gears: short ones start quickly and end early, long ones are slow to start and go on for ever.
-- [~] Body: light breaks sooner and is pushed around, armoured is slow and pushes the others. And every car can be stretched into a limousine: very calm, and no bend is wide enough.
-- [ ] To look at: rims, stripes and stickers, neon light below, exhausts, a hat on the roof. They change nothing and cost little.
+- [x] Engine: a strong one is fast but heavy in the nose and spins its wheels, an electric one starts like a rocket but has a low top speed, a small one is slow but makes the car light and nimble.
+- [x] Tyres: racing tyres hold on the road and slip on grass, big ones climb everything and are slow in bends, hard ones slide beautifully and stop late.
+- [x] Spoiler: presses the car onto the road in fast bends, and costs top speed. Small, large and ridiculous.
+- [x] Springs: low is calm in bends and bumps on every kerb, high climbs and jumps well and leans over.
+- [x] Gears: short ones start quickly and end early, long ones are slow to start and go on for ever.
+- [x] Body: light breaks sooner and is pushed around, armoured is slow and pushes the others. And every car can be stretched into a limousine: very calm, and no bend is wide enough.
+- [x] To look at: rims, stripes and stickers, neon light below, exhausts, a hat on the roof. They change nothing and cost little.
 - [ ] The weight also counts with the ball in the stadium: a heavy car pushes it harder.
-- [ ] Parts cost coins. Bars show before one buys what gets better and what gets worse, and a test drive is free. Each car keeps its own parts.
+- [~] Parts cost coins. Bars show before one buys what gets better and what gets worse, and a test drive is free. Each car keeps its own parts.
 - [ ] Others in the room see all of it. For races one can agree on cars without tuning.
 - [x] A test drives every mix of parts around the same courses: none may win everywhere.
 - [ ] Code review, checks, release.

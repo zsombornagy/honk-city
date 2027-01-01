@@ -1,0 +1,207 @@
+import * as THREE from 'three';
+import { Batch } from '../graphics/batch';
+import type { CarParts } from './carParts';
+import type { CarSpec } from './catalog';
+import { LOOKS, type LookGroup, lookOf } from './looks';
+import { detail } from './materials';
+import { NO_PAINT } from './splats';
+
+const lookColor = (spec: CarSpec, group: LookGroup) =>
+  lookOf(LOOKS.find((s) => s.id === group)!, spec.style ?? {}).color;
+const DOWN = new THREE.Vector3(0, -1, 0),
+  FROM = new THREE.Vector3(),
+  RAY = new THREE.Raycaster();
+
+/** The height of the body and the cabin at a place, or undefined beside the car. */
+function surfaceOf({ shell, cabin }: CarParts) {
+  const any = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+    solid = [shell, cabin].filter((g) => g !== undefined).map((g) => new THREE.Mesh(g, any));
+  return (x: number, z: number): number | undefined => {
+    RAY.set(FROM.set(x, 9, z), DOWN);
+    return RAY.intersectObjects(solid, false)[0]?.point.y;
+  };
+}
+type Surface = ReturnType<typeof surfaceOf>;
+
+/** Two ribbons from the nose over the roof to the tail. They lie on the car wherever that goes. */
+function stripes(at: Surface, length: number, color: number): THREE.Mesh {
+  const pos: number[] = [],
+    index: number[] = [],
+    steps = Math.round(length * 14);
+  for (const middle of [-0.27, 0.27]) {
+    let last = -1;
+    for (let i = 0; i <= steps; i++) {
+      const z = (i / steps - 0.5) * length * 0.985,
+        heights = [-0.13, 0.13].map((dx) => at(middle + dx, z));
+      if (heights.includes(undefined)) {
+        last = -1;
+        continue;
+      }
+      const first = pos.length / 3;
+      for (const [k, dx] of [-0.13, 0.13].entries()) pos.push(middle + dx, heights[k]! + 0.014, z);
+      if (last >= 0) index.push(last, first, last + 1, last + 1, first, first + 1);
+      last = first;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return new THREE.Mesh(
+    g,
+    new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.3,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+  );
+}
+
+const BLACK = 0x1d1f24;
+function spoiler(kind: string, at: Surface, { length, width }: CarSpec, paint: THREE.Material): THREE.Object3D[] {
+  let z = -length / 2 + 0.28;
+  while (at(0, z) === undefined && z < 0) z += 0.05;
+  const y = at(0, z) ?? 0.8,
+    legs = new Batch(),
+    [wide, high, deep, thick] = {
+      lip: [0.84, 0.07, 0.26, 0.05],
+      wing: [0.96, 0.42, 0.4, 0.05],
+      barn: [1.25, 0.85, 0.85, 0.08],
+    }[kind] ?? [0.8, 0.1, 0.3, 0.05];
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(width * wide, thick, deep).rotateX(kind === 'lip' ? 0.3 : 0.2),
+    paint,
+  );
+  plate.position.set(0, y + high, z);
+  for (const s of [-1, 1]) {
+    legs.box(BLACK, 0.06, high, 0.16, s * width * 0.3, y, z);
+    // Plates at both ends, as racing cars have them
+    if (kind !== 'lip')
+      legs.box(BLACK, 0.045, 0.26 * (kind === 'barn' ? 2 : 1), deep * 1.1, (s * width * wide) / 2, y + high - 0.1, z);
+  }
+  if (kind === 'barn')
+    // It is a real barn door, with boards and a cross.
+    for (const k of [-2, -1, 0, 1, 2])
+      legs.box(0x8a6242, 0.05, 0.02, deep * 0.96, (k * width * wide) / 5.4, y + high + thick * 0.6, z);
+  const steel = new THREE.Mesh(legs.geometry()!, detail);
+  return [plate, steel];
+}
+
+/** Something silly on top. Returns what turns, if anything does. */
+function roofThing(kind: string, at: Surface): { things: THREE.Object3D[]; spins?: THREE.Object3D } {
+  // The highest place near the middle
+  let z = 0;
+  for (let k = -1.2; k <= 0.8; k += 0.1) if ((at(0, k) ?? 0) > (at(0, z) ?? 0) + 0.01) z = k;
+  const y = (at(0, z) ?? 1.2) - 0.01,
+    b = new Batch();
+  if (kind === 'hat') {
+    b.cylinder(BLACK, 0.42, 0.42, 0.04, 0, y, z, 28).cylinder(BLACK, 0.29, 0.26, 0.46, 0, y + 0.03, z, 28);
+    b.cylinder(0xd23a2c, 0.272, 0.268, 0.09, 0, y + 0.05, z, 28);
+  } else if (kind === 'crown') {
+    b.add(new THREE.CylinderGeometry(0.34, 0.29, 0.2, 24, 1, true), 0xffc23a, 0, y + 0.11, z);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.add(new THREE.ConeGeometry(0.085, 0.2, 6), 0xffc23a, Math.sin(a) * 0.325, y + 0.28, z + Math.cos(a) * 0.325);
+      b.ball(i % 2 ? 0xe0352b : 0x3aa0ff, 0.045, Math.sin(a) * 0.325, y + 0.4, z + Math.cos(a) * 0.325, 8);
+    }
+  } else if (kind === 'pizza') {
+    b.cylinder(0xe0a458, 0.56, 0.54, 0.07, 0, y, z, 32).cylinder(0xf6cf5a, 0.48, 0.48, 0.02, 0, y + 0.065, z, 32);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        r = 0.1 + (i % 4) * 0.095;
+      b.cylinder(0xc8392b, 0.07, 0.07, 0.02, Math.sin(a) * r, y + 0.08, z + Math.cos(a) * r, 12);
+    }
+  } else if (kind === 'fin') {
+    const shape = new THREE.Shape([
+      new THREE.Vector2(0.42, 0),
+      new THREE.Vector2(0.1, 0.36),
+      new THREE.Vector2(-0.3, 0.6),
+      new THREE.Vector2(-0.22, 0.28),
+      new THREE.Vector2(-0.34, 0),
+    ]);
+    b.add(
+      new THREE.ExtrudeGeometry(shape, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelSize: 0.03,
+        bevelThickness: 0.03,
+        bevelSegments: 2,
+      })
+        .translate(0, 0, -0.03)
+        .rotateY(-Math.PI / 2),
+      0x5f6b78,
+      0,
+      y,
+      z,
+    );
+  } else {
+    b.cylinder(0xd23a2c, 0.3, 0.34, 0.12, 0, y, z, 24).cylinder(0x8d949b, 0.03, 0.03, 0.22, 0, y + 0.1, z, 8);
+    const blades = new Batch();
+    for (const s of [-1, 1]) blades.soft(s > 0 ? 0xffc23a : 0x3aa0ff, 0.44, 0.025, 0.12, s * 0.24, 0, 0, 0.01);
+    const spins = new THREE.Mesh(blades.geometry()!, detail);
+    spins.position.set(0, y + 0.33, z);
+    return { things: [new THREE.Mesh(b.geometry()!, detail), spins], spins };
+  }
+  return { things: [new THREE.Mesh(b.geometry()!, detail)] };
+}
+
+/** A soft light on the road, around the shadow of the car. */
+function glow({ length, width }: CarSpec, color: number): THREE.Mesh {
+  const g = new THREE.PlaneGeometry(width * 2.3, length * 1.5, 12, 12).rotateX(-Math.PI / 2),
+    at = g.attributes.position,
+    c = new THREE.Color(color),
+    colors: number[] = [];
+  for (let i = 0; i < at.count; i++) {
+    // Brightest below the sills, and nothing at the edge
+    const d = Math.hypot(at.getX(i) / (width * 1.15), at.getZ(i) / (length * 0.75)),
+      light = Math.max(0, 1 - d) ** 1.2;
+    colors.push(c.r * light, c.g * light, c.b * light);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const mesh = new THREE.Mesh(
+    g,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  mesh.name = NO_PAINT;
+  mesh.position.y = 0.05;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+export interface Extras {
+  /** On the body, and on the road below the car. */
+  body: THREE.Object3D[];
+  road: THREE.Object3D[];
+  spins?: THREE.Object3D;
+  rims?: THREE.Material;
+}
+/** Everything that somebody has put onto this car in the tuning shop. Nothing for a car as it comes. */
+export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material): Extras | undefined {
+  const { style = {}, wing } = spec;
+  if (!wing && !Object.keys(style).length) return undefined;
+  const at = surfaceOf(parts),
+    extras: Extras = { body: [], road: [] },
+    stripe = lookColor(spec, 'stripes'),
+    neon = lookColor(spec, 'neon'),
+    rims = lookColor(spec, 'rims');
+  if (stripe !== undefined) extras.body.push(stripes(at, spec.length, stripe));
+  if (wing) extras.body.push(...spoiler(wing, at, spec, paint));
+  if (style.roof && style.roof !== 'usual') {
+    const { things, spins } = roofThing(style.roof, at);
+    extras.body.push(...things);
+    extras.spins = spins;
+  }
+  if (neon !== undefined) extras.road.push(glow(spec, neon));
+  if (rims !== undefined)
+    extras.rims = new THREE.MeshStandardMaterial({ color: rims, roughness: 0.25, metalness: 0.55 });
+  for (const o of extras.body) if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+  return extras;
+}

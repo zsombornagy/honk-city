@@ -1,6 +1,7 @@
 import type { EngineVoice } from '../../audio/engineModel';
 import type { Batch } from '../../graphics/batch';
 import type { BodyShape, CabinShape } from '../loft';
+import type { Style } from '../looks';
 import type { Tune } from '../tuning';
 
 export type CarId =
@@ -51,6 +52,13 @@ export interface CarSpec {
   mass: number;
   /** What the parts of the tuning shop change. A car as it comes has none. */
   tune?: Tune;
+  /** So many metres of the length were put in between, for a limousine. */
+  stretch?: number;
+  /** Which spoiler, and how much higher the springs hold the body, in metres. */
+  wing?: string;
+  lift?: number;
+  /** What only looks good. */
+  style?: Style;
   /** Grass and sand do not slow it down. */
   offroad: boolean;
   engine: EngineVoice;
