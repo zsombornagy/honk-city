@@ -147,7 +147,8 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [x] Others in the room see all of it. For races one can agree on cars without tuning.
 - [x] A test drives every mix of parts around the same courses: none may win everywhere.
 - [x] Code review: 10 findings.
-- [~] Fix them, each with a test, then all browser tests and pictures.
+- [x] All 10 fixed.
+- [~] A last look of the review, all browser tests again, and pictures.
 - [ ] Release.
 
 ## 2.26.0 · A city that seems alive

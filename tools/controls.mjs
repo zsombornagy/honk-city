@@ -377,17 +377,17 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
   assert(!back.playing && /^Tuning/.test(back.title) && back.power === usual, JSON.stringify(back));
   // It is over when somebody does something else, and nobody is thrown into the shop then.
   await choose('Lightning Box', 'Test drive');
+  await page.evaluate(() => {
+    window.bench.run(3, undefined, false);
+    // As from the ring of the airport
+    window.bench.game.flyOff('stunt');
+  });
+  await page.waitForFunction(() => window.bench.riding && !window.bench.rescuing);
   const elsewhere = await page.evaluate(() => {
     const { bench } = window;
-    bench.run(3, undefined, false);
-    bench.boardPlane();
     bench.run(50, () => ({ gas: 0.3, lift: 0.1 }), false);
-    const seen = [
-      bench.playing,
-      bench.riding,
-      bench.game.player.trial === undefined,
-      bench.game.player.mesh.root.visible,
-    ];
+    const { trial, mesh } = bench.game.player,
+      seen = [bench.playing, bench.riding, trial === undefined, mesh.root.visible];
     bench.game.rides.leave();
     bench.openGarage();
     bench.game.screens.tuning();
