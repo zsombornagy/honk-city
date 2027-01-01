@@ -62,6 +62,9 @@ const SUDDEN = 1.2;
 const SUNK = 0.3;
 
 const GRAVITY = 14;
+/** Here a spoiler presses as much as its number says, in m/s. And faster than that no wheel spins any more. */
+const FAST = 40,
+  SPINS = 14;
 
 /**
  * An arcade car: the engine pushes along the car, the tyres remove sideways speed up to a limit, and
@@ -138,17 +141,33 @@ export class CarPhysics {
       const kind = this.ground.surface(this.x, this.z, this.y),
         under = UNDER_WHEEL[spec.offroad && kind !== 'ford' ? 'road' : kind];
       this.wading = kind === 'ford';
-      const grip = spec.grip * under.grip;
+      const { tune } = spec,
+        soft = kind !== 'road',
+        // A wing presses the car onto the road, the more the faster it is.
+        grip =
+          spec.grip *
+          under.grip *
+          (tune ? (soft ? tune.softGrip : 1) * (1 + tune.downforce * Math.min(2, (forward / FAST) ** 2)) : 1);
       if (hills) {
         const pull = this.pullOfTheSlope(input, forward);
         forward += pull.forward * dt;
         side += pull.side * dt;
       }
 
-      forward += drive.accel * dt;
-      const drag = 0.25 + under.drag + (this.wading ? WADES : AIR * (spec.air ?? 1)) * forward * forward;
+      // Wheels that spin: the rest of the power only makes smoke.
+      const fades = tune ? 1 - tune.fade * Math.min(1, Math.abs(forward) / spec.gears[spec.gears.length - 1]) ** 2 : 1,
+        wish = drive.accel > 0 ? drive.accel * fades : drive.accel,
+        push = tune && Math.abs(forward) < SPINS ? clamp(wish, -tune.traction, tune.traction) : wish;
+      forward += push * dt;
+      // Tyres for the road get stuck also on cars that are made for rough ground.
+      const stuck = soft && tune ? Math.max(0, tune.softDrag - 1) * 0.9 : 0,
+        drag =
+          0.25 +
+          stuck +
+          under.drag * (tune?.softDrag ?? 1) +
+          (this.wading ? WADES : AIR * (spec.air ?? 1)) * forward * forward;
       const stop =
-        drive.brake * 13 +
+        drive.brake * 13 * (tune?.brakes ?? 1) +
         (input.handbrake ? 5 : 0) +
         (drive.accel === 0 || forward * drive.accel < 0 ? 0.5 : 0) +
         drag;
@@ -156,7 +175,7 @@ export class CarPhysics {
 
       const sideGrip = (input.handbrake ? 0.3 : 1.25) * grip;
       side -= clamp(side * Math.min(1, 14 * dt), -sideGrip * dt, sideGrip * dt);
-      this.slip = Math.abs(side) + (drive.brake > 0.8 && Math.abs(forward) > 8 ? 2 : 0);
+      this.slip = Math.abs(side) + (drive.brake > 0.8 && Math.abs(forward) > 8 ? 2 : 0) + (push === wish ? 0 : 3);
 
       const maxAngle = steerLock(forward);
       const turn = (-forward * Math.tan(this.steer * maxAngle)) / (spec.length * 0.62);

@@ -1,6 +1,7 @@
 import type { EngineVoice } from '../../audio/engineModel';
 import type { Batch } from '../../graphics/batch';
 import type { BodyShape, CabinShape } from '../loft';
+import type { Tune } from '../tuning';
 
 export type CarId =
   | 'bean'
@@ -48,6 +49,8 @@ export interface CarSpec {
   wheelRadius: number;
   /** Heavier cars push traffic further. */
   mass: number;
+  /** What the parts of the tuning shop change. A car as it comes has none. */
+  tune?: Tune;
   /** Grass and sand do not slow it down. */
   offroad: boolean;
   engine: EngineVoice;
