@@ -11,7 +11,7 @@ Why it is built like this, and what else was possible, is in [together-decisions
 5. [Who owns what](#who-owns-what)
 6. [Showing what is somewhere else](#showing-what-is-somewhere-else)
 7. [Touching each other](#touching-each-other)
-8. [The two games](#the-two-games)
+8. [The two games](#the-games)
 9. [One frame, and one beat](#one-frame-and-one-beat)
 10. [When something goes wrong](#when-something-goes-wrong)
 11. [Trust and privacy](#trust-and-privacy)
@@ -55,7 +55,7 @@ flowchart TB
     track[track.ts<br>between two messages]
   end
   subgraph rules [src/rules]
-    match[together.ts<br>clock, winner, coins] --> referee[referee.ts<br>starts, stops, tells]
+    oneGame[games/<br>the rules of each game] --> match[together.ts<br>asks, waits, ends] --> referee[referee.ts<br>starts, stops, tells]
   end
   subgraph game [src/game/together]
     together[together.ts<br>only connects]
@@ -64,9 +64,9 @@ flowchart TB
     together --> bumps[bumps.ts] --> contact[contact.ts]
     together --> sharedWorld[sharedWorld.ts]
     together --> othersPolice[othersPolice.ts]
-    together --> matchPlay[matchPlay.ts] --> startPlaces[startPlaces.ts]
+    together --> matchPlay[matchPlay.ts] --> view[games/<br>how each game looks] --> startPlaces[startPlaces.ts]
   end
-  screens[src/ui/togetherScreens.ts]
+  screens[src/ui/togetherScreens.ts<br>src/ui/gameScreens.ts]
   lobby --> together
   track --> otherCar & othersPolice
   referee --> together
@@ -81,16 +81,19 @@ flowchart TB
 | `src/link/room.ts` | Numbers, who hears what, who is gone. Two classes: `HostRoom` and `GuestRoom` | PeerJS, the browser, the game |
 | `src/link/messages.ts` | The form of every message | What it is for |
 | `src/link/track.ts` | A moving point with a direction | Cars |
-| `src/rules/together.ts` | Rules of both games | Network, graphics, texts |
+| `src/rules/games/` | The rules of each game, one file for each | Other games, network, graphics |
+| `src/rules/together.ts` | What all games have in common | Which game it is |
 | `src/rules/referee.ts` | Which game may start, and when to tell how it stands | Who hears it |
 | `src/game/together/players.ts` | The cars of the others, names, who leads, who drives the train | What is sent |
 | `src/game/together/ownCar.ts` | How the own car becomes a message | Who hears it |
 | `src/game/together/bumps.ts` | When a bump is new | The formula (`contact.ts`) |
 | `src/game/together/sharedWorld.ts` | Traffic, train, time of day | Who leads. It is told |
 | `src/game/together/othersPolice.ts` | Police of others | |
-| `src/game/together/matchPlay.ts` | A game as one player sees it | The rules |
+| `src/game/together/matchPlay.ts` | The question, the start, the coins | Which game it is |
+| `src/game/together/games/` | How one game looks for a player | The rules |
 | `src/game/together/together.ts` | All of these, and the rest of the game | How any of them works |
-| `src/ui/togetherScreens.ts` | `TogetherView`: what a menu may see and press | Everything else |
+| `src/ui/togetherScreens.ts` | `TogetherView`: what the menu of the room may see and press | Everything else |
+| `src/ui/gameScreens.ts` | `GamesView`: which games there are, who could play, what was chosen | Any game by its name, except that a race has courses |
 
 The layers are checked by `tests/architecture.test.ts`. `link` may only use `core`.
 
@@ -294,7 +297,7 @@ Both computers see the same two cars, a moment apart. Each one moves **only its 
 Whoever hits a car that another computer drives sends it sliding at once on their own screen, and sends a `push` to the owner. For 0.35 s they do not
 believe news about this car, because the owner did not know of the bump yet. Then the owner's story is the true one for all.
 
-## The two games
+## The games
 
 `Match` (`src/rules/together.ts`) runs on the computer of the referee only, inside of `Referee`, which decides whether a wish is granted and when to tell the others. It gets the place, speed and counters of everybody and keeps one object, `MatchState`,
 which is sent as it is. `MatchPlay` is what each player sees of it. It reacts to a state and not to events, so it does not matter
@@ -313,13 +316,21 @@ stateDiagram-v2
   run --> ended: the same
 ```
 
+**Each game is a thing of its own.** `GAMES` (`src/rules/games`) has one entry for each: its name, what can be chosen, its coins and its `GameReferee`, which answers the same few questions for every game (`begin`, `look`, `next`, `abandoned`).
+On the side of the player `VIEWS` (`src/game/together/games`) has one `GameView` for each, with questions such as `place`, `show`, `badge` and `tell`. `Match` and `MatchPlay` never ask which game it is.
+
+**Who plays** is chosen by whoever wishes for a game. Those in `wish.without` are not even asked, and go on driving. In the stadium they cannot kick the ball (`Together.kickers`).
+
+**Alone** there is no room, and `Together` has a referee all the same (`playAlone`). Ball is against cars of the computer, and a race against the clock. This referee looks whenever the world has moved on and not ten times a second, so a break stops the game as well. `alone` in `GAMES` says
+where that is possible. A game that began with several ends when only one is left. When a room is opened a game alone is over.
+
 **Everybody is asked** (`ask`). Whoever wishes for a game has said yes. The others go on driving and get a question on the screen (`MatchPlay.askWhether`,
 `Screens.question`), with what was chosen. For the first 0.9 seconds it hears no key: in a menu the horn means *yes*, and somebody may just be honking. Whoever says
 no, or nothing for 20 seconds, drives on alone and sees the others play. It also comes over a menu or the title, and with *Not now* one is back there. In the screens for the
 wheel it waits until they are closed. An answer carries the number of the game (`wish.about`), or a *yes* that is still on its way could count for the next one.
 
 **What one can choose** for cops and robbers (`CopsRules`): the time, the head start, how long the police have to hold the robber, and police cars that the computer drives.
-The numbers travel with the wish and with the match. The referee looks each of them up in `COPS_CHOICES`, and takes the usual one for anything else.
+The numbers travel with the wish and with the match. The referee looks each of them up in the `choices` of the game (`readChoices`), and takes the usual one for anything else. The screen of a game is made from the same list.
 
 **Police of the computer** (`Police.help`) are the same three cars as in a chase from the menu. They are driven by the computer of the robber, which knows every
 moment where that car is, and tells the others where they are, as with every police (`police`). They decide nothing: the robber says in `car.grabbed` how many are at the
@@ -439,8 +450,8 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 
 | Where | What |
 |---|---|
-| Top of `src/rules/together.ts` | Everything about how the games feel: times, grip, coins |
-| Top of `src/game/together/matchPlay.ts` | Head start, and the rows at the start |
+| Top of each file in `src/rules/games/` | Everything about how that game feels: times, distances, coins |
+| Top of `src/game/together/startPlaces.ts` | The rows at the start |
 | Top of `src/link/track.ts` | How far ahead to guess, how softly to correct |
 | Top of `src/link/room.ts` | How many players, and when somebody counts as gone |
 | Top of `src/game/together/together.ts` | How often is told where the own car is |
@@ -472,7 +483,8 @@ By hand on one computer: `npm run dev`, two windows. Both go on, also the one wi
   it. If it is an event, make it a counter.
 - **Something new that exists once:** decide first who owns it. Then a line in the [table](#who-owns-what), and what happens when the owner opens a menu, or
   leaves.
-- **A new game:** a new `game` in `MatchState`, its rules in `Match`, what may start in `Referee`, what one sees in `MatchPlay`, a tile in `togetherScreens.ts`.
+- **A new game:** its name in `MatchState.game` and `WishMessage.wish` (`messages.ts`). A file in `src/rules/games` with its `GameDefinition` and its referee, and a line in `GAMES`. A file in `src/game/together/games` with its `GameView`, and a line in `VIEWS`. The menu, the question and the coins then
+  work by themselves, and the compiler says what is missing.
 - **A changed message** needs nothing special: two versions never play together. Only `hello` and `no` must stay as they are for ever, or an old
   version could not be told that it is old.
 
@@ -498,7 +510,7 @@ Friends in other houses, maps of real places, one job for two, two players on on
 
 ## Paint
 
-Everybody is in a plane with a paint gun. The first one with ten hits has won; five or twenty can be chosen. The rules are in `src/rules/paint.ts` and `Match.paint` in `src/rules/together.ts`, the gun is
+Everybody is in a plane with a paint gun. The first one with ten hits has won; five or twenty can be chosen. The rules are in `src/rules/games/paint.ts`, how blobs fly is in `src/rules/paint.ts`, and the gun is
 `src/game/paintGun.ts`.
 
 1. At the start everybody hangs in the sky over Honk City on a circle and looks to its middle (`inTheSky` in `startPlaces.ts`), in the plane they have flown last. `PlanePhysics.waits` holds them there.
@@ -524,8 +536,8 @@ The stadium (`src/world/plan/island/stadium.ts`) lies between Tootopolis and the
 
 ## Tag, and hide and seek
 
-Both are only rules (`src/rules/tag.ts`, `Match.tag` and `Match.hide`), in the streets as they are. The referee sees who touches whom.
+Both are only rules (`src/rules/games/tag.ts` and `hide.ts`), in the streets as they are. The referee sees who touches whom.
 
 - **Tag:** `robber` is whoever is "it". After a touch nobody can be touched for three seconds (`SAFE`), or the same two would do it to and fro. The list says how long everybody was it, and the shortest time wins.
-- **Hide and seek:** while there is time to hide, the seeker stands still and sees a dark screen with the seconds (`Hud.curtain`). Then seekers see no pins of those who hide (`MatchPlay.hides`), only "cold", "warm" and "hot", and every 25
+- **Hide and seek:** while there is time to hide, the seeker stands still and sees a dark screen with the seconds (`Hud.curtain`). Then seekers see no pins of those who hide (`HideGame.hides`), only "cold", "warm" and "hot", and every 25
   seconds all hidden cars honk. Whoever hides more than 230 m away (`AREA`) is on the map after all. Somebody is found by a car that stays near for half a second (`LOOK`), and seeks as well from then on. Everybody seeks once.

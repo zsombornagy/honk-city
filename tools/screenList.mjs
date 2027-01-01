@@ -276,11 +276,27 @@ export const SCREENS = [
           pause(bench, 'Things to do', 'Show me');
         },
       },
+      menu_games: {
+        title: 'All games',
+        waits: true,
+        set: (bench) => {
+          played(bench);
+          pause(bench, 'Games');
+        },
+      },
+      menu_ball: {
+        title: 'A game for one, against the computer',
+        waits: true,
+        set: (bench) => {
+          played(bench);
+          pause(bench, 'Games', 'Ball in the stadium');
+        },
+      },
       menu_chase: {
         title: 'Police chase',
         set: (bench) => {
           played(bench);
-          pause(bench, 'Police chase');
+          pause(bench, 'Games', 'Police chase');
         },
       },
       menu_goals: {

@@ -543,3 +543,13 @@ every car into the deep and out of it.
 **In a chase and in games with others the water ends for everybody at the same depth** (`SHARED_DEPTH`), and the police come that far as well. Otherwise the sea would be the best place to hide.
 **In the middle of a strait it is always too deep,** however narrow or wide it is. Otherwise nobody would need the bridges.
 **Costs.** The bed that one sees is much deeper than the one that wheels feel. In dark water nobody notices.
+
+## 63. First the game, then who plays
+
+There is one list of games, for one player and for several. Before, games with others were behind *Play together*, and the chase was in the menu.
+**Why.** Players asked why they cannot play ball alone, and with four people perhaps only two want to play. Nobody thinks "I am alone, what is there for me". One thinks "I want to play ball".
+**How.** `GAMES` says what each game is called, what can be chosen and how many it needs, and one screen shows any of them. Whoever asks can leave somebody out. Those drive around as before.
+**A game that needs others is in the list also for one alone,** and its screen leads to the room. Otherwise nobody would know that it exists.
+**Each game is a file of its own** for its rules and one for how it looks. Before, two classes asked in forty places which game it is, and each new game made all others harder to read.
+**Instead of** two games at the same time in one room. That needs two referees and two clocks for everybody, and nobody has missed it yet.
+**Costs.** A game alone has a referee like one with others, although there is nobody to agree with. So there is only one way in which a game can go.

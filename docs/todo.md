@@ -232,12 +232,13 @@ Said by players: one should get much further through water, and much slower wher
 
 Said by a player: games should also be there for one alone against the computer, and with four people perhaps only two want to play ball. It should be easier to choose.
 
-- [~] First in the code: each game is a thing of its own with the same few questions, instead of many places that ask which game it is. Then the menu and the derby are easier.
-- [ ] One list of games with pictures: first the game, then who plays, then start. The chase by the police is in it as well.
-- [ ] Ball alone against the computer.
-- [ ] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.
-- [ ] A ring in front of the stadium begins a game, too.
-- [ ] Code review, checks, release.
+- [x] First in the code: each game is a thing of its own with the same few questions, instead of many places that ask which game it is. Then the menu and the derby are easier.
+- [x] One list of games with pictures: first the game, then who plays, then start. The chase by the police is in it as well.
+- [x] Ball alone against the computer.
+- [x] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.
+- [x] A ring in front of the stadium begins a game, too.
+- [~] Code review, all browser tests.
+- [ ] Release.
 
 ## 2.27.0 · Demolition derby
 

@@ -8,7 +8,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm test` | Rules, physics, plan, bindings, saves, layers | 1 s | yes |
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every job of the city can be finished in the real game (parcels, eggs and hikers are in `island`); a pretend wheel can be set up and drives | 10 s | no |
-| `npm run events` | Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
+| `npm run events` | Ball in the stadium for one alone. Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, changing a key and a button, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, a file that is ready too late does not stop the drive, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
@@ -118,7 +118,7 @@ cannot reach, add it there first and see it fail.
 | `people.test.ts` | People go around a car on the pavement, and never through it |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
-| `togetherRoom.test.ts` | The real `Together` as the referee, without pictures: friends join, finish, leave, wish, get stuck, all in any order between two looks. Results are right, no coin is lost, no name stands for two |
+| `togetherRoom.test.ts` | The real `Together` as the referee, without pictures: friends join, finish, leave, wish, get stuck, all in any order between two looks. Results are right, no coin is lost, no name stands for two. A game without a room, from its start to its end |
 | `menuWords.test.ts` | Distances keep their unit, and buttons of two devices with the same number say whose they are |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
 

@@ -384,13 +384,28 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `backup.ts` | A file with all the progress: writing, reading, and refusing one that was changed |
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
-| `tag.ts` | Tag, and hide and seek: times, distances, and who seeks |
 | `balloons.ts` | Where balloons hang, and what they bring |
 | `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
 | `ballPlayer.ts` | Where a player of the computer wants to go with the ball |
 | `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
-| `together.ts` | Cops and robbers, and a race of several players: the clock, who has won, the coins |
+| `together.ts` | What all games have in common: asking, waiting for the start, somebody leaves, the coins |
+
+## `src/rules/games`
+
+Everything about a game except how it looks: its name, what can be chosen, its rules, what it pays. One file for each game.
+
+| File | What for |
+|---|---|
+| `ball.ts` | Ball in the stadium: goals, kick-off, and which places the computer takes |
+| `cops.ts` | Cops and robbers: how the robber is caught, and how long it has to get away |
+| `game.ts` | What a game is: its description, its choices, and the questions that its referee answers |
+| `hide.ts` | Hide and seek: times, distances, and who seeks |
+| `index.ts` | The list of all games |
+| `paint.ts` | Paint in the sky: who has hit others most often |
+| `places.ts` | First, second, third |
+| `race.ts` | A race: who is through all gates, and who is ahead |
+| `tag.ts` | Tag: who is "it", and for how long |
 
 ## `src/rules/jobs`
 
@@ -423,16 +438,18 @@ What the player reads and presses.
 |---|---|
 | `buttonSetup.ts` | Shows and changes the keys, or the buttons of a controller |
 | `dom.ts` | Makes elements of the page in one line |
+| `gameScreens.ts` | The list of all games, and one screen for each: who plays, how, and start |
 | `frameRate.ts` | The box with the frame rate and the graphics card |
 | `hud.ts` | Everything on the screen while driving |
 | `loading.ts` | The loading screen, and what it says when something fails |
 | `loadingTimes.ts` | The small table with the times of loading, in the corner of the loading screen and of the first screen |
 | `mapScreen.ts` | The big map with names |
+| `page.ts` | A screen with a heading and a way back |
 | `rows.ts` | Which button is above or below another one |
 | `screens.ts` | All menus, and moving through them without a mouse |
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
-| `togetherScreens.ts` | The room: who is there, its number, and which game to play |
+| `togetherScreens.ts` | The room: who is there, and its number |
 | `tuningScreens.ts` | The tuning shop: all shelves, and one part with its bars |
 | `touchControls.ts` | Buttons for phones and tablets |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
@@ -486,7 +503,7 @@ Other players. See [together.md](together.md).
 | `bumps.ts` | Bumps between players: noticing them, telling them, and not counting one twice |
 | `botCars.ts` | Cars of the computer that fill up the teams in the stadium |
 | `contact.ts` | Whether two players touch, and how each of them bounces |
-| `matchPlay.ts` | A game as one of the players sees it: start, words, arrows, coins |
+| `matchPlay.ts` | What every game does for a player: the question, the start, the coins. The rest is in `games/` |
 | `othersPolice.ts` | Police that chase somebody else, and what others hear of the own ones |
 | `otherCar.ts` | The car of another player: its place, paint, dents, plane, horn, and the picture over it |
 | `ownCar.ts` | What others get to know about the car of this player |
@@ -494,6 +511,22 @@ Other players. See [together.md](together.md).
 | `sharedWorld.ts` | Traffic, train and time of day that are the same for all |
 | `startPlaces.ts` | Where everybody stands at the start of a game |
 | `together.ts` | Only connects: messages to the part that knows about them, and answers for the rest of the game |
+
+## `src/game/together/games`
+
+How a player sees each game: where they stand at the start, what the display says, who is hidden. One file for each game.
+
+| File | What for |
+|---|---|
+| `ballGame.ts` | Ball in the stadium |
+| `copsGame.ts` | Cops and robbers, as the robber and as the police |
+| `game.ts` | The questions that every game answers, with the usual answers |
+| `hideGame.ts` | Hide and seek: cold and warm, the dark screen, the honks |
+| `index.ts` | Which file belongs to which game |
+| `paintGame.ts` | Paint in the sky |
+| `raceGame.ts` | A race, which is the same job as alone |
+| `ranking.ts` | "1. You 1:02 · 2. The Red Bean 1:09" |
+| `tagGame.ts` | Tag |
 
 ## `src/game/pursuit`
 

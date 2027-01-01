@@ -89,6 +89,56 @@ say('police', chase);
 assert(chase.before === 0 && chase.kmh > 120, 'nobody comes because of the speed');
 assert(chase.started && /Get away/.test(chase.task) && chase.escapes === 1, 'a fast car shakes them off');
 
+// Ball in the stadium for one: cars of the computer fill the teams, a break stops the clock, and afterwards nothing of it is left.
+const alone = await page.evaluate(async () => {
+  const { bench } = window,
+    log = {},
+    press = (text) =>
+      [...document.querySelectorAll('.screen button')].find((b) => b.textContent.includes(text)).click(),
+    ring = bench.game.jobs.startPoints.find((p) => p.icon === '⚽'),
+    state = () => bench.together.match.state,
+    drive = async (seconds, input) => {
+      for (let t = 0; t < seconds; t += 0.25) {
+        bench.run(0.25, input, false);
+        // Words of the referee come by the clock.
+        await new Promise((done) => setTimeout(done, 5));
+      }
+    };
+  // Through the ring in front of it
+  bench.place(ring.x + 30, ring.z, 0);
+  bench.run(0.1, undefined, false);
+  bench.place(ring.x, ring.z, Math.PI);
+  await drive(3, () => ({ handbrake: true }));
+  log.ring = document.querySelector('.screen h2')?.textContent;
+  press('Start');
+  await drive(1);
+  // The way to the start takes real time.
+  while (bench.rescuing) await new Promise((done) => setTimeout(done, 25));
+  log.ready = [state()?.phase, state()?.players.length];
+  await drive(6);
+  const { ball } = bench.game,
+    { x, z } = ball.state;
+  log.run = state()?.phase;
+  log.bots = bench.together.pins.length;
+  await drive(20);
+  // Nobody touches the pedals, and the others play all the same.
+  log.played = Math.hypot(ball.state.x - x, ball.state.z - z) > 1 || ball.goals.some(Boolean);
+  const total = state().total;
+  bench.pause();
+  await new Promise((done) => setTimeout(done, 400));
+  log.waits = state().total === total;
+  press('Stop the game');
+  await drive(1);
+  log.after = [state()?.phase, bench.together.pins.length, bench.playing];
+  return log;
+});
+console.log('alone in the stadium', JSON.stringify(alone));
+assert(/Ball in the stadium/.test(alone.ring ?? ''), 'the ring in front of the stadium leads to the ball');
+assert(alone.ready[0] === 'ready' && alone.ready[1] === 1 && alone.run === 'run', 'one alone can play ball');
+assert(alone.bots === 3 && alone.played, 'the computer fills both teams and plays');
+assert(alone.waits, 'a break stops the game');
+assert(!alone.after[0] && alone.after[1] === 0 && alone.after[2], 'afterwards nothing of it is left');
+
 // A chase from the menu: rings and garage are closed, it can be won, lost and given up, and nobody jumps out of it.
 const hunt = await page.evaluate(() => {
   const bench = window.bench,
@@ -97,6 +147,7 @@ const hunt = await page.evaluate(() => {
     choose = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(text)),
     start = (minutes) => {
       bench.pause();
+      choose('Games').click();
       choose('Police chase').click();
       choose(minutes).click();
     },

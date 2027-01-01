@@ -53,7 +53,9 @@ end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lis
 - **The Rumble Bowl** is a stadium north of Tootopolis, with two goals and a ball as large as a car. It is always open, also for one alone.
 - **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
   bump into each other, or choose a game: ball in the stadium (the computer fills up the teams), hide and seek, tag, cops and robbers, a race, or paint in the sky. [How it works](together.md).
-- **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
+- **Games:** *Menu → Games* has all of them, for one or for several. Ball in the stadium is against the computer when you are alone, and a race against the clock. In a room you choose who is asked, and everybody else goes on
+  driving around. The ring in front of the stadium leads to the ball as well.
+- **Police chase:** *Menu → Games → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
   in, and nobody comes unless you ask. Two or three at your bumper stop you.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
 - **The tuning shop** is in the garage: engines, tyres, spoilers, springs, gears and bodies for coins, each with a good and a bad side, and stripes, rims, lights and hats that only look good. A test drive is free.

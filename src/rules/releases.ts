@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.7',
+    date: '2027-01-02',
+    title: 'What shall we play?',
+    news: [
+      { icon: '🎲', text: 'All games are in one place now: Menu, Games.' },
+      { icon: '⚽', text: 'You can play ball in the stadium alone, with and against cars of the computer.' },
+      { icon: '🏁', text: 'And every race begins right from the menu.' },
+      { icon: '👥', text: 'With others you choose who is asked. Everybody else just goes on driving around.' },
+      { icon: '⭕', text: 'A ring in front of the stadium starts a game, too.' },
+    ],
+  },
+  {
     version: '2.26.6',
     date: '2027-01-01',
     title: 'Into the deep',
