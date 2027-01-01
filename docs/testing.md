@@ -27,7 +27,9 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 
 The browser tools need `npx playwright install chromium` once. They use the graphics card, which the CI machine does not
 have; that is why they run on the computer of the developer, before a push. Do not run two of them at the same time:
-only one browser draws at a time (`MOST_BROWSERS` in `tools/browser.mjs`). A virtual machine has crashed three times while several did, with eight and also with two.
+only one browser draws at a time (`MOST_BROWSERS` in `tools/browser.mjs`). On a virtual Mac the graphics driver can stop for good under this load: the screen freezes, and everything else
+goes on. It happened with eight browsers, with two, and with one that took the whole album. So take photos in small groups and only of what has changed.
+`GRAPHICS=processor npm run events` draws without the graphics card and cannot freeze. It is slow: 40 seconds to load, and up to three for a picture.
 
 `npm run controls` began as a list of bugs. Each check failed before its bug was fixed. When you fix a bug that a unit test
 cannot reach, add it there first and see it fail.

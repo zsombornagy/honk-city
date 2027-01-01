@@ -10,8 +10,9 @@ export async function serve() {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 /**
- * Only one browser draws at a time, and only one tool runs at a time. Each browser draws the whole city. A virtual machine has crashed three times while
- * several of them did: with eight, and also with two.
+ * Only one browser draws at a time, and only one tool runs at a time. Each browser draws the whole city, and in a virtual machine on a Mac the graphics
+ * driver sometimes stops for good under that load: the screen freezes while everything else goes on. It happened with eight browsers, with two, and after
+ * many minutes with one.
  */
 const MOST_BROWSERS = 1;
 
@@ -50,12 +51,19 @@ export function newGame() {
   };
 }
 
+/**
+ * `GRAPHICS=processor` draws without the graphics card. Nothing can freeze then, but loading takes 40 seconds and a picture up to three, so it is for tools
+ * that hardly draw, and not for photos or for measuring.
+ */
+const CAREFUL = process.env.GRAPHICS === 'processor',
+  DRAWS_WITH = CAREFUL
+    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
+    : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
+
 /** `sharp` is how many pixels of the picture are one of the page: 2 on most phones. */
 export async function open({ width = 1280, height = 720, init, phone = false, sharp = 1 } = {}) {
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
-  const browser = await chromium.launch({
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
-  });
+  const browser = await chromium.launch({ args: DRAWS_WITH });
   const context = await browser.newContext({
     viewport: { width, height },
     hasTouch: phone,
@@ -63,6 +71,7 @@ export async function open({ width = 1280, height = 720, init, phone = false, sh
     deviceScaleFactor: sharp,
   });
   const page = await context.newPage();
+  if (CAREFUL) page.setDefaultTimeout(240_000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
