@@ -6,6 +6,8 @@
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { build } from 'vite';
+import { serve } from './browser.mjs';
 
 /** The longest ones first, so that none of them is left over at the end. */
 const TOOLS = [
@@ -38,28 +40,40 @@ await mkdir(logs, { recursive: true });
 
 async function run(name) {
   const begin = Date.now(),
-    child = spawn(process.execPath, [`tools/${name}.mjs`], { env: { ...process.env, GRAPHICS: 'processor' } });
+    child = spawn(process.execPath, [`tools/${name}.mjs`], {
+      env: { ...process.env, GRAPHICS: 'processor', GAME_URL: server.url },
+    });
   let text = '';
   for (const s of [child.stdout, child.stderr])
     s.on('data', (d) => {
       text += d;
     });
-  const code = await new Promise((done) => child.on('close', done));
+  // Somebody who was stopped from outside has no code, and is not good either.
+  const code = await new Promise((done) => child.on('close', (code, signal) => done(signal ?? code)));
   await writeFile(`${logs}/${name}.log`, text);
-  console.log(`${code ? 'WRONG' : 'good '}  ${name.padEnd(10)} ${seconds(begin)}`);
-  if (!code) return;
+  console.log(
+    `${code === 0 ? 'good ' : 'WRONG'}  ${name.padEnd(10)} ${seconds(begin)}${typeof code === 'string' ? ` (${code})` : ''}`,
+  );
+  if (code === 0) return;
   failed.push(name);
   // What one wants to know first, without opening the whole log
   const lines = text.split('\n').filter((l) => /WRONG|BAD|Error|went wrong/.test(l));
   for (const line of lines.slice(0, 8)) console.log(`       ${line.slice(0, 200)}`);
 }
-const waiting = chosen(TOOLS);
+if (chosen(TOOLS).includes('loading')) {
+  // It looks at the finished build, and that should be the one of today.
+  await build({ logLevel: 'error' });
+}
+// One server for all: several that start together would rebuild the same cache at the same time.
+const server = await serve(),
+  waiting = chosen(TOOLS);
 await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
     while (waiting.length) await run(waiting.shift());
   }),
 );
 for (const name of chosen(ALONE)) await run(name);
+await server.close();
 console.log(
   `\n${failed.length ? `${failed.join(', ')} went wrong` : 'All good'} after ${seconds(start)}. Logs: ${logs}`,
 );

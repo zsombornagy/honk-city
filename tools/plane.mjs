@@ -5,7 +5,7 @@
 import { open } from './browser.mjs';
 
 const out = process.argv[2];
-const { page, errors, close } = await open();
+const { page, errors, close } = await open({ paints: !!out || undefined });
 const shot = (name) => out && page.screenshot({ path: `${out}/${name}.png` });
 let failed = false;
 const check = (what, good, seen) => {

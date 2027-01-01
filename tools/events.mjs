@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { open, sameDice } from './browser.mjs';
 
 const out = process.argv[2];
-const { page, errors, close } = await open({ init: sameDice });
+const { page, errors, close } = await open({ init: sameDice, paints: !!out || undefined });
 const shot = (name) => out && page.screenshot({ path: `${out}/${name}.png` });
 const say = (...a) => console.log(...a);
 

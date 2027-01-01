@@ -11,6 +11,7 @@ if (!part) {
   process.exit(good ? 0 : 1);
 }
 const { page, errors, close } = await open({
+  paints: !!out || undefined,
   init: () => {
     // What a wheel looks like to a browser: pedals rest at 1, and an axis says 0 until it first moves.
     window.pads = [];

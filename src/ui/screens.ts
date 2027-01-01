@@ -465,10 +465,16 @@ export class Screens {
       settingsScreen(this.host, back, {
         news: () => this.news(() => again()),
         said,
-        saved: () => again(`✅ Saved as ${this.host.backUp()}, with your downloads. Keep a copy somewhere else.`),
+        // A page is not told whether the file has really arrived: somebody may have closed the question of the browser.
+        saved: () =>
+          again(
+            `💾 Look for ${this.host.backUp()} in your downloads, and copy it to a safe place. Only when you have seen it there, it is saved.`,
+          ),
+        noChooser: () => again('🖱️ A mouse or the keyboard is needed to choose a file.'),
         picked: async (file) => {
           const from = this.el,
-            found = unpack(await file.text());
+            text = await file.text().catch(() => undefined),
+            found = text === undefined ? { trouble: 'This file could not be read. Try it again.' } : unpack(text);
           // Somebody has gone on to another screen in the meantime.
           if (this.el !== from) return;
           if ('trouble' in found) again(`😕 ${found.trouble}`);
@@ -481,7 +487,7 @@ export class Screens {
     );
   }
   /** Before something is replaced, one sees both side by side. */
-  private takeProgress({ save, day }: { save: Save; day: string }, again: (said?: string) => void) {
+  private takeProgress({ save, when }: { save: Save; when: string }, again: (said?: string) => void) {
     const sum = (s: Save) =>
       `${s.money.toLocaleString('en')} coins · ${s.cars.length} ${s.cars.length === 1 ? 'car' : 'cars'} · ${s.stars.length} stars · ${s.goals.length} goals`;
     this.show(
@@ -492,7 +498,7 @@ export class Screens {
           'div',
           { class: 'panel' },
           h('h2', {}, 'Load this progress?'),
-          h('p', {}, h('b', {}, `In the file${day && ` of ${day}`}: `), sum(save)),
+          h('p', {}, h('b', {}, `In the file${when && ` of ${when}`}: `), sum(save)),
           h('p', {}, h('b', {}, 'Here now: '), sum(this.host.save)),
           h('p', {}, 'What is here now is replaced by the file, and the game starts again.'),
           h(
@@ -500,8 +506,7 @@ export class Screens {
             { class: 'row' },
             button('No, keep mine', () => again(), 'main'),
             button('Yes, load the file', () => {
-              if (!this.host.startWith(save))
-                again('😕 This browser keeps nothing, so the file cannot be loaded here.');
+              if (!this.host.startWith(save)) again('😕 This browser has no room for it. Nothing was changed.');
             }),
           ),
         ),

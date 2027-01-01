@@ -1269,9 +1269,9 @@ await check('progress can be saved to a file and comes back on a computer that k
     ]),
     path = await download.path(),
     text = await readFile(path, 'utf8');
-  assert.match(download.suggestedFilename(), /^honk-city-\d{4}-\d\d-\d\d\.json$/);
+  assert.match(download.suggestedFilename(), /^honk-city-\d{4}(-\d\d){4}\.json$/);
   assert(!text.includes('4321'), 'the coins do not stand there for everybody');
-  await p.getByText('Saved as honk-city').waitFor();
+  await p.getByText(`Look for ${download.suggestedFilename()}`).waitFor();
   await first.close();
 
   // A new system: nothing is there any more.
@@ -1289,6 +1289,12 @@ await check('progress can be saved to a file and comes back on a computer that k
       await q.getByRole('button', { name: 'Settings' }).click();
     };
   await settings();
+  // The horn of a wheel cannot open the window of the browser, and the game says so.
+  await q.evaluate(() => {
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+    [...document.querySelectorAll('.progress button')].at(-1).click();
+  });
+  await q.getByText('A mouse or the keyboard is needed').waitFor();
   await pick(text.replace(/"progress": "(.)/, (_, c) => `"progress": "${c === 'A' ? 'B' : 'A'}`));
   await q.getByText('Something in this file was changed').waitFor();
   await pick(text);

@@ -386,13 +386,23 @@ export function onSavedElsewhere(tell: () => void) {
     if (e.key === KEY) tell();
   });
 }
-/** Puts other progress in the place of what is here. That is kept beside it: somebody may have picked the wrong file. */
-export function exchange(other: Save): boolean {
+/** So many older ones are kept. */
+const KEPT = 5;
+/**
+ * Puts other progress in the place of what is here. That is kept beside it, with the time in its name: somebody may have picked the wrong file, and then a second one.
+ * False when there is no room for that. Then nothing has changed.
+ */
+export function exchange(other: Save, now = Date.now()): boolean {
   try {
-    const here = localStorage.getItem(KEY);
-    if (here) localStorage.setItem(`${KEY}-before`, here);
+    const here = localStorage.getItem(KEY),
+      before = `${KEY}-before-`;
+    if (here) localStorage.setItem(`${before}${now}`, here);
+    const old = Object.keys(localStorage)
+      .filter((key) => key.startsWith(before))
+      .sort((a, b) => Number(a.slice(before.length)) - Number(b.slice(before.length)));
+    for (const key of old.slice(0, -KEPT)) localStorage.removeItem(key);
   } catch {
-    /* no room for both */
+    return false;
   }
   return store(other);
 }

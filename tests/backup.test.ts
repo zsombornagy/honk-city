@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backupName, merged, pack, unpack } from '../src/rules/backup';
-import { newSave, type Save } from '../src/rules/save';
+import { exchange, load, newSave, type Save, store } from '../src/rules/save';
 
 const played = (): Save => ({
   ...newSave(),
@@ -31,10 +31,10 @@ describe('a file with the progress', () => {
   it('gives back everything, also letters from other languages', () => {
     const back = open(pack(played(), day));
     expect(back.save).toEqual(played());
-    expect(back.day).toBe('2027-01-05');
+    expect(back.when).toBe('2027-01-05 23:59');
   });
-  it('has the day in its name', () => {
-    expect(backupName(day)).toBe('honk-city-2027-01-05.json');
+  it('has the day and the time in its name: the one of the evening is not the one of the morning', () => {
+    expect(backupName(day)).toBe('honk-city-2027-01-05-23-59.json');
   });
   it('does not show the coins to everybody who opens it', () => {
     const text = pack(played(), day);
@@ -64,8 +64,59 @@ describe('a file with the progress', () => {
   });
   it('does not take away a wheel that was set up on this computer', () => {
     const here = played(),
-      file = { ...newSave(), money: 7 };
-    expect(merged(file, here)).toMatchObject({ money: 7, bindings: here.bindings });
+      other = structuredClone(here.bindings)!;
+    other.steer!.id = 'Another wheel';
+    expect(merged({ ...newSave(), money: 7, bindings: other }, here)).toMatchObject({
+      money: 7,
+      bindings: here.bindings,
+    });
+    // On a computer with a new system there is none yet.
     expect(merged(here, newSave()).bindings).toEqual(here.bindings);
+  });
+});
+
+describe('progress that is replaced', () => {
+  const kept = new Map<string, string>();
+  afterEach(() => {
+    kept.clear();
+    vi.unstubAllGlobals();
+  });
+  /** `room` is how many things fit into this browser. */
+  const browser = (room = 100) => {
+    const storage = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      removeItem: (key: string) => kept.delete(key),
+      setItem(key: string, value: string) {
+        if (!kept.has(key) && kept.size >= room) throw new Error('full');
+        kept.set(key, value);
+      },
+    };
+    vi.stubGlobal(
+      'localStorage',
+      new Proxy(storage, {
+        ownKeys: () => [...kept.keys()],
+        getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+      }),
+    );
+  };
+  const coins = () => [...kept].filter(([key]) => key.includes('before')).map(([, text]) => JSON.parse(text).money);
+  it('can still be found after a wrong file and a second one', () => {
+    browser();
+    store({ ...newSave(), money: 5000 });
+    exchange({ ...newSave(), money: 1 }, 1000);
+    exchange({ ...newSave(), money: 4000 }, 2000);
+    expect(load().money).toBe(4000);
+    expect(coins()).toEqual([5000, 1]);
+  });
+  it('does not fill the browser', () => {
+    browser();
+    for (let i = 0; i < 9; i++) exchange({ ...newSave(), money: i }, i + 1);
+    expect(coins()).toEqual([3, 4, 5, 6, 7]);
+  });
+  it('stays as it is when there is no room for a copy', () => {
+    browser(1);
+    store({ ...newSave(), money: 5000 });
+    expect(exchange({ ...newSave(), money: 1 }, 1000)).toBe(false);
+    expect(load().money).toBe(5000);
   });
 });

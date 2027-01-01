@@ -34,7 +34,8 @@ export async function takeTurns(tasks) {
  * start together would rebuild the same cache at the same time. Returns true when every part went well.
  */
 export async function runParts(script, parts, { atOnce = MOST_BROWSERS, args = (part) => [part] } = {}) {
-  const server = await serve(),
+  // Whoever has started a server already shares it.
+  const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve(),
     waiting = [...parts],
     codes = [];
   const worker = async () => {

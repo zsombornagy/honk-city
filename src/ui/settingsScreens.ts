@@ -43,9 +43,15 @@ interface SettingsWays {
   said: string;
   saved(): void;
   picked(file: File): void;
+  /** Nothing opens for the horn of a wheel or the button of a controller. */
+  noChooser(): void;
 }
 /** How the game looks and sounds, and a copy of the progress. */
-export function settingsScreen(host: ScreenHost, back: () => void, { news, said, saved, picked }: SettingsWays) {
+export function settingsScreen(
+  host: ScreenHost,
+  back: () => void,
+  { news, said, saved, picked, noChooser }: SettingsWays,
+) {
   const { save } = host,
     file = h('input', {
       type: 'file',
@@ -132,7 +138,11 @@ export function settingsScreen(host: ScreenHost, back: () => void, { news, said,
         'div',
         { class: 'row' },
         button('💾 Save to a file', saved),
-        button('📂 Load from a file', () => file.click()),
+        button('📂 Load from a file', () => {
+          // Browsers only open it for a mouse, a finger or a key.
+          if (navigator.userActivation?.isActive === false) noChooser();
+          else file.click();
+        }),
         file,
       ),
     ),

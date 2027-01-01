@@ -21,6 +21,8 @@ if (!part) {
 const { page, errors, close } = await open({
   width: 1000,
   height: 600,
+  // Its pictures are compared.
+  paints: true,
   init: () => {
     // Chance is replaced by a number that depends only on the time in the game, so that the order in which
     // the code asks for it does not matter.

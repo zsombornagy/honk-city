@@ -88,7 +88,13 @@ const onWindows = async () => {
   await close();
 };
 const onPhones = async () => {
-  const { page, close } = await open({ phone: true, width: 740, height: 360, init: newGame });
+  const { page, close } = await open({
+    phone: true,
+    width: 740,
+    height: 360,
+    init: newGame,
+    paints: !!process.env.PICTURES || undefined,
+  });
   await page.evaluate(() => {
     // Messages come flying: only where they end counts.
     const still = new CSSStyleSheet();

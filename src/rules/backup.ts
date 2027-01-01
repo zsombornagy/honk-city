@@ -4,8 +4,8 @@ import { mend, migrate, SAVE_VERSION, type Save } from './save';
 interface BackupFile {
   game: string;
   about: string;
-  /** The day, as 2027-01-31. */
-  day: string;
+  /** The day and the time, as 2027-01-31 23:59: somebody may save twice on one day. */
+  when: string;
   progress: string;
   /** Belongs to `progress`: with a changed letter it does not fit any more. */
   seal: string;
@@ -14,7 +14,7 @@ const GAME = 'Honk City',
   ABOUT = 'Your progress. To get it back: open the game, Settings, "Load from a file".';
 
 /** What is in a file, or why it cannot be used. */
-export type Unpacked = { save: Save; day: string } | { trouble: string };
+export type Unpacked = { save: Save; when: string } | { trouble: string };
 const TROUBLE = {
   other: 'This is not a file with progress of Honk City.',
   damaged: 'Something in this file was changed or got lost, so it cannot be loaded. Do you have another copy?',
@@ -46,20 +46,24 @@ const toLetters = (bytes: Uint8Array) => {
 };
 const toBytes = (letters: string) => Uint8Array.from(atob(letters), (c) => c.charCodeAt(0));
 
+const two = (n: number) => String(n).padStart(2, '0'),
+  timeText = (t: Date) =>
+    `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())} ${two(t.getHours())}:${two(t.getMinutes())}`;
+
 /** The text of the file. `now` is when it was asked for. */
 export function pack(save: Save, now: Date): string {
   const progress = toLetters(stir(new TextEncoder().encode(JSON.stringify(save)))),
-    two = (n: number) => String(n).padStart(2, '0'),
     file: BackupFile = {
       game: GAME,
       about: ABOUT,
-      day: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
+      when: timeText(now),
       progress,
       seal: sealOf(progress),
     };
   return JSON.stringify(file, null, 2);
 }
-export const backupName = (now: Date) => `honk-city-${(JSON.parse(pack({} as Save, now)) as BackupFile).day}.json`;
+/** With the time: two files of one day must not be mixed up. */
+export const backupName = (now: Date) => `honk-city-${timeText(now).replace(/[ :]/g, '-')}.json`;
 
 export function unpack(text: string): Unpacked {
   let file: Partial<BackupFile>;
@@ -73,11 +77,11 @@ export function unpack(text: string): Unpacked {
   try {
     const old = JSON.parse(new TextDecoder().decode(stir(toBytes(file.progress))));
     if (Number(old.version) > SAVE_VERSION) return { trouble: TROUBLE.newer };
-    return { save: mend(migrate(old)), day: String(file.day ?? '') };
+    return { save: mend(migrate(old)), when: String(file.when ?? '') };
   } catch {
     return { trouble: TROUBLE.damaged };
   }
 }
 
-/** What this computer keeps when it gets the progress of a file: a wheel that is set up here, if the file knows none. */
-export const merged = (file: Save, here: Save): Save => ({ ...file, bindings: file.bindings ?? here.bindings });
+/** What this computer keeps when it gets the progress of a file: a wheel that is set up here. That of another computer may have another name. */
+export const merged = (file: Save, here: Save): Save => ({ ...file, bindings: here.bindings ?? file.bindings });

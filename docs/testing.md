@@ -114,7 +114,8 @@ run `npx vitest run -u` and look at the difference in the commit. If no, you hav
 
 `npm run verify` runs every browser test that asks what *happens*, four tools at a time, and prints one table; `npm run verify -- events train` only those. It takes two
 or three minutes. They run on the processor, and `paintNothing` in `tools/browser.mjs` takes the painting away from them: shaders, textures and the order of everything stay, only
-the last step is missing. Starting the game takes 6 seconds that way and not 47. A tool that looks at the picture says `paints: true`: photos, screens, `calm`.
+the last step is missing. Starting the game takes 6 seconds that way and not 47. A tool that looks at the picture says `paints: true`: photos, screens, `calm`, `record`,
+and every tool that was given a folder for pictures. `verify` builds the game first, because `loading` looks at the build, and starts one server for all.
 
 `events` throws the same dice in every run (`sameDice`), so a test that fails does so again. `DICE=7 npm run events` takes other ones, to look for rare faults when there is time.
 

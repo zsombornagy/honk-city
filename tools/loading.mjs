@@ -23,7 +23,7 @@ const watch = () => {
 const run = async (name, { noWebgl = false, slow = false } = {}) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
-  await unpainted(page);
+  if (!out) await unpainted(page);
   await page.addInitScript(watch);
   if (noWebgl)
     await page.addInitScript(() => {
@@ -82,7 +82,7 @@ await takeTurns([() => run('slow connection', { slow: true }), () => run('no 3D'
 const lost = async (name, pattern, says) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
-  await unpainted(page);
+  if (!out) await unpainted(page);
   await page.route(pattern, (route) => route.abort());
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(says).waitFor({ timeout: 10000 });
@@ -101,7 +101,7 @@ await takeTurns([
 {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
-  await unpainted(page);
+  if (!out) await unpainted(page);
   await page.clock.install();
   await page.route('**/assets/index-*.js', () => {});
   await page.goto(url, { waitUntil: 'commit' });
