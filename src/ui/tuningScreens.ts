@@ -1,6 +1,6 @@
 import type { Save } from '../rules/save';
 import { itemsOf } from '../vehicles/looks';
-import { compare, SHELVES, SKILLS, type Skill } from '../vehicles/tuning';
+import { compare, type Setup, SHELVES, SKILLS, type Skill } from '../vehicles/tuning';
 import { isFitted, ownsPart, setupOf, tunedCar, withPart } from '../vehicles/tuningShop';
 import { button, coins, h } from './dom';
 
@@ -28,28 +28,82 @@ const page = (title: (Node | string)[], back: () => void, backText: string, ...i
   );
 interface Ways {
   back(): void;
-  picture(place: HTMLImageElement): void;
+  /** The car with these parts, into this place. What somebody looks at comes `first`, before the small pictures. */
+  picture(setup: Setup, place: HTMLImageElement, first?: boolean): void;
   /** One thing was pressed. `button` is its name on the page, to come back to it. */
   open(shelf: Shelf, item: Item, button: string): void;
 }
-/** All shelves, one below the other. */
-export function tuningScreen(save: Save, { back, picture, open }: Ways) {
-  const look = h('img', { alt: '', width: 300, height: 196, class: 'tuned' });
-  picture(look);
-  return page(
-    ['Tuning · ', coins(save.money)],
-    back,
-    'Garage',
-    h(
+/** Every picture is a whole car that has to be painted, so only those that somebody has in sight are. */
+function whenSeen(place: HTMLElement, paint: () => void) {
+  const eye = new IntersectionObserver(
+    ([at]) => {
+      if (!at.isIntersecting) return;
+      eye.disconnect();
+      paint();
+    },
+    // A little before, so that it is there when one comes to it
+    { rootMargin: '120px' },
+  );
+  eye.observe(place);
+}
+/** What gets better and what gets worse. Without `all` only what one feels, so that it is read in a moment. */
+function bars(save: Save, shelf: Shelf, item: Item, all: boolean): HTMLElement[] {
+  const change = compare(tunedCar(save, withPart(save, shelf, item)), tunedCar(save, setupOf(save)));
+  return ALL.filter((k) => all || Math.abs(change[k]) > FELT).map((k) => {
+    const felt = Math.abs(change[k]) > FELT,
+      // Half of the bar is the car as it is now.
+      wide = Math.round(Math.min(1, Math.max(0.04, (1 + change[k]) / 2)) * 100),
+      // More weight is neither good nor bad.
+      kind = !felt || k === 'weight' ? '' : change[k] > 0 ? 'up' : 'down';
+    return h(
       'div',
-      { class: 'tuned-car' },
-      look,
+      { class: `skill ${kind}` },
+      h('span', {}, SKILLS[k]),
+      h('div', { class: 'meter' }, h('i', { style: `width:${wide}%` })),
+      h('b', {}, felt ? `${change[k] > 0 ? '▲ +' : '▼ −'}${Math.round(Math.abs(change[k]) * 100)} %` : '='),
+    );
+  });
+}
+/**
+ * The shop is there to be looked at: the own car stays on one side, and wears every part as soon as somebody comes to it, with the mouse or with the keys. Beside it are small
+ * pictures of the same car with each part. So nothing has to be opened only to see what it is.
+ */
+export function tuningScreen(save: Save, { back, picture, open }: Ways) {
+  const look = h('img', { alt: '', width: 300, height: 196, class: 'tuned' }),
+    facts = h('div', { class: 'facts' }),
+    own = setupOf(save);
+  let shown = '';
+  const show = (shelf?: Shelf, item?: Item) => {
+    const name = shelf && item ? `${shelf.id} ${item.id}` : 'own';
+    if (name === shown) return;
+    shown = name;
+    picture(shelf && item ? withPart(save, shelf, item) : own, look, true);
+    if (!shelf || !item) {
+      facts.replaceChildren(h('h3', {}, 'Your car'), h('p', {}, 'Look around: it wears whatever you come to.'));
+      return;
+    }
+    const fitted = isFitted(save, shelf, item),
+      paid = ownsPart(save, shelf, item);
+    facts.replaceChildren(
+      h('h3', {}, `${shelf.icon} ${item.name}`),
+      ...('good' in item
+        ? [h('p', {}, `👍 ${item.good}`), ...(item.bad ? [h('p', {}, `👎 ${item.bad}`)] : [])]
+        : [h('p', {}, item.id === 'usual' ? 'As it was made.' : 'It only looks good.')]),
+      ...(fitted ? [] : bars(save, shelf, item, false)),
       h(
         'p',
-        {},
-        'Every part has a good side and a bad side, so there is no best car. What you buy stays with this car, and you can change it at any time.',
+        { class: 'next' },
+        fitted
+          ? '✅ It is in the car.'
+          : paid
+            ? 'Press it to put it in.'
+            : 'Press it to buy it, or for a free test drive.',
       ),
-    ),
+    );
+  };
+  const shelves = h(
+    'div',
+    { class: 'shelves' },
     ...SHELVES.flatMap((shelf) => [
       h('h3', {}, `${shelf.icon} ${shelf.name}`),
       h(
@@ -57,22 +111,30 @@ export function tuningScreen(save: Save, { back, picture, open }: Ways) {
         { class: 'cards parts' },
         ...itemsOf(shelf).map((item) => {
           const fitted = isFitted(save, shelf, item),
-            own = ownsPart(save, shelf, item),
-            id = `part-${shelf.id}-${item.id}`;
-          return h(
+            id = `part-${shelf.id}-${item.id}`,
+            small = h('img', { alt: '', width: 300, height: 196 }),
+            look = () => show(shelf, item);
+          whenSeen(small, () => picture(withPart(save, shelf, item), small));
+          const tile = h(
             'button',
             { id, class: `btn card part ${fitted ? 'on' : ''}`, onclick: () => open(shelf, item, id) },
-            'color' in item && item.color !== undefined
-              ? h('span', { class: 'dot', style: `background:#${item.color.toString(16).padStart(6, '0')}` })
-              : false,
+            small,
             h('b', {}, item.name),
-            'good' in item ? h('small', {}, `👍 ${item.good}`) : false,
-            'bad' in item ? h('small', {}, `👎 ${item.bad}`) : false,
-            h('em', {}, fitted ? 'In the car' : own ? 'Put it in' : coins(item.price)),
+            h('em', {}, fitted ? 'In the car' : ownsPart(save, shelf, item) ? 'Put it in' : coins(item.price)),
           );
+          tile.addEventListener('focus', look);
+          tile.addEventListener('pointerenter', look);
+          return tile;
         }),
       ),
     ]),
+  );
+  show();
+  return page(
+    ['Tuning · ', coins(save.money)],
+    back,
+    'Garage',
+    h('div', { class: 'shop' }, h('div', { class: 'try' }, look, facts), shelves),
   );
 }
 
@@ -85,7 +147,6 @@ interface PartWays {
 /** One part that is not paid yet: what it would change, and a test drive. */
 export function partScreen(save: Save, shelf: Shelf, item: Item, { back, picture, tryIt, buy }: PartWays) {
   const look = h('img', { alt: '', width: 300, height: 196, class: 'tuned' }),
-    change = compare(tunedCar(save, withPart(save, shelf, item)), tunedCar(save, setupOf(save))),
     missing = item.price - save.money,
     onlyLooks = !('good' in item);
   picture(look);
@@ -116,20 +177,7 @@ export function partScreen(save: Save, shelf: Shelf, item: Item, { back, picture
             { class: 'skills' },
             h('p', {}, `👍 ${'good' in item ? item.good : ''}`),
             h('p', {}, `👎 ${'bad' in item ? item.bad : ''}`),
-            ...ALL.map((k) => {
-              const felt = Math.abs(change[k]) > FELT,
-                // Half of the bar is the car as it is now.
-                wide = Math.round(Math.min(1, Math.max(0.04, (1 + change[k]) / 2)) * 100),
-                // More weight is neither good nor bad.
-                kind = !felt || k === 'weight' ? '' : change[k] > 0 ? 'up' : 'down';
-              return h(
-                'div',
-                { class: `skill ${kind}` },
-                h('span', {}, SKILLS[k]),
-                h('div', { class: 'meter' }, h('i', { style: `width:${wide}%` })),
-                h('b', {}, felt ? `${change[k] > 0 ? '▲ +' : '▼ −'}${Math.round(Math.abs(change[k]) * 100)} %` : '='),
-              );
-            }),
+            ...bars(save, shelf, item, true),
           ),
     ),
   );

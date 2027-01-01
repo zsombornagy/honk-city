@@ -366,7 +366,25 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
       }
     },
     usual = (await now()).power;
-  await choose('Parts, stripes', 'Lightning Box', 'Test drive');
+  await choose('Parts, stripes');
+  // The car wears what one comes to, without opening anything.
+  const worn = async (text) => {
+    await find(text);
+    await page.waitForFunction(() => document.querySelector('.shop .tuned')?.src);
+    return page.evaluate(() => [
+      document.querySelector('.shop .tuned').src,
+      document.querySelector('.shop .facts').textContent,
+    ]);
+  };
+  const [bertha, aboutBertha] = await worn('Big Bertha');
+  await page.waitForFunction((src) => document.querySelector('#part-engine-big img').src === src, bertha);
+  const [box, aboutBox] = await worn('Lightning Box');
+  await page.waitForFunction(
+    () => document.querySelector('.shop .tuned').src === document.querySelector('#part-engine-electric img').src,
+  );
+  assert(/Big Bertha.*👍.*👎.*▲/.test(aboutBertha) && /Lightning Box/.test(aboutBox), aboutBertha);
+  assert(box.length > 1000);
+  await choose('Lightning Box', 'Test drive');
   const driving = await now();
   assert(
     driving.playing && driving.power > usual * 1.3 && driving.money === 130 && !driving.setup,

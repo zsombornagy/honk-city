@@ -24,6 +24,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [screens.md](screens.md) | Every menu, and what stands on the picture while driving, on a computer and on a phone |
 | [bigger-world.md](bigger-world.md) | How it was decided: six ways to a world 20 times bigger, with pros and cons, and what came of it |
 | [todo.md](todo.md) | What is being worked on, in which order |
+| [plans.md](plans.md) | What was said and decided about everything that is on the list: to be read before one begins with it |
 | [future-plans.md](future-plans.md) | What could come next, and what was decided against |
 
 Everything here is kept up to date with the code; [extending.md](extending.md#done-means) says how.

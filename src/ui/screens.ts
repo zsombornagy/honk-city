@@ -95,7 +95,7 @@ export interface ScreenHost {
   /** Paints a small picture of a car in its colour, and hands over its address. */
   picture(car: CarSpec, place: HTMLImageElement): void;
   /** The same for a car with exactly these parts. */
-  pictureOf(car: CarSpec, place: HTMLImageElement): void;
+  pictureOf(car: CarSpec, place: HTMLImageElement, first?: boolean): void;
   /** Drives around with these parts for a moment, for free, and then comes back into the shop. */
   testDrive(setup: Setup): void;
   honk(id: HornId): void;
@@ -1023,7 +1023,7 @@ export class Screens {
     this.show(
       tuningScreen(s, {
         back: () => this.garage(),
-        picture: (place) => this.host.pictureOf(tunedCar(s), place),
+        picture: (setup, place, first) => this.host.pictureOf(tunedCar(s, setup), place, first),
         open: (shelf, item, button) => {
           if (ownsPart(s, shelf, item)) {
             fit(s, shelf, item);

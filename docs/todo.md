@@ -2,7 +2,7 @@
 
 What was noticed while playing, and what an outside look at all pictures found, in the order in which it is done. Each group is one small
 release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits, `[?]` is an idea that nobody has decided on. What is released
-tells about itself in the news, and its group goes away here some versions later. More about the ideas, and why each of them waits, is in [future-plans.md](future-plans.md).
+tells about itself in the news, and its group goes away here some versions later. What was said and decided about each of them, and how it could be built, is in [plans.md](plans.md). More about the ideas, and why each of them waits, is in [future-plans.md](future-plans.md).
 
 ## 2.20.0 · A very long highway, and cars for it (released)
 
@@ -208,13 +208,32 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 - [~] Code review, all browser tests.
 - [ ] Release.
 
-## 2.26.5 · Into the deep
+## 2.26.5 · A shop to look at
+
+Said by a player: the shop is a lot of text on many buttons, and one has to open each of them to see what it looks like and what it does.
+
+- [~] The car stays large on one side, and wears each part as soon as one comes to it, with what gets better and worse beside it. Nothing has to be opened.
+- [ ] Small pictures of the own car with every part instead of sentences, only with a name and a price.
+- [ ] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
+- [ ] Code review, checks, release.
+
+## 2.26.6 · Into the deep
 
 Said by players: one should get much further through water, and much slower where it is deep.
 
 - [ ] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
 - [ ] One sees and hears it: a bow wave, the engine gurgles, bubbles. Cars for rough ground get further.
 - [ ] The same in the sea, in the lake and in the river, and for police and friends.
+- [ ] Code review, checks, release.
+
+## 2.26.7 · One place for all games
+
+Said by a player: games should also be there for one alone against the computer, and with four people perhaps only two want to play ball. It should be easier to choose.
+
+- [ ] One list of games with pictures: first the game, then who plays, then start. The chase by the police is in it as well.
+- [ ] Ball alone against the computer.
+- [ ] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.
+- [ ] A ring in front of the stadium begins a game, too.
 - [ ] Code review, checks, release.
 
 ## 2.27.0 · Demolition derby

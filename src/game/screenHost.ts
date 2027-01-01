@@ -134,7 +134,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     },
     picture: (spec, place) =>
       portraits.ask(tuned(spec, save.setups[spec.id]), save.colors[spec.id] ?? spec.defaultPaint, place),
-    pictureOf: (spec, place) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place),
+    pictureOf: (spec, place, first) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place, first),
     testDrive: (setup) => game.testDrive(setup),
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),

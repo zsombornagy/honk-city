@@ -723,15 +723,65 @@ kbd {
   height: auto;
   aspect-ratio: 300 / 196;
 }
-.cards.parts {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+/* The own car stays in sight while one goes through the shelves. */
+.shop {
+  display: grid;
+  grid-template-columns: minmax(250px, 340px) 1fr;
+  gap: 22px;
+  align-items: start;
 }
-.card.part .dot {
+.shop .try {
+  position: sticky;
+  top: 0;
+}
+.shop .tuned {
   display: block;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 3px solid #1f2744;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 300 / 196;
+}
+.shop .facts {
+  min-height: 250px;
+}
+.shop .facts p {
+  margin: 6px 0;
+}
+.shop .facts .next {
+  font-weight: 700;
+}
+.shop .facts .skill {
+  grid-template-columns: 104px 1fr 66px;
+}
+.shop h3:first-child {
+  margin-top: 4px;
+}
+.cards.parts {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.card.part {
+  padding: 7px 10px;
+  font-size: 15px;
+}
+.card.part b {
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .shop {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  /* On a phone one taps, and the next page tells everything about the part. */
+  .shop .try {
+    position: static;
+  }
+  .shop .tuned {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+  .shop .facts {
+    display: none;
+  }
 }
 .tuned-car {
   display: flex;

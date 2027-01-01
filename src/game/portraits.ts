@@ -14,27 +14,37 @@ const FILLS = 0.88,
 /** From the front and a little from above, like in a brochure. */
 const FROM = new THREE.Vector3(0.82, 0.36, 1).normalize();
 
+/** Which picture a place waits for. */
+const WANTS = new WeakMap<HTMLImageElement, string>();
+
 /**
  * Small pictures of the cars for the garage. They are drawn by the graphics card of the game, one after the other, so
  * that the garage opens at once and new cars need no picture files.
  */
 export class Portraits {
   private readonly done = new Map<string, string>();
-  private readonly waiting = new Map<string, { place: HTMLImageElement; paint: () => string }>();
+  private waiting = new Map<string, { places: HTMLImageElement[]; paint: () => string }>();
   private busy = false;
 
   constructor(private readonly stage: Stage) {}
 
-  /** Puts the picture into its place: now, or as soon as it is painted. */
-  ask(spec: CarSpec, color: number, place: HTMLImageElement) {
+  /** Puts the picture into its place: now, or as soon as it is painted. One that somebody looks at comes `first`. */
+  ask(spec: CarSpec, color: number, place: HTMLImageElement, first = false) {
     const key = `${shapeName(spec)} ${spec.wing ?? ''} ${spec.lift ?? 0} ${JSON.stringify(spec.style ?? {})} ${JSON.stringify(spec.shows ?? {})} ${color}`,
       ready = this.done.get(key);
     if (ready) {
+      WANTS.delete(place);
       place.src = ready;
       return;
     }
-    // Somebody who asks again for the same car has a new place for the picture.
-    this.waiting.set(key, { place, paint: () => this.paint(spec, color) });
+    // While it waits for one picture it may be asked for another one, and then only the last one counts.
+    WANTS.set(place, key);
+    const places = [...(this.waiting.get(key)?.places ?? []), place],
+      one = { places, paint: () => this.paint(spec, color) };
+    if (first) {
+      this.waiting.delete(key);
+      this.waiting = new Map([[key, one], ...this.waiting]);
+    } else this.waiting.set(key, one);
     if (this.busy) return;
     this.busy = true;
     void this.prepare(spec).then(() => this.next());
@@ -43,12 +53,14 @@ export class Portraits {
     this.busy = this.waiting.size > 0;
     if (!this.busy) return;
     setTimeout(() => {
-      for (const [key, { place, paint }] of this.waiting) {
+      for (const [key, { places, paint }] of this.waiting) {
         this.waiting.delete(key);
         // Nobody looks at it any more: the garage is closed, and painting would disturb the driving.
-        if (!place.isConnected) continue;
-        place.src = paint();
-        this.done.set(key, place.src);
+        const wanted = places.filter((p) => p.isConnected && WANTS.get(p) === key);
+        if (!wanted.length) continue;
+        const ready = paint();
+        this.done.set(key, ready);
+        for (const p of wanted) p.src = ready;
         break;
       }
       this.next();
