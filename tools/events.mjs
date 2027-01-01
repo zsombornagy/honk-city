@@ -185,6 +185,9 @@ const derby = await page.evaluate(async () => {
   player.repair();
   await drive(1.5);
   log.mended = player.damage < log.hurt;
+  log.offers = [...document.querySelectorAll('#hud button, .fix')].filter(
+    (b) => /Fix|fix the car/.test(b.textContent) && b.getClientRects().length,
+  ).length;
   // One of the others is nearly broken, and a small hit is the end of it.
   const [bot] = together.bots.bots;
   bot.damage = 0.99;
@@ -205,6 +208,7 @@ const derby = await page.evaluate(async () => {
 console.log('derby', JSON.stringify(derby));
 assert(derby.runs && derby.bots === 5 && derby.whole === 0, 'the computer fills the arena up to six');
 assert(derby.hurt > 0.1 && derby.hurt < 0.6 && !derby.mended, 'a hit hurts, and nobody mends a car in the derby');
+assert(derby.offers === 0, 'and nothing offers to mend it');
 assert(derby.out, 'a broken car of the computer is out');
 assert(
   derby.over && derby.place > 1 && derby.place < 7 && derby.coins > 0,

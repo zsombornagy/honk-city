@@ -62,7 +62,7 @@ export class DerbyGame extends GameView {
       hud.showJob(
         `💥 ${left} of ${cars} still drive · ${clockText(Math.ceil(state.clock))}`,
         damage < 0.3 ? 'Hit them in the side!' : damage < 0.7 ? 'Mind your car!' : 'Your car is nearly broken!',
-        { time: Math.max(0, 1 - damage) },
+        { time: state.clock / Math.max(1, state.total), care: Math.max(0, 1 - damage), icon: '🔧' },
       );
       return;
     }

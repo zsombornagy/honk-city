@@ -733,6 +733,11 @@ export class PlayerCar {
     if (Math.random() < 0.6) effects.debris.spark(SCRATCH.x, c.y + 0.12, SCRATCH.z, c.vx, c.vz);
   }
   private showRepairButton() {
+    // In the derby nobody mends a car, so nothing may offer it.
+    if (this.fights) {
+      this.game.hud.showFix('', false);
+      return;
+    }
     const { input, hud } = this.game,
       button = input.controllerButton('fix'),
       wheel = input.wheelConnected && !button,
