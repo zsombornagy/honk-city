@@ -273,12 +273,12 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 
 ## 2.29.1 · Rain, ice and fog
 
-Weather that changes how a car drives, for whoever finds the sun too easy.
+Weather that comes and passes by itself, as in the real world, and changes how a car drives. Mostly the sun shines.
 
 - [ ] Rain: wet roads hold less, and brakes need longer. Puddles splash, and wipers go in the view from inside.
-- [ ] Ice and snow: one slides at every bend, and the village looks like winter.
-- [ ] Fog: one sees only the next hundred metres, and lamps and the lights of other cars become important.
-- [ ] A choice in the menu: always sun, as it comes, or one kind of weather. Sun is the usual one.
+- [ ] Ice: one slides at every bend. Only up in the mountains, and in cold nights until the morning sun.
+- [ ] Fog: early in the morning, by the water and in the valleys. One sees only the next hundred metres, and lights become important.
+- [ ] It follows a pattern that one can see coming: clouds gather, it rains for some minutes, and the road dries again. Nothing to choose in a menu.
 - [ ] Everybody in a room has the same weather, and the other cars drive more carefully as well.
 - [ ] Code review, checks, release.
 
