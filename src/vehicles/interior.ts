@@ -1,10 +1,14 @@
 import * as THREE from 'three';
+import { makeRng } from '../core/math';
 import { Batch } from '../graphics/batch';
+import { Body } from '../graphics/people/body';
+import { personShape } from '../graphics/people/personShape';
+import { JOINTS, steering } from '../graphics/people/pose';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { pebble } from './loft';
 
 const LEATHER = 0x7a3b2e,
-  SKIN = 0xf0c39c;
+  NOTHING = new THREE.MeshBasicMaterial();
 
 /** Two seats, behind the eyes of the driver so that they are never in the picture from inside. */
 export function drawSeats(b: Batch, { eye: [x, y, z] }: Seat) {
@@ -14,6 +18,24 @@ export function drawSeats(b: Batch, { eye: [x, y, z] }: Seat) {
       .add(pebble(0.44, 0.14, 0.46, 4), 0x8d4636, s * x, y - 0.62, z - 0.08);
 }
 
+/** How much smaller somebody is who sits in a car. The cars are small, too. */
+const SMALL = 0.9;
+/** Where the eyes are when somebody stands. */
+const EYES = [1.647, 0.1];
+/** Somebody like those on the pavement, with both hands on the wheel. Only what one sees: the legs are under the dashboard. */
+function driver({ id }: CarSpec, { eye: [x, y, z], roof }: Seat, down: number, front: number): THREE.BufferGeometry {
+  const rng = makeRng([...id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 1e6),
+    { geometry } = personShape(rng, true, { drives: CAR_CATALOG[id].shirt }),
+    body = new Body(geometry, NOTHING),
+    // Nobody goes through the roof with their hair, nor through the floor of a low car.
+    size = Math.min(SMALL, Math.max(0.7, (roof - y - 0.02) / 0.14), (y - 0.14) / 0.82),
+    shoulder = EYES[0] - JOINTS.armL[1];
+  body.hold(steering((front + EYES[1] * size) / size - 0.03, (-down - shoulder * size) / size));
+  const shape = body.frozen(['hips', 'chest', 'head', 'armL', 'elbowL', 'armR', 'elbowR']);
+  geometry.dispose();
+  body.dispose();
+  return shape.scale(size, size, size).translate(x, y - EYES[0] * size, z - EYES[1] * size);
+}
 /** What can be seen through the windows from outside: seats, dashboard, steering wheel, and somebody who drives. */
 export function interiorGeometry(spec: CarSpec, seat: Seat): THREE.BufferGeometry {
   const b = new Batch(),
@@ -49,31 +71,6 @@ export function interiorGeometry(spec: CarSpec, seat: Seat): THREE.BufferGeometr
   );
   b.add(pebble(0.24, 0.065, 0.03, 5), 0x15161a, 0, roof - 0.13, seat.header - 0.06);
 
-  // The driver, round like everybody in this city
-  const r = Math.min(0.165, Math.max(0.12, roof - y + 0.03)),
-    shirt = CAR_CATALOG[spec.id].shirt,
-    headY = y - 0.01;
-  b.add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12), shirt, x, y - 0.44, z - 0.13, -0.12)
-    .ball(SKIN, r, x, headY, z - 0.08, 14)
-    .add(new THREE.SphereGeometry(r * 1.07, 14, 8, 0, 6.3, 0, 1.25), 0x4a3322, x, headY + r * 0.06, z - 0.09);
-  for (const s of [-1, 1]) {
-    b.ball(0xffffff, r * 0.3, x + s * r * 0.36, headY + r * 0.12, z - 0.08 + r * 0.78, 8).ball(
-      0x1c1c22,
-      r * 0.15,
-      x + s * r * 0.36,
-      headY + r * 0.12,
-      z - 0.08 + r * 1.05,
-      6,
-    );
-    // Both hands on the wheel
-    const from = new THREE.Vector3(x + s * 0.19, y - 0.3, z - 0.1),
-      to = new THREE.Vector3(x + s * 0.15, wheelY + 0.05, wheelZ - 0.02),
-      arm = to.clone().sub(from),
-      g = new THREE.CapsuleGeometry(0.045, arm.length(), 4, 8).applyQuaternion(
-        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), arm.clone().normalize()),
-      ),
-      middle = from.add(to).multiplyScalar(0.5);
-    b.add(g, shirt, middle.x, middle.y, middle.z).ball(SKIN, 0.05, to.x, to.y, to.z, 8);
-  }
+  b.ready(driver(spec, seat, wheelY - y, wheelZ - z));
   return b.geometry()!;
 }

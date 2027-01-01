@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math';
-import type { Body } from '../world/body';
+import type { Body } from '../graphics/people/body';
+import { cheering, leaping, waving } from '../graphics/people/pose';
 import { makePerson } from '../world/people';
 import type { Point } from '../world/plan';
-import { cheering, leaping, waving } from '../world/pose';
 
 interface Passenger {
   body: Body;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { clamp, pick, type Rng } from '../core/math';
-import { Batch } from '../graphics/batch';
+import { clamp, pick, type Rng } from '../../core/math';
+import { Batch } from '../batch';
 import { JOINTS, type Joint } from './pose';
 
 const NAMES = Object.keys(JOINTS) as Joint[],
@@ -112,24 +112,30 @@ export interface PersonShape {
   geometry: THREE.BufferGeometry;
   size: number;
 }
+/** What is already known about somebody. */
+interface Known {
+  /** A grown-up without a hat, who fits behind a steering wheel, and with this shirt. */
+  drives?: number;
+}
 /** Somebody new: a body with its clothes, as one shape. */
-export function personShape(rng: Rng, detailed = true): PersonShape {
+export function personShape(rng: Rng, detailed = true, { drives }: Known = {}): PersonShape {
   fine = detailed;
   const b = new Flesh(),
     roll = rng(),
-    child = roll < 0.2,
+    child = drives === undefined && roll < 0.2,
     old = roll > 0.84,
     // Wide at the hips and narrow at the shoulders, or the other way
     curvy = rng() < 0.5,
     stout = child ? 0.95 : 0.9 + rng() ** 2 * 0.45,
     skin = pick(SKIN, rng),
-    shirt = pick(SHIRTS, rng),
+    any = pick(SHIRTS, rng),
+    shirt = drives ?? any,
     trousers = pick(TROUSERS, rng),
     shoes = pick(SHOES, rng),
     hair = pick(old ? GREY : HAIR, rng),
     skirt = curvy && rng() < 0.4,
     shorts = !skirt && !old && rng() < 0.25,
-    coat = !skirt && !child && rng() < 0.28,
+    coat = !skirt && !child && rng() < 0.28 && drives === undefined,
     bare = !coat && rng() < 0.55,
     shoulders = curvy ? 0.9 : 1.03,
     hips = curvy ? 1.08 : 0.97,
@@ -255,13 +261,14 @@ export function personShape(rng: Rng, detailed = true): PersonShape {
     );
   }
 
-  head(b, rng, { skin, hair, child, old, curvy, shirt });
+  head(b, rng, { skin, hair, child, old, curvy, shirt, drives });
   const geometry = b.geometry,
     size = child ? 0.62 + rng() * 0.16 : (curvy ? 0.95 : 1.01) + (rng() - 0.5) * 0.1 - (old ? 0.03 : 0);
   return { geometry, size };
 }
 
 interface Face {
+  drives?: number;
   skin: number;
   hair: number;
   child: boolean;
@@ -270,7 +277,7 @@ interface Face {
   shirt: number;
 }
 /** Everything above the neck. It is a little larger than in reality, because faces are what one looks at, and the one of a child is larger still. */
-function head(b: Flesh, rng: Rng, { skin, hair, child, old, curvy, shirt }: Face) {
+function head(b: Flesh, rng: Rng, { skin, hair, child, old, curvy, shirt, drives }: Face) {
   const r = child ? 1.5 : 1.16,
     y0 = 1.5,
     grow = (g: THREE.BufferGeometry) => g.translate(0, -y0, 0).scale(r, r, r).translate(0, y0, 0),
@@ -304,7 +311,7 @@ function head(b: Flesh, rng: Rng, { skin, hair, child, old, curvy, shirt }: Face
     return g.rotateX(tip).translate(0, 1.624 + up, -0.004);
   };
   const bald = !curvy && old && rng() < 0.4,
-    hat = rng();
+    hat = drives === undefined ? rng() : 1;
   if (bald) put(egg(0.084, 0.05, 0.07, 0, 1.6, -0.035, 12), hair);
   else {
     put(cap(), hair);

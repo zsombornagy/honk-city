@@ -1,4 +1,4 @@
-import { clamp, lerp } from '../core/math';
+import { clamp, lerp } from '../../core/math';
 
 /** Where the joints of a grown-up are, in metres. x is to the left, z to the front. Every bone hangs down from its joint. */
 export const JOINTS = {
@@ -238,6 +238,25 @@ export const crouching = (): Pose => ({
   ],
   legs: [legTo(0.06, ANKLE, HIP - 0.34, 0.5, 0), legTo(-0.04, ANKLE, HIP - 0.34, 0.5, 0)],
 });
+/** Behind a steering wheel that is so far in front of the shoulders, and so far below them, in metres. */
+export function steering(front: number, below: number): Pose {
+  const upper = JOINTS.armL[1] - JOINTS.elbowL[1],
+    fore = 0.27,
+    far = clamp(Math.hypot(front, below), 0.2, upper + fore - 0.01),
+    bend = Math.PI - Math.acos(clamp((upper ** 2 + fore ** 2 - far ** 2) / (2 * upper * fore), -1, 1)),
+    // The elbow hangs down.
+    up = Math.atan2(front, below) - Math.acos(clamp((upper ** 2 + far ** 2 - fore ** 2) / (2 * upper * far), -1, 1)),
+    arm = { up, out: 0.02, bend },
+    leg = { up: 1.35, out: 0.06, bend: 1.05, toes: 0.2 };
+  return {
+    sink: 0,
+    hips: [0, 0, 0],
+    chest: [0, 0, 0],
+    head: [0, 0, 0],
+    arms: [{ ...arm }, { ...arm }],
+    legs: [{ ...leg }, { ...leg }],
+  };
+}
 /** Flat on the ground. */
 export const lying = (): Pose => ({
   sink: 0,

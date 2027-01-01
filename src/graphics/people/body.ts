@@ -73,6 +73,40 @@ export class Body {
       low = Math.min(low, AT.set(x, y, z).applyMatrix4(this.bones[joint].matrixWorld).y - thick * this.mesh.scale.y);
     return low;
   }
+  /** The shape as it is held now, for somebody who never moves again: a shape without bones, and only the parts that these hold. */
+  frozen(parts: readonly Joint[]): THREE.BufferGeometry {
+    const { mesh } = this,
+      { geometry } = mesh,
+      { skinIndex, color } = geometry.attributes,
+      wanted = new Set(parts.map((p) => NAMES.indexOf(p))),
+      at: number[] = [],
+      colors: number[] = [],
+      faces: number[] = [],
+      // Corners get new numbers: those that nobody needs are not taken along.
+      kept = new Map<number, number>(),
+      keep = (i: number) => {
+        const known = kept.get(i);
+        if (known !== undefined) return known;
+        mesh.getVertexPosition(i, AT);
+        at.push(AT.x, AT.y, AT.z);
+        colors.push(color.getX(i), color.getY(i), color.getZ(i));
+        kept.set(i, kept.size);
+        return kept.size - 1;
+      };
+    mesh.updateMatrixWorld(true);
+    const from = geometry.index!;
+    for (let i = 0; i < from.count; i += 3) {
+      const face = [from.getX(i), from.getX(i + 1), from.getX(i + 2)];
+      if (face.every((c) => wanted.has(skinIndex.getX(c)))) faces.push(...face.map(keep));
+    }
+    const still = new THREE.BufferGeometry();
+    still.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    still.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    still.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(kept.size * 2), 2));
+    still.setIndex(faces);
+    still.computeVertexNormals();
+    return still;
+  }
   dispose() {
     this.mesh.removeFromParent();
     this.mesh.skeleton.dispose();

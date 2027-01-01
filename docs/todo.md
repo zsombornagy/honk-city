@@ -169,8 +169,10 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 
 ## 2.26.1 · Somebody with something to do
 
-- [~] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
-- [ ] Every driver a little different: one in a hurry, one who is careful, one who honks.
+- [x] Cars: indicators before a turn. Everybody decides where to go before the junction, and on every computer the same.
+- [x] The drivers in the cars look like the people on the pavement.
+- [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
+- [~] Every driver a little different: one in a hurry, one who is careful, one who honks.
 - [ ] People with something to do: waiting for the bus, looking into windows, talking in pairs, sitting down, walking a dog, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
 - [ ] The big lamps of the stadium light up the field at night, and the audience jumps when there is a goal.

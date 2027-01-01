@@ -1,10 +1,8 @@
 import * as THREE from 'three';
 import { clamp, damp, makeRng, type Rng, wrapAngle } from '../core/math';
 import { dissolve } from '../graphics/dissolve';
-import { Body } from './body';
-import type { Contact, MovingBody } from './motion';
-import { personShape } from './personShape';
-import type { Layout, Point } from './plan';
+import { Body } from '../graphics/people/body';
+import { personShape } from '../graphics/people/personShape';
 import {
   between,
   cheering,
@@ -18,7 +16,9 @@ import {
   strideOf,
   tumbling,
   walking,
-} from './pose';
+} from '../graphics/people/pose';
+import type { Contact, MovingBody } from './motion';
+import type { Layout, Point } from './plan';
 import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from './walks';
 
 /** Between these distances people disappear. */

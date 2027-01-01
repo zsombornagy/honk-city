@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/math';
-import { Body } from '../src/world/body';
-import { personShape } from '../src/world/personShape';
+import { Body } from '../src/graphics/people/body';
+import { personShape } from '../src/graphics/people/personShape';
 import {
   between,
   cheering,
@@ -16,7 +16,7 @@ import {
   tumbling,
   walking,
   waving,
-} from '../src/world/pose';
+} from '../src/graphics/people/pose';
 
 const body = new Body(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()),
   at = new THREE.Vector3(),

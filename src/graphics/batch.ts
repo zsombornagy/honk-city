@@ -120,6 +120,11 @@ export class Batch {
     this.parts.push(g);
     return this;
   }
+  /** A shape that is painted already, and in its place. */
+  ready(g: THREE.BufferGeometry) {
+    this.parts.push(g);
+    return this;
+  }
   /** A box standing on y. */
   box(hex: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, ry = 0) {
     return this.put(paint(boxShape(w, h, d), hex, true), x, y + h / 2, z, 0, ry, 0);
