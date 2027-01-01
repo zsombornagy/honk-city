@@ -92,6 +92,15 @@ if (part !== 'wheel') {
         }
       }
       const finished = !bench.job && bench.save.money > money;
+      let where = '';
+      if (bench.job) {
+        // Rare, and hard to find afterwards: where does it stand?
+        const { x, z, speed } = bench.car,
+          { spot, task } = bench.job.stop,
+          round = (...all) => all.map((v) => Number(v.toFixed(1))).join(' ');
+        where = `car ${round(x, z, speed)}, ${task} ${round(spot.x, spot.z)}, in the ring ${round(bench.standing)}`;
+        bench.endJob();
+      }
       if (kind === 'thief' && !finished && !bench.job && ++tries < 3) {
         n--;
         continue;
@@ -106,6 +115,7 @@ if (part !== 'wheel') {
         fixes,
         shortest: Math.round(shortest),
         finished,
+        ...(where && { where }),
       });
     }
     return {
