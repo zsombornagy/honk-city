@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { DRAWS_WITH, PAGE, PATIENCE, takeTurns } from './browser.mjs';
+import { DRAWS_WITH, PAGE, PATIENCE, takeTurns, unpainted } from './browser.mjs';
 
 const out = process.argv[2];
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }),
@@ -23,6 +23,7 @@ const watch = () => {
 const run = async (name, { noWebgl = false, slow = false } = {}) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
+  await unpainted(page);
   await page.addInitScript(watch);
   if (noWebgl)
     await page.addInitScript(() => {
@@ -81,6 +82,7 @@ await takeTurns([() => run('slow connection', { slow: true }), () => run('no 3D'
 const lost = async (name, pattern, says) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
+  await unpainted(page);
   await page.route(pattern, (route) => route.abort());
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(says).waitFor({ timeout: 10000 });
@@ -99,6 +101,7 @@ await takeTurns([
 {
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage(PAGE);
+  await unpainted(page);
   await page.clock.install();
   await page.route('**/assets/index-*.js', () => {});
   await page.goto(url, { waitUntil: 'commit' });

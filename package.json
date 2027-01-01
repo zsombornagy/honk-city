@@ -11,6 +11,7 @@
     "check": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
+    "verify": "node tools/verify.mjs",
     "playtest": "node tools/playtest.mjs",
     "events": "node tools/events.mjs",
     "controls": "node tools/controls.mjs",

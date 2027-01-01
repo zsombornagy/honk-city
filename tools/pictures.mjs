@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { open } from './browser.mjs';
 
-const { page, errors, close } = await open({ width: 1600, height: 900, sharp: 1 });
+const { page, errors, close } = await open({ width: 1600, height: 900, sharp: 1, paints: true });
 const shot = async (path, still = false) => {
   await page.waitForTimeout(120);
   if (!still) await page.evaluate(() => window.bench.draw());

@@ -1,9 +1,9 @@
 // The things that happen on the way: police, crashes and repairs, bowling, sounds, and the pause that costs nothing.
 import assert from 'node:assert/strict';
-import { open } from './browser.mjs';
+import { open, sameDice } from './browser.mjs';
 
 const out = process.argv[2];
-const { page, errors, close } = await open();
+const { page, errors, close } = await open({ init: sameDice });
 const shot = (name) => out && page.screenshot({ path: `${out}/${name}.png` });
 const say = (...a) => console.log(...a);
 

@@ -1,0 +1,66 @@
+/**
+ * Every browser test that asks what happens, several side by side, and one short table: npm run verify [-- events train]
+ * They run on the processor and paint nothing, so this is quick and cannot freeze the graphics of a virtual machine. Photos, `calm` and `speed` are not among them,
+ * because those look at the picture.
+ */
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+
+/** The longest ones first, so that none of them is left over at the end. */
+const TOOLS = [
+    'controls',
+    'place',
+    'playtest',
+    'events',
+    'island',
+    'loading',
+    'train',
+    'plane',
+    'surprises',
+    'overlaps',
+  ],
+  /** Computers that talk to each other as fast as the clock goes: they need the processor for themselves. */
+  ALONE = ['together'],
+  AT_ONCE = Number(process.env.AT_ONCE ?? 4);
+const wanted = process.argv.slice(2),
+  unknown = wanted.filter((name) => ![...TOOLS, ...ALONE].includes(name));
+if (unknown.length) {
+  console.error(`There is no test called ${unknown.join(' or ')}. There are: ${[...TOOLS, ...ALONE].join(', ')}`);
+  process.exit(1);
+}
+const chosen = (all) => all.filter((name) => !wanted.length || wanted.includes(name)),
+  logs = `${tmpdir()}/honk-city-verify`,
+  start = Date.now(),
+  seconds = (from) => `${Math.round((Date.now() - from) / 1000)} s`,
+  failed = [];
+await mkdir(logs, { recursive: true });
+
+async function run(name) {
+  const begin = Date.now(),
+    child = spawn(process.execPath, [`tools/${name}.mjs`], { env: { ...process.env, GRAPHICS: 'processor' } });
+  let text = '';
+  for (const s of [child.stdout, child.stderr])
+    s.on('data', (d) => {
+      text += d;
+    });
+  const code = await new Promise((done) => child.on('close', done));
+  await writeFile(`${logs}/${name}.log`, text);
+  console.log(`${code ? 'WRONG' : 'good '}  ${name.padEnd(10)} ${seconds(begin)}`);
+  if (!code) return;
+  failed.push(name);
+  // What one wants to know first, without opening the whole log
+  const lines = text.split('\n').filter((l) => /WRONG|BAD|Error|went wrong/.test(l));
+  for (const line of lines.slice(0, 8)) console.log(`       ${line.slice(0, 200)}`);
+}
+const waiting = chosen(TOOLS);
+await Promise.all(
+  Array.from({ length: AT_ONCE }, async () => {
+    while (waiting.length) await run(waiting.shift());
+  }),
+);
+for (const name of chosen(ALONE)) await run(name);
+console.log(
+  `\n${failed.length ? `${failed.join(', ')} went wrong` : 'All good'} after ${seconds(start)}. Logs: ${logs}`,
+);
+process.exit(failed.length ? 1 : 0);

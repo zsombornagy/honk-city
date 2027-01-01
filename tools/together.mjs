@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
-import { DRAWS_WITH, runParts, serve } from './browser.mjs';
+import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
 const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
@@ -56,6 +56,7 @@ async function computer(car) {
     )
       errors.push(m.text());
   });
+  await unpainted(page);
   await page.addInitScript(() => {
     window.holdTime = true;
   });

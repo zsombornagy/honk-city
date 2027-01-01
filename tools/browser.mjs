@@ -64,20 +64,60 @@ export function newGame() {
   };
 }
 
+/**
+ * For `init`: the dice fall the same way in every run, so a test that fails does so again. `DICE=7 npm run events` takes other ones: a good way to look for rare faults
+ * when there is time, and not in the middle of a release.
+ */
+export const sameDice = `{
+  let dice = ${Number(process.env.DICE ?? 1)} * 7919;
+  Math.random = () => {
+    dice = (dice + 0x6d2b79f5) | 0;
+    let t = Math.imul(dice ^ (dice >>> 15), 1 | dice);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}`;
+/**
+ * In the page: everything happens as always, but nothing is painted. Painting is nine tenths of the time of a test on the processor, and most tests only ask what
+ * has happened. Shaders, textures and the order of everything stay as they are, so a mistake in them is still noticed.
+ */
+export function paintNothing() {
+  for (const name of [
+    'drawElements',
+    'drawElementsInstanced',
+    'drawArrays',
+    'drawArraysInstanced',
+    'drawRangeElements',
+  ])
+    WebGL2RenderingContext.prototype[name] = () => {};
+}
+/** For tools that open pages themselves and do not look at the picture. */
+export const unpainted = async (page) => CAREFUL && page.addInitScript(paintNothing);
 /** So many times longer may loading take. */
 export const PATIENCE = CAREFUL ? 4 : 1;
 /** A page for a tool that only looks at words and buttons. The processor should not draw a large city behind them. */
 export const PAGE = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: CAREFUL ? 0.25 : 1 };
-/** For every browser that a tool starts. */
-export const DRAWS_WITH = CAREFUL
-  ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
-  : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
+/** For every browser that a tool starts. Without the last two every one of them leaves a connection open in the graphics driver of a virtual Mac, for good. */
+export const DRAWS_WITH = [
+  ...(CAREFUL
+    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
+    : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']),
+  '--disable-accelerated-video-decode',
+  '--disable-accelerated-video-encode',
+];
 
 /**
  * `sharp` is how many pixels of the picture are one of the page: 2 on most phones. The processor draws fewer of them, because most tools only look at what happens.
- * Whoever takes photos says how sharp they have to be.
+ * Whoever looks at the picture says so with `paints`, and how sharp it has to be.
  */
-export async function open({ width = 1280, height = 720, init, phone = false, sharp = CAREFUL ? 0.5 : 1 } = {}) {
+export async function open({
+  width = 1280,
+  height = 720,
+  init,
+  phone = false,
+  sharp = CAREFUL ? 0.5 : 1,
+  paints = !CAREFUL,
+} = {}) {
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const context = await browser.newContext({
@@ -96,7 +136,9 @@ export async function open({ width = 1280, height = 720, init, phone = false, sh
   await page.addInitScript(() => {
     window.holdTime = true;
   });
-  if (init) await page.addInitScript(init);
+  if (!paints) await page.addInitScript(paintNothing);
+  // As a function, or as text that is already finished
+  if (init) await page.addInitScript(typeof init === 'string' ? { content: init } : init);
   await page.goto(server.url);
   await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
   return {

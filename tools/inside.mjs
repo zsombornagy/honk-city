@@ -2,7 +2,7 @@
 import { open } from './browser.mjs';
 
 const out = process.argv[2];
-const { page, errors, close } = await open({ width: 1280, height: 720, sharp: 1 });
+const { page, errors, close } = await open({ width: 1280, height: 720, sharp: 1, paints: true });
 await page.evaluate(() => {
   const bench = window.bench;
   bench.play();

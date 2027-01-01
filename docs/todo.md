@@ -1,27 +1,8 @@
 # To do
 
 What was noticed while playing, and what an outside look at all pictures found, in the order in which it is done. Each group is one small
-release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits. What is released
-tells about itself in the news, and its group goes away here some versions later. Ideas without a date are in [future-plans.md](future-plans.md).
-
-## 2.18.0 · Real police cars (released)
-
-- [x] Police cars drive like cars and do not float like a kite: with the physics of the player’s car, and an officer at the wheel.
-- [x] Police cars do not drive through other cars.
-- [x] Cars in traffic do not drive into each other.
-- [x] Code review, checks, release.
-
-## 2.18.1 · Through the river (released)
-
-- [x] One can drive through rivers, only slower.
-- [x] Code review, checks, release.
-
-## 2.19.0 · Rings, and the chase on the ground (released)
-
-- [x] The rings where a job begins are easy to stay in, fill up in a way that one sees and feels, and forgive a small mistake.
-- [x] The picture of a job is printed on the ground in its ring, and does not float at the beam.
-- [x] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.
-- [x] Code review, checks, release.
+release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits, `[?]` is an idea that nobody has decided on. What is released
+tells about itself in the news, and its group goes away here some versions later. More about the ideas, and why each of them waits, is in [future-plans.md](future-plans.md).
 
 ## 2.20.0 · A very long highway, and cars for it (released)
 
@@ -83,3 +64,42 @@ tells about itself in the news, and its group goes away here some versions later
 
 - [x] From inside Flaming Fred and the muscle car one sees the road over the engine. Measured in all cars, and a test holds it.
 - [x] Code review, checks, release.
+
+## Now · Faster checks before a release
+
+- [~] Tests that only look at what happens do not draw the city.
+- [ ] Parts that do not need each other run side by side.
+- [ ] Find out why the graphics of the virtual machine get stuck.
+
+## 2.22.3 · Small faults
+
+- [ ] No splinters fly through the cabin after a crash, and no engine tray sticks out.
+- [ ] The headlights are on in the tunnel by day too.
+- [ ] Code review, checks, release.
+
+## 2.23.0 · Shops worth looking into
+
+- [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
+  the towers, and Pizza Boing. Shelves with depth, goods that one recognizes, light.
+- [ ] Every kind of shop has its own goods: books, bread, socks, fishing things. Towers have a lobby behind the glass, and Pizza Boing an oven and a counter.
+- [ ] Code review, checks, release.
+
+## 2.23.1 · Beautiful or fast
+
+- [ ] The picture gets better again after a slow moment.
+- [ ] A choice “beautiful / fast” in the menu.
+- [ ] Code review, checks, release.
+
+## 2.24.0 · The goods train
+
+- [ ] Load something at one station and unload it at another.
+- [ ] Code review, checks, release.
+
+## Ideas, not decided yet
+
+- [?] Split screen: two players on one computer.
+- [?] The story of this project for the portfolio, with a short film.
+- [?] Playing together with friends in other houses.
+- [?] A garage with a name for each player.
+- [?] Ramps, pins and parcels on maps of real places.
+- [?] Say again how to get the first pizza when nothing happens for a while.

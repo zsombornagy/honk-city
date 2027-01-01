@@ -14,7 +14,7 @@ if (cars.length !== 1) {
   const all = cars.length ? cars : CARS;
   process.exit((await runParts(process.argv[1], all, { atOnce: 3, args: (car) => [out, car] })) ? 0 : 1);
 }
-const { page, errors, close } = await open({ width: 960, height: 540, sharp: 1 });
+const { page, errors, close } = await open({ width: 960, height: 540, sharp: 1, paints: true });
 await page.evaluate(() => {
   window.bench.play();
   // Only the button to fix the car stays.

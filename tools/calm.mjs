@@ -39,7 +39,7 @@ if (!part) {
   process.exit((await runParts(process.argv[1], parts, { atOnce: 2 })) ? 0 : 1);
 }
 
-const { page, errors, close } = await open({ width: 960, height: 540, sharp: 1 });
+const { page, errors, close } = await open({ width: 960, height: 540, sharp: 1, paints: true });
 let failed = false;
 const check = (what, good, seen) => {
   console.log(good ? 'good   ' : 'WRONG  ', what, seen);

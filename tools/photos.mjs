@@ -63,6 +63,7 @@ const { page, errors, close } = await open({
   // Every scene starts like a new game.
   init: newGame,
   sharp: 1,
+  paints: true,
 });
 for (const [n, { scene, group, i }] of scenes.entries()) {
   if (n) {
