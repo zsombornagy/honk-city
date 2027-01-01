@@ -158,7 +158,7 @@ await check('the garage stays where it is when something is chosen', async () =>
     bench.save.money = 2200;
     bench.openGarage();
     [...document.querySelectorAll('.card')].at(-1).click();
-    log.bought = document.activeElement.textContent.includes('Night Comet');
+    log.bought = document.activeElement.textContent.includes('Record Ruby');
     const purse = () => document.querySelector('.purse .chip').textContent.replace(/\D/g, '');
     log.purse = [purse(), String(bench.save.money)];
     bench.save.cars = ['bean'];

@@ -98,12 +98,13 @@ function caught(id: 'bean' | 'rocket' | 'monster', seed: number, minutes: number
 
 it('a slow car that never dodges is nearly always caught, a fast one gets away about half of the time', () => {
   const of = (id: 'bean' | 'rocket' | 'monster') =>
-    Array.from({ length: 8 }, (_, k) => caught(id, 1000 + k * 77, 3)).filter(Boolean).length;
+    Array.from({ length: 16 }, (_, k) => caught(id, 1000 + k * 77, 3)).filter(Boolean).length;
+  // Of 32 chases it was 22, 5 and 7 in version 2.19.0. With fewer of them luck says more than the police.
   const [bean, monster, rocket] = [of('bean'), of('monster'), of('rocket')],
-    all = `bean ${bean}, monster ${monster}, rocket ${rocket} of 8`;
-  expect(bean, all).toBeGreaterThanOrEqual(5);
-  expect(monster, all).toBeGreaterThanOrEqual(2);
+    all = `bean ${bean}, monster ${monster}, rocket ${rocket} of 16`;
+  expect(bean, all).toBeGreaterThanOrEqual(8);
+  expect(monster, all).toBeGreaterThanOrEqual(1);
   expect(rocket, all).toBeGreaterThanOrEqual(1);
-  expect(rocket, all).toBeLessThanOrEqual(5);
+  expect(rocket, all).toBeLessThanOrEqual(8);
   expect(rocket, all).toBeLessThan(bean);
 }, 60000);
