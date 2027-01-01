@@ -467,7 +467,9 @@ const tests = {
       await a.ask(() => window.bench.pause());
       await b.ask(() => {
         const { together } = window.bench;
-        Object.assign(together.rules, { seconds: 120, helpers: 2 });
+        // Two minutes to get away, and two cars of the computer for the police
+        together.chosen.cops[0] = 120;
+        together.chosen.cops[3] = 2;
         together.start('cops');
       });
       await answer(a);
@@ -599,8 +601,7 @@ const tests = {
     await check('the game with the ball brings both into the stadium, each on their own side', async () => {
       await b.ask(() => {
         const { together } = window.bench;
-        together.goals = 3;
-        together.fill = false;
+        together.chosen.ball.splice(0, 2, 3, 0);
         together.start('ball');
       });
       await until('the question', () => a.ask(() => window.bench.asking), 5);
@@ -695,7 +696,7 @@ const tests = {
       const bots = (c) => c.ask(() => window.bench.game.together.bots.cars.map(({ x, z, icon }) => ({ x, z, icon })));
       await a.ask(() => {
         const { together } = window.bench;
-        together.fill = true;
+        together.chosen.ball[1] = 1;
         together.start('ball');
       });
       await until('the question', () => b.ask(() => window.bench.asking), 5);
@@ -726,7 +727,8 @@ const tests = {
       begin = async (game) => {
         await a.ask((game) => {
           const { together } = window.bench;
-          Object.assign(together, { minutes: 2, hide: 30 });
+          together.chosen.tag[0] = 2;
+          together.chosen.hide[0] = 30;
           together.start(game);
         }, game);
         await until('the question', () => b.ask(() => window.bench.asking), 5);
@@ -815,7 +817,7 @@ const tests = {
       });
       await b.ask(() => {
         const { together } = window.bench;
-        together.goal = 5;
+        together.chosen.paint[0] = 5;
         together.start('paint');
       });
       await until('the question', () => a.ask(() => window.bench.asking), 5);
