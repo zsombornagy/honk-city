@@ -48,6 +48,9 @@ export interface Stats {
   trainStops: number;
   trainRounds: number;
   longestHunt: number;
+  /** Cars that were passed very closely and very fast, and the longest row of them. */
+  nearMisses: number;
+  missRow: number;
 }
 /** What was found and won on one map. */
 export interface Progress {
@@ -145,6 +148,8 @@ export const newSave = (): Save => ({
     trainStops: 0,
     trainRounds: 0,
     longestHunt: 0,
+    nearMisses: 0,
+    missRow: 0,
   },
   goals: [],
   elsewhere: {},

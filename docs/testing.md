@@ -69,6 +69,7 @@ cannot reach, add it there first and see it fail.
 | `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards; no frame without time after a rest |
 | `police.test.ts` | How one police car drives: like a car, with room for a bend and brakes before a corner; it does not bounce off, goes around a slow car, backs out, jumps from ramps, and keeps its wheels out of the water |
 | `huntRobot.test.ts` | How hard a chase is, for a robot in a slow and in a fast car |
+| `nearMiss.test.ts` | What counts as a near miss and what does not, rows, and that nobody is paid twice for the same car |
 | `ring.test.ts` | The highway: one ring in one direction, exits on the right, bends and bridges for 300 km/h, and cars that reach it only with a long run-up |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |

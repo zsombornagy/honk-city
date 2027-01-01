@@ -271,6 +271,20 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.found.length, IN_HONK_CITY.places],
   },
   {
+    id: 'miss1',
+    icon: '😮',
+    title: 'Have a near miss with another car',
+    reward: 15,
+    progress: (s) => [s.stats.nearMisses, 1],
+  },
+  {
+    id: 'missRow5',
+    icon: '🔥',
+    title: '5 near misses in a row',
+    reward: 80,
+    progress: (s) => [s.stats.missRow, 5],
+  },
+  {
     id: 'speed250',
     icon: '💨',
     title: 'Drive 250 km/h',

@@ -330,6 +330,11 @@ export class Sound {
   tick() {
     this.tone('square', 900, 900, 0.05, 0.06);
   }
+  /** Another car flies past very closely. Higher for each one in a row. */
+  whoosh(row = 1) {
+    this.burst(900 + Math.min(row, 6) * 220, 0.32, 0.4, 'bandpass');
+    this.tone('triangle', 620 + Math.min(row, 6) * 90, 940 + Math.min(row, 6) * 130, 0.16, 0.13, 0.05);
+  }
   /** A ring fills up: higher the fuller it is. */
   fills(part: number) {
     this.tone('sine', 420 + part * 420, 440 + part * 440, 0.09, 0.1);

@@ -22,7 +22,14 @@ const FAST: Partial<Record<RoadKind, number>> = {
 };
 /** How many cars there are for each kilometre of road around the player, on the land and in town. */
 const PER_KILOMETRE = 5,
-  PER_KILOMETRE_IN_TOWN = 11;
+  PER_KILOMETRE_IN_TOWN = 11,
+  /** All of them drive in the same direction, and the player passes them all. */
+  PER_KILOMETRE_OF_HIGHWAY = 36;
+/** Seconds between two looks for a place where a car may appear. On the highway the next kilometre is there in a moment. */
+const LOOKS = 1,
+  LOOKS_WHEN_FAST = 0.3,
+  /** m/s */
+  FAST_PLAYER = 38;
 
 /** The end of the lane in front of a level crossing. `yaw` is where the drivers look who have to wait there. */
 export interface Barrier extends Point {
@@ -138,7 +145,9 @@ export class CountryTraffic {
     for (const edge of NETWORK.edges) {
       if (!hasTraffic(edge)) continue;
       const calm = edge.road!.kind !== 'street' && edge.road!.kind !== 'lane',
-        busy = (calm ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) / 1000,
+        busy =
+          (edge.road!.kind === 'highway' ? PER_KILOMETRE_OF_HIGHWAY : calm ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) /
+          1000,
         metres = edge.length / (edge.points.length - 1);
       for (const q of edge.points) {
         const who = nearest(everybody, q),
@@ -220,7 +229,7 @@ export class CountryTraffic {
   ): TrafficContact | undefined {
     this.pause -= dt;
     if (this.pause < 0 && leads) {
-      this.pause = 1;
+      this.pause = Math.hypot(car.vx, car.vz) > FAST_PLAYER ? LOOKS_WHEN_FAST : LOOKS;
       this.survey(car, yaw, around);
       const idle = this.list.find((d) => d.parked);
       if (idle && this.near.length) this.appear(idle);

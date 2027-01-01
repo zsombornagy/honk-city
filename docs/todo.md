@@ -32,8 +32,9 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.20.1 · Near misses
 
-- [ ] Coins for a near miss: to pass another car very closely and very fast, without touching it. The closer and the faster, the more, and several in a row count more and more.
-- [ ] No coins for a trick: not twice for the same car, not for a car that stands, and a crash ends the row.
+- [x] Coins for a near miss: to pass another car very closely and very fast, without touching it. The closer and the faster, the more, and several in a row count more and more.
+- [x] No coins for a trick: not twice for the same car, not for a car that stands, and a crash ends the row.
+- [~] Code review, checks, release.
 
 ## 2.20.2 · Clearer menus and boxes (from the review)
 

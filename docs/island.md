@@ -120,7 +120,7 @@ The Whoosh Ring goes once around everything (`RING` and `EXITS` in `drawing.ts`)
 | Lanes | Four, all in one direction (`kind: 'highway'`, `oneWay`), clockwise. So the island is on the right, and every exit is a simple turn to the right, without a bridge over the other side |
 | Ground | A dam that rises from the sea by itself, because every road lifts the land below it; grass and a beach on both sides, so that a slide does not end in the water at once |
 | Bridges | Six, 500 to 600 m long. They rise by 6 m over 220 m: shorter, and a car at 300 km/h would take off |
-| Traffic | 85 to 120 km/h in the middle of the three right lanes, and nobody leaves the highway (`LANES` in `countryTraffic.ts`). The left lane is free |
+| Traffic | 85 to 120 km/h in the middle of the three right lanes, and nobody leaves the highway (`LANES` in `countryTraffic.ts`). The left lane is free. 36 cars for each kilometre, against 5 on other roads, because near misses need somebody to miss |
 | Ways | The arrows never lead against the traffic (`NEVER` in `network.ts`): whoever misses an exit drives once around. The gates of the race are wider than the road |
 | Exits | `ringCity` to Honk City, `ringEast` to Tootopolis, `ringDesert`, `ringWest` to the forest |
 

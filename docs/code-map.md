@@ -346,6 +346,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 |---|---|
 | `goals.ts` | Goals and their rewards |
 | `hunt.ts` | The police chase from the menu: how long, and what it pays |
+| `nearMiss.ts` | What a near miss is, what it pays, and how a row of them counts |
 | `ringStay.ts` | How long somebody has been in a ring, and what is forgiven |
 | `maps.ts` | Keeps map files in the browser, and remembers which one is played |
 | `referee.ts` | Starts, stops and leads the games of a room, on the computer of the referee |
@@ -422,6 +423,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
+| `nearMissSystem.ts` | Looks at every car that is passed, and pays for near misses |
 | `danger.ts` | Shows somebody who is chased how near the end is |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
 | `planeTrips.ts` | Getting into the plane and out of it, and what one is told in the air |

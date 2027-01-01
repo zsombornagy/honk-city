@@ -1926,6 +1926,8 @@ exports[`goals > are the same and pay the same 1`] = `
   "cars10 🚘 Own 10 cars 100 10",
   "star20 🏆 Find 20 stars 150 20",
   "places 🗺️ Find all 17 places on the island 100 17",
+  "miss1 😮 Have a near miss with another car 15 1",
+  "missRow5 🔥 5 near misses in a row 80 5",
   "speed250 💨 Drive 250 km/h 120 250",
   "speed300 ☄️ Drive 300 km/h 250 300",
   "golds7 🏆 Win gold in all 8 races 200 8",
@@ -1966,8 +1968,10 @@ exports[`goals > are the same and pay the same 2`] = `
     "skyRound",
     "trainRound",
     "hunt5",
+    "miss1",
+    "missRow5",
   ],
-  765,
+  860,
   "pins",
 ]
 `;

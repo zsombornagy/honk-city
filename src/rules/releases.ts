@@ -12,6 +12,16 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.20.1',
+    date: '2027-01-01',
+    title: 'That was close!',
+    news: [
+      { icon: '😮', text: 'Near misses pay coins: pass another car very closely and very fast, without touching it.' },
+      { icon: '🔥', text: 'Several in a row count more and more. A crash ends the row.' },
+      { icon: '🚗', text: 'There is much more traffic on the highway.' },
+    ],
+  },
+  {
     version: '2.20.0',
     date: '2027-01-01',
     title: 'Whoosh!',

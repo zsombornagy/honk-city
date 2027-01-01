@@ -34,6 +34,15 @@ export function outlineOf(
     long: length > LONG ? { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } : undefined,
   };
 }
+/** The whole car from bumper to bumper, as somebody sees it who looks from the side. `outlineOf` is a single circle for most cars, which is enough to bump into them. */
+export function wholeOf(
+  { length, width }: { length: number; width: number },
+  { x, y, z, vx, vz, yaw }: Omit<MovingBody, 'r' | 'long'> & { yaw: number },
+): MovingBody {
+  const r = width / 2,
+    reach = length / 2 - r;
+  return { x, y, z, vx, vz, r, long: { x: Math.sin(yaw) * reach, z: Math.cos(yaw) * reach } };
+}
 /** Metres of air between two bodies, whichever way they stand. Less than nothing when they touch. */
 export function gapBetween(a: MovingBody, b: MovingBody): number {
   const gaps = circlesOf(a).flatMap((p) => circlesOf(b).map((q) => Math.hypot(p.x - q.x, p.z - q.z) - p.r - q.r));

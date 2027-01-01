@@ -40,7 +40,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 55 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -61,6 +61,7 @@ end of a jump, stars in hidden places, and 55 goals. *Menu → Things to do* lis
   bump into each other, play cops and robbers, or race. [How it works](docs/together.md).
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
   in, and nobody comes unless you ask. Two or three at your bumper stop you.
+- **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay

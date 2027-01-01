@@ -58,6 +58,7 @@ import { Explorer } from './explorer';
 import { JobDirector } from './jobDirector';
 import { GameLoop } from './loop';
 import { Navigator } from './navigator';
+import { NearMissSystem } from './nearMissSystem';
 import { NightLights } from './nightLights';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
@@ -103,6 +104,7 @@ export class Game implements GameContext {
   readonly jobs: JobDirector;
   readonly police: PoliceSystem;
   readonly thief: ThiefSystem;
+  private readonly nearMisses: NearMissSystem;
   readonly navigator: Navigator;
   readonly loop: GameLoop;
   readonly nightLights: NightLights;
@@ -170,6 +172,7 @@ export class Game implements GameContext {
     const traffic = () => [...this.traffic.cars, ...this.countryTraffic.cars.filter((d) => d.mesh.root.visible)];
     this.police = new PoliceSystem(this, this.player, traffic);
     this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
+    this.nearMisses = new NearMissSystem(this, this.player, traffic);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
@@ -861,7 +864,10 @@ export class Game implements GameContext {
     player.updateDamage(dt);
     this.knockThingsOver(dt);
     this.bowling.update(dt);
-    if (!ride) this.stunts.update(dt, speed);
+    if (!ride) {
+      this.stunts.update(dt, speed);
+      this.nearMisses.update(dt);
+    }
     this.stars.update();
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);

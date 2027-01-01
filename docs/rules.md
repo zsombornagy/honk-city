@@ -156,6 +156,18 @@ two pedals, like a person.
 - **Nobody is a ghost.** Two police cars that touch push each other apart (`part`), and so do a police car and the player: each one half of the way.
 - The pickup of the police is tuned (`TUNED`). One from the shop would never see a fast car again.
 
+## Near misses
+
+Whoever passes another car very closely and very fast gets coins (`src/rules/nearMiss.ts`). It is decided when the other car is behind, by the closest moment.
+
+| | |
+|---|---|
+| Close | No more than 1.6 m of air, from bumper to bumper (`wholeOf`), and no touch. In the middle of the next lane it is 2.3 m |
+| Fast | The player at least 72 km/h, and 43 km/h faster or slower than the other one. Somebody who comes towards the player counts as well |
+| Coins | 1 to 4, for how close and how fast. In a row the second one counts twice, the third one three times, and from the fourth on four times |
+| A row | Ends after 9 seconds without one, and with every crash |
+| No trick | The same car counts again only after 25 seconds, and one that stands or slides never |
+
 ## Saved games
 
 `src/rules/save.ts` keeps one JSON text in `localStorage` under `honk-city`.
