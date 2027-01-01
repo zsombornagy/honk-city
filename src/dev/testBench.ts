@@ -43,7 +43,7 @@ export class TestBench {
   }
   /** While the screen is dark after a fall into the water or a jump on the map. */
   get rescuing() {
-    return this.game.rescuing;
+    return this.game.moving.dark;
   }
   get layout() {
     return this.game.layout;

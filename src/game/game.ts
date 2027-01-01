@@ -2,27 +2,25 @@ import * as THREE from 'three';
 import { Sound } from '../audio/sound';
 import { DAY_MODES, later } from '../core/clock';
 import type { CarInput } from '../core/controls';
-import { clamp, loudnessAt, pick } from '../core/math';
+import { loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
 import { timings } from '../core/timings';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
-import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
 import { mapTrouble } from '../rules/maps';
 import { exchange, load, onSavedElsewhere, progressOn, type Save, store, VIEWS, type View } from '../rules/save';
-import { controllerSetup, keyboardSetup, type Learner } from '../ui/buttonSetup';
+import type { Learner } from '../ui/buttonSetup';
 import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
-import { WheelSetup } from '../ui/wheelSetup';
 import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
 import { extraSamples } from '../vehicles/extras';
-import { type PlaneId, planeSpec } from '../vehicles/planes';
+import type { PlaneId } from '../vehicles/planes';
 import type { Setup } from '../vehicles/tuning';
-import { trialText, tunedCar } from '../vehicles/tuningShop';
+import { tunedCar } from '../vehicles/tuningShop';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
@@ -34,23 +32,16 @@ import { LooseThings } from '../world/looseThings';
 import { type MovingBody, wholeOf } from '../world/motion';
 import { People } from '../world/people';
 import {
-  atHonkCity,
-  BLOCKS,
-  CITY_HALF,
   HONK_CITY,
   inBigTown,
-  LANE,
   type Layout,
   land,
   MAP_ID,
   MAP_NAME,
   makeGround,
-  NETWORK,
   onField,
-  PITCH,
   type PropKind,
   planCountry,
-  roadAt,
   type Stand,
   seaside,
 } from '../world/plan';
@@ -61,8 +52,10 @@ import { Bowling } from './bowling';
 import { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
 import { Explorer } from './explorer';
+import { inputSetup, type Learnt } from './inputSetup';
 import { JobDirector } from './jobDirector';
 import { GameLoop } from './loop';
+import { Moving } from './moving';
 import { Navigator } from './navigator';
 import { NearMissSystem } from './nearMissSystem';
 import { NightLights } from './nightLights';
@@ -77,12 +70,11 @@ import type { Stage } from './stage';
 import { StarHunt } from './starHunt';
 import { SHARED_DEPTH, Stunts } from './stunts';
 import { Surprises } from './surprises';
+import { TestDrive } from './testDrive';
 import { ThiefSystem } from './thiefSystem';
 import type { Question } from './together/matchPlay';
 import { Together } from './together/together';
 
-/** Seconds for a test drive with parts that are not paid. */
-const TEST_DRIVE = 45;
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
 /** The flight over the city behind the first screen stops after so many seconds without anybody there. */
@@ -120,6 +112,9 @@ export class Game implements GameContext {
   readonly loop: GameLoop;
   readonly nightLights: NightLights;
   private readonly stunts: Stunts;
+  private readonly trial: TestDrive;
+  /** Puts the player somewhere else. */
+  readonly moving: Moving;
   private readonly bowling: Bowling;
   private readonly stars: StarHunt;
   readonly explorer: Explorer;
@@ -151,8 +146,6 @@ export class Game implements GameContext {
   private outdated = false;
   /** The pictures of the cars in the garage. */
   readonly portraits: Portraits;
-  /** While the picture is blue and the car is put back on the road. */
-  rescuing = false;
   private titleUntil = TITLE_SECONDS;
   private hintPause = 0;
 
@@ -204,6 +197,15 @@ export class Game implements GameContext {
     this.stars = new StarHunt(this, this.player);
     this.explorer = new Explorer(this, this.player, this.jobs);
     this.surprises = new Surprises(this, this.player);
+    this.trial = new TestDrive(this, this.player);
+    this.trial.onEnd = () => {
+      // In the middle of a job or a chase nobody wants to stand in a shop.
+      if (this.garageClosed) return;
+      this.openGarage();
+      this.screens.tuning();
+    };
+    const { camera, stunts, explorer, trial } = this;
+    this.moving = new Moving(this, this.player, { camera, stunts, explorer, trial, rides: () => this.rides });
     if (city.island.crossings)
       this.rides = new Rides(this, this.player, {
         crossings: city.island.crossings,
@@ -375,7 +377,7 @@ export class Game implements GameContext {
         hud.toast('🚂 The train has a driver already', `It is the ${trainDriver}.`);
         return;
       }
-      this.changeSeat(() => {
+      this.moving.changeSeat(() => {
         this.police.leave();
         this.rides?.train.board(station);
       });
@@ -385,7 +387,7 @@ export class Game implements GameContext {
       this.atGarage = true;
     };
     jobs.onChange = (job) => {
-      if (job) this.endTrial();
+      if (job) this.trial.stop();
       this.thief.jobChanged(job);
       if (job) navigator.refresh();
       else navigator.clear();
@@ -393,7 +395,7 @@ export class Game implements GameContext {
     this.stunts.onSwim = () => {
       this.together.swam();
       this.police.swim();
-      this.rescue();
+      this.moving.rescue();
     };
     this.people.onOuch = (x, y, z, hit) => {
       const loud = this.loudness(x, z);
@@ -523,7 +525,7 @@ export class Game implements GameContext {
 
   /** In a menu nothing moves, so nothing is calculated or drawn. Only the title and the wheel set-up go on. */
   private get mayRest() {
-    return !this.running && !this.setup && !this.rescuing && (this.hud.visible || this.time > this.titleUntil);
+    return !this.running && !this.setup && !this.moving.dark && (this.hud.visible || this.time > this.titleUntil);
   }
 
   /**
@@ -645,49 +647,18 @@ export class Game implements GameContext {
     this.screens.game('ball', () => this.play());
   }
   private flyOff(id: PlaneId) {
-    this.changeSeat(() => {
+    this.moving.changeSeat(() => {
       this.police.leave();
       this.rides?.plane.board(id);
     });
   }
-  /** Seconds that are left of a test drive. */
-  private trial = 0;
-  /** With parts that are not paid. Nothing of it is saved. */
+  /** With parts that are not paid. */
   testDrive(setup: Setup) {
-    this.player.trial = setup;
-    this.player.change();
-    this.trial = TEST_DRIVE;
     this.play();
-    const { title, text } = trialText(this.save, setup);
-    this.hud.toast(`🏁 Test drive: ${title}`, text, true, 5);
-  }
-  /** Back to the parts that are paid. Also when the player does something else: a part on trial goes into no race, no plane and no chase. */
-  private endTrial() {
-    if (!this.player.trial) return;
-    this.trial = 0;
-    this.player.trial = undefined;
-    this.player.change();
-  }
-  private countTrial(dt: number) {
-    // Behind a menu it waits, also when the world goes on for friends.
-    if (!this.player.trial || !this.playing) return;
-    const before = Math.ceil(this.trial);
-    this.trial = Math.max(0, this.trial - dt);
-    const now = Math.ceil(this.trial);
-    if (now !== before && now > 0 && now <= 5) this.sound.tick();
-    if (this.trial) {
-      const { title, text } = trialText(this.save, this.player.trial);
-      this.hud.showJob(`${title} · ${now}`, text, { time: this.trial / TEST_DRIVE });
-      return;
-    }
-    this.endTrial();
-    // In the middle of a job or a chase nobody wants to stand in a shop.
-    if (this.garageClosed) return;
-    this.openGarage();
-    this.screens.tuning();
+    this.trial.start(setup);
   }
   openGarage() {
-    this.endTrial();
+    this.trial.stop();
     this.playing = false;
     // Horns can be tried here, so the sound stays on without the engine.
     this.garageOpen = true;
@@ -702,45 +673,25 @@ export class Game implements GameContext {
     this.drawGears();
     this.screens.garage();
   }
-  /** The screen for the wheel, the controller or the keys. `back` opens the one before it. */
-  openSetup(what: 'wheel' | 'controller' | 'keyboard', back: () => void) {
-    const { save, input } = this,
-      { connectedController } = input,
-      finish = () => {
-        this.setup = undefined;
-        input.learning = false;
-        back();
-        this.hear();
-        this.showQuestion();
-      },
-      keep = () => {
-        this.applySettings();
-        this.store();
-      };
-    let setup: Learner;
-    if (what === 'wheel') setup = this.wheelSetup(finish, keep);
-    else if (what === 'keyboard')
-      setup = keyboardSetup(
-        save.keys,
-        input,
-        (keys) => {
-          save.keys = keys;
-          keep();
+  /** `back` opens the screen before this one. */
+  openSetup(what: Learnt, back: () => void) {
+    const { input } = this,
+      setup = inputSetup(
+        this,
+        what,
+        () => {
+          this.setup = undefined;
+          input.learning = false;
+          back();
+          this.hear();
+          this.showQuestion();
         },
-        finish,
-      );
-    else if (connectedController !== undefined)
-      setup = controllerSetup(
-        connectedController,
-        save.buttons,
-        (buttons) => {
-          save.buttons = buttons;
-          keep();
+        () => {
+          this.applySettings();
+          this.store();
         },
-        finish,
       );
-    else {
-      // It was unplugged a moment ago.
+    if (!setup) {
       back();
       return;
     }
@@ -748,28 +699,6 @@ export class Game implements GameContext {
     this.hear();
     this.loop.wake();
     this.screens.show(setup.root, () => setup.back(), 1);
-  }
-  private wheelSetup(finish: () => void, store: () => void) {
-    const { save } = this,
-      hasStick = (b?: Bindings) => Object.keys(b?.gears ?? {}).length > 0;
-    const keep = (bindings: Bindings) => {
-      // Who has a new gear stick wants to use it. Later it is a choice in the settings.
-      if (hasStick(bindings) && !hasStick(save.bindings) && save.gearMode === 'auto') save.gearMode = 'stick';
-      save.bindings = bindings;
-      store();
-    };
-    return new WheelSetup(
-      save.bindings,
-      () => save.steerRange,
-      (bindings) => {
-        if (bindings) {
-          if (hasStick(bindings) && save.gearMode === 'auto') save.gearMode = 'stick';
-          keep(bindings);
-        }
-        finish();
-      },
-      keep,
-    );
   }
   private updateSetup(setup: Learner, dt: number) {
     const { input } = this,
@@ -791,97 +720,34 @@ export class Game implements GameContext {
     if (this.together.match.playing) return 'after this game';
     if (this.player.ride) return `not in a ${this.player.ride.name}`;
     if (this.police.police.active) return 'not in a police chase';
-    return this.rescuing ? 'in a moment' : undefined;
+    return this.moving.dark ? 'in a moment' : undefined;
   }
   /** A chase against the clock. It ends by itself, or in the menu. */
   startHunt(minutes: number) {
     if (this.garageClosed) return;
-    this.endTrial();
+    this.trial.stop();
     this.play();
     this.police.startHunt(minutes);
   }
   /** Puts the car back on the nearest road, because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
-    if (this.player.ride) this.changeSeat(() => this.rides?.leave());
+    if (this.player.ride) this.moving.changeSeat(() => this.rides?.leave());
     else if (this.player.fights) this.hud.toast('💥 Nobody leaves the derby!', 'You can stop the game in the menu.');
     else if (this.police.police.caught > 0 || this.together.match.held) this.hud.toast('👮 Not while they have you!');
-    else this.rescue();
-  }
-  /** From the car into something else, or back, behind a dark screen. */
-  private changeSeat(change: () => void) {
-    if (this.rescuing) return;
-    this.endTrial();
-    this.rescuing = true;
-    void this.hud.blink(() => {
-      change();
-      this.land();
-    });
-  }
-  rescue() {
-    if (this.rescuing) return;
-    this.rescuing = true;
-    void this.hud.blink(() => {
-      const c = this.player.physics;
-      if (!atHonkCity(c.x, c.z)) {
-        const { edge, s } = NETWORK.nearest(c),
-          // Not into the middle of a crossing, and never back into the water.
-          place = NETWORK.along(
-            edge,
-            clamp(s, Math.min(14, edge.length / 2), Math.max(edge.length - 14, edge.length / 2)),
-          ),
-          way = !edge.road?.oneWay && Math.sin(c.yaw) * place.dx + Math.cos(c.yaw) * place.dz < 0 ? -1 : 1,
-          [dx, dz] = [place.dx * way, place.dz * way];
-        c.place(place.x - dz * edge.lane, place.z + dx * edge.lane, Math.atan2(dx, dz), place.y + 0.5);
-        this.land();
-        return;
-      }
-      const nearest = (v: number) => roadAt(clamp(Math.round((v + CITY_HALF) / PITCH), 0, BLOCKS));
-      const roadX = nearest(c.x),
-        roadZ = nearest(c.z),
-        limit = CITY_HALF - 14;
-      if (Math.abs(c.x - roadX) < Math.abs(c.z - roadZ)) c.place(roadX - LANE, clamp(c.z, -limit, limit), 0);
-      else c.place(clamp(c.x, -limit, limit), roadZ + LANE, Math.PI / 2);
-      this.land();
-    });
+    else this.moving.rescue();
   }
   /** A game with others begins: out of whatever this player does, and to the start. */
   private gather(place: Stand, flying = false) {
     const { player, jobs, police } = this;
     // Nobody drives while another window is in front. The car is brought there all the same.
     if (!this.playing && !document.hidden) this.play();
-    this.endTrial();
+    this.trial.stop();
     if (jobs.current) jobs.end('Job cancelled');
     jobs.destination = undefined;
     police.leave();
     if (player.ride) this.rides?.leave();
     player.repairAtOnce();
-    this.rescuing = false;
-    if (flying)
-      this.changeSeat(() => {
-        // The screen may have been dark already because this player was just getting into the train.
-        if (this.player.ride) this.rides?.leave();
-        this.rides?.plane.takeAt(place, planeSpec(this.save.plane).id);
-      });
-    else this.jumpTo(place, true);
-  }
-  /** From the map to a place that was found. */
-  jumpTo({ x, y, z, yaw }: Stand, brought = false) {
-    if (this.rescuing) return;
-    this.rescuing = true;
-    void this.hud.blink(() => {
-      // The screen may have been dark already because this player was just getting into the train.
-      if (brought && this.player.ride) this.rides?.leave();
-      this.player.physics.place(x, z, yaw, y + 0.3);
-      if (brought) this.explorer.brought();
-      this.land();
-    });
-  }
-  /** After the car was put somewhere. */
-  private land() {
-    this.player.forgetSteps();
-    this.camera.snap();
-    this.stunts.forgetJump();
-    this.rescuing = false;
+    this.moving.toTheStart(place, flying);
   }
   private useMenuKeys(keys = this.input.menuKeys, dt = 0) {
     // On a controller the button for the map is a direction of the cross as well, and there it has to move.
@@ -962,7 +828,7 @@ export class Game implements GameContext {
       this.input.forgetMenuKeys();
     }
 
-    if (this.running && !this.rescuing) this.updateGame(this.playing ? controls : this.letGo, dt);
+    if (this.running && !this.moving.dark) this.updateGame(this.playing ? controls : this.letGo, dt);
     this.player.atThisMoment(() => this.showWorld(dt));
     this.hud.updateBubbles(this.stage.camera, dt);
   }
@@ -1037,7 +903,7 @@ export class Game implements GameContext {
     jobs.placeTarget();
     together.after(dt, controls.brake > 0.1 || player.repairing);
     this.claimGoals();
-    this.countTrial(dt);
+    if (this.playing) this.trial.update(dt);
     if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;

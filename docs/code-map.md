@@ -498,9 +498,11 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `context.ts` | What every system may use |
 | `explorer.ts` | Finds places on the island |
 | `game.ts` | Creates and connects the parts, and decides their order |
+| `inputSetup.ts` | Which screen teaches the wheel, the controller or the keys, and what happens with the answers |
 | `jobDirector.ts` | Runs jobs in the street |
 | `leash.ts` | How far the camera is behind the car, when houses are in the way |
 | `loop.ts` | Calls the game for each frame, or lets it rest |
+| `moving.ts` | Puts the player somewhere else, or into something else, while the screen is dark: rescue, map, train, start of a game |
 | `navigator.ts` | The way to the next stop: on the maps, and as arrows on the road |
 | `nightLights.ts` | Every lamp that shines at night |
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
@@ -521,6 +523,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `starHunt.ts` | Stars to collect |
 | `stunts.ts` | Jumps, drifts and swimming |
 | `surprises.ts` | Tells the player when a surprise is found, and when the mail comes |
+| `testDrive.ts` | A drive with parts that are not paid |
 | `thiefSystem.ts` | The thief as part of a job |
 | `trainTrips.ts` | A trip by train: stations, passengers, coins, steam and sounds |
 

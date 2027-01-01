@@ -25,7 +25,7 @@ export function makeScreenHost(game: Game): ScreenHost {
         : () => leadTo({ x: p.x, z: p.z, icon: found ? p.icon : '❓', name: found ? p.name : p.hint }),
       jump:
         found && !game.police.police.active && !player.ride && !game.together.match.playing
-          ? () => game.jumpTo(p.arrive)
+          ? () => game.moving.jumpTo(p.arrive)
           : undefined,
     };
   };
