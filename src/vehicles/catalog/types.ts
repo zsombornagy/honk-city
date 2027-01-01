@@ -57,6 +57,8 @@ export interface CarSpec {
   /** Which spoiler, and how much higher the springs hold the body, in metres. */
   wing?: string;
   lift?: number;
+  /** Parts that one can see: which engine, which tyres, and what the body is made of. */
+  shows?: { engine?: string; tyres?: string; body?: string };
   /** What only looks good. */
   style?: Style;
   /** Grass and sand do not slow it down. */

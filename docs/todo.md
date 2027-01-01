@@ -198,6 +198,25 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 - [x] Code review: 12 findings in two rounds, all fixed. All browser tests, and whole games of the computer against itself.
 - [x] Release.
 
+## 2.26.4 · Parts that one sees
+
+- [x] The test drive says what is tested: the name of the part, and what gets better and worse.
+- [x] Engines: a big one that sticks out of the bonnet, a battery with a cable, a tiny one that rattles. Each with a sound of its own.
+- [x] Iron body: plates with rivets and a ram in front, which fits the derby. Paper body: folds and sticky tape.
+- [x] Racing tyres are smooth and wide, and bath soap leaves bubbles.
+- [x] Stripes are only on the paint and not on the windows, and one sees them from inside, on the bonnet. So one also sees the engine and the ram from there.
+- [~] Code review, all browser tests.
+- [ ] Release.
+
+## 2.26.5 · Into the deep
+
+Said by players: one should get much further through water, and much slower where it is deep.
+
+- [ ] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
+- [ ] One sees and hears it: a bow wave, the engine gurgles, bubbles. Cars for rough ground get further.
+- [ ] The same in the sea, in the lake and in the river, and for police and friends.
+- [ ] Code review, checks, release.
+
 ## 2.27.0 · Demolition derby
 
 - [x] An arena with walls and an audience: the Rumble Bowl, which is large enough now. And cars can jump in it.

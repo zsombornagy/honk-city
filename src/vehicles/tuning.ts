@@ -60,6 +60,10 @@ export const TUNING: readonly Group[] = [
         good: 'Very fast on long roads',
         bad: 'Heavy nose, wheels that spin',
         fit(spec, tune) {
+          spec.engine = {
+            ...spec.engine,
+            ...{ cylinders: 8, idle: 650, redline: 5400, burble: 0.9, pipe: 2.3, open: 0.75, pops: 0.6, volume: 1 },
+          };
           spec.power *= 1.2;
           faster(spec, 1.12);
           spec.mass *= 1.25;
@@ -74,6 +78,20 @@ export const TUNING: readonly Group[] = [
         good: 'Starts like a rocket',
         bad: 'Low top speed, and a heavy battery',
         fit(spec, tune) {
+          spec.engine = {
+            ...spec.engine,
+            ...{
+              cylinders: 12,
+              idle: 500,
+              redline: 15000,
+              burble: 0,
+              pipe: 0.25,
+              open: 0.05,
+              clatter: 0,
+              pops: 0,
+              volume: 0.45,
+            },
+          };
           spec.power *= 1.4;
           faster(spec, 0.84);
           tune.fade += 0.6;
@@ -86,6 +104,19 @@ export const TUNING: readonly Group[] = [
         good: 'Light, so the car loves bends',
         bad: 'Not much power',
         fit(spec) {
+          spec.engine = {
+            ...spec.engine,
+            ...{
+              cylinders: 2,
+              idle: 1300,
+              redline: 9800,
+              burble: 0.3,
+              pipe: 0.6,
+              open: 0.5,
+              clatter: 0.8,
+              volume: 0.7,
+            },
+          };
           spec.power *= 0.84;
           faster(spec, 0.96);
           spec.mass *= 0.8;
@@ -310,6 +341,7 @@ export function tuned(spec: CarSpec, setup: Setup = {}): CarSpec {
   for (const group of TUNING) partOf(group, setup).fit(car, tune);
   // Only what the physics has to ask about.
   car.tune = tune;
+  car.shows = { engine: setup.engine, tyres: setup.tyres, body: setup.body };
   return car;
 }
 /** All shelves of the shop, in their order. The order counts: `packSetup` writes places in it. */

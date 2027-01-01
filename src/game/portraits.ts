@@ -27,7 +27,7 @@ export class Portraits {
 
   /** Puts the picture into its place: now, or as soon as it is painted. */
   ask(spec: CarSpec, color: number, place: HTMLImageElement) {
-    const key = `${shapeName(spec)} ${spec.wing ?? ''} ${spec.lift ?? 0} ${JSON.stringify(spec.style ?? {})} ${color}`,
+    const key = `${shapeName(spec)} ${spec.wing ?? ''} ${spec.lift ?? 0} ${JSON.stringify(spec.style ?? {})} ${JSON.stringify(spec.shows ?? {})} ${color}`,
       ready = this.done.get(key);
     if (ready) {
       place.src = ready;

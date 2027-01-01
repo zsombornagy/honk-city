@@ -1,6 +1,6 @@
 import { type CarId, type CarSpec, carSpec } from './catalog';
 import { itemsOf } from './looks';
-import { type Setup, type SHELVES, tuned } from './tuning';
+import { type Setup, SHELVES, tuned } from './tuning';
 
 type Shelf = (typeof SHELVES)[number];
 type Item = ReturnType<typeof itemsOf>[number];
@@ -38,4 +38,24 @@ export function fit(save: Customer, shelf: Shelf, item: Item): boolean {
   }
   save.setups[save.car] = withPart(save, shelf, item);
   return true;
+}
+
+/** What a test drive is about: the part that is not in the car otherwise. */
+export function triedPart(save: Customer, trial: Setup) {
+  const own = setupOf(save);
+  for (const shelf of SHELVES) {
+    const item = itemsOf(shelf).find((i) => i.id === trial[shelf.id]);
+    if (item && item.id !== (own[shelf.id] ?? 'usual')) return { shelf, item };
+  }
+  return undefined;
+}
+/** For the display while one drives: one should feel for exactly that. */
+export function trialText(save: Customer, trial: Setup): { title: string; text: string } {
+  const tried = triedPart(save, trial);
+  if (!tried) return { title: '🏁 Test drive', text: 'Race, turn, brake: how does it feel?' };
+  const { shelf, item } = tried;
+  return {
+    title: `${shelf.icon} ${item.name}`,
+    text: 'good' in item ? `👍 ${item.good} 👎 ${item.bad}` : 'It only looks good, and changes nothing else.',
+  };
 }

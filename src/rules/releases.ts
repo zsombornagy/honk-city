@@ -12,6 +12,24 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.4',
+    date: '2027-01-01',
+    title: 'Parts that one sees',
+    news: [
+      {
+        icon: '⚙️',
+        text: 'Engines stick out of the bonnet, and each one sounds different. The electric one has a plug.',
+      },
+      {
+        icon: '🛡️',
+        text: 'The iron body has plates, rivets and a ram in front. The paper one is held together with sticky tape.',
+      },
+      { icon: '🫧', text: 'Racing tyres are wide and smooth, and bath soap leaves bubbles.' },
+      { icon: '🏁', text: 'A test drive tells you which part you are trying, and what is good and bad about it.' },
+      { icon: '🦓', text: 'Stripes stay off the windows, and you see them on the bonnet from inside.' },
+    ],
+  },
+  {
     version: '2.26.3',
     date: '2027-01-01',
     title: 'Jump for the ball',

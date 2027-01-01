@@ -74,7 +74,7 @@ export interface Extra {
   shape: THREE.BufferGeometry;
   material: THREE.Material;
   piece?: PieceId;
-  /** Painted on: it folds with the metal below it, and whoever sits inside does not see it. */
+  /** Painted on: it folds with the metal below it. */
   painted?: boolean;
 }
 
@@ -177,7 +177,6 @@ export class Wreck {
   /** Part of the body of the car. */
   readonly group = new THREE.Group();
   private readonly windows: THREE.Object3D[] = [];
-  private readonly painted: THREE.Object3D[] = [];
   private readonly lining: Lining[] = [];
   /** The glass of one side: in the body, in a door, or both. `shatter` shows the cracks. */
   private readonly panes = new Map<Side, { strain: number; broken: boolean; shatter: (() => void)[] }>();
@@ -251,8 +250,7 @@ export class Wreck {
       put(small(shapes.lamps), lamps());
       put(small(shapes.brakes), brakes);
       for (const e of extras)
-        if (e.piece === piece)
-          put(take(e.shape, !!e.painted, e.painted ? give : 1), e.material, true, e.painted ? this.painted : undefined);
+        if (e.piece === piece) put(take(e.shape, !!e.painted, e.painted ? give : 1), e.material, true);
     };
     build(parts.rest, this.group);
     for (const { side, shape } of parts.panes) {
@@ -411,7 +409,7 @@ export class Wreck {
   // ---- Looks ------------------------------------------------------------------------------------
 
   sitInside(on: boolean) {
-    for (const m of [...this.windows, ...this.painted]) m.visible = !on;
+    for (const m of this.windows) m.visible = !on;
     for (const { mesh, open } of this.lining) mesh.geometry = on ? open : closed(open);
   }
   setColor(color: THREE.Color) {

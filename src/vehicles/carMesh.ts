@@ -148,6 +148,7 @@ export class CarMesh {
           tyre = new THREE.Mesh(p.wheel, detail);
         tyre.castShadow = true;
         spin.add(tyre, new THREE.Mesh(p.rim, extras?.rims ?? shiny));
+        if (extras?.tyre) spin.add(new THREE.Mesh(extras.tyre, detail));
         hub.position.set(sx * x, spec.wheelRadius, z);
         hub.add(spin);
         this.wheels.push({ hub, spin, front: z > 0 });
@@ -190,8 +191,8 @@ export class CarMesh {
     }
     // Whoever drove a broken car has got out.
     this.interior.visible = !sitting && !wreck?.broken;
-    // A stripe on the windscreen would be in the way of whoever sits behind it.
-    for (const o of this.extra?.body ?? []) o.visible = !sitting && !(wreck && o === this.extra?.stripes);
+    // From inside one sees what is on the bonnet as well.
+    for (const o of this.extra?.body ?? []) o.visible = !(wreck && o === this.extra?.stripes);
     for (const m of this.outside) m.visible = !sitting && !wreck;
     wreck?.sitInside(sitting);
   }

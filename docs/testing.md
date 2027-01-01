@@ -114,6 +114,7 @@ cannot reach, add it there first and see it fail.
 | `pose.test.ts` | Feet never slide on the ground, knees bend only the way they go, and every corner of a body is held by its bones |
 | `audience.test.ts` | Fans sit near to their goal, jump for their own team only, and sit down again |
 | `dog.test.ts` | Dogs have their paws on the ground and are no larger than dogs |
+| `visibleParts.test.ts` | Engines, iron and tape sit on every car where one sees them, and the test drive says what is tried |
 | `people.test.ts` | People go around a car on the pavement, and never through it |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |

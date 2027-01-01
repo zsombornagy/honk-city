@@ -22,7 +22,7 @@ import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
 import { extraSamples } from '../vehicles/extras';
 import { type PlaneId, planeSpec } from '../vehicles/planes';
 import type { Setup } from '../vehicles/tuning';
-import { tunedCar } from '../vehicles/tuningShop';
+import { trialText, tunedCar } from '../vehicles/tuningShop';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
@@ -639,7 +639,8 @@ export class Game implements GameContext {
     this.player.change();
     this.trial = TEST_DRIVE;
     this.play();
-    this.hud.toast('🏁 Test drive!', `${TEST_DRIVE} seconds, and then back into the shop.`, true, 4);
+    const { title, text } = trialText(this.save, setup);
+    this.hud.toast(`🏁 Test drive: ${title}`, text, true, 5);
   }
   /** Back to the parts that are paid. Also when the player does something else: a part on trial goes into no race, no plane and no chase. */
   private endTrial() {
@@ -656,9 +657,8 @@ export class Game implements GameContext {
     const now = Math.ceil(this.trial);
     if (now !== before && now > 0 && now <= 5) this.sound.tick();
     if (this.trial) {
-      this.hud.showJob(`🏁 Test drive · ${now}`, 'Race, turn, brake: how does it feel?', {
-        time: this.trial / TEST_DRIVE,
-      });
+      const { title, text } = trialText(this.save, this.player.trial);
+      this.hud.showJob(`${title} · ${now}`, text, { time: this.trial / TEST_DRIVE });
       return;
     }
     this.endTrial();

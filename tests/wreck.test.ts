@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CarMesh } from '../src/vehicles/carMesh';
 import { carParts, drawCar, housing } from '../src/vehicles/carParts';
 import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
+import { makeExtras } from '../src/vehicles/extras';
+import { GLASS } from '../src/vehicles/loft';
 import { Flight, type Surroundings } from '../src/vehicles/looseMotion';
 import { tuned } from '../src/vehicles/tuning';
 import { crashAt, Wreck } from '../src/vehicles/wreck';
@@ -285,6 +287,62 @@ describe('stripes on a wreck', () => {
       mesh.repair();
       expect(seen()[0] === whole[0], id).toBe(true);
     }
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('stripes', () => {
+  it('are on the paint and never on a window, on every car', () => {
+    for (const plain of CAR_SPECS)
+      for (const body of ['usual', 'limo']) {
+        const spec = tuned(plain, { stripes: 'white', body }),
+          parts = carParts(spec),
+          { stripes } = makeExtras(spec, parts, new THREE.MeshBasicMaterial())!,
+          kinds = Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
+          solid = [parts.shell, parts.cabin].flatMap((g) => (g ? [new THREE.Mesh(g, kinds)] : [])),
+          at = stripes!.geometry.attributes.position,
+          index = stripes!.geometry.index!,
+          ray = new THREE.Raycaster();
+        let onGlass = 0;
+        for (let i = 0; i < index.count; i += 3) {
+          const middle = [0, 1, 2]
+            .reduce(
+              (v, k) => v.add(new THREE.Vector3().fromBufferAttribute(at, index.getX(i + k))),
+              new THREE.Vector3(),
+            )
+            .divideScalar(3);
+          ray.set(middle.setY(9), new THREE.Vector3(0, -1, 0));
+          if (ray.intersectObjects(solid, false)[0]?.face?.materialIndex === GLASS) onGlass++;
+        }
+        expect(index.count, plain.id).toBeGreaterThan(60);
+        // At the very edge of a window one of them may look over it.
+        expect(onGlass, `${plain.id} ${body}`).toBeLessThanOrEqual(10);
+      }
+  });
+  it('can be seen by whoever sits inside, also after a crash', () => {
+    const paint: object = new Proxy(() => paint, {
+      get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : paint),
+      set: () => true,
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => paint }) });
+    const spec = tuned(CAR_SPECS[0], { stripes: 'white', engine: 'big' }),
+      mesh = new CarMesh(spec, 0xffffff),
+      seen = () => {
+        let n = 0;
+        mesh.root.traverseVisible((o) => {
+          if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.material.polygonOffset)
+            n++;
+        });
+        return n;
+      };
+    mesh.sitInside(true);
+    expect(seen()).toBe(1);
+    mesh.crash(crashAt(spec, 0, { nx: 0, nz: -1, end: 1 }, 14), 0, 9, {
+      scene: new THREE.Scene(),
+      ground: () => 0,
+      wall: () => undefined,
+    } as unknown as Surroundings);
+    expect(seen()).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });
 });

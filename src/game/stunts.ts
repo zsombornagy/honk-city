@@ -1,8 +1,10 @@
+import { Color } from 'three';
 import { clamp } from '../core/math';
 import { fromCity, type Point } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
+const SOAP = new Color(0xffd9ea);
 /** Jumps shorter than this are not worth a message, metres. */
 const REAL_JUMP = 7;
 
@@ -36,6 +38,7 @@ export class Stunts {
       this.smokeTyres();
     }
     if (!c.airborne && c.spins) this.smokeTyres();
+    if (!c.airborne && c.spec.shows?.tyres === 'hard') this.bubble(dt, speed);
     if (!c.airborne && this.deep) this.splash();
     this.wade(dt, speed);
   }
@@ -103,6 +106,23 @@ export class Stunts {
     c.landed = 0;
     player.hopped = false;
     this.takeOff = undefined;
+  }
+  private soap = 0;
+  /** Tyres of bath soap leave bubbles behind, more of them in a slide. */
+  private bubble(dt: number, speed: number) {
+    const c = this.player.physics;
+    this.soap += dt * Math.min(9, speed * 0.5 + c.slip);
+    for (; this.soap > 1; this.soap--) {
+      const s = Math.random() < 0.5 ? -1 : 1;
+      this.game.effects.puffs.add(
+        c.x - Math.sin(c.yaw) * c.spec.length * 0.36 + Math.cos(c.yaw) * s * 0.7,
+        c.y + 0.12,
+        c.z - Math.cos(c.yaw) * c.spec.length * 0.36 - Math.sin(c.yaw) * s * 0.7,
+        0.3 + Math.random() * 0.25,
+        SOAP,
+        1.7,
+      );
+    }
   }
   private smokeTyres() {
     const c = this.player.physics,
