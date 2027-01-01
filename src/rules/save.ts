@@ -386,6 +386,16 @@ export function onSavedElsewhere(tell: () => void) {
     if (e.key === KEY) tell();
   });
 }
+/** Puts other progress in the place of what is here. That is kept beside it: somebody may have picked the wrong file. */
+export function exchange(other: Save): boolean {
+  try {
+    const here = localStorage.getItem(KEY);
+    if (here) localStorage.setItem(`${KEY}-before`, here);
+  } catch {
+    /* no room for both */
+  }
+  return store(other);
+}
 /** False when the browser keeps nothing, as in some private windows. One can play all the same. */
 export function store(s: Save): boolean {
   try {

@@ -1,5 +1,6 @@
 // Menus, keys, two tabs, fast screens: situations that once went wrong and are easy to break again.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { open } from './browser.mjs';
 
 const { page, errors, close } = await open({
@@ -1247,6 +1248,66 @@ await check('phones have a horn, and buttons that do not lie on each other', asy
   }
   assert.deepEqual(phone.errors, []);
   await phone.close();
+});
+
+await check('progress can be saved to a file and comes back on a computer that knows nothing', async () => {
+  const first = await open({ width: 900, height: 700 }),
+    p = first.page;
+  await p.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    Object.assign(bench.save, { money: 4321, goals: ['pizza1'] });
+    bench.save.cars.push('needle');
+    bench.pause();
+  });
+  await p.getByRole('button', { name: 'Settings' }).click();
+  const [download] = await Promise.all([
+      p.waitForEvent('download'),
+      p.getByRole('button', { name: 'Save to a file' }).click(),
+    ]),
+    path = await download.path(),
+    text = await readFile(path, 'utf8');
+  assert.match(download.suggestedFilename(), /^honk-city-\d{4}-\d\d-\d\d\.json$/);
+  assert(!text.includes('4321'), 'the coins do not stand there for everybody');
+  await p.getByText('Saved as honk-city').waitFor();
+  await first.close();
+
+  // A new system: nothing is there any more.
+  const second = await open({ width: 900, height: 700 }),
+    q = second.page,
+    pick = (content) =>
+      q
+        .locator('.progress input')
+        .setInputFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(content) }),
+    settings = async () => {
+      await q.evaluate(() => {
+        window.bench.play();
+        window.bench.pause();
+      });
+      await q.getByRole('button', { name: 'Settings' }).click();
+    };
+  await settings();
+  await pick(text.replace(/"progress": "(.)/, (_, c) => `"progress": "${c === 'A' ? 'B' : 'A'}`));
+  await q.getByText('Something in this file was changed').waitFor();
+  await pick(text);
+  await q.getByText('4,321 coins · 2 cars').waitFor();
+  // The safe answer comes first, and changes nothing.
+  assert.equal(await q.evaluate(() => document.querySelector('.screen .focus').textContent), 'No, keep mine');
+  await q.getByRole('button', { name: 'No, keep mine' }).click();
+  assert.equal(await q.evaluate(() => window.bench.save.money), 0);
+  await pick(text);
+  await Promise.all([q.waitForNavigation(), q.getByRole('button', { name: 'Yes, load the file' }).click()]);
+  await q.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  assert.deepEqual(await q.evaluate(() => [window.bench.save.money, window.bench.save.cars, window.bench.save.goals]), [
+    4321,
+    ['bean', 'needle'],
+    ['pizza1'],
+  ]);
+  // And it stays: what the old game knew was not written over it on the way out.
+  await q.reload();
+  await q.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  assert.equal(await q.evaluate(() => window.bench.save.money), 4321);
+  await second.close();
 });
 
 await check('an old tab does not undo what happened in a new one', async () => {

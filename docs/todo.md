@@ -65,13 +65,18 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] From inside Flaming Fred and the muscle car one sees the road over the engine. Measured in all cars, and a test holds it.
 - [x] Code review, checks, release.
 
+## 2.22.3 · Take it with you
+
+- [x] Save the progress to a file, and load it again, also on another computer. The coins are not easy to change in it.
+- [~] Code review, checks, release.
+
 ## Now · Faster checks before a release
 
-- [~] Tests that only look at what happens do not draw the city.
-- [ ] Parts that do not need each other run side by side.
-- [ ] Find out why the graphics of the virtual machine get stuck.
+- [x] Tests that only look at what happens do not draw the city: 6 seconds to start and not 47.
+- [x] Parts that do not need each other run side by side: one command for all.
+- [~] Find out why the graphics of the virtual machine get stuck.
 
-## 2.22.3 · Small faults
+## 2.22.4 · Small faults
 
 - [ ] No splinters fly through the cabin after a crash, and no engine tray sticks out.
 - [ ] The headlights are on in the tunnel by day too.

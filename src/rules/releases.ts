@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.3',
+    date: '2027-01-01',
+    title: 'Take it with you',
+    news: [
+      {
+        icon: '💾',
+        text: 'Save your progress to a file, and load it again on a new or another computer. Look at the bottom of the settings.',
+      },
+    ],
+  },
+  {
     version: '2.22.2',
     date: '2027-01-01',
     title: 'Over the engine',

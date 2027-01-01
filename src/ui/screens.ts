@@ -2,6 +2,7 @@ import type { HornId } from '../audio/sound';
 import { clamp } from '../core/math';
 import { distanceText } from '../core/text';
 import type { MenuKey } from '../input/input';
+import { unpack } from '../rules/backup';
 import { GOALS, isDone } from '../rules/goals';
 import { HUNT_MINUTES, huntReward } from '../rules/hunt';
 import { RELEASES, type Release, releasesSince, VERSION } from '../rules/releases';
@@ -100,6 +101,10 @@ export interface ScreenHost {
   /** In something else than the car. */
   riding(): boolean;
   setVolume(v: number): void;
+  /** Saves a file with all the progress, and returns its name. */
+  backUp(): string;
+  /** Starts again with the progress of a file. False when this browser keeps nothing. */
+  startWith(save: Save): boolean;
   /** What was found out there. Undefined as long as that is nothing: then the menu does not speak of it. */
   surprises(): { found: { icon: string; name: string; text: string }[]; all: boolean } | undefined;
   /** Lets it shake once, to try it. */
@@ -454,10 +459,54 @@ export class Screens {
       this.mark();
     };
   }
-  settings(back: () => void) {
+  settings(back: () => void, said = '') {
+    const again = (text?: string) => this.settings(back, text);
     this.show(
-      settingsScreen(this.host, back, () => this.news(() => this.settings(back))),
+      settingsScreen(this.host, back, {
+        news: () => this.news(() => again()),
+        said,
+        saved: () => again(`✅ Saved as ${this.host.backUp()}, with your downloads. Keep a copy somewhere else.`),
+        picked: async (file) => {
+          const from = this.el,
+            found = unpack(await file.text());
+          // Somebody has gone on to another screen in the meantime.
+          if (this.el !== from) return;
+          if ('trouble' in found) again(`😕 ${found.trouble}`);
+          else this.takeProgress(found, again);
+        },
+      }),
       back,
+      // Whoever has just pressed a button there wants to read the answer beside it.
+      said ? '.progress' : 0,
+    );
+  }
+  /** Before something is replaced, one sees both side by side. */
+  private takeProgress({ save, day }: { save: Save; day: string }, again: (said?: string) => void) {
+    const sum = (s: Save) =>
+      `${s.money.toLocaleString('en')} coins · ${s.cars.length} ${s.cars.length === 1 ? 'car' : 'cars'} · ${s.stars.length} stars · ${s.goals.length} goals`;
+    this.show(
+      h(
+        'div',
+        { class: 'screen' },
+        h(
+          'div',
+          { class: 'panel' },
+          h('h2', {}, 'Load this progress?'),
+          h('p', {}, h('b', {}, `In the file${day && ` of ${day}`}: `), sum(save)),
+          h('p', {}, h('b', {}, 'Here now: '), sum(this.host.save)),
+          h('p', {}, 'What is here now is replaced by the file, and the game starts again.'),
+          h(
+            'div',
+            { class: 'row' },
+            button('No, keep mine', () => again(), 'main'),
+            button('Yes, load the file', () => {
+              if (!this.host.startWith(save))
+                again('😕 This browser keeps nothing, so the file cannot be loaded here.');
+            }),
+          ),
+        ),
+      ),
+      () => again(),
     );
   }
   controls(back: () => void) {

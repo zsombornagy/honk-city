@@ -11,7 +11,7 @@ import type { Bindings } from '../input/bindings';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
 import { mapTrouble } from '../rules/maps';
-import { load, onSavedElsewhere, progressOn, store, VIEWS, type View } from '../rules/save';
+import { exchange, load, onSavedElsewhere, progressOn, type Save, store, VIEWS, type View } from '../rules/save';
 import { controllerSetup, keyboardSetup, type Learner } from '../ui/buttonSetup';
 import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
@@ -255,6 +255,13 @@ export class Game implements GameContext {
     timings.done('First picture');
     this.sound.load();
     this.loop.wake();
+  }
+  /** Starts again with the progress of a file. What this game knows must not be written over it on the way out. */
+  startWith(save: Save): boolean {
+    if (!exchange(save)) return false;
+    this.outdated = true;
+    location.reload();
+    return true;
   }
   store() {
     if (this.outdated) return;

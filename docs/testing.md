@@ -44,6 +44,7 @@ cannot reach, add it there first and see it fail.
 | `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, versions that never existed, controls of a wheel that cannot work, chosen keys that cannot be used, a browser that refuses to store |
+| `backup.test.ts` | A file gives back all the progress, is refused when a letter was changed, and never takes a wheel away |
 | `licences.test.ts` | The licence of everything in the published game is shown, also of what a package brings along |
 | `releases.test.ts` | The version is the same everywhere, and every release has something to tell |
 | `jobs.test.ts`, `layout.test.ts` | Distances, pay, that every spot can be reached, and that the car begins in the right lane |
@@ -108,6 +109,14 @@ cannot reach, add it there first and see it fail.
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,
 run `npx vitest run -u` and look at the difference in the commit. If no, you have found a bug.
+
+## All browser tests at once
+
+`npm run verify` runs every browser test that asks what *happens*, four tools at a time, and prints one table; `npm run verify -- events train` only those. It takes two
+or three minutes. They run on the processor, and `paintNothing` in `tools/browser.mjs` takes the painting away from them: shaders, textures and the order of everything stay, only
+the last step is missing. Starting the game takes 6 seconds that way and not 47. A tool that looks at the picture says `paints: true`: photos, screens, `calm`.
+
+`events` throws the same dice in every run (`sameDice`), so a test that fails does so again. `DICE=7 npm run events` takes other ones, to look for rare faults when there is time.
 
 ## The test bench
 

@@ -37,9 +37,27 @@ const panel = (title: string, back: () => void, ...inside: (Node | false)[]) =>
     ),
   );
 
-/** How the game looks and sounds. */
-export function settingsScreen(host: ScreenHost, back: () => void, news: () => void) {
-  const { save } = host;
+interface SettingsWays {
+  news(): void;
+  /** What there is to say about the file with the progress. */
+  said: string;
+  saved(): void;
+  picked(file: File): void;
+}
+/** How the game looks and sounds, and a copy of the progress. */
+export function settingsScreen(host: ScreenHost, back: () => void, { news, said, saved, picked }: SettingsWays) {
+  const { save } = host,
+    file = h('input', {
+      type: 'file',
+      accept: '.json,application/json',
+      class: 'hidden',
+      onchange: () => {
+        const [first] = file.files ?? [];
+        // The same file can be picked again after a mistake.
+        file.value = '';
+        if (first) picked(first);
+      },
+    });
   return panel(
     'Settings',
     back,
@@ -98,6 +116,24 @@ export function settingsScreen(host: ScreenHost, back: () => void, news: () => v
           host.changed();
         },
       ),
+    ),
+    h(
+      'div',
+      { class: 'progress' },
+      h('h3', {}, 'Your progress'),
+      h(
+        'p',
+        {},
+        'Coins, cars, stars and goals are only kept in this browser. Save them to a file before the computer gets a new system, or to go on playing on another one.',
+      ),
+      h(
+        'div',
+        { class: 'row' },
+        button('💾 Save to a file', saved),
+        button('📂 Load from a file', () => file.click()),
+        file,
+      ),
+      !!said && h('p', { role: 'status' }, said),
     ),
     h('div', { class: 'row' }, button('🎁 What’s new', news), h('small', {}, `Version ${VERSION}`)),
   );

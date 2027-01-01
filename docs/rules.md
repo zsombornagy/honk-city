@@ -199,3 +199,11 @@ the current one, so the news only greets people who come back. Step 1 → 2 of t
 saves, a tab gets a `storage` event, stops saving, and loads the page again as soon as somebody comes back to it.
 
 Saving happens after every arrival, reward and purchase, in the menu, and when the page goes to the background.
+
+### A file with the progress (`src/rules/backup.ts`)
+
+The save is only in one browser, so a new system on the computer would take it away. *Settings* has two buttons for that. The file says in plain words what it is, and holds the
+whole save stirred up and with a seal: the coins do not stand there to be changed, and a file with a wrong letter is refused instead of giving back half a game. This is no protection
+against somebody who reads the source, and need not be. A loaded save goes the same way as an old one (`migrate`, `mend`), so files from older versions work, and one from a newer
+version is refused. Before anything is replaced, the player sees both side by side, and the safe answer is selected. What was there is kept as `honk-city-before` in the
+browser. Maps of real places are not in the file, only what was found on them.

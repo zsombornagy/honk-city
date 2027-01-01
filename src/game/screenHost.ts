@@ -1,4 +1,5 @@
 import { clockText } from '../core/text';
+import { backupName, merged, pack } from '../rules/backup';
 import { MEDAL_ICONS } from '../rules/jobs';
 import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
 import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
@@ -169,6 +170,19 @@ export function makeScreenHost(game: Game): ScreenHost {
       ];
     },
     addMap,
+    backUp() {
+      game.store();
+      const now = new Date(),
+        name = backupName(now),
+        link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([pack(save, now)], { type: 'application/json' }));
+      link.download = name;
+      link.click();
+      // Some browsers only begin to read it a moment later.
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      return name;
+    },
+    startWith: (file) => game.startWith(merged(file, save)),
     onlyFingers: () => game.input.fingers,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),

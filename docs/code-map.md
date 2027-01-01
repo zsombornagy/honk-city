@@ -358,6 +358,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `referee.ts` | Starts, stops and leads the games of a room, on the computer of the referee |
 | `releases.ts` | Every version, in words for players |
 | `save.ts` | The saved game: loading, mending, storing |
+| `backup.ts` | A file with all the progress: writing, reading, and refusing one that was changed |
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
