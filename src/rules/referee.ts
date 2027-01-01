@@ -66,9 +66,14 @@ export class Referee {
     this.match = new Match(++this.count, game, players, this.place, course, cars, {
       asker,
       rules: readRules(rules),
-      goal: { ball: ballGoal, paint: goalOf, tag: tagMinutes, hide: hideSeconds, cops: () => 0, race: () => 0 }[game](
-        rules,
-      ),
+      goal: {
+        ball: ballGoal,
+        paint: goalOf,
+        tag: tagMinutes,
+        hide: hideSeconds,
+        cops: () => 0,
+        race: ([plain]: readonly number[]) => Number(plain === 1),
+      }[game](rules),
       fill: game === 'ball' && rules[1] === 1,
     });
   }

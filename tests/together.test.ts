@@ -923,6 +923,7 @@ const news = (more: Partial<CarState> = {}): CarState => ({
   braking: false,
   car: 'bean',
   paint: 0xf2553d,
+  parts: '',
   damage: 0,
   ride: '',
   plane: '',
@@ -939,7 +940,7 @@ const news = (more: Partial<CarState> = {}): CarState => ({
   grabbed: 0,
   ...more,
 });
-const game = { stage: { scene: new Group() }, save: { car: 'bean', horn: 'beep' } } as never;
+const game = { stage: { scene: new Group() }, save: { car: 'bean', setups: {}, horn: 'beep' } } as never;
 
 describe('everybody in the room', () => {
   /** This computer has number 1. */
@@ -1167,6 +1168,7 @@ describe('what others hear of the own car', () => {
           ride: ride ? { name: ride } : undefined,
           paint: 1,
           damage: 0,
+          setup: {},
         },
         own = new OwnCar(game, player as never);
       own.honks = 3;

@@ -318,6 +318,29 @@ export const SCREENS = [
           await until(() => [...document.querySelectorAll('.card img')].every((i) => i.src));
         },
       },
+      menu_tuning: {
+        title: 'The tuning shop',
+        set: async (bench) => {
+          played(bench);
+          bench.save.setups = { bean: { spoiler: 'wing', stripes: 'white' } };
+          bench.save.parts = { bean: ['spoiler:wing', 'stripes:white'] };
+          bench.openGarage();
+          bench.run(0.1);
+          press('Parts, stripes');
+          await until(() => document.querySelector('.tuned')?.src);
+        },
+      },
+      menu_part: {
+        title: 'One part: what gets better, and what gets worse',
+        set: async (bench) => {
+          played(bench);
+          bench.openGarage();
+          bench.run(0.1);
+          press('Parts, stripes');
+          press('Racing tyres');
+          await until(() => document.querySelector('.tuned')?.src);
+        },
+      },
       menu_garage_end: {
         title: 'The garage, further down',
         set: async (bench) => {

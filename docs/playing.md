@@ -56,6 +56,7 @@ end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lis
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
   in, and nobody comes unless you ask. Two or three at your bumper stop you.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
+- **The tuning shop** is in the garage: engines, tyres, spoilers, springs, gears and bodies for coins, each with a good and a bad side, and stripes, rims, lights and hats that only look good. A test drive is free.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay

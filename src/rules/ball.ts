@@ -35,6 +35,8 @@ export interface Kicker {
   vz: number;
   r: number;
   long?: { x: number; z: number };
+  /** A small car is 1. */
+  mass?: number;
 }
 export const ballAtRest = (): BallState => ({
   x: FIELD.x,
@@ -152,7 +154,8 @@ export class Ball {
     b.y = Math.max(FIELD.y + BALL_RADIUS, b.y + ny * (reach - far));
     b.z += nz * (reach - far);
     if (into <= 0) return;
-    const push = into * KICK;
+    // A heavy car pushes it harder, but not so much that only heavy ones were any good.
+    const push = into * KICK * clamp(((car.mass ?? 1.2) / 1.2) ** 0.22, 0.88, 1.3);
     b.vx += nx * push;
     b.vz += nz * push;
     b.vy += Math.max(0, ny) * push + (into > 5 ? into * LIFT : 0);

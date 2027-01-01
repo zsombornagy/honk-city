@@ -11,6 +11,8 @@ import { HORNS, PAINTS } from '../rules/shop';
 import { CAR_SPECS, type CarSpec } from '../vehicles/catalog';
 import { PLANES, type PlaneId } from '../vehicles/planes';
 import { topSpeed } from '../vehicles/topSpeed';
+import type { Setup } from '../vehicles/tuning';
+import { fit, ownsPart, tunedCar, withPart } from '../vehicles/tuningShop';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
 import { loadingTimes } from './loadingTimes';
@@ -29,6 +31,7 @@ import {
   tagScreen,
   togetherScreen,
 } from './togetherScreens';
+import { partScreen, tuningScreen } from './tuningScreens';
 
 export interface Task {
   icon: string;
@@ -91,6 +94,10 @@ export interface ScreenHost {
   changeCar(): void;
   /** Paints a small picture of a car in its colour, and hands over its address. */
   picture(car: CarSpec, place: HTMLImageElement): void;
+  /** The same for a car with exactly these parts. */
+  pictureOf(car: CarSpec, place: HTMLImageElement): void;
+  /** Drives around with these parts for a moment, for free, and then comes back into the shop. */
+  testDrive(setup: Setup): void;
   honk(id: HornId): void;
   coin(): void;
   play(): void;
@@ -168,7 +175,8 @@ export class Screens {
     this.onBack = onBack;
     this.column = undefined;
     this.ui.append(el);
-    this.focus = typeof focus === 'number' ? focus : this.items().findIndex((item) => item.matches(`${focus} *`));
+    this.focus =
+      typeof focus === 'number' ? focus : this.items().findIndex((item) => item.matches(`${focus}, ${focus} *`));
     // Enter and the horn choose it, so it has to be in sight. The first one is, and the top of the screen should stay.
     this.mark(this.focus > 0);
     // A click chooses as well.
@@ -1008,6 +1016,44 @@ export class Screens {
     );
   }
 
+  /** Everything for the car that is driven now. */
+  tuning(at: number | string = 1) {
+    const s = this.host.save,
+      again = (focus?: number | string) => this.tuning(focus);
+    this.show(
+      tuningScreen(s, {
+        back: () => this.garage(),
+        picture: (place) => this.host.pictureOf(tunedCar(s), place),
+        open: (shelf, item, button) => {
+          if (ownsPart(s, shelf, item)) {
+            fit(s, shelf, item);
+            this.host.changed();
+            this.host.changeCar();
+            again(`#${button}`);
+            return;
+          }
+          this.show(
+            partScreen(s, shelf, item, {
+              back: () => again(`#${button}`),
+              picture: (place) => this.host.pictureOf(tunedCar(s, withPart(s, shelf, item)), place),
+              tryIt: () => this.host.testDrive(withPart(s, shelf, item)),
+              buy: () => {
+                if (!fit(s, shelf, item)) return;
+                this.host.coin();
+                this.host.changed();
+                this.host.changeCar();
+                again(`#${button}`);
+              },
+            }),
+            () => again(`#${button}`),
+            1,
+          );
+        },
+      }),
+      () => this.garage(),
+      at,
+    );
+  }
   /** All planes are free: whoever has found the airport should fly, and not save up first. */
   planes(take: (id: PlaneId) => void) {
     const back = () => this.host.play(),
@@ -1135,6 +1181,12 @@ export class Screens {
                 ),
               );
             }),
+          ),
+          h('h3', {}, 'The tuning shop'),
+          h(
+            'div',
+            { class: 'row' },
+            button('🔧 Parts, stripes and hats', () => this.tuning()),
           ),
           h('h3', {}, 'Paint (free!)'),
           !PAINTS.some((p) => p.color === paint) && h('p', {}, 'It has the paint that it came with.'),

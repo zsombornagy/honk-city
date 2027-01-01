@@ -28,7 +28,7 @@ function player(car: string, ground: object, obstacles: Colliders) {
     ground,
     obstacles,
     stage: { scene: new THREE.Scene() },
-    save: { car, colors: {}, stats: {}, gearMode: 'auto' },
+    save: { car, colors: {}, parts: {}, setups: {}, stats: {}, gearMode: 'auto' },
   };
   const made = new PlayerCar(game as unknown as GameContext);
   // Sounds, dents and smoke are not what this is about.

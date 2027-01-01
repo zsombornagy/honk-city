@@ -139,6 +139,21 @@ hidden when the player sits inside, where `Cockpit` has a finer version, and the
 `CarMesh` puts a car together, with shared shapes and its own paint. Traffic, police and the thief use the same class.
 `Cockpit` is only built when somebody wants to sit inside.
 
+## Tuned cars
+
+`tuned(spec, setup)` (`src/vehicles/tuning.ts`) returns a changed copy of a `CarSpec`, or the very same object when nothing is changed, so a car without parts drives exactly as ever. What no car had before is in `tune`:
+
+| Number | What it does |
+|---|---|
+| `brakes` | The brake pedal |
+| `softGrip`, `softDrag` | Hold on grass, sand and snow, and how much those hold back |
+| `downforce` | More hold the faster it is, as a wing gives |
+| `traction` | So much push reaches the road from standing. The rest is smoke: wheels that spin |
+| `fade` | The part of its push that an engine has lost at top speed |
+
+A limousine (`stretch.ts`) is the same car with everything in front of the driver further in front and everything behind further back, also its doors, its engine and the pieces into which it breaks. Spoilers, stripes, lights and hats are
+in `extras.ts`. They find the roof by looking down onto it, so they fit onto every car. Other computers get the parts as one digit for each shelf (`packSetup`).
+
 ## The plane
 
 At the airport the player changes into a plane. Anything that is driven instead of the car is a `Ride` (`src/vehicles/ride.ts`):

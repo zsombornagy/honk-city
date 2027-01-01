@@ -492,3 +492,15 @@ The ball has a field of its own with walls, and the field is a place on the isla
 "Hot" and "cold", a horn every 25 seconds, and a border.
 **Why.** The island is ten square kilometres. Without help the seekers would look for three minutes and find nobody, and the one in the cabbage field would be just as bored.
 **Instead of** a smaller map, or a fence around it.
+
+## 58. Every part of the tuning shop has a bad side
+
+There is no better engine, only another one.
+**Why.** In most games tuning is a ladder: the dearest part is the best one, and when everybody has it all cars are the same again. Here a part is a choice. Whoever wants to win on the highway loses in the village, and two players
+with the same car can build two different ones.
+**How.** A part changes the numbers of a car (`src/vehicles/tuning.ts`), and the physics stays as it is. `tests/tuning.test.ts` drives every part, and all 2304 mixes, over eight courses. A part that is not better somewhere and worse
+somewhere else does not pass, and neither does a mix that is nearly the best on more than half of them. It found eight unfair parts on the first day. The bars in the shop are a quick guess, and the same test compares them with real driving.
+**Parts cost coins, and belong to one car.** So jobs have a purpose again, and one thinks about it. A test drive is free, or nobody would dare to buy something with a bad side.
+**What only looks good** changes nothing, and costs little.
+**Instead of** points that one can put into speed or grip. Nobody sees a point, and everybody sees a barn door on a small yellow car.
+**Costs.** Each new part needs a bad side that is as funny as its good one.

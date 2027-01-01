@@ -7,9 +7,10 @@ import type { Cabin } from '../effects/debris';
 import { CarMesh } from '../vehicles/carMesh';
 import { carParts } from '../vehicles/carParts';
 import { CarPhysics } from '../vehicles/carPhysics';
-import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
 import type { Ride } from '../vehicles/ride';
+import type { Setup } from '../vehicles/tuning';
+import { setupOf, tunedCar } from '../vehicles/tuningShop';
 import { crashAt } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
@@ -94,7 +95,7 @@ export class PlayerCar {
       ground: (x, z) => game.ground.height(x, z, this.physics.y + 1),
       wall: (x, z, radius) => game.obstacles.hit(x, z, radius, this.physics.y + 0.5),
     };
-    this.physics = new CarPhysics(carSpec(game.save.car), game.ground);
+    this.physics = new CarPhysics(this.tuned, game.ground);
     this.mesh = this.makeMesh();
   }
 
@@ -144,8 +145,19 @@ export class PlayerCar {
     return { ...this.outline, yaw: this.physics.yaw, mass: this.spec.mass };
   }
 
+  /** Parts on a test drive, instead of those that are paid. */
+  trial?: Setup;
+  /** In some races all cars are as they came. */
+  plain = false;
+  /** What is in the car now. */
+  get setup(): Setup {
+    return this.plain ? {} : (this.trial ?? setupOf(this.game.save));
+  }
+  private get tuned() {
+    return tunedCar(this.game.save, this.setup);
+  }
   private makeMesh() {
-    const spec = carSpec(this.game.save.car),
+    const spec = this.tuned,
       mesh = new CarMesh(spec, this.game.save.colors[spec.id] ?? spec.defaultPaint);
     this.game.stage.scene.add(mesh.root);
     return mesh;
@@ -153,7 +165,7 @@ export class PlayerCar {
   /** Takes the car and the paint that are chosen in the save. */
   change() {
     this.damage = this.repairTime = this.gearWear = 0;
-    this.physics.spec = carSpec(this.game.save.car);
+    this.physics.spec = this.tuned;
     // Now there is time to saw it into pieces, and in its first crash there is none.
     wreckParts(this.physics.spec);
     this.mesh.dispose();

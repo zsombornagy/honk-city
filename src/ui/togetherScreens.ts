@@ -40,6 +40,8 @@ export interface TogetherView {
   /** Minutes of tag, and seconds to hide. */
   minutes: number;
   hide: number;
+  /** A race in which all cars are as they came, without parts. */
+  plain: boolean;
   /** There is an airport on this map. */
   readonly planes: boolean;
   stop(): void;
@@ -417,6 +419,19 @@ export function raceScreen(together: TogetherView, back: () => void, start: () =
     '🏁 Which race?',
     back,
     h('p', {}, 'Everybody starts at the same time. Whoever is through all gates first has won.'),
+    setting(
+      'Tuned cars',
+      choice(
+        [
+          [false, 'Yes, as they are'],
+          [true, 'No, all as they came'],
+        ] as const,
+        () => together.plain,
+        (value) => {
+          together.plain = value;
+        },
+      ),
+    ),
     h(
       'div',
       { class: 'cards' },

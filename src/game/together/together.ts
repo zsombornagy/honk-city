@@ -239,7 +239,7 @@ export class Together implements TogetherView {
   }
   /** Cars that can push the ball. */
   get kickers() {
-    return [...this.players.driving.map(([, o]) => o.outline), ...this.bots.cars];
+    return [...this.players.driving.map(([, o]) => ({ ...o.outline, mass: o.spec.mass })), ...this.bots.cars];
   }
   /** What one can paint in this room. Whoever has a menu open cannot fly away, so nobody hits them. */
   get paintable(): Paintable[] {
@@ -579,6 +579,8 @@ export class Together implements TogetherView {
   goals: number = GOALS_TO_WIN[0];
   /** The computer plays as well, until there are two against two. */
   fill = true;
+  /** A race in which all cars are as they came, without parts. */
+  plain = false;
   /** Minutes of tag, and seconds to hide. */
   minutes: number = TAG_MINUTES[0];
   hide: number = HIDE_SECONDS[0];
@@ -587,7 +589,7 @@ export class Together implements TogetherView {
   start(game: GameKind, course = '') {
     const rules = {
       cops: packRules(this.rules),
-      race: [],
+      race: [Number(this.plain), 0, 0, 0],
       paint: [this.goal, 0, 0, 0],
       ball: [this.goals, Number(this.fill), 0, 0],
       tag: [this.minutes, 0, 0, 0],

@@ -151,7 +151,7 @@ export const TUNING: readonly Group[] = [
         fit(spec, tune) {
           spec.wing = 'lip';
           tune.downforce += 0.25;
-          spec.air = (spec.air ?? 1) * 1.18;
+          spec.air = (spec.air ?? 1) * 1.12;
           faster(spec, 0.985);
         },
       },
@@ -162,7 +162,7 @@ export const TUNING: readonly Group[] = [
         fit(spec, tune) {
           spec.wing = 'wing';
           tune.downforce += 0.42;
-          spec.air = (spec.air ?? 1) * 2.1;
+          spec.air = (spec.air ?? 1) * 1.3;
           faster(spec, 0.955);
         },
       },
@@ -173,8 +173,8 @@ export const TUNING: readonly Group[] = [
         fit(spec, tune) {
           spec.wing = 'barn';
           tune.downforce += 0.75;
-          spec.air = (spec.air ?? 1) * 3.4;
-          faster(spec, 0.89);
+          spec.air = (spec.air ?? 1) * 1.4;
+          faster(spec, 0.93);
           spec.mass *= 1.05;
         },
       },
@@ -268,7 +268,7 @@ export const TUNING: readonly Group[] = [
       },
       {
         ...{ id: 'limo', name: 'Limousine', price: 150 },
-        good: 'Very calm at speed, and everybody looks',
+        good: 'Hard to break, and everybody looks',
         bad: 'No bend is wide enough',
         fit(spec, tune) {
           spec.stretch = spec.length * 0.45;
@@ -329,3 +329,38 @@ export const readSetup = (text: string): Setup =>
       return item && item !== itemsOf(shelf)[0] ? [[shelf.id, item.id]] : [];
     }),
   );
+
+/** What a car is good at, for the bars in the shop. */
+export type Skill = 'start' | 'speed' | 'bends' | 'fastBends' | 'meadow' | 'brakes' | 'strength' | 'weight';
+export const SKILLS: Record<Skill, string> = {
+  start: 'Setting off',
+  speed: 'Top speed',
+  bends: 'Tight bends',
+  fastBends: 'Fast bends',
+  meadow: 'Off the road',
+  brakes: 'Brakes',
+  strength: 'Hard to break',
+  weight: 'Weight',
+};
+/** A quick guess for each of them. `tests/tuning.test.ts` compares it with what happens when somebody drives. */
+export function skillsOf(spec: CarSpec): Record<Skill, number> {
+  const { power, grip, air = 1, length, mass, crash, offroad, tune = USUAL_TUNE } = spec,
+    nimble = Math.min(1, (3.9 / length) ** 0.4);
+  return {
+    start: Math.min(power, tune.traction * 1.15),
+    speed: (spec.gears[spec.gears.length - 1] * (1 - tune.fade * 0.28)) / air ** 0.22,
+    bends: Math.sqrt(grip) * nimble,
+    fastBends: Math.sqrt(grip * (1 + tune.downforce * 0.42)) * nimble,
+    meadow:
+      (Math.sqrt(grip * tune.softGrip) * nimble) /
+      (1 + Math.max(0, tune.softDrag - 1) * 0.2 + (offroad ? 0 : tune.softDrag * 0.1)),
+    brakes: tune.brakes,
+    strength: 1 / crash.damage,
+    weight: mass,
+  };
+}
+/** How much better or worse a car is than another one, for each skill: 0.1 is ten percent more. */
+export function compare(now: CarSpec, before: CarSpec): Record<Skill, number> {
+  const [a, b] = [skillsOf(now), skillsOf(before)];
+  return Object.fromEntries((Object.keys(SKILLS) as Skill[]).map((k) => [k, a[k] / b[k] - 1])) as Record<Skill, number>;
+}

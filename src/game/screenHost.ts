@@ -3,6 +3,7 @@ import { backupName, merged, pack } from '../rules/backup';
 import { MEDAL_ICONS } from '../rules/jobs';
 import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
 import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
+import { tuned } from '../vehicles/tuning';
 import { HONK_CITY, MAP_ID, NETWORK, type Place, type Point, pathLength, route } from '../world/plan';
 import type { Game } from './game';
 import type { Destination, StartPoint } from './jobDirector';
@@ -131,7 +132,10 @@ export function makeScreenHost(game: Game): ScreenHost {
       player.change();
       game.loop.drawStill();
     },
-    picture: (spec, place) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place),
+    picture: (spec, place) =>
+      portraits.ask(tuned(spec, save.setups[spec.id]), save.colors[spec.id] ?? spec.defaultPaint, place),
+    pictureOf: (spec, place) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place),
+    testDrive: (setup) => game.testDrive(setup),
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
     play: () => game.play(),

@@ -22,6 +22,8 @@ export interface CarState {
   /** The name of the model, and the colour of its paint. */
   car: string;
   paint: number;
+  /** What is in it from the tuning shop, see `packSetup`. Empty for a car as it comes. */
+  parts: string;
   /** 0 is new, 1 is broken. */
   damage: number;
   /** What is driven instead of the car. Empty for the car. */
@@ -307,6 +309,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     braking: yesOrNo,
     car: text,
     paint: color,
+    parts: text,
     damage: share,
     ride: oneOf('', 'plane', 'train'),
     plane: text,

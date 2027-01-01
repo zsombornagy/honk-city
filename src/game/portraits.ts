@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CarMesh } from '../vehicles/carMesh';
 import type { CarSpec } from '../vehicles/catalog';
+import { shapeName } from '../vehicles/stretch';
 import type { Stage } from './stage';
 
 const WIDE = 300,
@@ -25,7 +26,7 @@ export class Portraits {
 
   /** Puts the picture into its place: now, or as soon as it is painted. */
   ask(spec: CarSpec, color: number, place: HTMLImageElement) {
-    const key = `${spec.id} ${color}`,
+    const key = `${shapeName(spec)} ${spec.wing ?? ''} ${spec.lift ?? 0} ${JSON.stringify(spec.style ?? {})} ${color}`,
       ready = this.done.get(key);
     if (ready) {
       place.src = ready;

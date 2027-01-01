@@ -20,6 +20,8 @@ import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
 import { type CarId, carSpec } from '../vehicles/catalog';
 import { type PlaneId, planeSpec } from '../vehicles/planes';
+import type { Setup } from '../vehicles/tuning';
+import { tunedCar } from '../vehicles/tuningShop';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
@@ -76,6 +78,8 @@ import { ThiefSystem } from './thiefSystem';
 import type { Question } from './together/matchPlay';
 import { Together } from './together/together';
 
+/** Seconds for a test drive with parts that are not paid. */
+const TEST_DRIVE = 45;
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
 /** The flight over the city behind the first screen stops after so many seconds without anybody there. */
@@ -93,7 +97,7 @@ export class Game implements GameContext {
   readonly ground: ReturnType<typeof makeGround>;
   readonly obstacles: Colliders;
   readonly loose: LooseThings;
-  readonly sound = new Sound(carSpec(this.save.car).engine);
+  readonly sound = new Sound(tunedCar(this.save).engine);
   readonly input = new Input();
   readonly hud: Hud;
   readonly effects: Effects;
@@ -272,6 +276,7 @@ export class Game implements GameContext {
     // Everything for the first crash, because in the middle of it there is no time. Now, because the graphics card is busy anyway.
     // The other cars in the garage follow when somebody takes them.
     for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
+    wreckParts(tunedCar(this.save));
     timings.done('Sawing cars into pieces');
     await ready;
     timings.done('Waiting for shaders');
@@ -613,7 +618,39 @@ export class Game implements GameContext {
       this.rides?.plane.board(id);
     });
   }
+  /** Seconds that are left of a test drive. */
+  private trial = 0;
+  /** With parts that are not paid. Nothing of it is saved. */
+  testDrive(setup: Setup) {
+    this.player.trial = setup;
+    this.player.change();
+    this.trial = TEST_DRIVE;
+    this.play();
+    this.hud.toast('🏁 Test drive!', `${TEST_DRIVE} seconds, and then back into the shop.`, true, 4);
+  }
+  private endTrial() {
+    this.trial = 0;
+    this.player.trial = undefined;
+    this.player.change();
+  }
+  private countTrial(dt: number) {
+    if (!this.trial) return;
+    const before = Math.ceil(this.trial);
+    this.trial = Math.max(0, this.trial - dt);
+    const now = Math.ceil(this.trial);
+    if (now !== before && now > 0 && now <= 5) this.sound.tick();
+    if (this.trial)
+      this.hud.showJob(`🏁 Test drive · ${now}`, 'Race, turn, brake: how does it feel?', {
+        time: this.trial / TEST_DRIVE,
+      });
+    else if (this.playing) {
+      this.endTrial();
+      this.openGarage();
+      this.screens.tuning();
+    }
+  }
   openGarage() {
+    if (this.trial) this.endTrial();
     this.playing = false;
     // Horns can be tried here, so the sound stays on without the engine.
     this.garageOpen = true;
@@ -956,6 +993,7 @@ export class Game implements GameContext {
     jobs.placeTarget();
     together.after(dt, controls.brake > 0.1 || player.repairing);
     this.claimGoals();
+    this.countTrial(dt);
     if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;

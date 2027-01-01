@@ -170,6 +170,7 @@ export class MatchPlay {
     if (state.phase === 'ready' && this.gathered !== round) {
       this.gathered = round;
       this.endJob();
+      this.undress(state.game === 'race' && state.rules[0] === 1);
       this.count = 0;
       const place = startPlace(state, this.world.me);
       if (place) this.world.gather(place, state.game === 'paint');
@@ -198,7 +199,7 @@ export class MatchPlay {
     this.world.ask({
       title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint', ball: 'ball in the stadium', tag: 'tag', hide: 'hide and seek' }[game]}?`,
       text: {
-        race: `🏁 A race: ${race}`,
+        race: `🏁 A race: ${race}${rules[0] ? ', all cars as they came' : ''}`,
         cops: rulesText(readRules(rules)),
         tag: `😈 ${tagMinutes(rules)} minutes. Whoever is "it" has to touch somebody. Who was it for the shortest time wins.`,
         hide: `🙈 ${hideSeconds(rules)} seconds to hide. Whoever is found helps to seek.`,
@@ -230,6 +231,7 @@ export class MatchPlay {
   }
   private finish(before?: MatchState) {
     this.game.hud.curtain('');
+    this.undress(false);
     this.endJob();
     if (before?.phase === 'ask' && before.asker === this.world.me && this.state?.result === 'nobody')
       this.game.hud.toast('🙈 Nobody wants to play right now', '', true, 4);
@@ -238,6 +240,12 @@ export class MatchPlay {
     if (before && best && before.list.length > 1)
       this.game.hud.toast(`🏆 ${this.nameOf(best[0])} got away the longest: ${clockText(best[1])}`, '', true, 6);
     this.state = undefined;
+  }
+  /** Out with all parts for a fair race, and back in afterwards. */
+  private undress(plain: boolean) {
+    if (!!this.player.plain === plain) return;
+    this.player.plain = plain;
+    this.player.change();
   }
   private endJob() {
     if (this.job && this.jobs.current === this.job) this.jobs.end('🏁 The race is over');

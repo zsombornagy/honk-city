@@ -12,6 +12,24 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.25.0',
+    date: '2027-01-01',
+    title: 'The tuning shop',
+    news: [
+      {
+        icon: '🔧',
+        text: 'A tuning shop in the garage: engines, tyres, spoilers, springs, gears and bodies. Every part has a good and a bad side, so there is no best car.',
+      },
+      { icon: '🏁', text: 'Try every part on a free test drive before you buy it.' },
+      { icon: '🚘', text: 'Every car can become a limousine. Yes, the bus too.' },
+      { icon: '🎩', text: 'Stripes, golden rims, light below the car, and a hat on the roof.' },
+      {
+        icon: '👥',
+        text: 'Friends see what you have built. For a race you can agree on cars without tuning.',
+      },
+    ],
+  },
+  {
     version: '2.24.0',
     date: '2027-01-01',
     title: 'The Rumble Bowl',

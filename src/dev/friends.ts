@@ -30,6 +30,7 @@ const STANDING: CarState = {
   braking: false,
   car: 'bean',
   paint: 0xffc93c,
+  parts: '',
   damage: 0,
   ride: '',
   plane: '',

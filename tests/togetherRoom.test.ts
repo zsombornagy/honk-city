@@ -49,7 +49,7 @@ function computer() {
     /** Every sound, and everything else that nobody asks about here. */
     silent = new Proxy({}, { get: () => nothing }),
     told: string[] = [],
-    save = { car: 'bean', horn: 'beep', hour: 9, dayMode: 'passes', money: 100 },
+    save = { car: 'bean', setups: {}, horn: 'beep', hour: 9, dayMode: 'passes', money: 100 },
     none = { follow: nothing, pack: () => [], grow: nothing, cars: [], everyCar: [] },
     jobs = {
       current: undefined as unknown,
@@ -75,7 +75,7 @@ function computer() {
         store: nothing,
       } as never,
       {
-        player: { physics, spec: CAR_SPECS[0], velocity: 0, damage: 0, paint: 0xf2553d },
+        player: { physics, spec: CAR_SPECS[0], velocity: 0, damage: 0, paint: 0xf2553d, setup: {} },
         jobs,
         police: { police: { cars: [], help: (cars: number) => helped.push(cars), sendHome: () => helped.push(0) } },
         traffic: none,

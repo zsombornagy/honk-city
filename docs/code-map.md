@@ -111,6 +111,7 @@ How a car moves and looks. See [driving.md](driving.md).
 | `planeShapes.ts` | The shapes of the jet and of the seaplane |
 | `splats.ts` | Blots of paint that stick to a plane or a car, until it is washed |
 | `tuning.ts` | The parts of the tuning shop, and what each of them changes about a car |
+| `tuningShop.ts` | Buying parts, putting them in, and which car somebody drives with them |
 | `looks.ts` | What only looks good: rims, stripes, light below the car, things on the roof |
 | `extras.ts` | The shapes of spoilers, stripes and whatever else was put onto a car |
 | `stretch.ts` | Makes a limousine of any car: everything in front goes further to the front, and everything behind further back |
@@ -420,6 +421,7 @@ What the player reads and presses.
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
 | `togetherScreens.ts` | The room: who is there, its number, and which game to play |
+| `tuningScreens.ts` | The tuning shop: all shelves, and one part with its bars |
 | `touchControls.ts` | Buttons for phones and tablets |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
 | `mapPins.ts` | Pins on the small map, and how they make room for each other |

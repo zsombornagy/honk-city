@@ -723,6 +723,64 @@ kbd {
   height: auto;
   aspect-ratio: 300 / 196;
 }
+.cards.parts {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.card.part .dot {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #1f2744;
+}
+.tuned-car {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+.tuned-car > p,
+.tuned-car > .skills {
+  flex: 1 1 260px;
+}
+.skill {
+  display: grid;
+  grid-template-columns: 118px 1fr 74px;
+  gap: 10px;
+  align-items: center;
+  margin: 4px 0;
+}
+.skill .meter {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: #e4ddcc;
+  overflow: hidden;
+}
+.skill .meter i {
+  display: block;
+  height: 100%;
+  background: #8d95a8;
+}
+.skill .meter::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 3px;
+  background: #1f2744;
+}
+.skill.up .meter i {
+  background: #4caf6d;
+}
+.skill.down .meter i {
+  background: #f2553d;
+}
+.skill.up b {
+  color: #2c7d48;
+}
+.skill.down b {
+  color: #b93520;
+}
 .card.plane .picture {
   display: block;
   font-size: 84px;

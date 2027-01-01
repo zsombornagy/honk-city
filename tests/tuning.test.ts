@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
 import { CarPhysics, type Ground } from '../src/vehicles/carPhysics';
 import { CAR_SPECS, type CarSpec, carSpec } from '../src/vehicles/catalog';
-import { isUsual, type Setup, TUNING, tuned } from '../src/vehicles/tuning';
+import { compare, isUsual, type Setup, type Skill, TUNING, tuned } from '../src/vehicles/tuning';
 
 const DT = 1 / 60,
   idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false };
@@ -90,6 +90,31 @@ describe('every part', () => {
       expect(Math.max(...change), `${name}: ${text}`).toBeGreaterThan(0.015);
       expect(Math.min(...change), `${name}: ${text}`).toBeLessThan(-0.015);
     }
+  });
+  it('does what its bars in the shop say', () => {
+    const same: Partial<Record<Skill, string>> = {
+        ...{ start: 'setting off', speed: 'a long straight road', bends: 'tight bends', fastBends: 'fast bends' },
+        ...{ meadow: 'a meadow', brakes: 'stopping' },
+      },
+      wrong: string[] = [];
+    for (const name of CARS) {
+      const spec = carSpec(name),
+        usual = results(spec, {});
+      for (const [text, group, id] of parts) {
+        const now = results(spec, { [group]: id }),
+          said = compare(tuned(spec, { [group]: id }), spec);
+        for (const [skill, course] of Object.entries(same)) {
+          const i = names.indexOf(course),
+            real = now[i] / usual[i] - 1,
+            bar = said[skill as Skill],
+            both = `${name}, ${text}: ${skill} says ${(bar * 100).toFixed(0)}%, and it is ${(real * 100).toFixed(0)}%`;
+          // Only where somebody would feel it: then both must point the same way.
+          if (Math.abs(real) > 0.04 && Math.abs(bar) > 0.012 && real * bar < 0) wrong.push(both);
+          if (Math.abs(real) > 0.1 && Math.abs(bar) < 0.012) wrong.push(both);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
   it('says what is good and what is bad about it, and costs something', () => {
     for (const g of TUNING)

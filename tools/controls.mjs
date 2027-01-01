@@ -28,7 +28,7 @@ const press = async (key) => {
 };
 const focused = () => page.evaluate(() => document.querySelector('.screen .focus')?.textContent);
 const find = async (text) => {
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 80; i++) {
     if ((await focused())?.includes(text)) return;
     // Through all of them: up and down would only visit one in each row.
     await press('Tab');
@@ -275,11 +275,13 @@ await check(
         const e = document.querySelector('.screen .focus'),
           kind = e.matches('.card')
             ? 'car'
-            : e.matches('.swatch')
-              ? 'paint'
-              : e.closest('.row:first-child')
-                ? 'top'
-                : 'horn';
+            : /Parts, stripes/.test(e.textContent)
+              ? 'tuning'
+              : e.matches('.swatch')
+                ? 'paint'
+                : e.closest('.row:first-child')
+                  ? 'top'
+                  : 'horn';
         return [kind, e.querySelector('b')?.textContent ?? '', e.querySelector('em')?.textContent ?? ''];
       });
     // The longest way: from the horns at the bottom to the top
@@ -298,7 +300,7 @@ await check(
           new Set([...document.querySelectorAll('.card')].map((c) => Math.round(c.getBoundingClientRect().top))).size,
       );
     assert.equal(kinds.filter((k) => k === 'car').length, rows, kinds.join(' '));
-    assert.match(kinds.join(' '), /^(horn )+(paint )+(car )+top$/);
+    assert.match(kinds.join(' '), /^(horn )+(paint )+tuning (car )+top$/);
     // A car that is too dear says how much is missing, and the horn does not buy it.
     await find('to go');
     await press('Enter');
@@ -328,6 +330,68 @@ await check('the garage teaches the graphics card nothing new, or everything wou
     return [programs.length - before, !!first.src];
   });
   assert.deepEqual(learnt, [0, true]);
+});
+
+await check('the tuning shop: a test drive is free and ends by itself, and a part is paid once', async () => {
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.endJob();
+    window.purse = bench.save.money;
+    bench.save.money = 130;
+    bench.openGarage();
+  });
+  const now = () =>
+    page.evaluate(() => {
+      const { bench } = window;
+      return {
+        playing: bench.playing,
+        money: bench.save.money,
+        setup: bench.save.setups[bench.save.car]?.engine ?? '',
+        power: bench.game.player.spec.power,
+        title: document.querySelector('.screen h2')?.textContent,
+      };
+    });
+  const choose = async (...texts) => {
+      for (const text of texts) {
+        await find(text);
+        await press('Enter');
+      }
+    },
+    usual = (await now()).power;
+  await choose('Parts, stripes', 'Lightning Box', 'Test drive');
+  const driving = await now();
+  assert(
+    driving.playing && driving.power > usual * 1.3 && driving.money === 130 && !driving.setup,
+    JSON.stringify(driving),
+  );
+  // Somebody who looks into the menu meanwhile goes on afterwards.
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.run(5, undefined, false);
+    bench.pause();
+    bench.play();
+    bench.run(41, undefined, false);
+  });
+  const back = await now();
+  assert(!back.playing && /^Tuning/.test(back.title) && back.power === usual, JSON.stringify(back));
+  await choose('Lightning Box', 'Buy it');
+  const bought = await now();
+  assert.deepEqual([bought.money, bought.setup], [10, 'electric']);
+  assert.match(await focused(), /Lightning Box.*In the car/);
+  // Out and in again costs nothing, and something too dear is not sold.
+  await choose('The usual engine');
+  assert.equal((await now()).power, usual);
+  await choose('Lightning Box');
+  assert.equal((await now()).money, 10);
+  await choose('Big Bertha', 'Buy it');
+  assert.deepEqual([(await now()).money, (await now()).setup], [10, 'electric']);
+  await page.evaluate(() => {
+    const { bench } = window;
+    Object.assign(bench.save, { money: window.purse, parts: {}, setups: {} });
+    bench.changeCar(bench.save.car);
+    bench.play();
+  });
 });
 
 await check('sliders move with the arrow keys', async () => {

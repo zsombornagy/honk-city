@@ -6,6 +6,7 @@ import { type ButtonChoices, isFreeButton } from '../input/controller';
 import { isFree, type KeyChoices } from '../input/keys';
 import type { CarId } from '../vehicles/catalog';
 import type { GearMode } from '../vehicles/gearbox';
+import type { Setup } from '../vehicles/tuning';
 import { VERSION } from './releases';
 import { HORNS } from './shop';
 
@@ -74,6 +75,9 @@ export interface Save extends Progress {
   cars: CarId[];
   car: CarId;
   colors: Partial<Record<CarId, number>>;
+  /** What was bought in the tuning shop for each car, such as "engine:big", and what is in it now: one thing from each shelf. */
+  parts: Partial<Record<CarId, string[]>>;
+  setups: Partial<Record<CarId, Setup>>;
   horns: HornId[];
   horn: HornId;
   stats: Stats;
@@ -120,6 +124,8 @@ export const newSave = (): Save => ({
   cars: ['bean'],
   car: 'bean',
   colors: {},
+  parts: {},
+  setups: {},
   horns: ['beep'],
   horn: 'beep',
   stats: {
@@ -309,6 +315,9 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   cars: owned(),
   car,
   colors: table(number(0, 0xffffff)),
+  // Also parts that this version does not know. Such a shelf is as usual until the newer game is back.
+  parts: table(list(text)),
+  setups: table((v) => (isTable(v) ? table(text)(v) : undefined)) as Check<Save['setups']>,
   horns: owned(),
   horn,
   stats: (v) => ({ ...newSave().stats, ...table(count)(v) }),

@@ -95,7 +95,7 @@ export class StadiumBall {
   update(dt: number, now: number) {
     const { player, world, ball } = this,
       others = world.cars().filter((c) => this.near(c)),
-      own = this.watched && !player.ride ? player.outline : undefined;
+      own = this.watched && !player.ride ? { ...player.outline, mass: player.spec.mass } : undefined;
     this.quiet -= dt;
     const match = world.match();
     if (match?.counts && match.id !== this.base.id) this.base = { id: match.id, goals: [...this.goals] };

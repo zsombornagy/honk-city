@@ -10,6 +10,7 @@ import type { Surroundings } from '../../vehicles/looseMotion';
 import { Plane } from '../../vehicles/plane';
 import type { Vector } from '../../vehicles/planePhysics';
 import { wash } from '../../vehicles/splats';
+import { readSetup, tuned } from '../../vehicles/tuning';
 import { crashAt } from '../../vehicles/wreck';
 import { type MovingBody, outlineOf } from '../../world/motion';
 import type { GameContext } from '../context';
@@ -56,6 +57,7 @@ export class OtherCar {
   badge = '';
   private mesh?: CarMesh;
   private paint = -1;
+  private known?: { car: string; parts: string; spec: CarSpec };
   private plane?: Plane;
   private readonly beacon = new Beacon();
   private readonly sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
@@ -81,7 +83,11 @@ export class OtherCar {
     return !!this.state && this.track.known;
   }
   get spec(): CarSpec {
-    return carSpec(this.state?.car ?? '');
+    const { car = '', parts = '' } = this.state ?? {};
+    // Asked many times in every picture, and a tuned car is a new object each time.
+    if (this.known?.car !== car || this.known.parts !== parts)
+      this.known = { car, parts, spec: tuned(carSpec(car), readSetup(parts)) };
+    return this.known.spec;
   }
   get name() {
     return this.state ? nameOf(this.state.car, this.state.paint) : 'Somebody';
