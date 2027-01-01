@@ -1,5 +1,6 @@
+import type { Material, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
-import { Audience, jumpOf, STEPS, seats, stepAt } from '../src/world/island/audience';
+import { Audience, FADES, jumpOf, SIGHT, STEPS, seats, stepAt } from '../src/world/island/audience';
 import { FIELD } from '../src/world/plan';
 
 const all = seats();
@@ -41,5 +42,10 @@ describe('the audience of the stadium', () => {
     expect(a.group.children.map((c) => c.visible)).toEqual(a.group.children.map((_, i) => i % 2 === 0));
     a.update(0.1, { x: FIELD.x + 900, z: 0 });
     expect(a.group.visible).toBe(false);
+  });
+  it('fades away before it is hidden', () => {
+    expect(FADES[1]).toBeLessThan(SIGHT);
+    const [mesh] = new Audience().group.children as Mesh[];
+    expect((mesh.material as Material).customProgramCacheKey()).toContain(String(FADES[1]));
   });
 });

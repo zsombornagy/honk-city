@@ -113,6 +113,7 @@ cannot reach, add it there first and see it fail.
 | `together.test.ts` | Cops and robbers and the race from start to end, with players who leave, and ties; sixty rooms in which anything happens, and no coin is ever lost; a free place for everybody at every start; the referee; who leads and who drives the train; two cars that bump come to the same end on both computers, and no bump counts twice; what others hear of the own car; traffic that is the same on two computers |
 | `pose.test.ts` | Feet never slide on the ground, knees bend only the way they go, and every corner of a body is held by its bones |
 | `audience.test.ts` | Fans sit near to their goal, jump for their own team only, and sit down again |
+| `dog.test.ts` | Dogs have their paws on the ground and are no larger than dogs |
 | `people.test.ts` | People go around a car on the pavement, and never through it |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |

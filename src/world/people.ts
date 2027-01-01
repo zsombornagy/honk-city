@@ -219,7 +219,7 @@ export class People {
     for (const p of this.list)
       if (p.state === 'walk' && Math.hypot(p.x - x, p.z - z) < 18) {
         p.state = 'cheer';
-        p.rest = undefined;
+        this.goOn(p);
         p.time = 0;
       }
   }
@@ -431,7 +431,7 @@ export class People {
     p.vy = hit ? 6 + Math.min(speed, 25) * 0.08 : 4.2;
     p.spin = (Math.random() < 0.5 ? -1 : 1) * 9;
     p.state = hit ? 'tumble' : 'jump';
-    p.rest = undefined;
+    this.goOn(p);
     p.time = 0;
     this.onOuch(p.x, p.floor + 2.2, p.z, hit);
   }
@@ -531,21 +531,29 @@ export class People {
     if (!p.beside) return at;
     return { ...at, x: at.x + Math.cos(at.yaw) * p.beside, z: at.z - Math.sin(at.yaw) * p.beside };
   }
+  /** No more rest, whatever it was, and the next one later. Nobody goes on talking alone. */
+  private goOn(p: Walker) {
+    for (const q of [p, p.friend])
+      if (q?.rest) {
+        q.rest = undefined;
+        q.next = this.between(WALKS);
+      }
+  }
   /** Now and then somebody stops. Whoever has company talks, whoever stands at a shop looks into its window, and the others have a phone. */
   private stop(p: Walker, dt: number): boolean {
     const { rest, friend } = p;
     if (rest) {
       rest.left -= dt;
       if (friend) rest.yaw = Math.atan2(friend.x - p.x, friend.z - p.z);
-      if (rest.left <= 0) {
-        p.rest = undefined;
-        p.next = this.between(WALKS);
-      }
+      if (rest.left <= 0) this.goOn(p);
       return true;
     }
     p.next -= dt;
     // Nobody sees what people do far away, and two stop together.
     if (p.next > 0 || !p.body || !p.leads || p.free < 1) return false;
+    // Not in the middle of the road, after a leap
+    const at = this.way(p);
+    if (Math.hypot(at.x - p.x, at.z - p.z) > 0.5) return false;
     const left = this.between(RESTS);
     if (friend) {
       if (friend.state !== 'walk' || Math.hypot(friend.x - p.x, friend.z - p.z) > 2) return false;

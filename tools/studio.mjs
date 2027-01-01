@@ -6,13 +6,15 @@
  * itself. Only for looking while one works: the albums and the tests begin with a new game every time.
  */
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const [what, script, out, ...more] = process.argv.slice(2),
-  DOOR = join(tmpdir(), `honk-city-studio-${Buffer.from(process.cwd()).toString('hex').slice(-16)}`),
+  /** Each folder with a copy of the game has a studio of its own. */
+  DOOR = join(tmpdir(), `honk-city-studio-${createHash('sha256').update(process.cwd()).digest('hex').slice(0, 16)}`),
   CLOSES = 30 * 60_000;
 
 if (what === 'open') await openStudio();
@@ -60,15 +62,15 @@ async function openStudio() {
     const begin = Date.now(),
       now = newest(),
       again = fresh || now > loaded;
-    if (again) {
-      loaded = now;
+    if (again || !game) {
       // The server does not watch the files, so with new code there has to be a new one.
-      await game.close();
+      await game?.close();
+      game = undefined;
       game = await enter();
+      loaded = now;
     }
     const { page, errors } = game;
     const loading = Date.now() - begin;
-    errors.length = 0;
     const said = await page.evaluate(async (script) => {
       window.paints = true;
       try {
@@ -81,14 +83,16 @@ async function openStudio() {
     await page.evaluate(() => {
       window.paints = false;
     });
-    const seconds = (ms) => (ms / 1000).toFixed(1);
-    return `${said ?? ''}\n${seconds(Date.now() - begin)} s${again ? `, ${seconds(loading)} s of it to load the new code` : ''}${errors.length ? `\nWRONG ${errors.join('\n')}` : ''}`;
+    const seconds = (ms) => (ms / 1000).toFixed(1),
+      // Also those from loading, and each only once
+      wrong = errors.splice(0);
+    return `${said ?? ''}\n${seconds(Date.now() - begin)} s${again ? `, ${seconds(loading)} s of it to load the new code` : ''}${wrong.length ? `\nWRONG ${wrong.join('\n')}` : ''}`;
   };
   let waiting = Promise.resolve(),
     clock;
   const leave = async () => {
     rmSync(DOOR, { force: true });
-    await game.close();
+    await game?.close();
     process.exit(0);
   };
   const server = createServer((request, response) => {

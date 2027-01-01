@@ -127,6 +127,61 @@ describe('people with something to do', () => {
     // Around a corner one of them has the longer way.
     expect(apart / together).toBeLessThan(0.1);
   });
+  type Resting = Busy & { rest?: { does: string; left: number }; next: number; free: number };
+  /** A pair that has just begun to talk, and a car that comes along the pavement at one of them. */
+  const disturb = () => {
+    const people = makePeople(),
+      list = (people as unknown as { list: Resting[] }).list,
+      first = list.find((p) => p.friend)!,
+      friend = first.friend as Resting,
+      here = { ...nobody, x: first.x + 12, z: first.z + 12 };
+    let t = 0;
+    const pass = (seconds: number, car: MovingBody = here, each = () => {}) => {
+      for (const end = t + seconds; t < end; t += DT) {
+        people.update(DT, t, car);
+        each();
+      }
+    };
+    pass(1);
+    first.next = friend.next = 0;
+    pass(1);
+    return { first, friend, pass };
+  };
+  it('end a talk together, also when a car chases away only one of them', () => {
+    const { first, friend, pass } = disturb();
+    expect([first.rest?.does, friend.rest?.does]).toEqual(['talk', 'talk']);
+    const away = Math.atan2(first.x - friend.x, first.z - friend.z);
+    // From the other side, so that only the first one is in the way
+    pass(0.1, {
+      ...nobody,
+      x: first.x + Math.sin(away) * 1.2,
+      z: first.z + Math.cos(away) * 1.2,
+      vx: Math.cos(away) * 9,
+      vz: -Math.sin(away) * 9,
+      r: 0.9,
+    });
+    expect(first.state).not.toBe('walk');
+    pass(0.5);
+    expect(friend.rest).toBeUndefined();
+  });
+  it('do not stop on the road, but only when they are back on their way', () => {
+    const people = makePeople(),
+      list = (people as unknown as { list: Resting[] }).list,
+      who = list.find((p) => !p.friend)!,
+      here = { ...nobody, x: who.x + 12, z: who.z + 12 };
+    people.update(DT, 0, here);
+    // As after a leap: six metres beside the pavement, and it would be time for a rest
+    const way = (people as unknown as { way(p: Resting): { x: number; z: number } }).way.bind(people);
+    who.x += 4;
+    who.z += 4;
+    who.next = 0;
+    for (let t = 0; t < 8; t += DT) {
+      people.update(DT, t, here);
+      const { x, z } = way(who);
+      if (who.rest) expect(Math.hypot(who.x - x, who.z - z)).toBeLessThan(0.6);
+    }
+    expect(Math.hypot(who.x - way(who).x, who.z - way(who).z)).toBeLessThan(0.6);
+  });
   it('stop to talk, to look into a window, or at their phone, and go on again', () => {
     const seen = new Map<string, number>(),
       was = new Map<Busy, string | undefined>();

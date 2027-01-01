@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeRng, pick } from '../../core/math';
 import { Batch } from '../../graphics/batch';
+import { dissolve } from '../../graphics/dissolve';
 import { plain } from '../materials';
 import { FIELD, WALL } from '../plan';
 
@@ -15,8 +16,9 @@ export const stepAt = (row: number) => ({
 /** Seconds in which people jump after a goal, and how high the happy ones get, in metres. */
 const CHEERS = 5,
   HIGH = 0.55;
-/** From further away nobody sees them, in metres. */
-const SIGHT = 420;
+/** Between these distances they fade away, and further away they are not there at all, in metres. */
+export const FADES = [330, 430] as const,
+  SIGHT = 440;
 
 /** Shirts of the western fans, of the eastern ones, and of those who only came for the noise. */
 const SHIRTS = [
@@ -98,7 +100,8 @@ export class Audience {
 
   constructor() {
     const rng = makeRng(5),
-      everybody = seats();
+      everybody = seats(),
+      cloth = dissolve(plain.clone(), { within: FADES });
     // A few looks for each side: people of one look are one thing for the graphics card.
     SHIRTS.forEach((shirts, side) => {
       const own = everybody.filter((s) => s.side === side);
@@ -106,7 +109,7 @@ export class Audience {
         const who = own.filter((_, i) => i % shirts.length === n),
           [skin, hair] = [SKIN[(side + n) % SKIN.length], pick(HAIR, rng)],
           [sits, stands] = [false, true].map((up) => {
-            const mesh = new THREE.InstancedMesh(fan(shirt, skin, hair, up), plain, who.length);
+            const mesh = new THREE.InstancedMesh(fan(shirt, skin, hair, up), cloth, who.length);
             mesh.receiveShadow = true;
             who.forEach((s, i) => {
               mesh.setMatrixAt(i, AT.makeTranslation(s.x, s.y, s.z));

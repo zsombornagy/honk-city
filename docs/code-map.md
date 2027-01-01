@@ -68,6 +68,7 @@ Bodies: for those on the pavement, and for those in the cars.
 
 | File | What for |
 |---|---|
+| `dog.ts` | A dog that trots, sits down and wags its tail |
 | `body.ts` | A body with thirteen bones, that holds a pose |
 | `personShape.ts` | Somebody new: body, clothes, face and hair as one shape |
 | `pose.ts` | How one walks, runs, waves, falls: where every joint is |
