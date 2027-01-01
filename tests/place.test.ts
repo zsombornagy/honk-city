@@ -8,6 +8,7 @@ import { village } from './fixtures/village';
 vi.mock('../src/vehicles/carMesh', () => ({
   CarMesh: class {
     root = new Group();
+    body = new Group();
     constructor(readonly spec: unknown) {}
     repair() {}
     update() {}

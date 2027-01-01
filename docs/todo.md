@@ -158,9 +158,9 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 
 - [~] First watch: a film of a street corner and of a country road, to see what looks wrong, before anything is changed.
 - [x] People never walk through a car: they go around one that is parked on the pavement, or wait.
-- [ ] Cars come off their rails: those near the player get the same physics as the police and the player. They have weight, steer with their front wheels, and a hit pushes them as it would push a real one.
-- [ ] Cars: soft starting and braking with the nose going up and down, leaning in bends, slowing down before a bend and not in it, a gap that grows with the speed.
-- [ ] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
+- [x] Cars come off their rails: those near the player get the same physics as the police and the player. They have weight, steer with their front wheels, and a hit pushes them as it would push a real one.
+- [x] Cars: soft starting and braking with the nose going up and down, leaning in bends, slowing down before a bend and not in it, a gap that grows with the speed.
+- [~] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
 - [ ] Every driver a little different: one in a hurry, one who is careful, one who honks.
 - [ ] People look more real: bodies with true proportions, faces, hair and clothes, tall and small, old and young. Today each one is a single stiff shape.
 - [ ] Proper animations: knees, hips, elbows and a neck that bend. Walking without sliding feet, running, standing, turning, sitting, waving, falling and getting up, and one goes over into the other softly.

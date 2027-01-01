@@ -1,6 +1,8 @@
+import type { CarInput } from '../core/controls';
 import { clamp, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
-import { type CarId, carSpec } from '../vehicles/catalog';
+import { CarPhysics, type Ground, steerLock } from '../vehicles/carPhysics';
+import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
 import { type Contact, circlesOf, type MovingBody, outlineOf } from './motion';
 import type { Point } from './plan';
 
@@ -30,6 +32,25 @@ const MEET = 2.4;
 const DEAF = 0.35;
 const short = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;
 
+/** How hard calm people brake, in m/s². */
+const SOFT = 4;
+/** The fastest speed from which somebody still stops in so many metres, and softly. */
+export const slowFor = (metres: number, hard = SOFT) => Math.sqrt(1.5 ** 2 + 2 * hard * Math.max(0, metres)) - 1.5;
+/** The physics never moves on by more than this, in seconds. Calm cars need no finer steps than the picture. */
+const STEP = 1 / 50;
+/** Nobody steers and nobody brakes, and the tyres hardly hold. */
+const SLIDES: CarInput = {
+  steer: 0,
+  gas: 0,
+  brake: 0,
+  clutch: 0,
+  handbrake: true,
+  shiftUp: false,
+  shiftDown: false,
+};
+/** Asphalt everywhere, and flat as in Honk City. */
+const FLAT: Ground = { height: () => 0, surface: () => 'road' };
+
 /** `vx`, `vz` is how fast the other car was; `push` sends it sliding away. */
 export interface TrafficContact extends Contact {
   vx: number;
@@ -40,6 +61,14 @@ export interface TrafficContact extends Contact {
   yaw: number;
 }
 
+/** Somebody in front, as far as one knows: where, and how fast. */
+interface Ahead extends Point {
+  y?: number;
+  vx?: number;
+  vz?: number;
+  yaw?: number;
+  speed?: number;
+}
 export interface Traveller extends Point {
   vx?: number;
   vz?: number;
@@ -68,8 +97,6 @@ export class Driver {
   y = 0;
   z = 0;
   yaw = 0;
-  /** Nose up is negative, as everywhere. */
-  pitch = 0;
   speed = 5;
   waiting = 0;
   /** A new one every time the car appears somewhere: the same car at another place is somebody else for whoever meets it. */
@@ -86,8 +113,20 @@ export class Driver {
   /** How far it is from where it should be, when another computer drives it. */
   private wrong = { x: 0, z: 0, yaw: 0 };
 
-  constructor(number: number) {
-    this.mesh = new CarMesh(carSpec(ON_THE_ROAD[number % ON_THE_ROAD.length]), COLORS[number % COLORS.length]);
+  /** The same physics as the car of the player: it has weight, needs room for a bend, and leans in it. */
+  private readonly physics: CarPhysics;
+  /** As the car is, only that nobody here crawls up a hill. */
+  private readonly engine: CarSpec;
+  /** The speed at the end of the last step, to see whether somebody has changed it. */
+  private known = Number.NaN;
+  /** How far the brake pedal is pressed. */
+  private brakes = 0;
+
+  constructor(number: number, ground = FLAT) {
+    const spec = carSpec(ON_THE_ROAD[number % ON_THE_ROAD.length]);
+    this.mesh = new CarMesh(spec, COLORS[number % COLORS.length]);
+    this.engine = { ...spec, power: Math.max(spec.power, 9) };
+    this.physics = new CarPhysics(this.engine, ground);
   }
 
   // ---- Driven by another computer ---------------------------------------------------------------
@@ -132,36 +171,87 @@ export class Driver {
     Object.assign(this, { px, pz, spin, dizzy: 1.6 });
   }
 
+  /** Nobody steers after a bump: the tyres slide until they hold again. */
   slide(dt: number) {
     this.dizzy -= dt;
-    this.x += this.px * dt;
-    this.z += this.pz * dt;
-    const f = Math.exp(-2.2 * dt);
-    this.px *= f;
-    this.pz *= f;
-    this.spin *= f;
-    this.yaw = wrapAngle(this.yaw + this.spin * dt);
-    this.speed = 0;
+    const car = this.wakePhysics(),
+      { px, pz, spin } = this;
+    Object.assign(car, { vx: px, vz: pz });
+    this.spin = spin * Math.exp(-2.2 * dt);
+    this.step(SLIDES, dt, () => {
+      car.yawRate = this.spin;
+    });
+    this.px = car.vx;
+    this.pz = car.vz;
   }
-  /** Turns the wheels towards a point; returns how far it still has to turn. */
-  steer(to: Point, dt: number): number {
-    const turn = wrapAngle(Math.atan2(to.x - this.x, to.z - this.z) - this.yaw);
-    this.yaw = wrapAngle(this.yaw + clamp(turn * 3, -1.6, 1.6) * dt * clamp(this.speed / 4, 0, 1));
+  /** Towards a point at so many m/s, with two pedals and a steering wheel. Returns how far it still has to turn. */
+  drive(to: Point, want: number, dt: number): number {
+    const car = this.wakePhysics(),
+      v = car.speed,
+      turn = wrapAngle(Math.atan2(to.x - this.x, to.z - this.z) - this.yaw),
+      // The physics turns the wheels less at speed: so far they can go now.
+      angle = Math.atan((clamp(turn * 3, -1.6, 1.6) * this.engine.length * 0.62) / Math.max(2.5, Math.abs(v))),
+      fast = v - want,
+      stands = want < 0.3 && Math.abs(v) < 1;
+    this.brakes = !stands && v > 1 && fast > 0.5 ? clamp((fast - 0.3) * 0.28, 0, 1) : 0;
+    this.step(
+      {
+        ...SLIDES,
+        steer: clamp(-angle / steerLock(v), -1, 1),
+        gas: want > 0.3 ? clamp(0.06 - fast * 0.45, 0, 0.65) : 0,
+        brake: this.brakes,
+        // The brake of an automatic car drives it backwards when it stands.
+        handbrake: stands,
+      },
+      dt,
+    );
     return turn;
   }
-  /** The speed that keeps `room` metres to somebody ahead. */
-  behind(o: Point & { y?: number }, room: number): number {
+  /** The physics of the player's car. Where it is now may have been changed from outside: a push, the news of another computer, another car in the same place. */
+  private wakePhysics(): CarPhysics {
+    const { physics: car, x, y, z, yaw } = this;
+    if (Math.hypot(car.x - x, car.z - z) > JUMP || Math.abs(car.y - y) > LEVEL) car.place(x, z, yaw, y);
+    Object.assign(car, { x, z, yaw });
+    if (this.speed !== this.known) {
+      const change = this.speed - car.speed;
+      car.vx += Math.sin(yaw) * change;
+      car.vz += Math.cos(yaw) * change;
+    }
+    return car;
+  }
+  private step(input: CarInput, dt: number, before = () => {}) {
+    const { physics: car } = this,
+      steps = Math.max(1, Math.ceil(dt / STEP - 1e-6));
+    for (let i = 0; i < steps; i++) {
+      before();
+      car.step(input, dt / steps);
+    }
+    car.bumped = car.landed = 0;
+    const { x, y, z, yaw, speed } = car;
+    Object.assign(this, { x, y, z, yaw, speed, known: speed });
+  }
+  /**
+   * The speed that keeps `room` metres to somebody ahead. Whoever drives in front is followed with a gap that grows with the speed, and for somebody who stands one brakes in
+   * time and softly.
+   */
+  behind(o: Ahead, room: number): number {
     const ax = o.x - this.x,
       az = o.z - this.z,
       fx = Math.sin(this.yaw),
       fz = Math.cos(this.yaw),
       ahead = ax * fx + az * fz;
-    return ahead > 0 &&
-      ahead < room + this.speed &&
-      Math.abs(ax * fz - az * fx) < 2.3 &&
-      Math.abs((o.y ?? this.y) - this.y) < LEVEL
-      ? Math.max(0, (ahead - room) * 0.9)
-      : Infinity;
+    if (ahead <= 0 || Math.abs(ax * fz - az * fx) >= 2.3 || Math.abs((o.y ?? this.y) - this.y) >= LEVEL)
+      return Infinity;
+    const along =
+        o.vx !== undefined && o.vz !== undefined
+          ? o.vx * fx + o.vz * fz
+          : (o.speed ?? 0) * Math.cos((o.yaw ?? this.yaw) - this.yaw),
+      // Somebody who comes the other way is in the other lane, and only in this one when they are near. In a bend it looks as if all of them were.
+      comes = along < -1,
+      lead = Math.max(0, along),
+      free = ahead - room - lead * 0.5,
+      sees = comes ? this.speed : 3 + Math.max(0, this.speed ** 2 - lead ** 2) / (2 * SOFT);
+    return free < sees ? Math.max(0, Math.hypot(lead, slowFor(free)) + Math.min(0, free)) : Infinity;
   }
   /** The same for the player, whose car may be so long that only its nose is in the way. */
   behindAll(car: MovingBody, room: number): number {
@@ -192,7 +282,7 @@ export class Driver {
     if (when > other + MEET || other > when + MEET) return Infinity;
     // Whoever is there earlier. When it is close, the one who comes from the right.
     const goesFirst = Math.abs(when - other) > 0.35 ? other < when : cross > 0;
-    return goesFirst ? Math.max(0, (mine - own - 2.5) * 0.9) : Infinity;
+    return goesFirst ? slowFor(mine - own - 2.5) : Infinity;
   }
   /** Two cars of the traffic that are in one place after a bump part again, each one half of the way. */
   part(o: Driver) {
@@ -268,11 +358,18 @@ export class Driver {
   }
   /** `dist` is how far the player is. */
   show(dt: number, time: number, dist: number, sight: number) {
-    const { root } = this.mesh;
+    const { root, body } = this.mesh;
     root.visible = dist < sight;
+    const { pitch, lean, roll, steer, yawRate, wheels } = this.physics;
     root.position.set(this.x, this.y + 0.08, this.z);
-    root.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-    this.mesh.update({ speed: this.speed, steer: 0, braking: this.speed < 0.5 }, dt, time);
+    root.rotation.set(pitch, this.yaw, lean, 'YXZ');
+    // More than it really does, so that one sees it from afar
+    body.rotation.z = roll * 1.6;
+    this.mesh.update(
+      { speed: this.speed, wheels, steer, yawRate, braking: this.brakes > 0.04 || Math.abs(this.speed) < 0.5 },
+      dt,
+      time,
+    );
     // Nobody is looking: the garage was quick.
     if (this.mesh.wreck && dist > MENDED) this.mesh.repair();
   }

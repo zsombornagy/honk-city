@@ -504,3 +504,12 @@ somewhere else does not pass, and neither does a mix that is nearly the best on 
 **What only looks good** changes nothing, and costs little.
 **Instead of** points that one can put into speed or grip. Nobody sees a point, and everybody sees a barn door on a small yellow car.
 **Costs.** Each new part needs a bad side that is as funny as its good one.
+
+## 59. Everybody on the road has the same physics
+
+The calm cars of the traffic are driven with two pedals and a steering wheel, as the police and the player are.
+**Why.** Before, they were points that moved along a line: from standing to full speed in a moment, and around a corner without leaning. Players saw at once that they went as if on rails.
+**How.** `Driver` (`src/world/driver.ts`) has a `CarPhysics` and only decides where to steer and how fast to be. It brakes before a bend and not in it, follows somebody with a gap that grows with the speed, and a push makes it slide as far as its tyres allow.
+In the city a bend is a curve from one lane into the other, and people agree who drives first before they are on a crossing (`agree` in `src/world/traffic.ts`): with real steering, two who turn left would otherwise stand nose to nose in the middle.
+**Instead of** real physics only for the nearest cars. It was measured: all cars of the city together take 0.04 milliseconds for each picture, so there is nothing to save, and no moment in which a car changes how it drives.
+**Costs.** A car can now be somewhere where it did not want to be. So it always steers to a place ahead of it on its way, and never assumes that it is there.

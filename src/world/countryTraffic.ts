@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clamp, damp, wrapAngle } from '../core/math';
+import { clamp, wrapAngle } from '../core/math';
+import type { Ground } from '../vehicles/carPhysics';
 import { ALONE, type Company, Driver, type Reckless, type TrafficContact, type Traveller } from './driver';
 import type { MovingBody } from './motion';
 import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind, THIRD_LANE } from './plan';
@@ -71,6 +72,13 @@ const LANES = [
   [THIRD_LANE, 1],
 ] as const;
 
+/** The roads of the island: always asphalt, and with hills. A little higher than the wheels, or a bridge would be the ground below it. */
+const LAND: Ground = {
+  height: (x, z, y) => land.height(x, z, y === undefined ? undefined : y + 1.5),
+  surface: () => 'road',
+  hilly: () => true,
+};
+
 class CountryDriver extends Driver {
   edge!: Edge;
   /** 1 from `edge.a` to `edge.b`, -1 back. */
@@ -85,7 +93,7 @@ class CountryDriver extends Driver {
   readonly hurry: number;
 
   constructor(number: number) {
-    super(number);
+    super(number, LAND);
     [this.highwayLane, this.hurry] = LANES[number % LANES.length];
   }
 }
@@ -290,12 +298,6 @@ export class CountryTraffic {
       if (d.dizzy > 0) d.slide(dt);
       else this.drive(d, dt, car, reckless, closed, others);
       if (d.parked) continue;
-      const steep =
-        (land.height(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5, d.y + 1.5) -
-          land.height(d.x - Math.sin(d.yaw) * 1.5, d.z - Math.cos(d.yaw) * 1.5, d.y + 1.5)) /
-        3;
-      d.pitch = damp(d.pitch, -Math.atan(clamp(steep, -1, 1)), 10, dt);
-      d.y = damp(d.y, land.height(d.x, d.z, d.y + 1.5), 18, dt);
       for (const o of reckless) if (d.bumpedBy(o)) this.onHonk(d.x, d.z);
       for (const o of this.list) if (o !== d && !o.parked) d.part(o);
       contact = d.touch(car, contact);
@@ -317,7 +319,8 @@ export class CountryTraffic {
     const left = d.way > 0 ? d.edge.length - d.s : d.s;
     if (left < 6) this.turnOff(d);
     if (d.parked) return;
-    const turn = d.steer(this.lane(d, 6 + d.speed * 0.35), dt),
+    const aim = this.lane(d, 6 + d.speed * 0.35),
+      turn = wrapAngle(Math.atan2(aim.x - d.x, aim.z - d.z) - d.yaw),
       later = this.lane(d, 10 + d.speed * 1.5),
       bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),
       fast = (FAST[d.edge.road!.kind] ?? 6) * (d.edge.road!.kind === 'highway' ? d.hurry : 1);
@@ -354,8 +357,6 @@ export class CountryTraffic {
     if (d.queue) d.waiting = 0;
     else d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
     if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
-    d.speed = damp(d.speed, want, want < d.speed ? 4 : 0.9, dt);
-    d.x += Math.sin(d.yaw) * d.speed * dt;
-    d.z += Math.cos(d.yaw) * d.speed * dt;
+    d.drive(aim, want, dt);
   }
 }

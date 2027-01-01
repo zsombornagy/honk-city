@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { wrapAngle } from '../src/core/math';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import { Colliders } from '../src/world/colliders';
 import { Driver } from '../src/world/driver';
@@ -43,6 +44,36 @@ describe('the traffic of the city', () => {
     expect(worst).toBeLessThan(0.5);
     expect(metres / 600).toBeGreaterThan(7);
     expect(longest).toBeLessThan(6);
+  });
+  it('moves as cars do and not as if on rails', () => {
+    const traffic = new Traffic(16),
+      last = traffic.cars.map(() => ({ v: 0, yaw: 0, x: 0, z: 0 })),
+      most = { faster: 0, slower: 0, sideways: 0, dives: 0, leans: 0 };
+    for (let t = 0; t < 180; t += DT) {
+      traffic.update(DT, t, nobody);
+      traffic.cars.forEach((c, i) => {
+        const was = last[i],
+          v = Math.hypot(c.x - was.x, c.z - was.z) / DT,
+          push = (v - was.v) / DT,
+          { rotation } = c.mesh.root;
+        if (t > 3) {
+          most.faster = Math.max(most.faster, push);
+          most.slower = Math.max(most.slower, -push);
+          most.sideways = Math.max(most.sideways, (Math.abs(wrapAngle(c.yaw - was.yaw)) / DT) * v);
+          most.dives = Math.max(most.dives, rotation.x);
+          most.leans = Math.max(most.leans, Math.abs(c.mesh.body.rotation.z));
+        }
+        last[i] = { v, yaw: c.yaw, x: c.x, z: c.z };
+      });
+    }
+    // m/s²: what an engine, brakes and tyres can do. Two cars that are pushed apart are a little quicker.
+    expect(most.faster).toBeLessThan(9);
+    expect(most.slower).toBeLessThan(16);
+    // Calm people: in no bend does the coffee fall over.
+    expect(most.sideways).toBeLessThan(7);
+    // The nose goes down when they brake, and the body leans in a bend.
+    expect(most.dives).toBeGreaterThan(0.01);
+    expect(most.leans).toBeGreaterThan(0.02);
   });
   it('stays apart also when somebody bumps cars around all the time', () => {
     const traffic = new Traffic(16);
