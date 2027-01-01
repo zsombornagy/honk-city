@@ -76,7 +76,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Parts that do not need each other run side by side: one command for all.
 - [x] Find out why the graphics of the virtual machine get stuck: a fault in its driver, after much work on the graphics card. The tests do not use the card any more.
 
-## 2.22.4 · Lights on, and no waiting
+## 2.22.4 · Lights on, and no waiting (released)
 
 - [x] No splinters fly through the cabin after a crash, and no engine tray sticks out.
 - [x] The headlights are on in the tunnel by day too.
@@ -84,12 +84,15 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The garage opens at once: the graphics card learns to paint its pictures beforehand.
 - [x] With a controller or a wheel one gets to every car in the garage, also to those that are still too dear, and the way up leaves no row out.
 - [x] The red frame around a button is equally wide on all sides.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.22.5 · Through the shallows, and a target by stick
 
 - [~] One can drive slowly through all water near a shore: lake, sea and ponds. Only far out it is deep and the car is brought back. Under a bridge with enough room too.
 - [~] With a game controller one chooses a target on the map directly with the stick.
+- [~] White arrows painted on the four lanes of the Whoosh Ring say that it is one way.
+- [~] A new README: what it is, why it is interesting, how it was built with AI, and a short film. How to play has a page of its own.
+- [~] The red arrows on the road that show the way are a choice in the settings, and off at first. The map and the arrow at the top still show the way.
 - [ ] Code review, checks, release.
 
 ## 2.23.0 · Shops worth looking into
@@ -105,7 +108,16 @@ tells about itself in the news, and its group goes away here some versions later
 - [ ] A choice “beautiful / fast” in the menu.
 - [ ] Code review, checks, release.
 
-## 2.24.0 · The goods train
+## 2.24.0 · Planes that are fun
+
+Why the one there is now is not: it is slower than the fast cars (115 to 215 km/h), gas always means up and brake always means down, and it does everything that is exciting by itself.
+
+- [ ] Flying feels like flying: up and down with the stick, the gas only for the speed. Diving makes fast, climbing costs speed, loops and rolls are possible. "Easy" stays as a choice.
+- [ ] Different planes that one chooses at the airport, for example a stunt plane, a fast jet, and a seaplane that lands on water.
+- [ ] Something to do up there.
+- [ ] Code review, checks, release.
+
+## 2.25.0 · The goods train
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
