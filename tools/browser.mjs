@@ -66,6 +66,8 @@ export function newGame() {
 
 /** So many times longer may loading take. */
 export const PATIENCE = CAREFUL ? 4 : 1;
+/** A page for a tool that only looks at words and buttons. The processor should not draw a large city behind them. */
+export const PAGE = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: CAREFUL ? 0.25 : 1 };
 /** For every browser that a tool starts. */
 export const DRAWS_WITH = CAREFUL
   ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']

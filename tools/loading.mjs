@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
-import { DRAWS_WITH, PATIENCE, takeTurns } from './browser.mjs';
+import { DRAWS_WITH, PAGE, PATIENCE, takeTurns } from './browser.mjs';
 
 const out = process.argv[2];
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }),
@@ -22,7 +22,7 @@ const watch = () => {
 };
 const run = async (name, { noWebgl = false, slow = false } = {}) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage(PAGE);
   await page.addInitScript(watch);
   if (noWebgl)
     await page.addInitScript(() => {
@@ -80,7 +80,7 @@ await takeTurns([() => run('slow connection', { slow: true }), () => run('no 3D'
 /** Files that get lost on the way: the page has to say so, and one click has to help. */
 const lost = async (name, pattern, says) => {
   const browser = await chromium.launch({ args: DRAWS_WITH });
-  const page = await browser.newPage();
+  const page = await browser.newPage(PAGE);
   await page.route(pattern, (route) => route.abort());
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(says).waitFor({ timeout: 10000 });
@@ -98,7 +98,7 @@ await takeTurns([
 /** A file that neither comes nor fails. The clock of the page runs faster here. */
 {
   const browser = await chromium.launch({ args: DRAWS_WITH });
-  const page = await browser.newPage();
+  const page = await browser.newPage(PAGE);
   await page.clock.install();
   await page.route('**/assets/index-*.js', () => {});
   await page.goto(url, { waitUntil: 'commit' });
