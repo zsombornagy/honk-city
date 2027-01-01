@@ -33,7 +33,7 @@ async function play(steps) {
 
 const drive = (ids) => async (page) => {
   for (const id of ids) {
-    const r = await page.evaluate((id) => {
+    const r = await page.evaluate(async (id) => {
       bench.startJob(id);
       const start = bench.job.definition.startsAt(bench.layout);
       bench.endJob();
@@ -44,6 +44,8 @@ const drive = (ids) => async (page) => {
       let seconds = 0,
         still = 0;
       while (bench.job === job && seconds < 900) {
+        // A rescue from the water fades the screen, and that takes real time. Without a break here it would never come.
+        while (bench.rescuing) await new Promise((next) => setTimeout(next, 50));
         bench.run(1, robot, false);
         seconds++;
         // With the nose against a wall: back up and turn, as everybody does.
@@ -62,6 +64,7 @@ const drive = (ids) => async (page) => {
         medal: job.medal,
         race: !!job.definition.course,
         earned: job.earned,
+        ...(job.done ? {} : { trouble: bench.trouble }),
       };
     }, id);
     check(`${id}: ${r.seconds} s, ${r.race ? `medal ${r.medal}` : `${r.earned} coins`}`, r.done && r.earned > 0, r);

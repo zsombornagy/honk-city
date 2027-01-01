@@ -37,6 +37,7 @@ const { page, errors, close } = await open({
 if (part !== 'wheel') {
   const work = await page.evaluate(async (part) => {
     const bench = window.bench,
+      trouble = [],
       rounds = [];
     bench.play();
     const plan = {
@@ -100,6 +101,7 @@ if (part !== 'wheel') {
           { spot, task } = bench.job.stop,
           round = (...all) => all.map((v) => Number(v.toFixed(1))).join(' ');
         where = `car ${round(x, z, speed)}, ${task} ${round(spot.x, spot.z)}, in the ring ${round(bench.standing)}`;
+        trouble.push(bench.trouble);
         bench.endJob();
       }
       if (kind === 'thief' && !finished && !bench.job && ++tries < 3) {
@@ -121,6 +123,7 @@ if (part !== 'wheel') {
     }
     return {
       rounds,
+      trouble,
       stats: bench.save.stats,
       goals: bench.save.goals,
       money: bench.save.money,
@@ -129,6 +132,7 @@ if (part !== 'wheel') {
     };
   }, part);
   console.table(work.rounds);
+  if (work.trouble.length) console.log('trouble', JSON.stringify(work.trouble));
   console.log(
     work.stats,
     work.goals.join(' '),

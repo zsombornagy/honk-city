@@ -450,7 +450,9 @@ const tests = {
         await a.ask(() => document.querySelector('.screen').textContent),
         /cops and robbers\?.*seconds head start/,
       );
-      assert.match(await b.ask(() => document.querySelector('.job').textContent), /0 of 1 said yes/);
+      await until('how many said yes', () =>
+        b.ask(() => /0 of 1 said yes/.test(document.querySelector('.job').textContent)),
+      );
       // A horn that was meant for the road is no answer.
       await a.page.keyboard.press('Enter');
       await wait(0.2);
