@@ -32,6 +32,7 @@ import {
   atHonkCity,
   BLOCKS,
   CITY_HALF,
+  freshWater,
   HONK_CITY,
   inBigTown,
   LANE,
@@ -45,6 +46,7 @@ import {
   type PropKind,
   planCountry,
   roadAt,
+  SEA,
   type Stand,
   seaside,
 } from '../world/plan';

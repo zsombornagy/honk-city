@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { beachThings, watersideWalls } from '../src/world/island/waterside';
 import type { MovingBody } from '../src/world/motion';
 import {
@@ -134,8 +134,12 @@ describe('what stands at the bar and does not fly away', () => {
 });
 
 describe('a thing that is knocked down a slope', () => {
+  afterEach(() => vi.unstubAllGlobals());
   const ground = (x: number) => (x > 4 ? 7 : 10);
   it('comes to rest on the ground below, and stands where it was when it is back', () => {
+    // Drops of water have a small painted picture. Here nobody sees it.
+    const paint = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} };
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => paint }) });
     const props = new Props([{ kind: 'table', x: 0, z: 0, yaw: 0, y: 10 }], ground),
       item = (props as unknown as { items: { x: number; y: number; state: string }[] }).items[0],
       car = { x: -1.2, y: 10, z: 0, vx: 18, vy: 0, vz: 0, r: 1 } as MovingBody;
