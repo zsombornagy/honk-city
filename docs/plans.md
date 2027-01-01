@@ -40,6 +40,21 @@ Hitting with the front costs less than being hit. To jump onto somebody's roof h
 **To do:** cars of the computer that go for the weakest or nearest one and get away when they are broken themselves; damage in the stadium while a derby runs (otherwise nothing breaks there); messages about the damage of the computer's cars; the stand and the tyres; the menu.
 **Open:** one life or three? One with short rounds for now, both can be chosen. A repair kit to race for? Perhaps later.
 
+## A clean workshop (2.27.1)
+
+**Said:** "make sure all documentation is up to date and do a big refactor pass, maybe a big review of all the changes in the last 2 days, make sure everything is architected in a solid way that it would look really good as a portfolio piece too."
+**When:** after the shop, the water, the games menu and the derby, because those still change much.
+**Noticed already, to look at first:**
+
+- `src/world/people.ts` does too much: walking, leaping, pairs, dogs, benches, photographs, and who gets a body with joints. Better: one file for where people are and what they decide, one for how that is shown, and one for each thing they do.
+- `src/vehicles/extras.ts` has grown from stripes to engines, iron, tape and tyres. Better: one file for each kind of part, and one that puts them onto a car and cuts them up for a wreck.
+- `src/game/game.ts` is more than a thousand lines: test drive, stadium and garage could be systems of their own.
+- Three kinds of drivers: the traffic (`Driver`), police and bots (`RoadCar`) and the robots of the tests. The first two have a physics, pedals and a steering wheel each.
+- `src/game/together/matchPlay.ts` asks in many places which game it is. Each game could be a thing of its own with the same few questions: that also makes the games menu and the derby easier, so perhaps this comes **before** them.
+- The tools measure time in different ways; `together.mjs` waits in the time of the game, others by the clock.
+
+**How:** small steps, each with all tests, no changes for players. First a review of the whole, then a list, then the work.
+
 ## Police with five levels (2.28.0)
 
 **Wanted by players, and most of all together with others.** Stars for how much the police want somebody. Each level brings more: one car, several, road blocks, spikes, a helicopter with a light. One loses a level by hiding, and by a new paint or another car.

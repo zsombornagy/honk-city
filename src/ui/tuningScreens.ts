@@ -46,10 +46,15 @@ function whenSeen(place: HTMLElement, paint: () => void) {
   );
   eye.observe(place);
 }
-/** What gets better and what gets worse. Without `all` only what one feels, so that it is read in a moment. */
+/** So many bars are read in a moment. */
+const FEW = 4;
+/** What gets better and what gets worse. Without `all` only the few things that change the most. */
 function bars(save: Save, shelf: Shelf, item: Item, all: boolean): HTMLElement[] {
-  const change = compare(tunedCar(save, withPart(save, shelf, item)), tunedCar(save, setupOf(save)));
-  return ALL.filter((k) => all || Math.abs(change[k]) > FELT).map((k) => {
+  const change = compare(tunedCar(save, withPart(save, shelf, item)), tunedCar(save, setupOf(save))),
+    most = ALL.filter((k) => Math.abs(change[k]) > FELT)
+      .sort((a, b) => Math.abs(change[b]) - Math.abs(change[a]))
+      .slice(0, FEW);
+  return ALL.filter((k) => all || most.includes(k)).map((k) => {
     const felt = Math.abs(change[k]) > FELT,
       // Half of the bar is the car as it is now.
       wide = Math.round(Math.min(1, Math.max(0.04, (1 + change[k]) / 2)) * 100),

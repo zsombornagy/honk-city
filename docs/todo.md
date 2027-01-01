@@ -212,9 +212,9 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 
 Said by a player: the shop is a lot of text on many buttons, and one has to open each of them to see what it looks like and what it does.
 
-- [~] The car stays large on one side, and wears each part as soon as one comes to it, with what gets better and worse beside it. Nothing has to be opened.
-- [ ] Small pictures of the own car with every part instead of sentences, only with a name and a price.
-- [ ] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
+- [x] The car stays large on one side, and wears each part as soon as one comes to it, with what gets better and worse beside it. Nothing has to be opened.
+- [x] Small pictures of the own car with every part instead of sentences, only with a name and a price.
+- [~] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
 - [ ] Code review, checks, release.
 
 ## 2.26.6 · Into the deep
@@ -243,6 +243,16 @@ Said by a player: games should also be there for one alone against the computer,
 - [ ] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
 - [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
 - [ ] Code review, checks, release.
+
+## 2.27.1 · A clean workshop
+
+Wanted after the games: everything in order again, so that it is a good piece for a portfolio as well.
+
+- [ ] A big review of all changes since 2.22, not version by version but as a whole: what belongs together, what is there twice, what has grown too large.
+- [ ] The findings as steps in `plans.md`, the most useful first, and then one after the other, each with all tests.
+- [ ] All documents read once from the beginning to the end and compared with the code: README, architecture, code map, driving, decisions, testing.
+- [ ] README: new pictures and a new film, and what is special about how it was built.
+- [ ] Nothing that a player notices, except that it is perhaps faster.
 
 ## 2.28.0 · Police with five levels
 
