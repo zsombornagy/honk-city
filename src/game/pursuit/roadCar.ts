@@ -99,6 +99,13 @@ export class RoadCar {
     // Whatever fell off goes with it.
     if (!on) this.mesh.repair();
   }
+  /** As the player does in the stadium. */
+  jump() {
+    return this.physics?.jump() ?? false;
+  }
+  get rising() {
+    return this.physics?.airborne ? this.physics.vy : 0;
+  }
   /** Radians a second. */
   get turning() {
     return this.physics?.yawRate ?? 0;

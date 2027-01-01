@@ -138,7 +138,7 @@ export const TOWNS: Town[] = [
 /** Flat ground by the sea, long enough for a runway. */
 export const AIRPORT = { name: 'Bumpy Landing', at: [850, 333] as Dot, half: [285, 62] as Dot, y: 8 };
 /** Flat ground for games with cars, between the towers and the railway. What stands on it is in `stadium.ts`. */
-export const STADIUM = { name: 'The Rumble Bowl', at: [810, -298] as Dot, half: [70, 42] as Dot, y: 8.5 };
+export const STADIUM = { name: 'The Rumble Bowl', at: [810, -305] as Dot, half: [98, 64] as Dot, y: 8.5 };
 
 /**
  * `street` has kerbs and pavements, `lane` is narrow and cobbled, `dirt` is a track in the fields. Only on maps of real
@@ -747,5 +747,5 @@ WAYS.push(
 );
 
 // The way to the stadium, last of all: the number of a road is its place in this list.
-NODES.stadium = { at: [STADIUM.at[0], STADIUM.at[1] + 37], y: STADIUM.y };
+NODES.stadium = { at: [STADIUM.at[0], STADIUM.at[1] + 52], y: STADIUM.y };
 WAYS.push({ name: 'Bowl Road', kind: 'road', from: newNode(1, 0), to: 'stadium', via: [[STADIUM.at[0], -236]] });

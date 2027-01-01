@@ -144,8 +144,9 @@ export function stadiumWalls(): Collider[] {
     high: FLOOR + h,
   });
   return [
-    ...walls().map(({ x, z, w, d }) => box(x, z, w, d, WALL.high)),
-    box(X, Z - WIDE - 5.6, LONG * 2, 8.6, WALL.high + 4),
+    // Higher than one sees them: a car that jumps would be out of the field, and could not come back.
+    ...walls().map(({ x, z, w, d }) => box(x, z, w, d, 14)),
+    box(X, Z - WIDE - 5.6, LONG * 2, 8.6, 14),
     ...[-1, 1].flatMap((s) => [
       box(X + s * (WALL.gate + 0.5), Z + WIDE + 0.8, 0.8, 0.8, 6),
       ...[-1, 1].map((e) => ({ ...box(X + s * (LONG + 6), Z + e * (WIDE + 5), 0.7, 0.7, 17), r: 0.35 })),

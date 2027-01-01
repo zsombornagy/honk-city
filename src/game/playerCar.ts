@@ -58,6 +58,8 @@ interface Hit {
 /** Metres a second: 30 km/h. Faster than that no car is mended. */
 const MEND_BELOW = 30 / 3.6;
 
+/** Seconds from one jump to the next: who jumps too early has to wait. */
+const JUMP_PAUSE = 1.5;
 const FUNNY = new Set<string>(['duck', 'hotdog', 'monster', 'hotrod', 'rocket', 'limo']);
 
 /** The car of the player: how it moves, what it hits, how it breaks and how it is mended. */
@@ -151,6 +153,20 @@ export class PlayerCar {
   get funny() {
     const { spec } = this;
     return !this.ride && (FUNNY.has(spec.id) || !!spec.stretch || (spec.style?.roof ?? 'usual') !== 'usual');
+  }
+  /** Here nothing breaks: the cars are toys in a game with a ball. */
+  tough = false;
+  private jumpPause = 0;
+  /** Jumps, if it has wheels on the ground. Returns whether it did. */
+  jump(): boolean {
+    if (this.ride || this.broken || this.jumpPause > 0 || !this.physics.jump()) return false;
+    this.jumpPause = JUMP_PAUSE;
+    const { x, y, z } = this.physics;
+    for (let i = 0; i < 6; i++)
+      this.game.effects.puffs.add(x + Math.sin(i) * 0.9, y + 0.1, z + Math.cos(i) * 0.9, 0.9, STEAM, 0.7);
+    this.game.sound.boing();
+    this.game.input.rumble(0.35, 0.3, 0.1);
+    return true;
   }
   /** Parts on a test drive, instead of those that are paid. */
   trial?: Setup;
@@ -295,6 +311,7 @@ export class PlayerCar {
       };
     }
     this.bumpPause -= dt;
+    this.jumpPause -= dt;
   }
   /**
    * Time does not stop between two steps: a picture shows the car as far on as it is by now. Without that it would
@@ -539,7 +556,8 @@ export class PlayerCar {
   private bump(hit: Hit) {
     if (hit.speed < 1.5 || this.bumpPause > 0) return;
     this.bumpPause = 0.25;
-    this.game.sound.crash(hit.speed);
+    // A game with a ball is loud enough.
+    this.game.sound.crash(this.tough ? hit.speed * 0.5 : hit.speed);
     this.shake = Math.min(1, hit.speed / 14);
     this.game.input.rumble(hit.speed / 16, 0.3 + hit.speed / 30, 0.15 + Math.min(0.35, hit.speed / 50));
     this.crash(hit);
@@ -548,7 +566,7 @@ export class PlayerCar {
   /** Dents, pieces that come off, and in the end a car that does not go any more. */
   private crash({ speed, nx, nz, end, harm = 1, most = 1 }: Hit) {
     const force = (speed - HARMLESS) * harm;
-    if (force <= 0 || this.repairing) return;
+    if (force <= 0 || this.repairing || this.tough) return;
     this.dented.emit();
     const { effects, hud, sound } = this.game,
       c = this.physics,
@@ -577,6 +595,7 @@ export class PlayerCar {
   }
   /** The other car gets its share. It never breaks down, because its driver wants to go on. */
   private dentOther(mesh: CarMesh, yaw: number, nx: number, nz: number, speed: number, vx: number, vz: number) {
+    if (this.tough) return;
     const force = (speed - HARMLESS) * 0.8;
     if (force > 0) mesh.crash(crashAt(mesh.spec, yaw, { nx: -nx, nz: -nz }, force), vx, vz, this.around);
   }

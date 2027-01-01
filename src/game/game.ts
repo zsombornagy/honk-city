@@ -46,6 +46,7 @@ import {
   MAP_NAME,
   makeGround,
   NETWORK,
+  onField,
   PITCH,
   type PropKind,
   planCountry,
@@ -895,6 +896,7 @@ export class Game implements GameContext {
       if (this.rides?.train.aboard) this.rides.train.whistle();
       else this.sound.horn(save.horn);
     } else if (pressed.has('fix') || (player.broken && pressed.has('horn'))) player.repair();
+    else if (pressed.has('horn') && this.inStadium) player.jump();
     else if (pressed.has('horn')) {
       this.sound.horn(save.horn);
       this.together.honked();
@@ -973,6 +975,7 @@ export class Game implements GameContext {
     // Before the start of a game all planes hang in the air.
     if (plane?.aboard) plane.plane.pose.waits = together.match.holds;
     together.before(dt);
+    this.mindStadium();
     player.drive(controls, dt);
     const speed = player.velocity,
       job = jobs.current?.definition;
@@ -1075,6 +1078,19 @@ export class Game implements GameContext {
     return rides && !rides.train.aboard ? [...cars, rides.train.nose] : cars;
   }
 
+  /** On the field with the ball: there the horn is a jump, and nothing breaks. */
+  private get inStadium() {
+    const { x, z } = this.player.physics;
+    return HONK_CITY && !this.player.ride && onField(x, z);
+  }
+  private told = false;
+  private mindStadium() {
+    const { inStadium: here } = this;
+    this.player.tough = here;
+    if (!here || this.told) return;
+    this.told = true;
+    this.hud.toast('⬆️ Your car can jump here!', 'With the horn. And nothing gets broken on this field.', true, 5);
+  }
   /** Every car near by that stands on the ground here, from bumper to bumper: people walk around them. */
   private get carsInTheWay(): MovingBody[] {
     const { physics, spec, ride } = this.player,

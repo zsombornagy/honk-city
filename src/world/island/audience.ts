@@ -18,7 +18,7 @@ const CHEERS = 5,
   HIGH = 0.55;
 /** Between these distances they fade away, and further away they are not there at all, in metres. The second is measured from the middle of the field, and the steps are long. */
 export const FADES = [330, 430] as const,
-  SIGHT = 500;
+  SIGHT = 540;
 
 /** Shirts of the western fans, of the eastern ones, and of those who only came for the noise. */
 const SHIRTS = [
@@ -72,7 +72,7 @@ export function seats(): Seat[] {
     all: Seat[] = [];
   for (let row = 0; row < STEPS.rows; row++) {
     const { y, z } = stepAt(row);
-    for (let k = 0; k < 62; k++) {
+    for (let k = 0; k < Math.floor((LONG * 2 - 2) / 1.52); k++) {
       const x = X - LONG + 1.2 + k * 1.52 + (rng() - 0.5) * 0.3,
         from = (x - X) / LONG;
       if (rng() < 0.2) continue;

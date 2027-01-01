@@ -6,12 +6,14 @@ import { BALL_RADIUS, type BallState } from './ball';
 export interface Move {
   to: Point;
   speed: number;
+  /** Now: the ball is in the air and near. */
+  jump?: boolean;
 }
 /** Metres behind the ball from where it takes its run. */
 const RUN_UP = 7.5,
   /** Full speed of these drivers, in m/s. A person who plays well is faster. */
-  FULL = 15,
-  EASY = 10,
+  FULL = 19,
+  EASY = 13,
   SLOW = 7.5;
 const side = (team: 0 | 1) => (team ? -1 : 1);
 /** Not into a wall: there it only stands and pushes. */
@@ -20,6 +22,16 @@ const onTurf = ({ x, z }: Point): Point => ({
   z: clamp(z, FIELD.z - FIELD.width + 2.4, FIELD.z + FIELD.width - 2.4),
 });
 
+/** How high a ball has to be for a jump, over the turf, and how high a car gets to it. */
+const HIGH = [2.1, 4.6] as const;
+/** A ball in the air that one only reaches with a jump, and that is there when the car is up. */
+export function shouldJump(me: Point & { vx?: number; vz?: number }, ball: BallState): boolean {
+  const soon = 0.35,
+    x = ball.x + (ball.vx - (me.vx ?? 0)) * soon - me.x,
+    z = ball.z + (ball.vz - (me.vz ?? 0)) * soon - me.z,
+    y = ball.y + ball.vy * soon - 11 * soon * soon - FIELD.y;
+  return Math.hypot(x, z) < 2.6 && y > HIGH[0] && y < HIGH[1];
+}
 /**
  * One of the team goes to the ball, whoever is nearer, and the others stay between it and their own goal. Whoever goes to the ball gets behind it first and
  * then drives right through it towards the other goal. `mates` are all others of the team, people as well.

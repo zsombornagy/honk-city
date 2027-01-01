@@ -264,7 +264,7 @@ export class MatchPlay {
       if (!state.round)
         hud.toast(
           `${team.icon} You play for ${team.name}!`,
-          `Push the ball into the ${team.icon === '🔴' ? 'blue' : 'red'} goal. ${ballGoal(rules)} goals win.`,
+          `Push the ball into the ${team.icon === '🔴' ? 'blue' : 'red'} goal. ${ballGoal(rules)} goals win. The horn makes you jump!`,
           true,
           4,
         );

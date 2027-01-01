@@ -138,7 +138,7 @@ export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
     RAILWAY!.stations[0].car,
     RAILWAY!.stations[0].house,
   ),
-  sight('stadium', '🏟️', STADIUM.name, 'A ball as large as a car, and two goals.', 70, onWay('Bowl Road', 0.5), {
+  sight('stadium', '🏟️', STADIUM.name, 'A ball, two goals, and cars that can jump.', 70, onWay('Bowl Road', 0.5), {
     x: STADIUM.at[0],
     z: STADIUM.at[1],
   }),

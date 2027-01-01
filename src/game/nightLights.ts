@@ -174,7 +174,7 @@ export class NightLights {
       for (const e of [-1, 1])
         glows.push({ x: x + s * MAST.x, y: y + MAST.high, z: z + e * (MAST.z - 0.4), color: FLOODLIGHT, size: 9 });
     if (far > STADIUM_LIT) return;
-    for (const s of [-0.72, 0, 0.72])
+    for (const s of [-0.8, -0.27, 0.27, 0.8])
       for (const e of [-0.55, 0.55])
         lamps.push({
           x: x + s * length,
@@ -182,7 +182,7 @@ export class NightLights {
           z: z + e * width,
           above: 15,
           color: times(FLOODLIGHT, 5),
-          reach: 36,
+          reach: 42,
         });
   }
   update() {

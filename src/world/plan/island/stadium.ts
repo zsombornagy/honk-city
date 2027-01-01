@@ -8,9 +8,9 @@ import type { Stand } from './places';
 const [x, z] = STADIUM.at,
   { y } = STADIUM;
 /** Half the length and half the width of the field, between the walls. */
-export const FIELD = { x, z, y, length: 48, width: 29 };
+export const FIELD = { x, z, y, length: 72, width: 44 };
 /** A hole in the short wall: half its width, its height, and how far it goes back. */
-export const GOAL = { half: 8.5, high: 7, deep: 7 };
+export const GOAL = { half: 9, high: 4.8, deep: 7 };
 /** The walls around the field, and half the width of the gate in the southern one. */
 export const WALL = { high: 2.4, thick: 0.8, gate: 6 };
 
@@ -29,7 +29,7 @@ export const onField = (px: number, pz: number) => {
  */
 export function kickOff(team: 0 | 1, slot: number): Stand {
   const side = team ? 1 : -1;
-  return { x: x + side * (22 + slot * 9), y, z: z + (slot % 2 ? 7 : -4) * side, yaw: (-side * Math.PI) / 2 };
+  return { x: x + side * (30 + slot * 11), y, z: z + (slot % 2 ? 7 : -4) * side, yaw: (-side * Math.PI) / 2 };
 }
 /** The gate, as somebody drives in. */
 export const GATE: Stand = { x, y, z: z + FIELD.width + 8, yaw: Math.PI };

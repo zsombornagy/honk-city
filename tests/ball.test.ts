@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BALL_RADIUS, Ball, type Kicker, teamOf } from '../src/rules/ball';
-import { ballMove, type Move } from '../src/rules/ballPlayer';
+import { ballMove, type Move, shouldJump } from '../src/rules/ballPlayer';
 import { botPlaces, type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
+import { CarPhysics } from '../src/vehicles/carPhysics';
+import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
 import {
@@ -108,8 +110,39 @@ describe('the ball', () => {
   });
   it('goes to the side when it is hit at its side', () => {
     const ball = new Ball();
-    roll(ball, 1.6, [car(-12, 1.6, 12)]);
+    roll(ball, 1.6, [car(-12, 1.1, 12)]);
     expect(ball.state.z).toBeLessThan(FIELD.z - 2);
+  });
+  it('stays so low that a car can reach it with a jump, however hard it is hit', () => {
+    for (const speed of [10, 20, 30])
+      for (const side of [0, 0.5, 1]) {
+        const ball = new Ball();
+        let top = 0;
+        const c = car(-8, side, speed);
+        roll(ball, 8 / speed + 2, [c], () => {
+          top = Math.max(top, ball.state.y - FIELD.y - BALL_RADIUS);
+        });
+        expect(top, `${speed} ${side}`).toBeGreaterThan(0.1);
+        // Its lower side is under the roof of a car that jumps.
+        expect(top, `${speed} ${side}`).toBeLessThan(3.4);
+      }
+  });
+  it('is stopped in the air by somebody who jumps, and flies over somebody who does not', () => {
+    const shot = (jumps: boolean) => {
+      const ball = new Ball(),
+        keeper = new CarPhysics(CAR_SPECS[0], { height: () => FIELD.y, surface: () => 'road' });
+      keeper.place(FIELD.x + 30, FIELD.z, -Math.PI / 2);
+      Object.assign(ball.state, { x: FIELD.x + 14, y: FIELD.y + 3.4, vx: 24, vy: 8 });
+      for (let t = 0; t < 1.7; t += DT) {
+        if (jumps && t > 0.25) keeper.jump();
+        keeper.step({ steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false }, DT);
+        const { x, y, z, vx, vy, vz } = keeper;
+        ball.step(DT, [{ x, y, z, vx, vy, vz, r: 1, long: { x: -0.9, z: 0 } }]);
+      }
+      return ball.state.x - FIELD.x;
+    };
+    expect(shot(false)).toBeGreaterThan(36);
+    expect(shot(true)).toBeLessThan(31);
   });
   it('bounces on the ground, lower each time, and comes to rest', () => {
     const ball = new Ball();
@@ -139,7 +172,7 @@ describe('the ball', () => {
   it('stays in the goal while everybody cheers', () => {
     for (const side of [-1, 1]) {
       const ball = new Ball();
-      Object.assign(ball.state, { x: FIELD.x + side * 40, vx: side * 30, vy: 4 });
+      Object.assign(ball.state, { x: FIELD.x + side * (FIELD.length - 8), vx: side * 30, vy: 4 });
       for (let t = 0; t < 2.5; t += DT) {
         ball.step(DT, []);
         expect(Math.abs(ball.state.x - FIELD.x)).toBeLessThan(FIELD.length + GOAL.deep - BALL_RADIUS + 0.01);
@@ -150,7 +183,7 @@ describe('the ball', () => {
   it('is a goal in the hole and nowhere else', () => {
     const shoot = (x: number, z: number, y = 0) => {
       const ball = new Ball();
-      Object.assign(ball.state, { x: FIELD.x + x * 30, z: FIELD.z + z, vx: x * 30 });
+      Object.assign(ball.state, { x: FIELD.x + x * (FIELD.length - 18), z: FIELD.z + z, vx: x * 30 });
       ball.state.y += y;
       return roll(ball, 1.2);
     };
@@ -161,7 +194,7 @@ describe('the ball', () => {
     const ball = new Ball();
     Object.assign(ball.state, { x: FIELD.x + FIELD.length - BALL_RADIUS, z: FIELD.z + FIELD.width - BALL_RADIUS });
     // Along the wall, as one would do it
-    roll(ball, 2.4, [car(38, FIELD.width - 1.2, 9, 0)]);
+    roll(ball, 2.4, [car(FIELD.length - 10, FIELD.width - 1.2, 9, 0)]);
     const { x, z } = ball.state;
     expect(Math.hypot(x - FIELD.x - FIELD.length, z - FIELD.z - FIELD.width)).toBeGreaterThan(4);
   });
@@ -187,8 +220,14 @@ describe('a player of the computer', () => {
       want = Math.abs(turn) > 1 ? 5 : speed;
     me.yaw += Math.max(-2, Math.min(2, turn * 3)) * DT;
     me.v += Math.max(-9, Math.min(6, want - me.v)) * DT;
-    me.x = Math.max(FIELD.x - 46.5, Math.min(FIELD.x + 46.5, me.x + Math.sin(me.yaw) * me.v * DT));
-    me.z = Math.max(FIELD.z - 27.5, Math.min(FIELD.z + 27.5, me.z + Math.cos(me.yaw) * me.v * DT));
+    me.x = Math.max(
+      FIELD.x - FIELD.length + 1.5,
+      Math.min(FIELD.x + FIELD.length - 1.5, me.x + Math.sin(me.yaw) * me.v * DT),
+    );
+    me.z = Math.max(
+      FIELD.z - FIELD.width + 1.5,
+      Math.min(FIELD.z + FIELD.width - 1.5, me.z + Math.cos(me.yaw) * me.v * DT),
+    );
   }
   const kicker = (me: { x: number; z: number; yaw: number; v: number }): Kicker => ({
     ...{ x: me.x, y: FIELD.y, z: me.z, r: 1.05 },
@@ -311,5 +350,32 @@ describe('the game with the ball', () => {
     other.there.delete(1);
     other.look(0.5);
     expect(other.match.ended).toBe(true);
+  });
+});
+
+describe('a jump', () => {
+  it('goes as high as the ball flies, and nobody jumps twice in the air', () => {
+    const c = new CarPhysics(CAR_SPECS[0], { height: () => 0, surface: () => 'road' });
+    c.place(0, 0, 0);
+    expect(c.jump()).toBe(true);
+    expect(c.jump()).toBe(false);
+    let top = 0,
+      seconds = 0;
+    do {
+      c.step({ steer: 0, gas: 0, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false }, 1 / 120);
+      top = Math.max(top, c.y);
+      seconds += 1 / 120;
+    } while (c.airborne && seconds < 5);
+    expect(top).toBeGreaterThan(2.3);
+    expect(top).toBeLessThan(3.2);
+    expect(seconds).toBeLessThan(1.5);
+    expect(c.jump()).toBe(true);
+  });
+  it('is what a player of the computer does when the ball comes in the air, and not when it rolls', () => {
+    const me = { x: FIELD.x, z: FIELD.z, vx: 0, vz: 0 },
+      ball = (y: number, x = 7) => ({ x: FIELD.x + x, y: FIELD.y + y, z: FIELD.z, vx: -20, vy: 1, vz: 0 });
+    expect(shouldJump(me, ball(4))).toBe(true);
+    expect(shouldJump(me, ball(BALL_RADIUS))).toBe(false);
+    expect(shouldJump(me, ball(4, 30))).toBe(false);
   });
 });

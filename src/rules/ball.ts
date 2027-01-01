@@ -2,8 +2,8 @@ import { clamp } from '../core/math';
 import { FIELD, GOAL } from '../world/plan';
 
 /** The ball of the stadium. Nothing here knows how it looks, or on which computer it rolls. */
-export const BALL_RADIUS = 2.1;
-const GRAVITY = 16,
+export const BALL_RADIUS = 1.3;
+const GRAVITY = 22,
   /** What is left of its speed after the ground, and after a wall. */
   BOUNCE = 0.62,
   WALL_BOUNCE = 0.74,
@@ -14,7 +14,9 @@ const GRAVITY = 16,
   FASTEST = 46;
 /** A car throws the ball back a little harder than it comes, and a little upwards. */
 const KICK = 1.45,
-  LIFT = 0.3,
+  LIFT = 0.12,
+  /** So much of a push from below it takes along. */
+  UP = 0.62,
   /** Height of the middle of a car: below it the ball is pushed down, above it up. */
   CAR_MIDDLE = 0.75;
 
@@ -32,6 +34,8 @@ export interface Kicker {
   y: number;
   z: number;
   vx: number;
+  /** While it jumps. */
+  vy?: number;
   vz: number;
   r: number;
   long?: { x: number; z: number };
@@ -148,7 +152,7 @@ export class Ball {
       reach = BALL_RADIUS + car.r * 0.85;
     if (far >= reach || far < 1e-6) return;
     const [nx, ny, nz] = [dx / far, dy / far, dz / far],
-      into = (car.vx - b.vx) * nx - b.vy * ny + (car.vz - b.vz) * nz;
+      into = (car.vx - b.vx) * nx + ((car.vy ?? 0) - b.vy) * ny + (car.vz - b.vz) * nz;
     // Out of the car first, or it would be hit again in the next step. Never into the ground.
     b.x += nx * (reach - far);
     b.y = Math.max(FIELD.y + BALL_RADIUS, b.y + ny * (reach - far));
@@ -158,7 +162,8 @@ export class Ball {
     const push = into * KICK * clamp(((car.mass ?? 1.2) / 1.2) ** 0.22, 0.88, 1.3);
     b.vx += nx * push;
     b.vz += nz * push;
-    b.vy += Math.max(0, ny) * push + (into > 5 ? into * LIFT : 0);
+    // Whoever jumps higher than the ball hits it down. And on the ground it may not go up too much, or it would fly over everybody.
+    b.vy += (ny > 0 ? ny * UP : ny) * push + (into > 5 && ny > -0.2 ? into * LIFT : 0);
     this.last = number;
     this.knock(into);
     pushed(number, into);

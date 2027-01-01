@@ -62,6 +62,8 @@ const SUDDEN = 1.2;
 const SUNK = 0.3;
 
 const GRAVITY = 14;
+/** That is 2.7 metres high, and a little more than a second. */
+const JUMPS = 8.7;
 /** Soft ground takes no more than this part of the power of a tuned car. */
 const HOLDS_BACK = 0.36;
 /** Here a spoiler presses as much as its number says, in m/s. And faster than that no wheel spins any more. */
@@ -129,6 +131,14 @@ export class CarPhysics {
     this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
   }
 
+  /** Off the ground with all four wheels, as high as a ball flies. Not in the air: there is nothing to push against. */
+  jump(): boolean {
+    if (this.airborne) return false;
+    this.vy = JUMPS;
+    this.airborne = true;
+    this.airTime = 0;
+    return true;
+  }
   step(input: CarInput, dt: number) {
     const spec = this.spec;
     this.outOfTheGround();

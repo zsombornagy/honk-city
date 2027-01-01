@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.3',
+    date: '2027-01-01',
+    title: 'Jump for the ball',
+    news: [
+      { icon: '⬆️', text: 'In the stadium your car can jump! Press the horn, and save a goal in the air.' },
+      { icon: '🏟️', text: 'The stadium is more than twice as large, so there is room to drive.' },
+      { icon: '⚽', text: 'A smaller ball that stays lower, and lower goals.' },
+      { icon: '🛡️', text: 'Nothing gets broken on the field any more.' },
+    ],
+  },
+  {
     version: '2.26.2',
     date: '2027-01-01',
     title: 'Dogs and photographers',

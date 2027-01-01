@@ -98,7 +98,10 @@ export class StadiumBall {
     this.audience?.update(dt, this.game.stage.camera.position);
     const { player, world, ball } = this,
       others = world.cars().filter((c) => this.near(c)),
-      own = this.watched && !player.ride ? { ...player.outline, mass: player.spec.mass } : undefined;
+      own =
+        this.watched && !player.ride
+          ? { ...player.outline, vy: player.physics.airborne ? player.physics.vy : 0, mass: player.spec.mass }
+          : undefined;
     this.quiet -= dt;
     const match = world.match();
     if (match?.counts && match.id !== this.base.id) this.base = { id: match.id, goals: [...this.goals] };
