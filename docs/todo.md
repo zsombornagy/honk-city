@@ -23,12 +23,12 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.
 - [x] Code review, checks, release.
 
-## 2.20.0 · A very long highway, and cars for it
+## 2.20.0 · A very long highway, and cars for it (released)
 
 - [x] A ring of about 10 km around the whole island, one way, partly on bridges over the sea, with bends that one can take at 300 km/h.
 - [x] New cars that are much faster: some reach 300 km/h with a long run-up on the highway.
 - [x] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.20.1 · Near misses
 
