@@ -73,9 +73,10 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.22.0 · At the water (from the review)
 
-- [ ] A fishing spot at Lake Splosh.
-- [ ] A beach with some life in the south.
-- [ ] A bar at the river, with a view of the train.
+- [x] A fishing spot at Lake Splosh.
+- [x] A beach with some life in the south.
+- [x] A bar at the river, with a view of the train.
+- [~] Code review, checks, release.
 
 ## 2.22.1 · Places that are used (from the review)
 

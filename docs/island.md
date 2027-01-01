@@ -117,6 +117,17 @@ road, because people come from both sides. It is not planned together with the h
 it. Where a lamp stands straight ahead, the way leaves the house at a slant. There is none where no road is ahead within 22 m, and none on the pavement of the two towns. `pathMesh.ts` lays it over the triangles of
 the ground. It comes and goes with its houses. The grass stays away from it, and a little beside it too: the map of the meadow has a corner only every 4 m.
 
+### At the water
+
+Three places with a little life, all planned in `waterside.ts` (plan): somebody fishes in Lake Splosh below Lake Road, people lie in the sun in the south of Honk City, and a wooden bar,
+The Damp Duck, stands at the river with tables that look at the railway bridge. Long quiet stretches of shore lie between them.
+
+- **What a car can hit flies away.** Chairs, tables, parasols, buckets and the seat of the angler are props like crates and cones (`propKinds.ts`). Only the bar and the two boats are solid.
+- **They come last**, after all other buildings and props, because cats, parcels and games with others go by the number of a thing. Nobody gets parcels or eggs there.
+- Nothing grows within `atWaterside`. Eight plants had to go for it.
+- The bar has an area of light of its own in `nightLights.ts`: light on the ground is otherwise only kept for towns.
+- Boats, reeds, towels and the line of bulbs are drawn in `src/world/island/waterside.ts`. The ways are like those to the doors of a village (`waterWays`).
+
 ### The highway
 
 The Whoosh Ring goes once around everything (`RING` and `EXITS` in `drawing.ts`), 200 m off the coast.

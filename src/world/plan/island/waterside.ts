@@ -4,7 +4,7 @@ import type { Prop, PropKind } from '../types';
 import { land } from './land';
 
 /** The bar at the river: its back to the road bridge, and in sight of the bridge of the railway. */
-export const BAR = { x: 506, z: -541, yaw: Math.PI };
+export const BAR = { x: 499, z: -542, yaw: Math.PI };
 /** Where somebody sits and fishes in Lake Splosh, below Lake Road. North of it is the water. */
 export const FISHING = { x: 96, z: -769.4 };
 /** The sand in the south of Honk City where people lie in the sun. */
@@ -12,7 +12,7 @@ export const BEACH = { x: 84, z: 306 };
 
 /** Nothing grows here, so that one sees them from the road. */
 export const atWaterside = (x: number, z: number) =>
-  HONK_CITY && (Math.hypot(x - BAR.x - 5, z - BAR.z) < 15 || Math.hypot(x - FISHING.x, z - FISHING.z) < 11);
+  HONK_CITY && (Math.hypot(x - BAR.x - 8, z - BAR.z) < 19 || Math.hypot(x - FISHING.x, z - FISHING.z) < 11);
 
 /** A rowing boat on land. `over` when it lies with its bottom up. */
 export interface Boat extends Point {
@@ -42,15 +42,15 @@ export function watersideProps(): Prop[] {
     ...(
       [
         // Two tables that look at the water. One chair is turned away: somebody has just left.
-        ['table', 8.5, -2.6, 0],
-        ['chair', 8.2, -4, 0.15],
-        ['chair', 8.6, -1.2, 2.9],
-        ['table', 10.2, 3, 0.4],
-        ['chair', 9.1, 2.2, 1.2],
-        ['chair', 11.9, 4.6, -2.3],
+        ['table', 13.5, -2.6, 0],
+        ['chair', 13.2, -4, 0.15],
+        ['chair', 13.6, -1.2, 2.9],
+        ['table', 15.2, 3, 0.4],
+        ['chair', 14.1, 2.2, 1.2],
+        ['chair', 16.9, 4.6, -2.3],
         ['crate', -4.3, 1.4, 0.2],
         ['crate', -4.5, 0.1, 0.1],
-        ['lamp', 4.6, -2.4, Math.PI / 2],
+        ['lamp', 7.4, -2.6, Math.PI / 2],
       ] as [PropKind, number, number, number][]
     ).map(at(BAR)),
     ...(

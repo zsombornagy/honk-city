@@ -186,6 +186,7 @@ One file for each kind of building.
 | File | What for |
 |---|---|
 | `architect.ts` | The toolbox: walls, windows, doors, roofs |
+| `bar.ts` | The wooden stand at the river |
 | `church.ts` | Church and town hall |
 | `colors.ts` | Colours that many buildings share |
 | `far.ts` | Simple shapes for towns in the distance |
@@ -223,6 +224,7 @@ Draws the big island. See [island.md](island.md).
 | `meadow.ts` | Grass on hills |
 | `rails.ts` | Crash barriers beside roads, where it goes down, piece by piece |
 | `roadMeshes.ts` | The roads |
+| `waterside.ts` | Draws boats, reeds, towels and the lights of the bar |
 | `pathMesh.ts` | Draws the worn ways to the doors, over the bumps of the ground |
 | `settlements.ts` | Builds towns when they come near and takes them down again |
 | `stations.ts` | Platforms with their roofs, benches, lamps and name boards |
@@ -292,6 +294,7 @@ The big island as data.
 | `shape.ts` | Coast, regions, water and distance to the sea |
 | `track.ts` | The line of the railway, its height, and the level roads where it crosses them |
 | `towns.ts` | Lanes, houses, squares and fields |
+| `waterside.ts` | Where the fishing spot, the beach and the bar are, and what stands there |
 
 ## `src/world/plan/place`
 

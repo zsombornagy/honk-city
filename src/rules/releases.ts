@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.0',
+    date: '2027-01-01',
+    title: 'At the water',
+    news: [
+      { icon: '🎣', text: 'Somebody goes fishing at Lake Splosh. Follow the path down from Lake Road.' },
+      { icon: '⛱️', text: 'A beach with parasols in the south of Honk City.' },
+      { icon: '🦆', text: 'The Damp Duck: a bar at the river, with a view of the trains. Come back at night!' },
+      { icon: '🪑', text: 'Parasols, chairs and tables do not mind being knocked over. Much.' },
+    ],
+  },
+  {
     version: '2.21.1',
     date: '2027-01-01',
     title: 'Walls with a story',

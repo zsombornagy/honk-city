@@ -72,14 +72,14 @@ function drawReeds(b: Batch) {
     if (!thick || BOATS.some((o) => Math.abs(o.x - x) < 1.9)) continue;
     let z = -735;
     while (freshWater(x, z) === undefined && z > -800) z -= 0.5;
-    for (let i = 0; i < 26 * thick; i++) {
+    for (let i = 0; i < 42 * thick; i++) {
       const px = x + (rng() - 0.5) * 2.6,
         pz = z - 1.2 + (rng() - 0.5) * 2.8,
         high = 1.1 + rng() * 0.9,
         green = [0x6f8f45, 0x85a052, 0xa3a860, 0x5d7f3f][Math.floor(rng() * 4)],
         y = Math.max(groundAt(px, pz), LAKE.level - 0.5);
       b.add(
-        new THREE.ConeGeometry(0.035, high, 3),
+        new THREE.ConeGeometry(0.028, high, 3),
         green,
         px,
         y + high / 2,
@@ -118,7 +118,7 @@ function drawBeach(b: Batch) {
 /** Bulbs on a line from the bar to a pole at the tables. */
 function drawLights(b: Batch, bulbs: Batch) {
   const from = new THREE.Vector3(BAR.x + 3.2, groundAt(BAR.x, BAR.z) + 2.9, BAR.z + 1),
-    foot = { x: BAR.x + 12.2, z: BAR.z + 0.4 },
+    foot = { x: BAR.x + 17, z: BAR.z + 0.2 },
     ground = groundAt(foot.x, foot.z),
     to = new THREE.Vector3(foot.x, ground + 3, foot.z);
   b.origin(0, 0, 0).cylinder(0x6b4a34, 0.05, 0.07, 3.1, foot.x, ground, foot.z, 8);

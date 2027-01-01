@@ -5,7 +5,7 @@ import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { Ride } from '../vehicles/ride';
 import type { CountryTraffic } from '../world/countryTraffic';
-import { type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, RAILWAY, TOWNS } from '../world/plan';
+import { BAR, type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, RAILWAY, TOWNS } from '../world/plan';
 import type { Props } from '../world/props';
 import type { Traffic } from '../world/traffic';
 import type { GameContext } from './context';
@@ -93,6 +93,8 @@ export class NightLights {
         ? [
             { x: 0, z: 0, side: (ISLAND_HALF + 6) * 2 },
             ...TOWNS.map(({ at, half }) => ({ x: at[0], z: at[1], side: Math.max(...half) * 2 + 60 })),
+            // It stands alone between two towns.
+            { x: BAR.x + 8, z: BAR.z, side: 100 },
           ]
         : [{ x: 0, z: 0, side: 1e5 }]
     ).map((a) => ({ ...a, shops: [], lamps: [], glows: [] }));

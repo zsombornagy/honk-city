@@ -19,7 +19,9 @@ export interface DoorPath {
 }
 
 /** Where the door is, seen from the middle of the front, and how far its steps reach. Others have no door, or stand on pavement. */
-const DOORS: Partial<Record<BuildingKind, (b: Building) => { along: number; steps: number; wide: number }>> = {
+const DOORS: Partial<
+  Record<BuildingKind, (b: Building) => { along: number; steps: number; wide: number; longest?: number }>
+> = {
   house: (b) => ({ along: doorOffset(b), steps: 1.7, wide: 1.3 }),
   chalet: (b) => ({ along: -b.w * 0.28, steps: 0.2, wide: 1.3 }),
   shop: () => ({ along: 0, steps: 0.2, wide: 3 }),
@@ -28,7 +30,8 @@ const DOORS: Partial<Record<BuildingKind, (b: Building) => { along: number; step
     return { along: -b.w / 2 + ((Math.floor(n / 2) + 0.5) * b.w) / n, steps: 0.2, wide: 3 };
   },
   church: () => ({ along: 0, steps: 1.5, wide: 2.4 }),
-  bar: () => ({ along: 0, steps: 0.3, wide: 1.8 }),
+  // Off the road on purpose, and worth the walk
+  bar: () => ({ along: 0, steps: 0.3, wide: 1.8, longest: 40 }),
   barn: () => ({ along: 0, steps: 0, wide: 2.6 }),
 };
 /** Directions in which a way may leave the house, when something stands straight ahead. */
@@ -48,7 +51,7 @@ export function doorPath(b: Building, { squares, props }: Pick<Country, 'squares
     start = b.d / 2 + door.steps,
     from = { x: b.x + c * door.along + s * start, z: b.z - s * door.along + c * start };
   for (const slant of SLANTS) {
-    const to = roadAhead(from, yaw + slant);
+    const to = roadAhead(from, yaw + slant, door.longest);
     if (!to) continue;
     // Nobody walks through a lamp post.
     if (props.some((p) => nearestOn(from.x, from.z, to.x, to.z, p.x, p.z).d < wide / 2 + 0.25)) continue;
