@@ -4,6 +4,7 @@ import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
 import { cutStripes, type Extras, makeExtras } from './extras';
+import { lampSpots } from './lampSpots';
 import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
 import {
@@ -31,6 +32,8 @@ export interface CarMotion {
   wheels?: number;
   steer: number;
   braking: boolean;
+  /** Which indicators blink: 1 left, -1 right. */
+  indicates?: -1 | 0 | 1;
   yawRate?: number;
   /** In the air. */
   high?: boolean;
@@ -46,6 +49,10 @@ const antennaShape = () => {
     .geometry()!;
   return stick;
 };
+
+/** Seconds for once on and off, as every indicator does. */
+const BLINK = 0.72;
+const ORANGE = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a00).multiplyScalar(1.25) });
 
 /** One car on the road: shared shapes, its own paint, wheels that turn, a wreck after a crash, and an inside when it is needed. */
 export class CarMesh {
@@ -249,7 +256,11 @@ export class CarMesh {
     this.showParts();
   }
 
-  update({ speed, wheels = speed, steer, braking, yawRate = 0, high = false }: CarMotion, dt: number, time: number) {
+  update(
+    { speed, wheels = speed, steer, braking, yawRate = 0, high = false, indicates = 0 }: CarMotion,
+    dt: number,
+    time: number,
+  ) {
     const broken = this.broken;
     this.wheels.forEach(({ hub, spin, front }, i) => {
       spin.rotation.x += (wheels / this.spec.wheelRadius) * dt;
@@ -273,6 +284,7 @@ export class CarMesh {
     // A wreck warns the others.
     const blink = broken && Math.sin(time * 9) > 0;
     this.brakes.emissiveIntensity = braking && !broken ? 3 : blink ? 3.5 : 0.25;
+    this.indicate(broken ? 0 : indicates, time);
     // In the air nothing is dark below the car.
     this.spot.visible = !high;
     if (this.antenna) {
@@ -280,6 +292,33 @@ export class CarMesh {
       this.antenna.rotation.x = this.bend + Math.sin(time * 17) * Math.min(0.12, Math.abs(speed) * 0.02);
       this.antenna.rotation.z = Math.sin(time * 13) * 0.05 + (broken ? 0.9 : 0);
     }
+  }
+  private signals?: Record<-1 | 1, THREE.Mesh>;
+  /** Made for the first time when somebody turns: most cars that are built never do. */
+  private indicate(side: -1 | 0 | 1, time: number) {
+    if (!side && !this.signals) return;
+    this.signals ??= { 1: this.signal(1), [-1]: this.signal(-1) };
+    const on = time % BLINK < BLINK * 0.55;
+    for (const s of [-1, 1] as const) this.signals[s].visible = on && s === side;
+  }
+  private signal(side: -1 | 1) {
+    const { head, tail } = lampSpots(this.spec),
+      b = new Batch();
+    for (const [{ side: x, y, z }, end] of [
+      [head, 1],
+      [tail, -1],
+    ] as const)
+      b.add(
+        new THREE.SphereGeometry(0.1, 10, 7).scale(1, 0.75, 0.6),
+        0xffffff,
+        side * (x + 0.15),
+        y - 0.03,
+        z + end * 0.02,
+      );
+    const mesh = new THREE.Mesh(b.geometry()!, ORANGE);
+    mesh.name = NO_PAINT;
+    this.body.add(mesh);
+    return mesh;
   }
   /** How a wreck hangs on its corner: turn around x and z, and height. */
   readonly tilt = new THREE.Vector3();

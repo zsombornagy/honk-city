@@ -119,6 +119,8 @@ export class Driver {
   private readonly engine: CarSpec;
   /** The speed at the end of the last step, to see whether somebody has changed it. */
   private known = Number.NaN;
+  /** Where it is going to turn, and says so: 1 to the left, -1 to the right. */
+  indicates: -1 | 0 | 1 = 0;
   /** How far the brake pedal is pressed. */
   private brakes = 0;
 
@@ -367,7 +369,14 @@ export class Driver {
     // More than it really does, so that one sees it from afar
     body.rotation.z = roll * 1.6;
     this.mesh.update(
-      { speed: this.speed, wheels, steer, yawRate, braking: this.brakes > 0.04 || Math.abs(this.speed) < 0.5 },
+      {
+        speed: this.speed,
+        wheels,
+        steer,
+        yawRate,
+        braking: this.brakes > 0.04 || Math.abs(this.speed) < 0.5,
+        indicates: this.indicates,
+      },
       dt,
       time,
     );

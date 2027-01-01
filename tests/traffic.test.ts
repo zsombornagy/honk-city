@@ -127,6 +127,27 @@ describe('the traffic of the city', () => {
     expect(longest).toBeLessThan(0.5);
     expect(comes.z).toBeLessThan(roadAt(3));
   });
+  it('says with its indicator where it turns, before it does', () => {
+    const traffic = new Traffic(16),
+      said = traffic.cars.map((c) => ({ side: 0, since: 0, yaw: c.yaw }));
+    let bends = 0;
+    for (let t = 0; t < 120; t += DT) {
+      traffic.update(DT, t, nobody);
+      traffic.cars.forEach((c, i) => {
+        const was = said[i];
+        if (c.indicates !== was.side) Object.assign(was, { side: c.indicates, since: t, yaw: c.yaw });
+        const turned = wrapAngle(c.yaw - was.yaw);
+        // Nobody turns without having said so, and at least a second before.
+        if (!was.side) expect(Math.abs(turned)).toBeLessThan(0.45);
+        else if (Math.abs(turned) > 0.5 && Math.abs(turned) < 0.52) {
+          bends++;
+          expect(Math.sign(turned)).toBe(was.side);
+          expect(t - was.since).toBeGreaterThan(1);
+        }
+      });
+    }
+    expect(bends).toBeGreaterThan(20);
+  });
   it('does not drive into somebody who has to stop in the middle of a crossing', () => {
     const traffic = new Traffic(2),
       [stands, comes] = traffic.cars as unknown as (Driver & Record<string, unknown>)[],

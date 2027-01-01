@@ -211,3 +211,47 @@ describe('a long car', () => {
     expect(d.behindAll(bus(6), 6.5)).toBe(Infinity);
   });
 });
+
+describe('at a junction of the island', () => {
+  it('everybody has decided long before, and on every computer the same', () => {
+    const drive = () => {
+      const t = new CountryTraffic(1),
+        edge = NETWORK.edges.find(
+          (e) => e.road?.kind === 'road' && !e.road.oneWay && e.length > 80 && e.b.edges.length > 2 && !e.b.crossing,
+        )!,
+        d = t.everyCar[0] as unknown as Record<string, unknown> & {
+          s: number;
+          x: number;
+          z: number;
+          edge: unknown;
+          indicates: number;
+        },
+        start = NETWORK.along(edge, edge.length - 60);
+      Object.assign(d, {
+        edge,
+        way: 1,
+        s: edge.length - 60,
+        parked: false,
+        yaw: Math.atan2(start.dx, start.dz),
+        speed: 8,
+      });
+      Object.assign(d, { x: start.x - start.dz * edge.lane, y: start.y, z: start.z + start.dx * edge.lane });
+      const signals: number[] = [];
+      for (let k = 0; k < 1500 && d.edge === edge; k++) {
+        t.update(1 / 60, k / 60, { x: start.x + 60, y: start.y, z: start.z + 60, vx: 0, vz: 0, r: 1 }, [], 0, [], {
+          others: [],
+          around: [],
+          leads: false,
+        });
+        signals.push(d.indicates);
+      }
+      return { left: d.edge !== edge, to: d.edge, signals };
+    };
+    const [a, b] = [drive(), drive()];
+    expect(a.left).toBe(true);
+    expect(a.to).toBe(b.to);
+    // One signal at most, and it stays until the junction.
+    const said = a.signals.filter((s, i) => s !== a.signals[i - 1]);
+    expect(said.length).toBeLessThanOrEqual(2);
+  });
+});

@@ -42,6 +42,8 @@ export interface Barrier extends Point {
 
 /** After so many seconds a driver goes on although another one is in the way, or a jam at a junction would never end. */
 const PATIENT = 5;
+/** Metres before a junction at which people say where they turn. */
+const SAYS = 45;
 /** Nobody counts further than this. So two who wait for each other notice that there is no barrier. */
 const LONGEST_QUEUE = 8;
 
@@ -88,6 +90,8 @@ class CountryDriver extends Driver {
   parked = true;
   /** Which one it is in the line in front of a barrier. 0 is in no line. */
   queue = 0;
+  /** What the indicator has said last. */
+  says = 0;
   /** On the highway: metres from the middle to the lane of this driver, and how much of the speed there is enough for them. Further to the left one is faster. */
   readonly highwayLane: number;
   readonly hurry: number;
@@ -248,24 +252,43 @@ export class CountryTraffic {
       lane = d.edge.road!.kind === 'highway' ? d.highwayLane : d.edge.lane;
     return { x: x - fz * lane, y, z: z + fx * lane, dx: fx, dz: fz };
   }
-  /** At a junction: any road that has asphalt, but not the way back. */
-  private turnOff(d: CountryDriver) {
+  /**
+   * Where somebody goes on at the next junction: any road that has asphalt, but not the way back. Nothing when there is none. Long before it is the same as at the junction,
+   * and the same on every computer: so it can be told by an indicator.
+   */
+  private goesOn(d: CountryDriver): { node: Node; edge?: Edge } {
     const node: Node = d.way > 0 ? d.edge.b : d.edge.a;
     // Not into a one-way street from its end
     let roads = node.edges.filter((e) => e !== d.edge && hasTraffic(e) && !(e.road!.oneWay && e.a !== node));
     // Whoever is on the highway stays there: at that speed nobody takes an exit.
     const on = d.edge.road!.kind === 'highway' ? roads.filter((e) => e.road!.kind === 'highway') : [];
     if (on.length) roads = on;
-    // The city has drivers of its own, and at the end of a road one turns around.
-    if (!roads.length || node.crossing) {
-      // Nobody turns around on a motorway: at the edge of the map the car is gone.
+    // The city has drivers of its own.
+    if (!roads.length || node.crossing) return { node };
+    return { node, edge: roads[(d.edge.id * 7 + this.list.indexOf(d) * 5 + node.edges.length) % roads.length] };
+  }
+  private turnOff(d: CountryDriver) {
+    const { node, edge } = this.goesOn(d);
+    if (!edge) {
+      // At the end of a road one turns around. But nobody does that on a motorway: at the edge of the map the car is gone.
       if (d.edge.road!.oneWay) this.park(d);
       else d.way = d.way > 0 ? -1 : 1;
       return;
     }
-    d.edge = roads[Math.floor(Math.random() * roads.length)];
-    d.way = d.edge.a === node ? 1 : -1;
-    d.s = d.way > 0 ? 0 : d.edge.length;
+    d.edge = edge;
+    d.way = edge.a === node ? 1 : -1;
+    d.s = d.way > 0 ? 0 : edge.length;
+  }
+  /** What the indicator says, `left` metres before the junction. Where the road only goes on there is nothing to say. */
+  private signal(d: CountryDriver, left: number): -1 | 0 | 1 {
+    if (left > SAYS) return 0;
+    const { node, edge } = this.goesOn(d);
+    if (!edge || node.edges.length < 3) return 0;
+    const now = this.lane(d, left),
+      way = edge.a === node ? 1 : -1,
+      then = NETWORK.along(edge, way > 0 ? Math.min(12, edge.length) : Math.max(0, edge.length - 12)),
+      turn = now.dz * then.dx * way - now.dx * then.dz * way;
+    return Math.abs(turn) < 0.35 ? 0 : turn > 0 ? 1 : -1;
   }
 
   update(
@@ -319,6 +342,10 @@ export class CountryTraffic {
     const left = d.way > 0 ? d.edge.length - d.s : d.s;
     if (left < 6) this.turnOff(d);
     if (d.parked) return;
+    // For a moment after the junction as well, until the car is straight again
+    const says = this.signal(d, left);
+    if (left >= 6) d.says = says || d.says * Number(Math.abs(wrapAngle(Math.atan2(here.dx, here.dz) - d.yaw)) > 0.12);
+    d.indicates = Math.sign(d.says) as -1 | 0 | 1;
     const aim = this.lane(d, 6 + Math.max(0, d.speed) * 0.35),
       turn = wrapAngle(Math.atan2(aim.x - d.x, aim.z - d.z) - d.yaw),
       later = this.lane(d, 10 + d.speed * 1.5),

@@ -26,6 +26,9 @@ const sideOf = ({ at, from, to }: Turn) => {
   const [ax, az, bx, bz] = [at[0] - from[0], at[1] - from[1], to[0] - at[0], to[1] - at[1]];
   return Math.sign(ax * bz - az * bx);
 };
+/** Metres before the middle of a crossing at which people say where they turn. */
+const SAYS = 42;
+const signal = (turn: Turn) => -sideOf(turn) as -1 | 0 | 1;
 /** Whether two cars can be on the same crossing and never meet. */
 const getAlong = (a: Turn, b: Turn) => {
   // One behind the other
@@ -41,6 +44,8 @@ interface Corner {
   a: Point;
   b: Point;
   c: Point;
+  /** The crossing before this one. */
+  from: Crossing;
   long: number;
   t: number;
   fast: number;
@@ -120,7 +125,7 @@ export class Traffic {
       meet = dx ? { x: into.x, z: start.z } : { x: start.x, z: into.z },
       end = { x: start.x + dx * BEND, z: start.z + dz * BEND },
       leg = Math.hypot(meet.x - into.x, meet.z - into.z);
-    return { a: into, b: meet, c: end, long: leg * 1.62, t: 0, fast: Math.sqrt(CALM * leg * 0.72) };
+    return { a: into, b: meet, c: end, from: a, long: leg * 1.62, t: 0, fast: Math.sqrt(CALM * leg * 0.72) };
   }
   /** People agree before they are on a crossing and not in the middle of it. The one who is there first drives, and whoever would meet them waits at the line. */
   private agree(d: CityDriver, left: number, blocked: boolean): number {
@@ -223,6 +228,12 @@ export class Traffic {
         want = Math.min(want, fast, d.corner ? Infinity : this.agree(d, left, want < 0.5));
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
         if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
+        // Until the bend is over, or from some metres before it
+        d.indicates = d.corner
+          ? signal({ at: d.from, from: d.corner.from, to: d.to })
+          : left < SAYS
+            ? signal({ at: d.to, from: d.from, to: d.next })
+            : 0;
         d.drive(aim, want, dt);
       }
       for (const o of reckless) if (d.bumpedBy(o)) this.onHonk(d.x, d.z);
