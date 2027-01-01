@@ -152,7 +152,7 @@ hidden when the player sits inside, where `Cockpit` has a finer version, and the
 | `fade` | The part of its push that an engine has lost at top speed |
 
 A limousine (`stretch.ts`) is the same car with everything in front of the driver further in front and everything behind further back, also its doors, its engine and the pieces into which it breaks. Spoilers, stripes, lights and hats are
-in `extras.ts`. They find the roof by looking down onto it, so they fit onto every car. Other computers get the parts as one digit for each shelf (`packSetup`).
+in `src/vehicles/extras`. They find the roof by looking down onto it, so they fit onto every car. Other computers get the parts as one digit for each shelf (`packSetup`).
 
 ## The plane
 

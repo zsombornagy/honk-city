@@ -124,7 +124,6 @@ How a car moves and looks. See [driving.md](driving.md).
 | `tuning.ts` | The parts of the tuning shop, and what each of them changes about a car |
 | `tuningShop.ts` | Buying parts, putting them in, and which car somebody drives with them |
 | `looks.ts` | What only looks good: rims, stripes, light below the car, things on the roof |
-| `extras.ts` | The shapes of spoilers, stripes and whatever else was put onto a car |
 | `stretch.ts` | Makes a limousine of any car: everything in front goes further to the front, and everything behind further back |
 | `ride.ts` | What the game has to know about anything that is driven instead of a car |
 | `train.ts` | The train: engine, tender and coaches on their rails, and what is solid of them |
@@ -134,6 +133,22 @@ How a car moves and looks. See [driving.md](driving.md).
 | `topSpeed.ts` | How fast a car really gets, for its card in the garage |
 | `wreck.ts` | What a crash does to a car, and the way back when it is mended |
 | `wreckParts.ts` | The same car, sawn into the pieces that can come off |
+
+## `src/vehicles/extras`
+
+What was put onto a car in the tuning shop. Every part feels where the car is, so it fits onto all of them.
+
+| File | What for |
+|---|---|
+| `bodies.ts` | Iron plates with rivets and a ram, or paper with sticky tape |
+| `cut.ts` | Which piece of the car takes what along, in a crash or when a lid opens |
+| `engines.ts` | Engines that one sees, and the cable of the electric one |
+| `glow.ts` | The light on the road below the car |
+| `index.ts` | Puts everything together that one car has |
+| `onTop.ts` | Spoilers, and funny things on the roof |
+| `stripes.ts` | Two stripes from the nose to the tail |
+| `surface.ts` | Feels where the body of a car is, from above, from the side and from the front |
+| `wheels.ts` | Tyres and rims that do not look like the usual ones |
 
 ## `src/vehicles/catalog`
 
