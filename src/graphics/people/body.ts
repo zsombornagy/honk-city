@@ -78,6 +78,11 @@ export class Body {
       bones[i ? 'footR' : 'footL'].rotation.set(-toes, 0, 0);
     });
   }
+  /** Where the left hand is, in the world. */
+  hand(into: THREE.Vector3) {
+    this.mesh.updateMatrixWorld(true);
+    return this.bones.elbowL.localToWorld(into.set(0, -0.3, 0.02));
+  }
   /** Height of the lowest point, wherever that is: a hand, a toe or the head. */
   get lowest(): number {
     this.mesh.updateMatrixWorld(true);

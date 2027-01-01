@@ -228,3 +228,43 @@ describe('people with something to do', () => {
     expect(seen.get('walk')!).toBeGreaterThan((seen.get('talk')! + seen.get('look')! + seen.get('phone')!) * 0.8);
   });
 });
+
+describe('somebody with a dog', () => {
+  it('has it beside them on the leash, also around a parked car, and it sits down when they stop', () => {
+    const people = makePeople(),
+      list = (
+        people as unknown as {
+          list: {
+            dog?: { group: { position: { x: number; y: number; z: number }; visible: boolean } };
+            x: number;
+            z: number;
+            floor: number;
+          }[];
+        }
+      ).list,
+      who = list.find((p) => p.dog)!,
+      here = { ...nobody, x: who.x + 10, z: who.z + 10 };
+    expect(list.filter((p) => p.dog).length).toBeGreaterThan(4);
+    let furthest = 0,
+      nearest = 9,
+      fastest = 0,
+      last: { x: number; z: number } | undefined;
+    const car = wholeOf(SIZES.small, { x: who.x + 9, y: 0, z: who.z, vx: 0, vz: 0, yaw: 0.4 });
+    for (let t = 0; t < 60; t += DT) {
+      people.update(DT, t, { ...here, x: who.x + 10, z: who.z + 10 }, [], [car]);
+      const { x, y, z } = who.dog!.group.position,
+        d = Math.hypot(x - who.x, z - who.z);
+      if (t > 2) {
+        furthest = Math.max(furthest, d);
+        nearest = Math.min(nearest, d);
+        fastest = Math.max(fastest, Math.hypot(x - last!.x, z - last!.z) / DT);
+        expect(Math.abs(y - who.floor)).toBeLessThan(0.3);
+        expect(gap({ x, z }, car)).toBeGreaterThan(-0.05);
+      }
+      last = { x, z };
+    }
+    expect(furthest).toBeLessThan(1.8);
+    expect(nearest).toBeGreaterThan(0.25);
+    expect(fastest).toBeLessThan(6);
+  });
+});

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, makeRng, type Rng, wrapAngle } from '../core/math';
 import { dissolve } from '../graphics/dissolve';
 import { Body } from '../graphics/people/body';
+import { Dog } from '../graphics/people/dog';
 import { personShape } from '../graphics/people/personShape';
 import {
   between,
@@ -36,6 +37,9 @@ const SOFT = 0.28;
 /** One of so many has somebody with them, and then each walks so far beside the middle of their way. */
 const PAIRS = 4,
   BESIDE = 0.48;
+/** One of so many has a dog. It wants to be so far beside them and in front of them, in metres. */
+const DOGS = 9,
+  LEASH = { side: 0.62, ahead: 0.35, long: 1.5 };
 /** Seconds between two things to do, and how long one of them takes. */
 const WALKS = [9, 26] as const,
   RESTS = [5, 12] as const;
@@ -104,6 +108,7 @@ interface Walker {
   friend?: Walker;
   leads: boolean;
   beside: number;
+  dog?: Dog;
   /** What they stop for, how many seconds are left of it, and where they look. And seconds until the next time. */
   rest?: { does: 'talk' | 'look' | 'phone'; left: number; yaw: number };
   next: number;
@@ -127,6 +132,8 @@ export class People {
   private readonly faces: THREE.BufferGeometry[];
   /** Bodies with joints that nobody has at the moment. */
   private readonly free: Body[] = [];
+  /** The leashes of all dogs, two points each. */
+  private leashes?: THREE.LineSegments;
   onOuch: (x: number, y: number, z: number, hit: boolean) => void = () => {};
 
   /** `wall` pushes a circle out of a house. */
@@ -199,6 +206,23 @@ export class People {
     }
     const free = COUNTRY_RNG();
     for (const walk of countryWalks()) add(walk, free() * walk.length, free);
+    const kennel = makeRng(77);
+    for (const [i, p] of this.list.entries()) {
+      // Whoever has company has enough to look after.
+      if (i % DOGS !== 3 || p.friend) continue;
+      p.dog = new Dog(kennel, material);
+      p.dog.group.position.set(p.x, p.floor, p.z);
+      this.group.add(p.dog.group);
+    }
+    this.leashes = new THREE.LineSegments(
+      new THREE.BufferGeometry().setAttribute(
+        'position',
+        new THREE.BufferAttribute(new Float32Array(this.list.filter((p) => p.dog).length * 6), 3),
+      ),
+      new THREE.LineBasicMaterial({ color: 0x3a2a22 }),
+    );
+    this.leashes.frustumCulled = false;
+    this.group.add(this.leashes);
   }
 
   /** Where everybody is and which way they look. */
@@ -327,7 +351,72 @@ export class People {
         m.position.set(p.x - UP.x, p.y + MIDDLE * p.size - UP.y, p.z - UP.z);
       } else m.position.set(p.x, p.y, p.z);
       this.live(p, d, dx, dz, dt, time);
+      if (p.dog) this.walkDog(p, p.dog, dt, time);
     }
+    this.leash();
+  }
+  /** The dog runs to its place beside its owner, and around a car as everybody does. It is only there where one sees its legs. */
+  private walkDog(p: Walker, dog: Dog, dt: number, time: number) {
+    const { group } = dog,
+      at = group.position,
+      yaw = p.mesh.rotation.y,
+      // Somebody who rolls over the ground has let go.
+      holds = p.state === 'walk' || p.state === 'stare' || p.state === 'cheer';
+    group.visible = !!p.body;
+    if (!p.body) {
+      at.set(p.x + Math.cos(yaw) * LEASH.side, p.floor, p.z - Math.sin(yaw) * LEASH.side);
+      return;
+    }
+    const to = {
+        x: p.x + Math.cos(yaw) * LEASH.side + Math.sin(yaw) * LEASH.ahead,
+        z: p.z - Math.sin(yaw) * LEASH.side + Math.cos(yaw) * LEASH.ahead,
+      },
+      dx = to.x - at.x,
+      dz = to.z - at.z,
+      d = Math.hypot(dx, dz),
+      was = { x: at.x, z: at.z };
+    if (holds && d > 0.06) {
+      const step = Math.min(d, Math.min(4.5, 0.4 + d * 4) * dt);
+      at.x += (dx / d) * step;
+      at.z += (dz / d) * step;
+    }
+    // Not through a car, and not through its owner
+    const car = this.carAt(at.x, at.z, p.floor);
+    if (car) {
+      at.x += car.nx * car.depth;
+      at.z += car.nz * car.depth;
+    }
+    const ox = at.x - p.x,
+      oz = at.z - p.z,
+      away = Math.hypot(ox, oz) || 0.01,
+      right = clamp(away, 0.4, holds ? LEASH.long : 99);
+    at.x = p.x + (ox / away) * right;
+    at.z = p.z + (oz / away) * right;
+    at.y = damp(at.y, p.floor, 14, dt);
+    const gone = Math.hypot(at.x - was.x, at.z - was.z),
+      goes = gone > 0.25 * dt;
+    // It looks where it runs, and at its owner when there is nothing to do.
+    const look = goes ? Math.atan2(at.x - was.x, at.z - was.z) : Math.atan2(p.x - at.x, p.z - at.z) + 0.6;
+    group.rotation.y += wrapAngle(look - group.rotation.y) * Math.min(1, dt * (goes ? 9 : 2));
+    dog.move(goes ? gone : 0, dt, time + p.phase, !goes || p.state === 'cheer');
+  }
+  /** From every hand to every collar. */
+  private leash() {
+    const { leashes } = this;
+    if (!leashes) return;
+    const line = leashes.geometry.attributes.position as THREE.BufferAttribute;
+    let n = 0;
+    for (const p of this.list) {
+      if (!p.dog) continue;
+      if (p.body && p.state === 'walk') {
+        const hand = p.body.hand(UP);
+        line.setXYZ(n, hand.x, hand.y, hand.z);
+        const neck = p.dog.collar(UP);
+        line.setXYZ(n + 1, neck.x, neck.y, neck.z);
+      } else for (const k of [n, n + 1]) line.setXYZ(k, 0, -99, 0);
+      n += 2;
+    }
+    line.needsUpdate = true;
   }
   /** Chance of their own, so that a test sees the same people every time. */
   private readonly dice = makeRng(31);
