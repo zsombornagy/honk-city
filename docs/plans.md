@@ -3,14 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## Demolition derby (2.27.0)
-
-**Decided:** up to eight cars, and the computer fills the empty places. Everybody against everybody in the stadium. Who breaks down is out, the last one who still drives has won. No repairs. After four minutes the best car wins. When only the computer is left it is over at once.
-Hitting with the front costs less than being hit. To jump onto somebody's roof hurts them the most. Who is out looks on from the stand and throws tyres into the arena. Iron body and ram are good here, and one can agree on cars without tuning.
-**Done:** the referee and its tests, on the branch `derby`.
-**To do:** cars of the computer that go for the weakest or nearest one and get away when they are broken themselves; damage in the stadium while a derby runs (otherwise nothing breaks there); messages about the damage of the computer's cars; the stand and the tyres; the menu.
-**Open:** one life or three? One with short rounds for now, both can be chosen. A repair kit to race for? Perhaps later.
-
 ## A clean workshop (2.27.1)
 
 **Said:** "make sure all documentation is up to date and do a big refactor pass, maybe a big review of all the changes in the last 2 days, make sure everything is architected in a solid way that it would look really good as a portfolio piece too."

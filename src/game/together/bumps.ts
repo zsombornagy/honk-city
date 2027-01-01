@@ -36,7 +36,7 @@ export class Bumps {
   forget(id: number) {
     this.last.delete(id);
   }
-  /** After the own car has moved. Returns what the others have to hear. While a derby runs `fights` says who is still in it. */
+  /** After the own car has moved. Returns what the others have to hear. While a derby runs `fights` says who is still in it: between one of those and somebody else nothing breaks. */
   update(
     now: number,
     me: number,
@@ -72,7 +72,7 @@ export class Bumps {
         depth: hit.depth * (other.paused ? 1 : SHARE),
         ...(fresh ? mine : { vx: 0, vz: 0 }),
         speed: fresh ? speed : 0,
-        harmless: !!fights && !both,
+        harmless: !!fights && fights(me) !== fights(id),
       });
       if (fresh) news.push({ kind: 'hit', to: id, ...theirs, nx: -nx, nz: -nz, speed });
     }

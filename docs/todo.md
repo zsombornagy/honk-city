@@ -240,19 +240,20 @@ Said by a player: games should also be there for one alone against the computer,
 - [x] Code review: 5 findings, all fixed. All browser tests.
 - [x] Release.
 
-## 2.27.0 · Demolition derby
+## 2.27.0 · Demolition derby (released)
 
 - [x] An arena with walls and an audience: the Rumble Bowl, which is large enough now. And cars can jump in it.
-- [~] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
-- [~] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
-- [~] Who is out does not have to wait: after a few seconds the car is whole again, stands at the gate and can go anywhere.
-- [ ] Code review, checks, release.
+- [x] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
+- [x] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
+- [x] Who is out does not have to wait: after a few seconds the car is whole again, stands at the gate and can go anywhere.
+- [x] Code review: 9 findings, and 2 more in a second look at the fixes. All fixed. All browser tests.
+- [x] Release.
 
 ## 2.27.1 · A clean workshop
 
 Wanted after the games: everything in order again, so that it is a good piece for a portfolio as well.
 
-- [ ] A big review of all changes since 2.22, not version by version but as a whole: what belongs together, what is there twice, what has grown too large.
+- [~] A big review of all changes since 2.22, not version by version but as a whole: what belongs together, what is there twice, what has grown too large.
 - [ ] The findings as steps in `plans.md`, the most useful first, and then one after the other, each with all tests.
 - [ ] All documents read once from the beginning to the end and compared with the code: README, architecture, code map, driving, decisions, testing.
 - [ ] README: new pictures and a new film, and what is special about how it was built.

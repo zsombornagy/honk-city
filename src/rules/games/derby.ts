@@ -29,10 +29,16 @@ class DerbyReferee extends GameReferee {
   override get least() {
     return derbyBots(this.state).length ? 1 : undefined;
   }
+  /** Who has left the room since the last look, and was still driving. */
+  private gone?: number;
+  override left(id: number) {
+    const { players, list } = this.state;
+    if (players.includes(id) && !list.some(([who]) => who === id)) this.gone = id;
+  }
   /** Only one is left. They have won, but only if they have beaten somebody: two who begin, and one leaves at once, is no derby. */
   override abandoned(dt: number, all: readonly Contender[]) {
-    if (this.state.phase === 'run' && this.state.list.length && all.length)
-      this.look(dt, all, { goals: [0, 0], bots: [] });
+    const beaten = this.state.list.length || all.some(({ damage }) => damage >= 1);
+    if (this.state.phase === 'run' && beaten && all.length) this.look(dt, all, { goals: [0, 0], bots: [] });
     else this.stop();
   }
   /** `list` is the order in which they end: who has won comes first, and who was out first is the last one. Until it is over only those are in it who are out. */
@@ -50,6 +56,9 @@ class DerbyReferee extends GameReferee {
     const broken = fighters.filter((f) => f.damage >= 1 && !out(f.id)).sort((a, b) => b.damage - a.damage);
     for (const { id } of broken) state.list = [[id, lasted], ...state.list];
     const left = fighters.filter((f) => !out(f.id)).sort((a, b) => a.damage - b.damage);
+    // The last one that still drove has just left. Nobody who was beaten gets that place.
+    if (!left.length && this.gone !== undefined) state.list = [[this.gone, lasted], ...state.list];
+    this.gone = undefined;
     // When only the computer still drives nobody wants to wait for the end.
     if (left.length > 1 && left.some((f) => f.id < FIRST_BOT) && state.clock > 0) return;
     state.list = [...left.map(({ id }): [number, number] => [id, lasted]), ...state.list];

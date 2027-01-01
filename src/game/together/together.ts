@@ -364,7 +364,8 @@ export class Together implements TogetherView, GamesView {
         break;
       case 'hit':
         // Whoever has a menu open stands like a rock.
-        if (!players.resting) this.bumps.receive(from, message, now, this.match.fights && !this.match.fighting(from));
+        if (!players.resting)
+          this.bumps.receive(from, message, now, this.match.fighting(from) !== this.match.fighting(players.me));
         break;
       case 'bots':
         if (from === players.leader) this.bots.receive(from, message, now);

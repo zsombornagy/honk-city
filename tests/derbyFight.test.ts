@@ -2,10 +2,12 @@ import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BotCars } from '../src/game/together/botCars';
 import { Bumps } from '../src/game/together/bumps';
+import { bumperOf } from '../src/game/together/contact';
 import { DerbyGame } from '../src/game/together/games/derbyGame';
 import { LONGEST_DERBY } from '../src/rules/games/derby';
 import { type Contender, READY } from '../src/rules/games/game';
 import { Match } from '../src/rules/together';
+import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
 import { FIELD, makeGround, makeLayout, onField } from '../src/world/plan';
@@ -190,5 +192,22 @@ describe('two players who touch in a derby', () => {
     expect(hitPlayer).toHaveBeenLastCalledWith(expect.objectContaining({ harmless: true, vx: 1 }));
     bumps.receive(1, hit, 5);
     expect(hitPlayer).toHaveBeenLastCalledWith(expect.objectContaining({ harmless: false }));
+  });
+  it('dent each other as always when neither of them is in it', () => {
+    const body = (x: number) => ({ ...FAR, x, vx: x ? -12 : 12, long: { x: 2, z: 0 }, yaw: 0 }),
+      /** Whether a hit counts, when these are in the derby. */
+      harmless = (fighters: number[]) => {
+        const hitPlayer = vi.fn(),
+          spec = CAR_SPECS[0],
+          physics = { ...body(0), yaw: Math.PI / 2, airborne: false, vy: 0 },
+          other = { body: bumperOf(spec, { ...body(2.5), yaw: -Math.PI / 2 }), paused: false },
+          bumps = new Bumps({ ride: undefined, hitPlayer, spec, physics } as never);
+        bumps.update(1, 0, [[1, other as never]], (id) => fighters.includes(id));
+        return hitPlayer.mock.calls[0]?.[0].harmless;
+      };
+    expect(harmless([2, 3])).toBe(false);
+    expect(harmless([0, 1])).toBe(false);
+    expect(harmless([0, 2])).toBe(true);
+    expect(harmless([1, 2])).toBe(true);
   });
 });

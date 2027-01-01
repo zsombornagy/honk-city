@@ -149,6 +149,25 @@ describe('the demolition derby', () => {
     two.look(1);
     expect(two.state.phase).toBe('ended');
   });
+  it('is not won by somebody who was out, when the last one who drives leaves', () => {
+    for (const players of [
+      [0, 1],
+      [0, 1, 2],
+    ]) {
+      const { match, state, hurt, look } = derby(players, false),
+        last = players.at(-1)!;
+      for (const id of players.slice(0, -2)) hurt.set(id, 1);
+      look(0.1);
+      hurt.set(players.at(-2)!, 1);
+      // One breaks down and the other one leaves, between two looks of the referee.
+      match.left(last, 0);
+      hurt.delete(last);
+      look(0.1);
+      expect(state.phase).toBe('over');
+      expect(state.list[0][0]).toBe(last);
+      expect(derbyPlace(state, 0)).toBeGreaterThan(1);
+    }
+  });
   it('is not over because nobody has told yet how the cars of the computer are', () => {
     const match = new Match(1, 'derby', [0], () => 0, '', [], { rules: [6, 1] });
     for (let t = 0; t < READY + 2; t += 0.1) match.update(0.1, [contender(0, 0)]);
