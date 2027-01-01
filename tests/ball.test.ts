@@ -10,6 +10,7 @@ import {
   FIELD,
   GATE,
   GOAL,
+  keepOnField,
   kickOff,
   land,
   makeGround,
@@ -126,6 +127,19 @@ describe('the ball', () => {
         // Its lower side is under the roof of a car that jumps.
         expect(top, `${speed} ${side}`).toBeLessThan(3.4);
       }
+  });
+  it('never goes up faster than cars can follow, also when it is hit again and again in the air', () => {
+    const ball = new Ball();
+    let top = 0;
+    for (let n = 0; n < 60; n++) {
+      // Somebody who is always just below it, and comes up with it
+      const { x, y, z } = ball.state;
+      roll(ball, 0.05, [{ x: x - 0.6, y: y - 2, z, vx: 16, vy: 8.7, vz: 0, r: 1 }]);
+      if (n % 10 === 9) roll(ball, 0.6);
+      top = Math.max(top, ball.state.vy);
+    }
+    expect(top).toBeGreaterThan(5);
+    expect(top).toBeLessThan(9.6);
   });
   it('is stopped in the air by somebody who jumps, and flies over somebody who does not', () => {
     const shot = (jumps: boolean) => {
@@ -377,5 +391,39 @@ describe('a jump', () => {
     expect(shouldJump(me, ball(4))).toBe(true);
     expect(shouldJump(me, ball(BALL_RADIUS))).toBe(false);
     expect(shouldJump(me, ball(4, 30))).toBe(false);
+  });
+});
+
+describe('the walls of the stadium', () => {
+  it('hold a car that jumps at full speed, everywhere, and in the goals as well', () => {
+    for (let a = 0; a < 6.28; a += 0.17)
+      for (const z0 of [0, 20]) {
+        const c = { x: FIELD.x, z: FIELD.z + z0, vx: Math.sin(a) * 35, vz: Math.cos(a) * 35 };
+        for (let t = 0; t < 6; t += DT) {
+          c.x += c.vx * DT;
+          c.z += c.vz * DT;
+          keepOnField(c, 1);
+          expect(onField(c.x, c.z), `${a} ${c.x - FIELD.x} ${c.z - FIELD.z}`).toBe(true);
+        }
+      }
+  });
+  it('never pull a car out of the goal again that flies to its side in there', () => {
+    const c = { x: FIELD.x + FIELD.length + 4, z: FIELD.z, vx: 0, vz: 12 };
+    for (let t = 0; t < 2; t += DT) {
+      const before = c.x;
+      c.z += c.vz * DT;
+      keepOnField(c, 1);
+      expect(Math.abs(c.x - before)).toBeLessThan(0.1);
+    }
+    expect(Math.abs(c.z - FIELD.z)).toBeLessThan(GOAL.half);
+  });
+  it('are no higher than one sees them: a camera, a plane and paint go over them', () => {
+    for (const [x, z] of [
+      [FIELD.length + 0.4, 20],
+      [20, -FIELD.width - 0.4],
+    ]) {
+      expect(solid.hit(FIELD.x + x, FIELD.z + z, 0.3, FIELD.y + 1)).toBeDefined();
+      expect(solid.hit(FIELD.x + x, FIELD.z + z, 0.3, FIELD.y + 4)).toBeUndefined();
+    }
   });
 });

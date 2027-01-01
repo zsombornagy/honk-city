@@ -58,7 +58,7 @@ export {
 } from './island/railway';
 export type { Road, RoadPoint } from './island/roadNet';
 export { riverPoints, SEA } from './island/shape';
-export { FIELD, GATE, GOAL, inStadium, kickOff, onField, WALL } from './island/stadium';
+export { FIELD, GATE, GOAL, inStadium, keepOnField, kickOff, onField, WALL } from './island/stadium';
 export { type Country, TOWN_WALL } from './island/towns';
 export { alongTrack, type TrackCrossing } from './island/track';
 export { atWaterside, BAR, BARREL, BEACH, BOATS, type Boat, FISHING, POLE } from './island/waterside';

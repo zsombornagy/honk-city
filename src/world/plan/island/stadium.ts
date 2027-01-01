@@ -25,6 +25,26 @@ export const onField = (px: number, pz: number) => {
 };
 
 /**
+ * Cars that jump would get over the walls. So whoever is on the field stays there, however high: `r` is the size of the car. It comes back from the edge as from a wall. Camera, planes
+ * and paint know nothing of it.
+ */
+export function keepOnField(c: { x: number; z: number; vx: number; vz: number }, r: number) {
+  const dx = c.x - x,
+    dz = c.z - z,
+    // Behind the line there is only the goal, and its sides are its walls.
+    inGoal = Math.abs(dx) > FIELD.length - r && Math.abs(dz) < GOAL.half + 0.4,
+    long = FIELD.length + (inGoal ? GOAL.deep : 0) - r,
+    wide = (inGoal ? GOAL.half : FIELD.width) - r;
+  if (Math.abs(dx) > long) {
+    c.x = x + Math.sign(dx) * long;
+    if (c.vx * dx > 0) c.vx *= -0.3;
+  }
+  if (Math.abs(dz) > wide) {
+    c.z = z + Math.sign(dz) * wide;
+    if (c.vz * dz > 0) c.vz *= -0.3;
+  }
+}
+/**
  * Where the cars stand at the kick-off: two teams that look at each other. `team` 0 begins in the west, `slot` is the place in the team.
  */
 export function kickOff(team: 0 | 1, slot: number): Stand {

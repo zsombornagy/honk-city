@@ -4,7 +4,7 @@ import { type BallState, TEAMS } from '../../rules/ball';
 import { ballMove, shouldJump } from '../../rules/ballPlayer';
 import type { CarId } from '../../vehicles/catalog';
 import type { MovingBody } from '../../world/motion';
-import { kickOff, type Point } from '../../world/plan';
+import { FIELD, keepOnField, kickOff, type Point } from '../../world/plan';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
 import { RoadCar } from '../pursuit/roadCar';
@@ -120,6 +120,7 @@ export class BotCars {
         bot.rests = RESTS;
       bot.rests -= dt;
       car.giveWay(world.others);
+      if (car.y > FIELD.y + 0.3) car.hold((c) => keepOnField(c, 1.1));
     }
     for (const [i, a] of this.bots.entries()) for (const b of this.bots.slice(i + 1)) a.car.part(b.car);
     if (now - this.sent < EVERY) return undefined;
@@ -147,7 +148,11 @@ export class BotCars {
   private follow(dt: number, now: number) {
     for (const { car, track } of this.bots) {
       if (now - this.came > GONE || !track.known) continue;
+      const before = car.y;
       Object.assign(car, track.at(now));
+      const rises = (car.y - before) / dt;
+      // Less than that is the road, and more is somebody who was put somewhere else.
+      car.led(Math.abs(rises) > 0.5 && Math.abs(rises) < 15 ? rises : 0);
       car.mesh.root.position.set(car.x, car.y + 0.08, car.z);
       car.mesh.root.rotation.set(0, car.yaw, 0, 'YXZ');
       car.mesh.update({ speed: car.speed, steer: 0, braking: false }, dt, this.game.time);

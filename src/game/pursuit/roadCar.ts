@@ -103,8 +103,19 @@ export class RoadCar {
   jump() {
     return this.physics?.jump() ?? false;
   }
-  get rising() {
-    return this.physics?.airborne ? this.physics.vy : 0;
+  /** Something holds it back while it flies: that may change where it is and how fast. */
+  hold(back: (c: { x: number; z: number; vx: number; vz: number }) => void) {
+    const { physics } = this;
+    if (!physics) return;
+    back(physics);
+    Object.assign(this, { x: physics.x, z: physics.z, speed: physics.speed, known: physics.speed });
+  }
+  /** How fast it goes up, in m/s, when it jumps. */
+  rising = 0;
+  /** Somebody else drives it now, and this is how it moves. Whoever takes over again begins anew, and not in the middle of an old jump. */
+  led(rising: number) {
+    this.rising = rising;
+    this.physics = undefined;
   }
   /** Radians a second. */
   get turning() {
@@ -149,7 +160,7 @@ export class RoadCar {
       car.bumped = car.landed = 0;
     }
     const { x, y, z, yaw } = car;
-    Object.assign(this, { x, y, z, yaw, speed: car.speed, known: car.speed });
+    Object.assign(this, { x, y, z, yaw, speed: car.speed, known: car.speed, rising: car.airborne ? car.vy : 0 });
     const { root, body } = this.mesh;
     root.position.set(x, y + 0.08, z);
     root.rotation.set(car.pitch, yaw, car.lean, 'YXZ');

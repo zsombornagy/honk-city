@@ -599,7 +599,7 @@ const tests = {
       await answer(a);
       await until(
         'both are there',
-        async () => apart(await a.me(), await b.me()) > 35 && apart(await a.me(), await b.me()) < 60,
+        async () => apart(await a.me(), await b.me()) > 50 && apart(await a.me(), await b.me()) < 75,
         8,
       );
       const [p, q, at] = [await a.me(), await b.me(), await ball(a)];

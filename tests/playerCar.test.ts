@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/game/context';
 import { PlayerCar } from '../src/game/playerCar';
+import { Stunts } from '../src/game/stunts';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { type Collider, Colliders, makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
@@ -302,4 +303,52 @@ describe('a car across a thin wall', () => {
     expect(runs).toBe(480);
     expect(caught).toEqual([]);
   }, 30_000);
+});
+
+describe('on the field of the stadium', () => {
+  const quiet = { add() {}, burst() {} },
+    nothing = new Proxy({}, { get: () => () => {} });
+  it('nothing breaks, not even the gears', () => {
+    const wear = (tough: boolean) => {
+      const car = player('bean', flat, new Colliders());
+      Object.assign((car as unknown as { game: object }).game, {
+        sound: nothing,
+        hud: nothing,
+        input: nothing,
+        effects: { puffs: quiet, debris: quiet },
+      });
+      Object.assign(car.mesh, { crash() {}, breakDown() {} });
+      car.tough = tough;
+      for (let i = 0; i < 12; i++) (car as unknown as { wearGears(): void }).wearGears();
+      return car.broken;
+    };
+    expect([wear(false), wear(true)]).toEqual([true, false]);
+  });
+  it('a jump with the horn is no stunt, and one from a ramp is', () => {
+    const far = (hop: boolean) => {
+      const car = player('rocket', flat, new Colliders()),
+        said: string[] = [],
+        stats = { bestJump: 0, drift: 0 };
+      const game = Object.assign((car as unknown as { game: object }).game, {
+        sound: nothing,
+        input: nothing,
+        effects: { puffs: quiet, skid: quiet, tracks: quiet },
+        hud: { toast: (title: string) => said.push(title) },
+      });
+      Object.assign((game as unknown as { save: object }).save, { stats });
+      const stunts = new Stunts(game as unknown as GameContext, car),
+        c = car.physics;
+      c.place(0, 0, 0);
+      c.vz = 20;
+      if (hop) car.jump();
+      else c.jump();
+      for (let t = 0; t < 2; t += STEP) {
+        c.step(idle, STEP);
+        stunts.update(STEP, 20);
+      }
+      return stats.bestJump;
+    };
+    expect(far(false)).toBeGreaterThan(15);
+    expect(far(true)).toBe(0);
+  });
 });

@@ -242,7 +242,10 @@ export class Together implements TogetherView {
   }
   /** Cars that can push the ball. */
   get kickers() {
-    return [...this.players.driving.map(([, o]) => ({ ...o.outline, mass: o.spec.mass })), ...this.bots.cars];
+    return [
+      ...this.players.driving.map(([, o]) => ({ ...o.outline, vy: o.velocity.vy, mass: o.spec.mass })),
+      ...this.bots.cars,
+    ];
   }
   /** What one can paint in this room. Whoever has a menu open cannot fly away, so nobody hits them. */
   get paintable(): Paintable[] {

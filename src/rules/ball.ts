@@ -11,7 +11,9 @@ const GRAVITY = 22,
   AIR = 0.06,
   TURF = 0.32,
   /** Nobody can follow a faster one. */
-  FASTEST = 46;
+  FASTEST = 46,
+  /** And nobody reaches one that goes up faster: from the turf that is two metres high. */
+  RISES = 9.5;
 /** A car throws the ball back a little harder than it comes, and a little upwards. */
 const KICK = 1.45,
   LIFT = 0.12,
@@ -164,6 +166,7 @@ export class Ball {
     b.vz += nz * push;
     // Whoever jumps higher than the ball hits it down. And on the ground it may not go up too much, or it would fly over everybody.
     b.vy += (ny > 0 ? ny * UP : ny) * push + (into > 5 && ny > -0.2 ? into * LIFT : 0);
+    b.vy = Math.min(b.vy, RISES);
     this.last = number;
     this.knock(into);
     pushed(number, into);

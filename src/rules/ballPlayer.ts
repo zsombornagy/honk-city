@@ -23,14 +23,14 @@ const onTurf = ({ x, z }: Point): Point => ({
 });
 
 /** How high a ball has to be for a jump, over the turf, and how high a car gets to it. */
-const HIGH = [2.1, 4.6] as const;
+const HIGH = [1.9, 5] as const;
 /** A ball in the air that one only reaches with a jump, and that is there when the car is up. */
 export function shouldJump(me: Point & { vx?: number; vz?: number }, ball: BallState): boolean {
   const soon = 0.35,
     x = ball.x + (ball.vx - (me.vx ?? 0)) * soon - me.x,
     z = ball.z + (ball.vz - (me.vz ?? 0)) * soon - me.z,
     y = ball.y + ball.vy * soon - 11 * soon * soon - FIELD.y;
-  return Math.hypot(x, z) < 2.6 && y > HIGH[0] && y < HIGH[1];
+  return Math.hypot(x, z) < 3.4 && y > HIGH[0] && y < HIGH[1];
 }
 /**
  * One of the team goes to the ball, whoever is nearer, and the others stay between it and their own goal. Whoever goes to the ball gets behind it first and

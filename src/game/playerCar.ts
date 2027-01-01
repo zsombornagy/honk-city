@@ -15,6 +15,7 @@ import { crashAt } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
 import { type Contact, type MovingBody, outlineOf } from '../world/motion';
+import { FIELD, keepOnField } from '../world/plan';
 import type { GameContext } from './context';
 import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
@@ -157,10 +158,13 @@ export class PlayerCar {
   /** Here nothing breaks: the cars are toys in a game with a ball. */
   tough = false;
   private jumpPause = 0;
+  /** The wheels have left the ground because of the horn. That is no stunt. */
+  hopped = false;
   /** Jumps, if it has wheels on the ground. Returns whether it did. */
   jump(): boolean {
     if (this.ride || this.broken || this.jumpPause > 0 || !this.physics.jump()) return false;
     this.jumpPause = JUMP_PAUSE;
+    this.hopped = true;
     const { x, y, z } = this.physics;
     for (let i = 0; i < 6; i++)
       this.game.effects.puffs.add(x + Math.sin(i) * 0.9, y + 0.1, z + Math.cos(i) * 0.9, 0.9, STEAM, 0.7);
@@ -293,6 +297,8 @@ export class PlayerCar {
       if (this.ride) this.stepRide(this.ride, { ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down });
       else {
         this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
+        // Over the walls there is no way out of the stadium.
+        if (this.tough && this.physics.y > FIELD.y + 0.3) keepOnField(this.physics, 1.1);
         this.hitObstacles();
         this.hearGears();
       }
@@ -354,6 +360,7 @@ export class PlayerCar {
     if (this.broken || this.repairing) return;
     sound.grind();
     this.game.input.rumble(0.3, 0.8, 0.2);
+    if (this.tough) return;
     this.gearWear += GEAR_WEAR;
     if (this.gearWear < 1) {
       const often = this.gearsWorn;

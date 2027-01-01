@@ -93,13 +93,14 @@ export class Stunts {
       player.mesh.wreck?.shake(c.landed * 0.6);
       for (let i = 0; i < 10; i++) effects.puffs.add(c.x + Math.cos(i) * 1.5, c.y + 0.3, c.z + Math.sin(i) * 1.5, 1.4);
     }
-    if (far > REAL_JUMP) {
+    if (far > REAL_JUMP && !player.hopped) {
       const record = far > stats.bestJump;
       stats.bestJump = Math.max(stats.bestJump, far);
       hud.toast(`🛫 ${far.toFixed(1)} metres!`, record ? 'Your longest jump so far' : '', record);
       if (record) sound.fanfare();
     }
     c.landed = 0;
+    player.hopped = false;
     this.takeOff = undefined;
   }
   private smokeTyres() {
