@@ -18,7 +18,7 @@ import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
-import { type CarId, carSpec } from '../vehicles/catalog';
+import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
 import { extraSamples } from '../vehicles/extras';
 import { type PlaneId, planeSpec } from '../vehicles/planes';
 import type { Setup } from '../vehicles/tuning';
@@ -1070,9 +1070,13 @@ export class Game implements GameContext {
   /** Every car near by that stands on the ground here, from bumper to bumper: people walk around them. */
   private get carsInTheWay(): MovingBody[] {
     const { physics, spec, ride } = this.player,
-      all = ride ? [] : [wholeOf(spec, physics)];
-    for (const d of [...this.traffic.cars, ...this.countryTraffic.cars])
-      if (d.mesh.root.visible) all.push(wholeOf(d.mesh.spec, { ...d.place, vx: 0, vz: 0 }));
+      all = this.together.nearCars.map((o) => o.whole),
+      add = (car: CarSpec, { x, y, z, yaw }: { x: number; y: number; z: number; yaw: number }) =>
+        all.push(wholeOf(car, { x, y, z, yaw, vx: 0, vz: 0 }));
+    if (!ride) add(spec, physics);
+    for (const d of [...this.traffic.cars, ...this.countryTraffic.cars]) if (d.mesh.root.visible) add(d.mesh.spec, d);
+    for (const c of [...this.police.police.cars, this.thief.thief.car, ...this.together.reckless])
+      if (c.visible) add(c.spec, c);
     return all;
   }
   private knockThingsOver(dt: number) {
@@ -1086,7 +1090,7 @@ export class Game implements GameContext {
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
     for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
-    this.people.update(dt, this.time, body, near, [...near, ...this.carsInTheWay]);
+    this.people.update(dt, this.time, body, near, this.carsInTheWay);
   }
   private claimGoals() {
     const goals = claim(this.save);

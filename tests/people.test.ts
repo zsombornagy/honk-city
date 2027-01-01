@@ -62,3 +62,20 @@ describe('somebody who is hit by a car', () => {
     expect(deepest).toBeLessThan(0.05);
   });
 });
+
+describe('the bodies with joints', () => {
+  it('go to whoever is near, also after a jump to the other end of the world', () => {
+    const people = makePeople(),
+      joints = () =>
+        (people as unknown as { list: { body?: unknown; x: number; z: number }[] }).list.filter((p) => p.body),
+      [who] = people.walkers,
+      there = { ...nobody, x: who.x + 6, z: who.z + 6 };
+    people.update(DT, 0, there);
+    expect(joints().length).toBeGreaterThan(0);
+    // Far away from everybody, in one moment
+    people.update(DT, 1, { ...nobody, x: 9000, z: 9000 });
+    expect(joints()).toHaveLength(0);
+    people.update(DT, 2, there);
+    expect(joints().length).toBeGreaterThan(0);
+  });
+});

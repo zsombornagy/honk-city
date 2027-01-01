@@ -187,11 +187,14 @@ export class Together implements TogetherView {
   }
   /** Cars of others so near that people and cones notice them. */
   get near(): MovingBody[] {
+    return this.nearCars.map((o) => o.outline);
+  }
+  get nearCars() {
     const { x, z } = this.parts.player.physics;
-    return this.players.driving.filter(([, o]) => Math.hypot(o.x - x, o.z - z) < NEAR).map(([, o]) => o.outline);
+    return this.players.driving.map(([, o]) => o).filter((o) => Math.hypot(o.x - x, o.z - z) < NEAR);
   }
   /** Police that chase somebody else. */
-  get reckless(): (Point & { y: number })[] {
+  get reckless() {
     return this.squads.cars;
   }
   /** Metres to the nearest siren that howls for somebody else. */

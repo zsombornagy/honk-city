@@ -4,7 +4,7 @@ import { wrapAngle } from '../src/core/math';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import { Colliders } from '../src/world/colliders';
 import { Driver } from '../src/world/driver';
-import { roadAt } from '../src/world/plan';
+import { LANE, roadAt } from '../src/world/plan';
 import { Traffic } from '../src/world/traffic';
 import { inside } from './fixtures/shape';
 
@@ -90,6 +90,52 @@ describe('the traffic of the city', () => {
       worst = Math.max(worst, deepest(traffic.cars));
     }
     expect(worst).toBeLessThan(1.4);
+  });
+  it('leaves a crossing free that nobody can reach because somebody parks in front of it', () => {
+    const traffic = new Traffic(2),
+      [stuck, comes] = traffic.cars as unknown as Record<string, unknown>[],
+      // One comes up behind a parked car in front of the crossing (3, 3), and the other one from the side
+      parked = { ...nobody, x: roadAt(3) - 16, z: roadAt(3) + LANE };
+    Object.assign(stuck, {
+      from: [2, 3],
+      to: [3, 3],
+      next: [4, 3],
+      x: parked.x - 40,
+      z: parked.z,
+      yaw: Math.PI / 2,
+      speed: 11,
+    });
+    Object.assign(comes, {
+      from: [3, 4],
+      to: [3, 3],
+      next: [3, 2],
+      x: roadAt(3) + LANE,
+      z: roadAt(3) + 68,
+      yaw: Math.PI,
+      speed: 8,
+    });
+    let longest = 0,
+      stops = false;
+    for (let t = 0; t < 9; t += DT) {
+      // The player stops in front of it just when it has been its turn.
+      stops ||= !!stuck.turn;
+      traffic.update(DT, t, stops ? parked : nobody);
+      longest = Math.max(longest, comes.waiting as number);
+    }
+    expect(stuck.speed).toBeLessThan(0.5);
+    expect(stops).toBe(true);
+    expect(longest).toBeLessThan(0.5);
+    expect(comes.z).toBeLessThan(roadAt(3));
+  });
+  it('brakes also when a hit has sent it backwards', () => {
+    for (const want of [0, 9]) {
+      const d = new Driver(0);
+      d.speed = -9;
+      for (let t = 0; t < 2.5; t += DT) d.drive({ x: 0, z: 60 }, want, DT);
+      expect(d.speed).toBeGreaterThan(-0.3);
+      expect(d.z).toBeGreaterThan(-12);
+      expect(Math.abs(d.yaw)).toBeLessThan(0.2);
+    }
   });
   it('lets one of two go first at a crossing, and the other one waits', () => {
     const [a, b] = [new Driver(0), new Driver(1)];

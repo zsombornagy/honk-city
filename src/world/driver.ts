@@ -192,7 +192,8 @@ export class Driver {
       // The physics turns the wheels less at speed: so far they can go now.
       angle = Math.atan((clamp(turn * 3, -1.6, 1.6) * this.engine.length * 0.62) / Math.max(2.5, Math.abs(v))),
       fast = v - want,
-      stands = want < 0.3 && Math.abs(v) < 1;
+      // Also against rolling backwards, after a hit from the front
+      stands = v < -0.5 || (want < 0.3 && v < 1);
     this.brakes = !stands && v > 1 && fast > 0.5 ? clamp((fast - 0.3) * 0.28, 0, 1) : 0;
     this.step(
       {
@@ -301,7 +302,7 @@ export class Driver {
     ] as const)
       if ((Math.sin(d.yaw) * nx + Math.cos(d.yaw) * nz) * s > 0.4) d.speed = Math.min(d.speed, 1);
   }
-  get place() {
+  private get place() {
     const { x, y, z, yaw } = this;
     return { x, y, z, yaw };
   }

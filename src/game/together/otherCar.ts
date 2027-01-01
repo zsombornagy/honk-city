@@ -12,7 +12,7 @@ import type { Vector } from '../../vehicles/planePhysics';
 import { wash } from '../../vehicles/splats';
 import { readSetup, tuned } from '../../vehicles/tuning';
 import { crashAt } from '../../vehicles/wreck';
-import { type MovingBody, outlineOf } from '../../world/motion';
+import { type MovingBody, outlineOf, wholeOf } from '../../world/motion';
 import type { GameContext } from '../context';
 import { Beacon } from './beacon';
 import { type Bumper, bumperOf } from './contact';
@@ -141,6 +141,10 @@ export class OtherCar {
   /** What people and other traffic can touch. */
   get outline(): MovingBody {
     return outlineOf(this.spec, this.moving);
+  }
+  /** From bumper to bumper, for people on foot. */
+  get whole(): MovingBody {
+    return wholeOf(this.spec, this.moving);
   }
 
   /** News. Late news about where it is does not count, and everything else is said again in the next message. */

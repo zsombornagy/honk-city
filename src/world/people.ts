@@ -209,7 +209,10 @@ export class People {
       p.mesh.visible = d < SIGHT[1];
       p.time += dt;
       // Whoever is out of sight in another town may stand still.
-      if (d > ASLEEP && p.state === 'walk') continue;
+      if (d > ASLEEP && p.state === 'walk') {
+        this.giveBack(p);
+        continue;
+      }
 
       // People always see a car coming and leap out of the way. Nobody gets hurt in Honk City.
       if (
@@ -305,11 +308,7 @@ export class People {
       p.body = this.free.pop();
       if (p.body) p.body.mesh.geometry = this.faces[p.face];
       p.does = undefined;
-    } else if (!near && p.body) {
-      p.body.mesh.visible = false;
-      this.free.push(p.body);
-      p.body = undefined;
-    }
+    } else if (!near) this.giveBack(p);
     if (!p.body) return;
     p.mesh.visible = false;
     const { mesh } = p.body,
@@ -344,6 +343,13 @@ export class People {
     p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
     // Whoever rolls over the ground has hands and feet everywhere.
     if (flat) mesh.position.y += Math.max(0, p.floor - p.body.lowest);
+  }
+  /** From now on the stiff one is enough. Somebody else may need the body. */
+  private giveBack(p: Walker) {
+    if (!p.body) return;
+    p.body.mesh.visible = false;
+    this.free.push(p.body);
+    p.body = undefined;
   }
   /** What somebody does at the moment, and how that looks. */
   private act(p: Walker, own: number, pace: number): [does: string, Pose] {

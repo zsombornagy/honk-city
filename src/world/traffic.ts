@@ -123,12 +123,14 @@ export class Traffic {
     return { a: into, b: meet, c: end, long: leg * 1.62, t: 0, fast: Math.sqrt(CALM * leg * 0.72) };
   }
   /** People agree before they are on a crossing and not in the middle of it. The one who is there first drives, and whoever would meet them waits at the line. */
-  private agree(d: CityDriver, left: number): number {
+  private agree(d: CityDriver, left: number, blocked: boolean): number {
     const { turn } = d;
     if (turn && Math.hypot(roadAt(turn.at[0]) - d.x, roadAt(turn.at[1]) - d.z) > BEND + 3 && !same(turn.at, d.to))
       d.turn = undefined;
-    if (d.turn) return Infinity;
     const line = left - BEND - 1.5;
+    // Whoever stands behind somebody cannot use it, and others can.
+    if (blocked && line > 0) d.turn = undefined;
+    if (d.turn || blocked) return Infinity;
     if (line > 3 + d.speed ** 2 / (2 * EASY)) return Infinity;
     const wish = { at: d.to, from: d.from, to: d.next };
     if (d.bold > 0 || this.list.every((o) => !o.turn || !same(o.turn.at, wish.at) || getAlong(o.turn, wish))) {
@@ -139,7 +141,7 @@ export class Traffic {
   }
   /** Where to steer to, and how fast one may be there. */
   private way(d: CityDriver): { aim: Point; fast: number } {
-    const look = 4 + d.speed * 0.45,
+    const look = 4 + Math.max(0, d.speed) * 0.45,
       { corner } = d;
     if (corner) {
       // On to the place of the curve that is nearest to the car
@@ -213,11 +215,12 @@ export class Traffic {
         const { aim, fast } = this.way(d);
         const line = this.lane(d, 0),
           left = (line.x - d.x) * line.dx + (line.z - d.z) * line.dz;
-        let want = Math.min(fast, d.behindAll(car, 6.5), d.corner ? Infinity : this.agree(d, left));
+        let want = d.behindAll(car, 6.5);
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
         for (const o of others) want = Math.min(want, d.behindAll(o, 6.5));
         d.bold = d.waiting > PATIENT ? BOLD : Math.max(0, d.bold - dt);
         if (!d.bold) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5));
+        want = Math.min(want, fast, d.corner ? Infinity : this.agree(d, left, want < 0.5));
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
         if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
         d.drive(aim, want, dt);

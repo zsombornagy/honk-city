@@ -319,7 +319,7 @@ export class CountryTraffic {
     const left = d.way > 0 ? d.edge.length - d.s : d.s;
     if (left < 6) this.turnOff(d);
     if (d.parked) return;
-    const aim = this.lane(d, 6 + d.speed * 0.35),
+    const aim = this.lane(d, 6 + Math.max(0, d.speed) * 0.35),
       turn = wrapAngle(Math.atan2(aim.x - d.x, aim.z - d.z) - d.yaw),
       later = this.lane(d, 10 + d.speed * 1.5),
       bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),

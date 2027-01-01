@@ -592,6 +592,29 @@ const other = await page.evaluate(() => {
 say('traffic', other);
 assert(other.dented && other.mine && other.whole);
 
+// People walk around every car, whoever drives it: police, a thief, and the cars of friends from bumper to bumper.
+const around = await page.evaluate(() => {
+  const { bench } = window,
+    { game } = bench,
+    [police] = game.police.police.cars,
+    { thief } = game.thief.thief.car ? game.thief : { thief: undefined },
+    was = [police.visible, thief.car.visible],
+    friend = bench.friend(),
+    { x, y, z } = bench.car,
+    at = (c) => game.carsInTheWay.find((o) => Math.hypot(o.x - c.x, o.z - c.z) < 0.5);
+  police.place(x + 12, z, 0, y);
+  thief.car.place(x - 12, z, 0, y);
+  police.visible = thief.car.visible = true;
+  friend.show({ x, z: z + 15 });
+  bench.game.together.before(0);
+  const seen = [police, thief.car, { x, z: z + 15 }].map((c) => !!at(c)?.long);
+  [police.visible, thief.car.visible] = was;
+  friend.leave();
+  return seen;
+});
+say('cars in the way of people', around);
+assert.deepEqual(around, [true, true, true]);
+
 // A bus is longer than its middle: its nose touches the car in front, its tail the one behind, and people jump in time.
 // The step before may have ended in the water, and the way back to the road takes a moment of real time.
 await page.waitForFunction(() => !window.bench.rescuing);
