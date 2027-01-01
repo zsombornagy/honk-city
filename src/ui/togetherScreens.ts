@@ -336,7 +336,7 @@ export function ballScreen(together: TogetherView, back: () => void, begin: () =
     h(
       'p',
       {},
-      'Two teams, two goals, and a ball as large as a car. Heavy cars push harder, fast ones are there first.',
+      'Two teams, two goals, and a ball as large as a car. Fast cars are there first, and long ones are good in front of the own goal.',
     ),
     h(
       'div',

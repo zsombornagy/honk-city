@@ -278,6 +278,41 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/together_room_computer.webp"><img src="screens/together_room_computer.webp" alt="Four in one room" width="520"></a> | <a href="screens/together_room_phone.webp"><img src="screens/together_room_phone.webp" alt="Four in one room" width="400"></a> | <a href="screens/together_room_upright.webp"><img src="screens/together_room_upright.webp" alt="Four in one room" width="150"></a> |
 | `together_room_computer` | `together_room_phone` | `together_room_upright` |
 
+### All games for a room
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_games_computer.webp"><img src="screens/together_games_computer.webp" alt="All games for a room" width="520"></a> | <a href="screens/together_games_phone.webp"><img src="screens/together_games_phone.webp" alt="All games for a room" width="400"></a> | <a href="screens/together_games_upright.webp"><img src="screens/together_games_upright.webp" alt="All games for a room" width="150"></a> |
+| `together_games_computer` | `together_games_phone` | `together_games_upright` |
+
+### Ball in the stadium: how it goes
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_ball_computer.webp"><img src="screens/together_ball_computer.webp" alt="Ball in the stadium: how it goes" width="520"></a> | <a href="screens/together_ball_phone.webp"><img src="screens/together_ball_phone.webp" alt="Ball in the stadium: how it goes" width="400"></a> | <a href="screens/together_ball_upright.webp"><img src="screens/together_ball_upright.webp" alt="Ball in the stadium: how it goes" width="150"></a> |
+| `together_ball_computer` | `together_ball_phone` | `together_ball_upright` |
+
+### Ball in the stadium: two against two
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_field_computer.webp"><img src="screens/together_field_computer.webp" alt="Ball in the stadium: two against two" width="520"></a> | <a href="screens/together_field_phone.webp"><img src="screens/together_field_phone.webp" alt="Ball in the stadium: two against two" width="400"></a> | <a href="screens/together_field_upright.webp"><img src="screens/together_field_upright.webp" alt="Ball in the stadium: two against two" width="150"></a> |
+| `together_field_computer` | `together_field_phone` | `together_field_upright` |
+
+### Tag: this player is "it"
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_tag_computer.webp"><img src="screens/together_tag_computer.webp" alt="Tag: this player is "it"" width="520"></a> | <a href="screens/together_tag_phone.webp"><img src="screens/together_tag_phone.webp" alt="Tag: this player is "it"" width="400"></a> | <a href="screens/together_tag_upright.webp"><img src="screens/together_tag_upright.webp" alt="Tag: this player is "it"" width="150"></a> |
+| `together_tag_computer` | `together_tag_phone` | `together_tag_upright` |
+
+### Hide and seek: the others hide, and one sees nothing
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_hide_computer.webp"><img src="screens/together_hide_computer.webp" alt="Hide and seek: the others hide, and one sees nothing" width="520"></a> | <a href="screens/together_hide_phone.webp"><img src="screens/together_hide_phone.webp" alt="Hide and seek: the others hide, and one sees nothing" width="400"></a> | <a href="screens/together_hide_upright.webp"><img src="screens/together_hide_upright.webp" alt="Hide and seek: the others hide, and one sees nothing" width="150"></a> |
+| `together_hide_computer` | `together_hide_phone` | `together_hide_upright` |
+
 ### Cops and robbers: how it goes
 
 | Computer | Phone | Phone, held upright |

@@ -42,6 +42,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Driving on the island](#driving-on-the-island)
 - [The coast, meadows and mist](#the-coast-meadows-and-mist)
 - [Bumpy Landing, the airport](#bumpy-landing-the-airport)
+- [The Rumble Bowl, the stadium](#the-rumble-bowl-the-stadium)
 - [The Kettle Express](#the-kettle-express)
 - [Surprises](#surprises)
 
@@ -2341,6 +2342,29 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![From the seat of the pilot](photos/fly_inside_dawn.webp)](photos/fly_inside_dawn.webp) | [![From the seat of the pilot](photos/fly_inside_day.webp)](photos/fly_inside_day.webp) | [![From the seat of the pilot](photos/fly_inside_evening.webp)](photos/fly_inside_evening.webp) | [![From the seat of the pilot](photos/fly_inside_night.webp)](photos/fly_inside_night.webp) |
 | `fly_inside_dawn` | `fly_inside_day` | `fly_inside_evening` | `fly_inside_night` |
+
+## The Rumble Bowl, the stadium
+
+### The gate of the stadium
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The gate of the stadium](photos/stadium_gate_dawn.webp)](photos/stadium_gate_dawn.webp) | [![The gate of the stadium](photos/stadium_gate_day.webp)](photos/stadium_gate_day.webp) | [![The gate of the stadium](photos/stadium_gate_evening.webp)](photos/stadium_gate_evening.webp) | [![The gate of the stadium](photos/stadium_gate_night.webp)](photos/stadium_gate_night.webp) |
+| `stadium_gate_dawn` | `stadium_gate_day` | `stadium_gate_evening` | `stadium_gate_night` |
+
+### The stadium from above
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The stadium from above](photos/stadium_above_dawn.webp)](photos/stadium_above_dawn.webp) | [![The stadium from above](photos/stadium_above_day.webp)](photos/stadium_above_day.webp) | [![The stadium from above](photos/stadium_above_evening.webp)](photos/stadium_above_evening.webp) | [![The stadium from above](photos/stadium_above_night.webp)](photos/stadium_above_night.webp) |
+| `stadium_above_dawn` | `stadium_above_day` | `stadium_above_evening` | `stadium_above_night` |
+
+### A ball as large as a car
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A ball as large as a car](photos/stadium_ball_dawn.webp)](photos/stadium_ball_dawn.webp) | [![A ball as large as a car](photos/stadium_ball_day.webp)](photos/stadium_ball_day.webp) | [![A ball as large as a car](photos/stadium_ball_evening.webp)](photos/stadium_ball_evening.webp) | [![A ball as large as a car](photos/stadium_ball_night.webp)](photos/stadium_ball_night.webp) |
+| `stadium_ball_dawn` | `stadium_ball_day` | `stadium_ball_evening` | `stadium_ball_night` |
 
 ## The Kettle Express
 

@@ -114,7 +114,7 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 - [x] Browser tests for them, and new pictures of the planes and the menus.
 - [x] Release.
 
-## 2.24.0 · Ball, tag and hide and seek
+## 2.24.0 · The Rumble Bowl (released)
 
 For two to four players in one room. What is missing of four, the computer can play.
 
@@ -128,8 +128,8 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] Code review: 9 findings.
 - [x] All 9 fixed.
 - [x] A last look of the review: 3 more, fixed as well.
-- [~] Playing together once more with all parts, and pictures.
-- [ ] Release.
+- [x] Playing together once more with all parts, and pictures.
+- [x] Release.
 
 ## 2.25.0 · The tuning shop
 
@@ -142,6 +142,7 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [ ] Gears: short ones start quickly and end early, long ones are slow to start and go on for ever.
 - [ ] Body: light breaks sooner and is pushed around, armoured is slow and pushes the others. And every car can be stretched into a limousine: very calm, and no bend is wide enough.
 - [ ] To look at: rims, stripes and stickers, neon light below, exhausts, a hat on the roof. They change nothing and cost little.
+- [ ] The weight also counts with the ball in the stadium: a heavy car pushes it harder.
 - [ ] Bars show before one buys what gets better and what gets worse, and a test drive is free. Each car keeps its own parts.
 - [ ] Others in the room see all of it. For races one can agree on cars without tuning.
 - [ ] A test drives every mix of parts around the same courses: none may win everywhere.
@@ -158,6 +159,7 @@ Said by players: the other cars do not drive like real ones, and the people coul
 - [ ] People: better bodies and clothes, a walk in which feet do not slide, hands and heads that move.
 - [ ] People with something to do: waiting for the bus, looking into windows, talking in pairs, sitting down, walking a dog, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
+- [ ] The big lamps of the stadium light up the field at night, and the audience jumps when there is a goal.
 - [ ] As fast as before: a hundred of them may not cost more time than today.
 - [ ] Code review, checks, release.
 
