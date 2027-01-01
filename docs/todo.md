@@ -127,7 +127,8 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] Documents and news.
 - [x] Code review: 9 findings.
 - [x] All 9 fixed.
-- [~] All browser tests again, a last look of the review, and pictures.
+- [x] A last look of the review: 3 more, fixed as well.
+- [~] Playing together once more with all parts, and pictures.
 - [ ] Release.
 
 ## 2.25.0 · The tuning shop

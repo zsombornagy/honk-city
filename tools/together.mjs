@@ -583,7 +583,8 @@ const tests = {
       );
       const [p, q, at] = [await a.me(), await b.me(), await ball(a)];
       assert.ok(Math.abs(apart(p, at) - apart(q, at)) < 2, 'one is nearer to the ball');
-      assert.deepEqual([(await a.see()).others[0].badge, (await b.see()).others[0].badge].sort(), ['🔴', '🔵'].sort());
+      const badges = async () => [(await a.see()).others[0].badge, (await b.see()).others[0].badge].sort();
+      await until('a sign over each car', async () => String(await badges()) === String(['🔴', '🔵'].sort()), 3);
     });
     await check('the ball is at the same place on both screens, whoever pushes it', async () => {
       await until('go', async () => (await b.match()).phase === 'run', 9);
@@ -648,6 +649,9 @@ const tests = {
         await until(`${n} goals`, async () => (await b.match())?.score[0] === n, 6);
       }
       await until('the end', async () => (await b.match())?.phase === 'over', 6);
+      await wait(0.3);
+      const more = [(await a.money()) - money[0], (await b.money()) - money[1]].sort((x, y) => x - y);
+      assert.deepEqual(more, [0, 25]);
       // Somebody goes on shooting while the result is shown: that is no goal of this game.
       await a.ask(() => {
         for (const t of document.querySelectorAll('.toast')) t.remove();
@@ -655,9 +659,6 @@ const tests = {
       });
       await until('the goal after the end', async () => (await a.toasts()).some((t) => /GOAL/.test(t)), 6);
       assert.ok(!(await a.toasts()).some((t) => /GOAL.*\d : \d/.test(t)), 'it says a score');
-      await wait(0.3);
-      const more = [(await a.money()) - money[0], (await b.money()) - money[1]].sort((x, y) => x - y);
-      assert.deepEqual(more, [0, 25]);
       await until('no game any more', async () => !(await a.match()), 12);
     });
     await check('the computer fills up the teams, and both screens show the same cars', async () => {
