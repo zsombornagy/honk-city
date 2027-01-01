@@ -9,7 +9,7 @@ import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
 const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
-if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 1 })) ? 0 : 1);
+if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
 const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 const failed = [];

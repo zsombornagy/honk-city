@@ -65,16 +65,16 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] From inside Flaming Fred and the muscle car one sees the road over the engine. Measured in all cars, and a test holds it.
 - [x] Code review, checks, release.
 
-## 2.22.3 · Take it with you
+## 2.22.3 · Take it with you (released)
 
 - [x] Save the progress to a file, and load it again, also on another computer. The coins are not easy to change in it.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
-## Now · Faster checks before a release
+## Faster checks before a release (done)
 
 - [x] Tests that only look at what happens do not draw the city: 6 seconds to start and not 47.
 - [x] Parts that do not need each other run side by side: one command for all.
-- [~] Find out why the graphics of the virtual machine get stuck.
+- [x] Find out why the graphics of the virtual machine get stuck: a fault in its driver, after much work on the graphics card. The tests do not use the card any more.
 
 ## 2.22.4 · Small faults
 
