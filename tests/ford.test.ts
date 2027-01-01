@@ -146,11 +146,21 @@ describe('the shallows', () => {
           const [x, z] = [p.x + Math.sin(a) * (half + 3), p.z + Math.cos(a) * (half + 3)],
             out = shore(x, z);
           if (out < 6 || out > 27 || land.roads.near(x, z, 3) || !land.roads.overAt(x, z, 5)) continue;
+          // The sand before the water is no water.
+          if (ground.height(x, z, -1) > SEA - 0.3) continue;
           seen++;
           expect(ground.surface(x, z, -1), `${x.toFixed(0)} ${z.toFixed(0)}`).not.toBe('ford');
         }
       }
     expect(seen).toBeGreaterThan(20);
+  });
+  it('are nowhere called water where the ground is dry', () => {
+    for (let x = -330; x < 330; x += 3)
+      for (let z = -330; z < 330; z += 3) {
+        const out = shore(x, z);
+        if (out < 4 || out > 9 || ground.surface(x, z, -1) !== 'water') continue;
+        expect(ground.height(x, z, -1), `${x} ${z}`).toBeLessThan(SEA);
+      }
   });
   it('end where they end everywhere, also at the mouth of the river', () => {
     let beyond = 0;

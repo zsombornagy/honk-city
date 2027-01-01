@@ -11,7 +11,7 @@ What every key, button and pedal does, and what there is to do. [controls.md](co
 | Gears | E up, Q down, Shift clutch | Gear stick or paddles, clutch pedal |
 | Horn, handbrake | H, Space | Buttons you choose |
 | Camera (also from inside the car) | C | A button you choose |
-| Fix the car after a crash | F | A button you choose, or the horn |
+| Fix the car after a crash (slower than 30 km/h) | F | A button you choose, or the horn |
 | Map | M, or click on the round map | A button you choose |
 | Back to the road, menu | R, Esc | Buttons you choose |
 

@@ -60,8 +60,9 @@ export function makeCityGround(layout: Layout) {
     surface(x: number, z: number): 'road' | 'grass' | 'water' | 'ford' {
       if (onRoad(x, z)) return 'road';
       const out = shore(x, z);
-      // Beside the low end of a bridge it is deep: no car fits below the deck.
-      if (out > WET_SAND.out) return out > SHALLOWS || land.lowBridge(x, z, SEA) ? 'water' : 'ford';
+      if (out > SHALLOWS) return 'water';
+      // Beside the low end of a bridge it is deep, because no car fits below the deck. But nobody swims on the sand before that.
+      if (out > WET_SAND.out) return seabed(out) < SEA - 0.3 && land.lowBridge(x, z, SEA) ? 'water' : 'ford';
       if (intoPond(x, z) > 0) return 'ford';
       const kind = blockAt(x, z);
       return kind && !BLOCK_KINDS[kind].green ? 'road' : 'grass';

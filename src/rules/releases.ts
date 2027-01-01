@@ -28,6 +28,7 @@ export const RELEASES: [Release, ...Release[]] = [
         icon: '🧭',
         text: 'The red arrows on the road are a choice in the settings now, and off at first. The round map shows the way.',
       },
+      { icon: '🔧', text: 'To fix the car you have to be slower than 30 km/h, and it brakes while it is being fixed.' },
       { icon: '⬆️', text: 'White arrows on the Whoosh Ring show that all its lanes go the same way.' },
     ],
   },

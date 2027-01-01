@@ -1083,7 +1083,11 @@ await check('whoever keeps the job keeps the pin that was just put on the map', 
   assert.match(await page.locator('.panel').textContent(), /Stop it/);
   // No: the job goes on, and the place is still there.
   await press('Escape');
-  assert.deepEqual(await pin(), put);
+  const kept = await pin();
+  assert.equal(kept[0], false);
+  // The map moves a pin to the next road, so it is not exactly where it was put.
+  for (const i of [1, 2])
+    assert(Math.abs(Number.parseFloat(kept[i]) - Number.parseFloat(put[i])) < 2, `${from} → ${put} → ${kept}`);
   assert(await page.evaluate(() => !!window.bench.job));
   await page.evaluate(() => {
     window.bench.endJob();

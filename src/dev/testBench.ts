@@ -260,7 +260,8 @@ export class TestBench {
     this.game.jobs.end('');
   }
   fix() {
-    this.game.player.repair();
+    // Also at full speed: robots only want a whole car.
+    this.game.player.startRepair();
   }
   get carIds() {
     return CAR_SPECS.map((c) => c.id);

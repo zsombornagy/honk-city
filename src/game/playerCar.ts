@@ -54,6 +54,9 @@ interface Hit {
   most?: number;
 }
 
+/** Metres a second: 30 km/h. Faster than that no car is mended. */
+const MEND_BELOW = 30 / 3.6;
+
 /** The car of the player: how it moves, what it hits, how it breaks and how it is mended. */
 export class PlayerCar {
   readonly physics: CarPhysics;
@@ -227,7 +230,8 @@ export class PlayerCar {
   // ---- Driving ----------------------------------------------------------------------------------
 
   drive(controls: CarInput, dt: number) {
-    if (this.broken || this.repairing) {
+    if (this.repairing) Object.assign(controls, { gas: 0, brake: 0, handbrake: true });
+    else if (this.broken) {
       controls.gas = 0;
       if (this.physics.speed > 1 && this.physics.gearbox.gear >= 0) controls.brake = Math.max(controls.brake, 0.25);
       else {
@@ -549,8 +553,16 @@ export class PlayerCar {
     const force = (speed - HARMLESS) * 0.8;
     if (force > 0) mesh.crash(crashAt(mesh.spec, yaw, { nx: -nx, nz: -nz }, force), vx, vz, this.around);
   }
-  /** One button mends everything, for free. */
+  /** One button mends everything, for free, but not while the car is racing along. */
   repair() {
+    if ((!this.damage && !this.gearWear) || this.repairing) return;
+    if (this.physics.speed > MEND_BELOW) {
+      this.game.hud.toast('🐢 Slow down to fix the car!', 'It has to be slower than 30 km/h.', false, 2);
+      return;
+    }
+    this.startRepair();
+  }
+  startRepair() {
     if ((!this.damage && !this.gearWear) || this.repairing) return;
     this.repairTime = REPAIR_SECONDS;
     this.game.sound.repair();

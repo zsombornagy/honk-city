@@ -267,14 +267,31 @@ export function bridgePiers(): Collider[] {
         return [wallBetween(p.x + p.rx * from, p.z + p.rz * from, p.x + p.rx * to, p.z + p.rz * to, r, foot - 3, top)];
       },
       both = (p: Station, from: number, to: number, r: number) => [-1, 1].flatMap((s) => leg(p, s * from, s * to, r)),
+      /** The legs of a wooden bridge lean outwards, so they are solid in pieces, each where it is drawn. */
+      leaning = (p: Station): Collider[] => {
+        const high = p.y - 0.6 - (land.open(p.x, p.z) - 2.5),
+          pieces = Math.ceil(high / 3),
+          out = (k: number) => edge * 0.9 + (edge * 0.1 + high * SPREAD) * (k / pieces);
+        return Array.from({ length: pieces }, (_, k) => k).flatMap((k) =>
+          [-1, 1].map((s) => {
+            const [a, b] = [s * out(k), s * out(k + 1)],
+              top = p.y - 0.6 - (high * k) / pieces;
+            return wallBetween(
+              p.x + p.rx * a,
+              p.z + p.rz * a,
+              p.x + p.rx * b,
+              p.z + p.rz * b,
+              0.25,
+              top - high / pieces,
+              Math.min(top, p.y - 1.6),
+            );
+          }),
+        );
+      },
       at = (t: number) => along(line, line[0].s + (line[line.length - 1].s - line[0].s) * t),
       masts = { cables: [0.5], towers: GATES, arch: [], stone: [], wood: [] }[style];
     return [
-      ...supports(bridge).flatMap((p) =>
-        style === 'wood'
-          ? both(p, edge * 0.9, edge + (p.y - land.open(p.x, p.z)) * SPREAD, 0.25)
-          : leg(p, -half, half, 0.85),
-      ),
+      ...supports(bridge).flatMap((p) => (style === 'wood' ? leaning(p) : leg(p, -half, half, 0.85))),
       ...masts.flatMap((t) => both(at(t), edge + 0.6, edge + 0.8, 0.8)),
     ];
   });

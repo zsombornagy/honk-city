@@ -101,7 +101,7 @@ flowchart LR
   be seen from behind too, where most players look from, although most crashes are at the front.
 - **Inside** (`Cockpit`): cracks in three steps, warning lights, a mirror and a sun visor that hang down, the bonnet in
   front of the windscreen, and an airbag.
-- **Repair:** `mend()` lets the pieces fly back before the whole car returns.
+- **Repair:** only below 30 km/h (`MEND_BELOW`), and the car stands on its handbrake until it is whole. Before, a button mended it at full speed, and a crash cost nothing. `mend()` lets the pieces fly back before the whole car returns.
 
 Traffic, police and the thief use the same code, but never break down. Traffic is whole again when nobody is near.
 

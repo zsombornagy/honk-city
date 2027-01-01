@@ -471,6 +471,37 @@ const gears = await page.evaluate(() => {
   bench.setGearMode('auto');
   return log;
 });
+// A broken car is mended at a walking pace, and it stands on its brakes meanwhile.
+const mending = await page.evaluate(() => {
+  const { bench } = window,
+    { player } = bench.game,
+    press = (speed) => {
+      bench.place(-219.4, -150, 0, speed);
+      player.damage = 0.5;
+      player.repair();
+      return bench.fixing;
+    },
+    log = { fast: press(40 / 3.6), said: document.querySelector('.toasts').textContent };
+  bench.clearToasts();
+  log.slow = press(28 / 3.6);
+  const from = bench.car.z;
+  // The gas pedal is pressed all the time.
+  bench.run(0.5, () => ({ gas: 1 }), false);
+  log.half = bench.car.speed * 3.6;
+  bench.run(0.8, () => ({ gas: 1 }), false);
+  log.still = bench.fixing ? bench.car.speed * 3.6 : -1;
+  log.metres = bench.car.z - from;
+  bench.run(3, () => ({ gas: 0 }), false);
+  log.whole = bench.damage === 0 && !bench.fixing;
+  return log;
+});
+say('mending', mending);
+assert(!mending.fast && /30 km/.test(mending.said), 'nobody mends a car at 40 km/h, and is told why');
+assert(mending.slow && mending.whole, 'below 30 km/h it is mended');
+assert(
+  mending.half < 20 && mending.still >= 0 && mending.still < 5 && mending.metres < 10,
+  'the car brakes while it is being mended',
+);
 say('gears', gears);
 assert(gears.careful === 0 && gears.crunches >= 6 && gears.crunches <= 9 && gears.after === 0);
 assert(gears.button?.includes('Fix') && gears.mended, 'worn gears can be mended');
