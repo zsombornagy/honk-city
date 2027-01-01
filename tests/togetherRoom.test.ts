@@ -481,4 +481,19 @@ describe('a game without a room', () => {
       drive(host, 1);
     }
   });
+  it('a derby of somebody else goes on while this computer paints no pictures', () => {
+    const host = computer(),
+      friend = new Friend(host.together),
+      alive = (seconds: number) => {
+        for (let t = 0; t < seconds; t += LOOK) {
+          friend.show({});
+          pass(LOOK);
+        }
+      };
+    alive(0.3);
+    friend.say({ kind: 'wish', wish: 'derby', course: '', rules: [6, 1, 0, 0], without: [0], about: 0 });
+    alive(READY + 3);
+    expect(host.match).toMatchObject({ phase: 'run', players: [1], list: [] });
+    expect(host.together.bots.fighters).toHaveLength(5);
+  });
 });

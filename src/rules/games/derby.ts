@@ -25,10 +25,24 @@ class DerbyReferee extends GameReferee {
   override get clock() {
     return this.state.total;
   }
+  /** The computer is always there to fight against. */
+  override get least() {
+    return derbyBots(this.state).length ? 1 : undefined;
+  }
+  /** Only one is left. They have won, but only if they have beaten somebody: two who begin, and one leaves at once, is no derby. */
+  override abandoned(dt: number, all: readonly Contender[]) {
+    if (this.state.phase === 'run' && this.state.list.length && all.length)
+      this.look(dt, all, { goals: [0, 0], bots: [] });
+    else this.stop();
+  }
   /** `list` is the order in which they end: who has won comes first, and who was out first is the last one. Until it is over only those are in it who are out. */
   look(dt: number, all: readonly Contender[], { bots }: Scene) {
     const { state } = this,
-      fighters = [...all.map(({ id, damage }) => ({ id, damage })), ...bots],
+      fighters = [
+        ...all.map(({ id, damage }) => ({ id, damage })),
+        // Whoever has not been heard of yet still drives.
+        ...derbyBots(state).map((id) => bots.find((b) => b.id === id) ?? { id, damage: 0 }),
+      ],
       out = (id: number) => state.list.some(([who]) => who === id);
     state.clock = Math.max(0, state.clock - dt);
     const lasted = Math.round(state.total - state.clock);
@@ -43,8 +57,11 @@ class DerbyReferee extends GameReferee {
   }
 }
 
-/** How many cars are in it, with those of the computer. */
-export const derbyCars = (state: MatchState): number => state.players.length + derbyBots(state).length;
+/** How many cars are in it, with those of the computer, and with those who were out and have left. */
+export const derbyCars = (state: MatchState): number =>
+  state.players.length +
+  derbyBots(state).length +
+  state.list.filter(([id]) => id < FIRST_BOT && !state.players.includes(id)).length;
 /** The place of somebody when it is over, or when they are out: 1 has won. */
 export function derbyPlace(state: MatchState, id: number): number | undefined {
   const { list, phase } = state,

@@ -236,6 +236,7 @@ export class Game implements GameContext {
           };
         },
         waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
+        away: () => this.together.match.arena,
         tell: (message) => this.together.tell(message),
       },
       city.island.audience,

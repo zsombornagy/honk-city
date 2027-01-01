@@ -17,6 +17,8 @@ export interface BallWorld {
   waits(): boolean;
   /** The game with the ball, if there is one: its number, and whether goals count now. */
   match(): { id: number; counts: boolean; plays: boolean } | undefined;
+  /** Something else is going on in the stadium, and nobody wants a ball there. */
+  away(): boolean;
   tell(message: BallMessage): void;
 }
 const STEP = 1 / 120;
@@ -103,6 +105,12 @@ export class StadiumBall {
         this.watched && !player.ride && match?.plays !== false
           ? { ...player.outline, vy: player.physics.airborne ? player.physics.vy : 0, mass: player.spec.mass }
           : undefined;
+    if (world.away()) {
+      this.ball.reset();
+      this.cheers = 0;
+      this.mesh.visible = false;
+      return;
+    }
     this.quiet -= dt;
     if (match?.counts && match.id !== this.base.id) this.base = { id: match.id, goals: [...this.goals] };
     if (world.waits()) {

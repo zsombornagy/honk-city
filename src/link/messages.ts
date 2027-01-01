@@ -82,7 +82,7 @@ export interface PoliceState {
 export interface PushMessage {
   kind: 'push';
   to: number;
-  what: 'city' | 'country' | 'police' | 'bot';
+  what: 'city' | 'country' | 'police' | 'bot' | 'roof';
   number: number;
   /** Two parts of the speed, and the spin. */
   slide: number[];
@@ -191,7 +191,7 @@ export interface WishMessage {
   rules: readonly number[];
   /** Those who go on driving around and are not asked. */
   without: readonly number[];
-  /** An answer: the number of the game that was asked without: [], about. Another one may have begun on the way. */
+  /** An answer: the number of the game that was asked about. Another one may have begun on the way. */
   about: number;
 }
 /**
@@ -344,7 +344,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     train: TRAIN,
   },
   police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
-  push: { to: count, what: oneOf('city', 'country', 'police', 'bot'), number: count, slide: SLIDE, harm: part },
+  push: { to: count, what: oneOf('city', 'country', 'police', 'bot', 'roof'), number: count, slide: SLIDE, harm: part },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   ball: {
     t: seconds,

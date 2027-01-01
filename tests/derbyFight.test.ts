@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BotCars } from '../src/game/together/botCars';
+import { Bumps } from '../src/game/together/bumps';
 import { DerbyGame } from '../src/game/together/games/derbyGame';
 import { LONGEST_DERBY } from '../src/rules/games/derby';
 import { type Contender, READY } from '../src/rules/games/game';
@@ -94,5 +95,100 @@ describe('cars of the computer in the arena', () => {
     expect(seconds).toBeLessThan(130);
     // And nobody only stands at a wall.
     expect(still / seconds).toBeLessThan(0.35);
+  });
+});
+
+const FAR = { x: 0, y: 0, z: 0, vx: 0, vz: 0, r: 1 };
+describe('hits on a car of the computer', () => {
+  /** One that stands in the middle of the arena, and a player who comes down on its roof. */
+  function above() {
+    const game = {
+        ...{ ground, obstacles: walls, time: 0, stage: { scene: new Group() } },
+        effects: { puffs: { add: nothing } },
+        sound: { crash: nothing },
+      },
+      physics = { x: FIELD.x, y: FIELD.y + 1.5, z: FIELD.z, vx: 0, vz: 0, vy: -5, yaw: 0, airborne: true },
+      bounceOff = vi.fn(),
+      bots = new BotCars(game as never, { physics, around: {}, ride: undefined, bounceOff, chaseBody: FAR } as never),
+      seat = {
+        id: 100,
+        model: 'bean',
+        paint: 1,
+        icon: '',
+        start: { x: FIELD.x, y: FIELD.y, z: FIELD.z, yaw: 0 },
+      } as const,
+      news = { leads: false, waits: false, fights: true, others: [], think: () => ({ to: seat.start, speed: 0 }) };
+    bots.fill([seat], 1);
+    bots.update(DT, 1, news);
+    return { bots, seat, bounceOff };
+  }
+  it('tells the one who drives it that somebody is on the roof, and that is no push', () => {
+    const { bots } = above(),
+      [push] = bots.bump(DT, 1, false, true);
+    expect(push).toMatchObject({ what: 'roof', number: 0, to: 1 });
+    expect(push.harm).toBeGreaterThan(0.1);
+    const there = above().bots,
+      [{ car }] = (there as unknown as { bots: { car: { speed: number } }[] }).bots;
+    car.speed = 15;
+    there.pushed(push, true);
+    expect(car.speed).toBe(15);
+    expect(there.fighters[0].damage).toBeCloseTo(push.harm);
+  });
+  it('do not count from somebody who is out or only looks on', () => {
+    const { bots, bounceOff } = above();
+    expect(bots.bump(DT, undefined, true, false)).toEqual([]);
+    expect(bounceOff).not.toHaveBeenCalled();
+    bots.pushed({ kind: 'push', to: 0, what: 'bot', number: 0, slide: [0, 0, 0], harm: 0.5 }, false);
+    expect(bots.fighters[0].damage).toBe(0);
+  });
+  it('are forgotten in the next game', () => {
+    const { bots, seat } = above();
+    bots.pushed({ kind: 'push', to: 0, what: 'bot', number: 0, slide: [0, 0, 0], harm: 1 }, true);
+    bots.fill([seat], 1);
+    expect(bots.fighters[0].damage).toBe(1);
+    bots.fill([seat], 2);
+    expect(bots.fighters[0].damage).toBe(0);
+  });
+});
+
+describe('whom the cars of the computer go for', () => {
+  it('is nobody any more when they are broken themselves', () => {
+    const view = new DerbyGame({ world: { me: 0 } } as never),
+      { state } = new Match(1, 'derby', [0], () => 0, '', [], { rules: [6, 1] }),
+      at = (id: number, x: number, damage = 0) => ({
+        id,
+        damage,
+        x: FIELD.x + x,
+        y: FIELD.y,
+        z: FIELD.z,
+        yaw: 0,
+        vx: 0,
+        vz: 0,
+      }),
+      me = { ...at(0, 0), speed: 0 },
+      far = at(103, 60);
+    state.phase = 'run';
+    const look = (bots: ReturnType<typeof at>[], who: number) =>
+      view.drive(state, bots[who], { ball: {} as never, people: [me], bots });
+    // Two go for the player, and the third one for somebody else.
+    const fit = [at(100, 12), at(101, -12), at(102, 30), far];
+    expect(look(fit, 0).to.x).toBeLessThan(FIELD.x + 12);
+    look(fit, 1);
+    const broken = [at(100, 12, 1), at(101, -12, 1), at(102, 30), far];
+    look(broken, 0);
+    look(broken, 1);
+    expect(look(broken, 2).to.x).toBeCloseTo(FIELD.x, 0);
+  });
+});
+
+describe('two players who touch in a derby', () => {
+  it('are not hurt by somebody who is out', () => {
+    const hitPlayer = vi.fn(),
+      bumps = new Bumps({ ride: undefined, hitPlayer } as never),
+      hit = { kind: 'hit', to: 0, vx: 1, vz: 0, nx: 1, nz: 0, speed: 20 } as const;
+    bumps.receive(1, hit, 1, true);
+    expect(hitPlayer).toHaveBeenLastCalledWith(expect.objectContaining({ harmless: true, vx: 1 }));
+    bumps.receive(1, hit, 5);
+    expect(hitPlayer).toHaveBeenLastCalledWith(expect.objectContaining({ harmless: false }));
   });
 });

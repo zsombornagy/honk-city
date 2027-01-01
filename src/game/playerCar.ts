@@ -384,7 +384,8 @@ export class PlayerCar {
     if (this.broken || this.repairing) return;
     sound.grind();
     this.game.input.rumble(0.3, 0.8, 0.2);
-    if (this.tough) return;
+    // In the derby only hits count.
+    if (this.tough || this.fights) return;
     this.gearWear += GEAR_WEAR;
     if (this.gearWear < 1) {
       const often = this.gearsWorn;
@@ -536,14 +537,22 @@ export class PlayerCar {
     c.vz += nz * into * 1.25;
     this.bump({ speed: into, nx, nz, harm: 0.7 });
   }
-  /** The car of another player. Each computer pushes only its own car: `vx` and `vz` are what this one gets. */
-  hitPlayer({ nx, nz, depth, vx, vz, speed }: Contact & { vx: number; vz: number; speed: number }) {
+  /** The car of another player. Each computer pushes only its own car: `vx` and `vz` are what this one gets. `harmless` is somebody who is out of the derby. */
+  hitPlayer({
+    nx,
+    nz,
+    depth,
+    vx,
+    vz,
+    speed,
+    harmless,
+  }: Contact & { vx: number; vz: number; speed: number; harmless?: boolean }) {
     const c = this.physics;
     c.x += nx * depth;
     c.z += nz * depth;
     c.vx += vx;
     c.vz += vz;
-    this.bump({ speed, nx, nz, harm: 0.5, car: true });
+    this.bump({ speed, nx, nz, harm: harmless ? 0 : 0.5, car: true });
   }
   /** Police or thief; returns how fast they hit each other. Being hit from behind makes the car faster only if `pushes`. */
   hitChaser(hit: ChaseContact | undefined, harm: number, pushes = true): number {
@@ -606,9 +615,9 @@ export class PlayerCar {
     this.mesh.crash(crash, c.vx, c.vz, this.around);
     const { damage } = this.spec.crash,
       hurts = car ? derbyHarm(speed, c.yaw, nx, nz, damage) : (speed - HARMLESS) * damage * WALL_HARM,
-      // The cars of the computer are spared for the same moment.
-      broken = !this.fights ? crash.harm : this.spared > 0 ? 0 : hurts;
-    if (this.fights && broken > 0) this.spared = SPARED;
+      // The cars of the computer are spared for the same moment. A wall spares nobody, or one would be safe beside it.
+      broken = !this.fights ? crash.harm : car && this.spared > 0 ? 0 : hurts;
+    if (this.fights && car && broken > 0) this.spared = SPARED;
     this.damage = Math.max(before, Math.min(most, before + broken));
     this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
     effects.debris.burst(

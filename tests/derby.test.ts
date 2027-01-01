@@ -116,6 +116,44 @@ describe('the demolition derby', () => {
       for (const b of places.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(15);
     }
   });
+  it('goes on with the computer when the others leave, and with a result', () => {
+    const { state, hurt, look } = derby([0, 1]);
+    hurt.set(1, 1);
+    look(1);
+    // Out, and then gone
+    hurt.delete(1);
+    look(1);
+    expect(state.phase).toBe('run');
+    expect(derbyCars(state)).toBe(8);
+    hurt.set(0, 1);
+    look(1);
+    expect(state.phase).toBe('over');
+    expect([derbyPlace(state, 0), derbyPlace(state, 1)]).toEqual([7, 8]);
+    expect(prize(state, 0)).toBe(5);
+  });
+  it('ends with a result for whoever is left without the computer, but not when nobody was beaten', () => {
+    const three = derby([0, 1, 2], false);
+    three.hurt.set(0, 1);
+    three.look(1);
+    three.hurt.delete(1);
+    three.look(1);
+    expect(three.state).toMatchObject({
+      phase: 'over',
+      list: [
+        [2, 2],
+        [0, 1],
+      ].map(([id]) => [id, expect.any(Number)]),
+    });
+    const two = derby([0, 1], false);
+    two.hurt.delete(1);
+    two.look(1);
+    expect(two.state.phase).toBe('ended');
+  });
+  it('is not over because nobody has told yet how the cars of the computer are', () => {
+    const match = new Match(1, 'derby', [0], () => 0, '', [], { rules: [6, 1] });
+    for (let t = 0; t < READY + 2; t += 0.1) match.update(0.1, [contender(0, 0)]);
+    expect(match.state.phase).toBe('run');
+  });
 });
 
 describe('a hit in the derby', () => {
@@ -162,15 +200,22 @@ describe('a driver of the computer in the derby', () => {
     const hurt = { ...me, damage: 0.9 },
       crowd = [hurt, other, rival(2, 40, 5), rival(3, 40, -5)];
     expect(derbyMove(hurt, other, crowd).to.x).toBeLessThan(hurt.x);
-    // But the last two fight, or nobody would ever win.
+    // But when everybody is, nobody hides.
+    const weak = crowd.map((c) => ({ ...c, damage: 0.9 }));
+    expect(derbyMove(hurt, weak[1], weak).to.x).toBeGreaterThan(hurt.x);
+    // And the last two fight, or nobody would ever win.
     expect(derbyMove(hurt, other, [hurt, other]).to.x).toBeGreaterThan(hurt.x);
   });
-  it('breaks off when two drive around each other, and only one of them does', () => {
-    const a = { ...rival(100, 20, -6), vx: 12, yaw: Math.PI / 2 },
-      b = { ...rival(101, 20, 6), vx: -12, yaw: -Math.PI / 2 },
-      middle = { x: FIELD.x, z: FIELD.z };
-    expect(derbyMove(a, b, [a, b]).to).toEqual(middle);
-    expect(derbyMove(b, a, [a, b]).to).not.toEqual(middle);
+  it('takes a new run-up from the middle now and then, and never two at the same moment', () => {
+    const a = { ...rival(100, 20, -16), yaw: 0 },
+      b = { ...rival(101, 20, 16), yaw: 0 },
+      turns = (me: typeof a, other: typeof a, clock: number) => {
+        const { to } = derbyMove(me, other, [a, b], clock);
+        return to.x === FIELD.x && to.z === FIELD.z;
+      },
+      seconds = Array.from({ length: 200 }, (_, i) => i / 5);
+    expect(seconds.filter((t) => turns(a, b, t)).length).toBeGreaterThan(20);
+    expect(seconds.filter((t) => turns(a, b, t) && turns(b, a, t))).toEqual([]);
   });
   it('never wants to go into a wall', () => {
     for (let i = 0; i < 400; i++) {

@@ -122,8 +122,10 @@ export class DerbyGame extends GameView {
   override drive(state: MatchState, bot: BotAt, { people, bots }: BotScene) {
     const all: Rival[] = [...people, ...bots].filter(({ id }) => !state.list.some(([who]) => who === id));
     this.hunts.delete(bot.id);
-    const rival = state.phase === 'run' ? pickRival(bot, all, [...this.hunts.values()]) : undefined;
+    // Nobody is hunted any more by those who are broken themselves.
+    for (const { id, damage } of bots) if (damage >= 1) this.hunts.delete(id);
+    const rival = state.phase === 'run' && bot.damage < 1 ? pickRival(bot, all, [...this.hunts.values()]) : undefined;
     if (rival) this.hunts.set(bot.id, rival.id);
-    return derbyMove(bot, rival, all);
+    return derbyMove(bot, rival, all, state.clock);
   }
 }

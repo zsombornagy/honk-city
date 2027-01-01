@@ -36,15 +36,21 @@ export class Bumps {
   forget(id: number) {
     this.last.delete(id);
   }
-  /** After the own car has moved. Returns what the others have to hear. */
-  update(now: number, me: number, others: readonly [number, OtherCar][], fights = false): HitMessage[] {
+  /** After the own car has moved. Returns what the others have to hear. While a derby runs `fights` says who is still in it. */
+  update(
+    now: number,
+    me: number,
+    others: readonly [number, OtherCar][],
+    fights?: (id: number) => boolean,
+  ): HitMessage[] {
     const { player } = this,
       before = new Map(this.before);
     this.before.clear();
     if (player.ride) return [];
     const news: HitMessage[] = [];
     for (const [id, other] of others) {
-      if (fights && landsOn(player.physics, other.body) && this.isNew(id, now)) {
+      const both = !!fights?.(me) && fights(id);
+      if (both && landsOn(player.physics, other.body) && this.isNew(id, now)) {
         player.bounceOff();
         news.push({ kind: 'hit', to: id, vx: 0, vz: 0, nx: 0, nz: 0, speed: ROOF });
         continue;
@@ -66,14 +72,15 @@ export class Bumps {
         depth: hit.depth * (other.paused ? 1 : SHARE),
         ...(fresh ? mine : { vx: 0, vz: 0 }),
         speed: fresh ? speed : 0,
+        harmless: !!fights && !both,
       });
       if (fresh) news.push({ kind: 'hit', to: id, ...theirs, nx: -nx, nz: -nz, speed });
     }
     return news;
   }
   /** Another computer has noticed it first. */
-  receive(from: number, hit: HitMessage, now: number) {
-    if (!this.player.ride && this.isNew(from, now)) this.player.hitPlayer({ ...hit, depth: 0 });
+  receive(from: number, hit: HitMessage, now: number, harmless = false) {
+    if (!this.player.ride && this.isNew(from, now)) this.player.hitPlayer({ ...hit, depth: 0, harmless });
   }
   /** Not the one that was counted a moment ago. */
   private isNew(id: number, now: number) {

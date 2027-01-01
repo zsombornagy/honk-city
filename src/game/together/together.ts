@@ -92,7 +92,7 @@ export class Together implements TogetherView, GamesView {
   private readonly bumps: Bumps;
   private readonly world: SharedWorld;
   private readonly squads: OthersPolice;
-  private readonly bots: BotCars;
+  readonly bots: BotCars;
   private readonly beacon = new Beacon();
   /** On the computer that has opened the room, and for a game alone. */
   private referee?: Referee;
@@ -358,12 +358,13 @@ export class Together implements TogetherView, GamesView {
         break;
       case 'push':
         if (message.what === 'police') parts.police.police.cars[message.number]?.pushAside(message.slide);
-        else if (message.what === 'bot') this.bots.pushed(message);
+        else if (message.what === 'bot' || message.what === 'roof')
+          this.bots.pushed(message, this.match.fighting(from));
         else world.pushed(message);
         break;
       case 'hit':
         // Whoever has a menu open stands like a rock.
-        if (!players.resting) this.bumps.receive(from, message, now);
+        if (!players.resting) this.bumps.receive(from, message, now, this.match.fights && !this.match.fighting(from));
         break;
       case 'bots':
         if (from === players.leader) this.bots.receive(from, message, now);
@@ -435,7 +436,13 @@ export class Together implements TogetherView, GamesView {
       { player, police } = this.parts;
     police.giveWay(this.near);
     for (const push of this.squads.bump(dt)) this.send(push);
-    for (const hit of this.bumps.update(now, players.me, players.driving, this.match.fights)) this.send(hit);
+    for (const hit of this.bumps.update(
+      now,
+      players.me,
+      players.driving,
+      this.match.fights ? (id) => this.match.fighting(id) : undefined,
+    ))
+      this.send(hit);
     for (const push of world.pushes(players.leader)) this.send(push);
     this.beacon.put(this.match.badgeOf(players.me) === '🚓' && !player.ride ? player.mesh : undefined);
     this.beacon.flash(this.game.time);
@@ -469,7 +476,6 @@ export class Together implements TogetherView, GamesView {
   private driveBots(dt: number, now: number) {
     const { players, bots, parts, match } = this,
       { state } = match;
-    bots.fill(match.bots);
     if (!state || !match.bots.length) return;
     const people = state.players.flatMap((id) => {
         const { physics: c, velocity, damage } = parts.player;
@@ -485,7 +491,7 @@ export class Together implements TogetherView, GamesView {
         think: (bot, all) => match.drive(bot, { ball: parts.ball.state, people, bots: all }),
       });
     if (news) this.send(news);
-    for (const push of bots.bump(dt, players.leader, this.leads)) this.send(push);
+    for (const push of bots.bump(dt, players.leader, this.leads, match.fighting(players.me))) this.send(push);
   }
   private sendCar(now: number, braking: boolean) {
     const { resting } = this.players;
@@ -536,6 +542,8 @@ export class Together implements TogetherView, GamesView {
     // Before, because the last message speaks of names as well.
     players.roster = state.cars;
     match.receive(state);
+    // Not only with the next picture: the referee has to know them also when this computer paints none.
+    this.bots.fill(match.bots, state.id);
     players.roster = match.state?.cars ?? [];
   }
   private get contenders(): Contender[] {

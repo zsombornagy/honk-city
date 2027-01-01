@@ -34,13 +34,15 @@ export interface Rival extends Point {
   /** 0 is as good as new, and 1 is out. */
   damage: number;
 }
+/** In seconds. */
+const RUN_UP = { every: 11, lasts: 2.2 };
 const FULL = 21,
   TURNS = 11;
 /** More than so many do not go for the same one: whoever plays against the computer would otherwise have all of them at once. */
 const AT_ONCE = 2;
-/** With so much damage one rather gets away, unless somebody is right there. But with fewer others than `CROWD` one fights, or the last two would only run away from each other. */
+/** With so much damage one rather gets away, unless somebody is right there. But only while at least `FIT` others are better off: if all who are left hide in a corner each, nobody ever wins. */
 const CAREFUL = 0.72,
-  CROWD = 3;
+  FIT = 2;
 const onField = ({ x, z }: Point, margin = 7): Point => ({
   x: clamp(x, FIELD.x - FIELD.length + margin, FIELD.x + FIELD.length - margin),
   z: clamp(z, FIELD.z - FIELD.width + margin, FIELD.z + FIELD.width - margin),
@@ -58,12 +60,17 @@ export function pickRival<T extends Rival>(
     cost = (r: Rival) => metres(me, r) - r.damage * 30;
   return (free.length ? free : others).reduce<T | undefined>((a, b) => (!a || cost(b) < cost(a) ? b : a), undefined);
 }
-/** Where to drive now, and how fast. */
-export function derbyMove(me: Rival & { yaw: number }, rival: Rival | undefined, all: readonly Rival[]): Move {
+/** Where to drive now, and how fast. `clock` are the seconds of the game. */
+export function derbyMove(
+  me: Rival & { yaw: number },
+  rival: Rival | undefined,
+  all: readonly Rival[],
+  clock = 0,
+): Move {
   if (!rival) return { to: { x: FIELD.x, z: FIELD.z }, speed: 0 };
   const far = metres(me, rival),
     others = all.filter((r) => r.id !== me.id && r.damage < 1);
-  if (me.damage > CAREFUL && far > 14 && others.length >= CROWD) {
+  if (me.damage > CAREFUL && far > 14 && others.filter((r) => r.damage <= CAREFUL).length >= FIT) {
     // Away from the middle of all others, along the wall
     const x = others.reduce((sum, r) => sum + r.x, 0) / others.length,
       z = others.reduce((sum, r) => sum + r.z, 0) / others.length;
@@ -72,9 +79,8 @@ export function derbyMove(me: Rival & { yaw: number }, rival: Rival | undefined,
   // Behind somebody who is as fast there is nothing to win, and two who do that to each other drive in a circle for ever. So both turn to the middle, and there they meet.
   const away = ((rival.x - me.x) * rival.vx + (rival.z - me.z) * rival.vz) / Math.max(1, far);
   if (away > FULL * 0.6 && metres(me, FIELD) > 8) return { to: { x: FIELD.x, z: FIELD.z }, speed: FULL };
-  // Two who drive around each other and come no nearer: one of them has to break off, and always the same one, or they would do it together and begin again.
-  const nearer = away - ((rival.x - me.x) * me.vx + (rival.z - me.z) * me.vz) / Math.max(1, far);
-  if (me.id < rival.id && far > 6 && far < 25 && Math.abs(nearer) < 4 && Math.hypot(rival.vx, rival.vz) > 5)
+  // And from time to time everybody takes a new run-up from the middle, each at another moment. Without that two cars can find a way around each other on which they never meet.
+  if (far > 9 && (clock + me.id * 3.7) % RUN_UP.every < RUN_UP.lasts)
     return { to: { x: FIELD.x, z: FIELD.z }, speed: FULL };
   // To where the other one is about to be: that hits the side and not the tail.
   const soon = Math.min(1.3, far / FULL),

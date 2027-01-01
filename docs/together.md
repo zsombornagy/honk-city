@@ -542,8 +542,10 @@ Everybody against everybody in the stadium (`src/rules/games/derby.ts`, `derbyGa
 2. How much a hit breaks is the same rule for all (`derbyHarm`): the nose is strong and the side is soft, a wall does nearly nothing, and somebody on the roof hurts the most. After a hit nothing counts for a moment (`SPARED`), or one tangle would
    be the end of a car. One hit has an upper limit as well.
 3. `list` in the state is the order in which cars went out, the last one first. When only the computer still drives it is over, because nobody wants to watch that.
-4. Who is out is brought to the gate after a few seconds, with a whole car, and can drive wherever they want.
-5. The drivers of the computer (`derbyDriver.ts`) go for the nearest, and at most two for the same one. How long a derby lasts was not guessed but measured: `tests/derbyFight.test.ts` lets them fight without pictures.
+4. Who is out is brought to the gate after a few seconds, with a whole car, and can drive wherever they want. Also back into the arena, but there their car breaks nothing any more (`MatchPlay.fighting`): they can push, and not decide who wins.
+   Somebody who leaves the room after being out keeps the place.
+5. The ball is away as long as a derby runs (`MatchPlay.arena`).
+6. The drivers of the computer (`derbyDriver.ts`) go for the nearest, and at most two for the same one. Whoever is nearly broken hides, but only while two others are fit: once four of them sat in four corners and waited for the end. And now and then each takes a new run-up from the middle, by the clock. How long a derby lasts was not guessed but measured: `tests/derbyFight.test.ts` lets them fight without pictures.
 
 ## Tag, and hide and seek
 

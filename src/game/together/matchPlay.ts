@@ -79,6 +79,15 @@ export class MatchPlay {
   get fights(): boolean {
     return !!this.view?.fights && this.state?.phase === 'run';
   }
+  /** This one is still in it. Whoever is out, or only looks on, can neither break a car nor help anybody. */
+  fighting(id: number): boolean {
+    const { state } = this;
+    return !!state && this.fights && state.players.includes(id) && !state.list.some(([who]) => who === id);
+  }
+  /** The stadium is an arena now, for everybody in the room. There is no place for a ball in it. */
+  get arena(): boolean {
+    return this.going && !!this.view?.fights;
+  }
   badgeOf(id: number): string {
     const { state, view } = this;
     return state && view && this.going && state.players.includes(id) ? view.badge(state, id) : '';

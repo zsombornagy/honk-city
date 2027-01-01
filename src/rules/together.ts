@@ -108,7 +108,7 @@ export class Match {
       state.clock -= dt;
       if (state.clock <= 0) rules.next();
       // A result is still shown to somebody who is left alone. Before that there is no game without others.
-    } else if (state.players.length < this.least || !rules.enough) rules.abandoned(dt, all);
+    } else if (state.players.length < (rules.least ?? this.least) || !rules.enough) rules.abandoned(dt, all);
     else if (rules.turns && !state.players.includes(state.robber)) rules.next();
     else if (state.phase === 'run') rules.look(dt, all, scene);
     else this.wait(dt, all, scene);

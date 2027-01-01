@@ -181,7 +181,15 @@ const derby = await page.evaluate(async () => {
   log.whole = player.damage;
   player.repair();
   player.crash({ speed: 20, nx: 1, nz: 0, car: true });
+  // A wall spares nobody from the next hit, and the gearbox is no reason to be out.
+  player.damage = player.spared = 0;
+  player.crash({ speed: 7, nx: 0, nz: 1 });
+  log.wall = player.damage;
+  player.crash({ speed: 20, nx: 1, nz: 0, car: true });
   log.hurt = player.damage;
+  for (let i = 0; i < 12; i++) player.wearGears();
+  log.gears = player.damage === log.hurt;
+  log.ball = bench.game.ball.mesh.visible;
   player.repair();
   await drive(1.5);
   log.mended = player.damage < log.hurt;
@@ -207,6 +215,8 @@ const derby = await page.evaluate(async () => {
 });
 console.log('derby', JSON.stringify(derby));
 assert(derby.runs && derby.bots === 5 && derby.whole === 0, 'the computer fills the arena up to six');
+assert(derby.wall < 0.05 && derby.gears, 'walls do nearly nothing, and the gearbox nothing');
+assert(!derby.ball, 'no ball in the arena');
 assert(derby.hurt > 0.1 && derby.hurt < 0.6 && !derby.mended, 'a hit hurts, and nobody mends a car in the derby');
 assert(derby.offers === 0, 'and nothing offers to mend it');
 assert(derby.out, 'a broken car of the computer is out');

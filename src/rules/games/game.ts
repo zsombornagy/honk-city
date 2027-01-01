@@ -125,6 +125,10 @@ export abstract class GameReferee {
   get enough() {
     return true;
   }
+  /** With fewer players than this it is no game any more. Usually that depends on how many have begun. */
+  get least(): number | undefined {
+    return undefined;
+  }
   /** There are not enough of them any more. */
   abandoned(_dt: number, _all: readonly Contender[]) {
     this.stop();

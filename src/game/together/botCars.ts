@@ -86,9 +86,9 @@ export class BotCars {
     private readonly game: GameContext,
     private readonly player: PlayerCar,
   ) {}
-  /** These are in the game now. */
-  fill(seats: readonly BotSeat[]) {
-    const crew = seats.map(({ id }) => id).join();
+  /** These are in the game with this number now. */
+  fill(seats: readonly BotSeat[], game = 0) {
+    const crew = seats.length ? `${game}: ${seats.map(({ id }) => id)}` : '';
     if (crew === this.crew) return;
     this.clear();
     this.crew = crew;
@@ -260,29 +260,31 @@ export class BotCars {
 
   // ---- The car of this player -------------------------------------------------------------------
 
-  /** After the own car has moved. Returns what the computer that drives them has to hear. */
-  bump(dt: number, leader: number | undefined, leads: boolean): PushMessage[] {
+  /** After the own car has moved. Returns what the computer that drives them has to hear. `counts`: this player can break them. */
+  bump(dt: number, leader: number | undefined, leads: boolean, counts = false): PushMessage[] {
     const { player } = this,
       pushes: PushMessage[] = [];
     if (player.ride) return pushes;
     for (const [i, bot] of this.bots.entries()) {
       bot.pause -= dt;
       if (!bot.car.visible) continue;
-      const harm = (this.fights && this.stomp(bot)) || this.touch(bot);
+      const roof = counts ? this.stomp(bot) : undefined,
+        harm = roof ?? this.touch(bot, counts);
       if (harm === undefined || bot.pause > 0) continue;
       bot.pause = PAUSE;
       if (leads) this.harm(bot, harm);
       else if (leader !== undefined)
         pushes.push({
-          ...{ kind: 'push', to: leader, what: 'bot', number: i },
-          slide: bot.car.slide.map((v) => short(v)),
+          ...{ kind: 'push', to: leader, what: roof === undefined ? 'bot' : 'roof', number: i },
+          // On the roof nobody pushes anything aside.
+          slide: (roof === undefined ? bot.car.slide : [0, 0, 0]).map((v) => short(v)),
           harm: short(Math.min(1, harm), 3),
         });
     }
     return pushes;
   }
   /** Returns how much that breaks of it, or nothing when there was no bump. */
-  private touch({ car }: Bot): number | undefined {
+  private touch({ car }: Bot, counts: boolean): number | undefined {
     const { dizzy } = car;
     car.dizzy = 0;
     const hit = car.touch(this.player.chaseBody),
@@ -291,7 +293,7 @@ export class BotCars {
     if (!hit) return undefined;
     this.player.hitChaser(hit, 0.35, false);
     if (!bumped) return undefined;
-    return this.fights ? derbyHarm(hit.into, car.yaw, -hit.nx, -hit.nz, car.spec.crash.damage) : 0;
+    return counts ? derbyHarm(hit.into, car.yaw, -hit.nx, -hit.nz, car.spec.crash.damage) : 0;
   }
   /** Onto its roof, and up again. */
   private stomp({ car, pause }: Bot): number | undefined {
@@ -299,11 +301,11 @@ export class BotCars {
     this.player.bounceOff();
     return derbyHarm(ROOF, 0, 0, 0, car.spec.crash.damage);
   }
-  pushed({ number, slide, harm }: PushMessage) {
+  pushed({ what, number, slide, harm }: PushMessage, counts = false) {
     const bot = this.bots[number];
     if (!bot) return;
-    bot.car.pushAside(slide);
-    if (this.fights) this.harm(bot, harm);
+    if (what === 'bot') bot.car.pushAside(slide);
+    if (counts) this.harm(bot, harm);
   }
 }
 const whereItIs = ({ seat, damage, car }: Bot): BotAt => ({
