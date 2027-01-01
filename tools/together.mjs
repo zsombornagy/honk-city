@@ -334,15 +334,22 @@ const tests = {
         const { x, y, z, yaw } = window.bench.island.places.at(-1).arrive;
         window.bench.stand({ x, y, z, yaw });
       });
-      await wait(9);
-      const { country, p } = await compare(),
-        [one, two] = await Promise.all([a.me(), b.me()]),
-        there = p.country.filter(Boolean),
-        around = (m) => there.filter((c) => apart(c, m) < 420).length;
-      assert.ok(around(one) >= 2 && around(two) >= 1, `${around(one)} around one, ${around(two)} around the other`);
+      let seen;
+      // They come one after the other, each where nobody looks.
+      await until(
+        'cars around both of them',
+        async () => {
+          const { p } = await compare(),
+            people = await Promise.all([a.me(), b.me()]);
+          seen = people.map((m) => p.country.filter((c) => c && apart(c, m) < 420).length);
+          return seen[0] >= 2 && seen[1] >= 1;
+        },
+        25,
+      );
+      const { country } = await compare();
       // One may have appeared or gone a moment ago.
       assert.ok(country.at(-2) < 4, `cars are ${country.at(-2).toFixed(1)} m apart`);
-      return `${around(one)} and ${around(two)} cars`;
+      return `${seen.join(' and ')} cars`;
     });
     await check('the train and the time of day are the same', async () => {
       const { p, q } = await compare();
