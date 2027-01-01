@@ -799,19 +799,21 @@ const tests = {
     await check('the sound stops with the world, whatever stops it', async () => {
       const states = await ask(async () => {
         const { bench } = window,
-          states = {};
+          states = {},
+          // Quiet, and not switched off: that only comes after some minutes.
+          heard = () => (bench.game.sound.out.gain.value > 0 ? 'heard' : 'quiet');
         bench.play();
         await window.pause(0.3);
         bench.pause();
         await window.pause(0.3);
-        states.menu = bench.audioState;
+        states.menu = heard();
         window.friend.leave();
         window.friend = undefined;
         await window.pause(0.8);
-        states.alone = bench.audioState;
+        states.alone = heard();
         return states;
       });
-      assert.deepEqual(states, { menu: 'running', alone: 'suspended' });
+      assert.deepEqual(states, { menu: 'heard', alone: 'quiet' });
     });
     await check('the world of somebody who waits in the menu goes on when a friend comes', async () => {
       const awake = await ask(async () => {
@@ -824,9 +826,9 @@ const tests = {
         window.friend = bench.friend();
         window.friend.show({ x: 200, z: 200 });
         await window.pause(0.6);
-        return [before, bench.loopAwake, bench.audioState];
+        return [before, bench.loopAwake, bench.game.sound.out.gain.value > 0];
       });
-      assert.deepEqual(awake, [false, true, 'running']);
+      assert.deepEqual(awake, [false, true, true]);
     });
   },
 

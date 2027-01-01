@@ -238,6 +238,10 @@ export class Lamplight {
   readonly glows: THREE.Points;
   /** How bright the spots are. By day they are only there in a tunnel. */
   private readonly glowing = { value: 0 };
+  /** What every spot is multiplied with. Whoever should not go along with the hour divides by it. */
+  get brightness() {
+    return this.glowing.value || 1;
+  }
   private readonly town: LampMap;
   private readonly near: LampMap;
   private readonly spots = new THREE.BufferAttribute(new Float32Array(MOST_GLOWS * 4), 4);

@@ -86,9 +86,11 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The red frame around a button is equally wide on all sides.
 - [~] Code review, checks, release.
 
-## 2.22.5 · Through more water
+## 2.22.5 · Through the shallows, and a target by stick
 
-- [ ] So far one can only drive through rivers. The lake, the sea and the water right below a bridge bring the car back to the road: decide what should be different.
+- [~] One can drive slowly through all water near a shore: lake, sea and ponds. Only far out it is deep and the car is brought back. Under a bridge with enough room too.
+- [~] With a game controller one chooses a target on the map directly with the stick.
+- [ ] Code review, checks, release.
 
 ## 2.23.0 · Shops worth looking into
 

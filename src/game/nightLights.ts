@@ -75,21 +75,15 @@ interface Area {
 }
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
-/** In a tunnel, or so close before it that the driver switches the lights on. */
-export const underground = (x: number, y: number, z: number): boolean => {
-  for (const [dx, dz] of AROUND) {
-    const over = land.roads.overAt(x + dx, z + dz);
-    if (over?.over === 'tunnel' && Math.abs(over.y - y) < 5) return true;
-  }
-  return false;
-};
-const AROUND = [
-  [0, 0],
-  [14, 0],
-  [-14, 0],
-  [0, 14],
-  [0, -14],
-] as const;
+/** So many metres before a tunnel a driver switches the lights on, and as far behind it off again. */
+const BEFORE_TUNNEL = 14;
+/** In a tunnel, or close to it on the way in or out. The road leads there the way the car looks. */
+export function underground(x: number, y: number, z: number, yaw: number): boolean {
+  return [0, BEFORE_TUNNEL, -BEFORE_TUNNEL].some((ahead) => {
+    const over = land.roads.overAt(x + Math.sin(yaw) * ahead, z + Math.cos(yaw) * ahead);
+    return over?.over === 'tunnel' && Math.abs(over.y - y) < 5;
+  });
+}
 
 /** Collects every lamp in town: street lamps and shops once, cars, police, fire and rings in every frame. */
 export class NightLights {
@@ -206,7 +200,8 @@ export class NightLights {
       pitch = p.mesh?.root.rotation.x ?? 0,
       onRoad = 1,
     ) => {
-      if (byDay && !underground(p.x, y, p.z)) return;
+      const inTunnel = tunnelIsNear() && underground(p.x, y, p.z, p.yaw);
+      if (byDay && !inTunnel) return;
       const { head, tail } = lampSpots(spec),
         rise = Math.tan(-pitch),
         fx = Math.sin(p.yaw),
@@ -230,12 +225,13 @@ export class NightLights {
         reach: 4.5,
       });
       for (const s of [-1, 1]) {
+        // In a tunnel it is always dark: there the lights are as bright at dusk as at midnight.
         const at = (l: typeof head, color: Rgb, size: number, yaw: number) =>
           glows.push({
             x: p.x + fx * l.z + fz * l.side * s,
             y: y + l.y + l.z * rise,
             z: p.z + fz * l.z - fx * l.side * s,
-            color,
+            color: inTunnel ? times(color, 1 / lamplight.brightness) : color,
             size,
             yaw,
           });
@@ -246,8 +242,11 @@ export class NightLights {
     const own = player.physics,
       train = this.others.rides?.train.train;
     if (!byDay) this.lightStations(own, lamps, glows);
-    if (player.ride) this.lightRide(player.ride, lamps, glows);
-    if (train && train !== player.ride) this.lightRide(train, lamps, glows);
+    /** By day nobody else has lights either, unless it is in the tunnel. */
+    const dark = ({ x, y, z, yaw }: { x: number; y: number; z: number; yaw: number }) =>
+      !byDay || underground(x, y, z, yaw);
+    if (player.ride && dark(player.ride.pose)) this.lightRide(player.ride, lamps, glows);
+    if (train && train !== player.ride && dark(train.pose)) this.lightRide(train, lamps, glows);
     if (!player.ride && !player.broken) {
       const ahead = (metres: number) =>
           this.game.ground.height(own.x + Math.sin(own.yaw) * metres, own.z + Math.cos(own.yaw) * metres, own.y + 2),
@@ -256,7 +255,8 @@ export class NightLights {
     }
     for (const d of [...traffic.cars, ...countryTraffic.cars]) if (d.mesh.root.visible) car(d.mesh.spec, d, d.y);
     if (thief.thief.car.visible) car(thief.thief.car.spec, thief.thief.car, thief.thief.car.y);
-    const flashing = (c: { x: number; y: number; z: number }) => {
+    const flashing = (c: { x: number; y: number; z: number; yaw: number }) => {
+      if (!dark(c)) return;
       const blue = Math.sin(time * 15) > 0,
         color: Rgb = blue ? [0.5, 1.4, 9] : [9, 0.7, 0.6];
       lamps.push({ x: c.x, y: c.y + 3.4, z: c.z, above: 3.4, color, reach: 24 });

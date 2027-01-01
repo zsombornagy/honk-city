@@ -15,17 +15,28 @@ it('leaves the road in a jump, the more the higher the nose', () => {
 });
 
 describe('the headlights by day', () => {
-  it('are on in a tunnel, and a little before it, but not on the mountain above and not in town', () => {
-    const { x, y, z } = onWay('Mole Tunnel', 0.5);
-    expect(underground(x, y, z)).toBe(true);
-    expect(underground(x, land.drawn(x, z), z)).toBe(false);
-    expect(underground(0, 0, 0)).toBe(false);
-    const way = land.roads.roads.find((r) => r.name === 'Mole Tunnel')!,
-      lit = way.points.map((p) => underground(p.x, p.y, p.z));
-    // One stretch of light, and no gap in it
-    const first = lit.indexOf(true),
-      last = lit.lastIndexOf(true);
-    expect(first).toBeGreaterThanOrEqual(0);
-    expect(lit.slice(first, last + 1).every(Boolean)).toBe(true);
+  const way = land.roads.roads.find((r) => r.name === 'Mole Tunnel')!,
+    /** For a car that drives along the road, by its points. */
+    lit = way.points.map((p, i) => {
+      const q = way.points[Math.min(i + 1, way.points.length - 1)],
+        o = way.points[Math.max(i - 1, 0)];
+      return underground(p.x, p.y, p.z, Math.atan2(q.x - o.x, q.z - o.z));
+    }),
+    inside = way.points.map((p) => p.over === 'tunnel');
+  it('are on in a tunnel, but not on the mountain above and not in town', () => {
+    const { x, y, z, yaw } = onWay('Mole Tunnel', 0.5);
+    expect(underground(x, y, z, yaw)).toBe(true);
+    expect(underground(x, land.drawn(x, z), z, yaw)).toBe(false);
+    expect(underground(0, 0, 0, 0)).toBe(false);
+    expect(lit.slice(lit.indexOf(true), lit.lastIndexOf(true) + 1).every(Boolean)).toBe(true);
+  });
+  it('go on some metres before the tunnel, and off again behind it', () => {
+    const at = (list: boolean[], last: boolean) => way.points[last ? list.lastIndexOf(true) : list.indexOf(true)].s,
+      before = at(inside, false) - at(lit, false),
+      behind = at(lit, true) - at(inside, true);
+    for (const metres of [before, behind]) {
+      expect(metres).toBeGreaterThan(5);
+      expect(metres).toBeLessThan(25);
+    }
   });
 });
