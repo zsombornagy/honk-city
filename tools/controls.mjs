@@ -1,7 +1,7 @@
 // Menus, keys, two tabs, fast screens: situations that once went wrong and are easy to break again.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { open } from './browser.mjs';
+import { open, unpainted } from './browser.mjs';
 
 const { page, errors, close } = await open({
   init: () => {
@@ -105,6 +105,7 @@ await check('the garage has a picture of every car, painted in its colour', asyn
   const seen = await page.evaluate(async () => {
     const { bench } = window,
       money = bench.save.money;
+    window.paints = true;
     bench.play();
     bench.save.money = 1e5;
     bench.openGarage();
@@ -136,6 +137,7 @@ await check('the garage has a picture of every car, painted in its colour', asyn
     bench.changeCar('bean');
     bench.save.money = money;
     bench.play();
+    window.paints = false;
     return log;
   });
   assert.equal(seen.pictures, seen.cars);
@@ -1316,6 +1318,7 @@ await check('an old tab does not undo what happened in a new one', async () => {
     document.hasFocus = () => !!window.inFront;
   });
   const second = await page.context().newPage();
+  await unpainted(second);
   await second.addInitScript(() => {
     window.holdTime = true;
   });

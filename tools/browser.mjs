@@ -88,8 +88,13 @@ export function paintNothing() {
     'drawArrays',
     'drawArraysInstanced',
     'drawRangeElements',
-  ])
-    WebGL2RenderingContext.prototype[name] = () => {};
+  ]) {
+    const paint = WebGL2RenderingContext.prototype[name];
+    // A single check that looks at a picture sets `paints` for a while.
+    WebGL2RenderingContext.prototype[name] = function (...a) {
+      if (window.paints) paint.apply(this, a);
+    };
+  }
 }
 /** For tools that open pages themselves and do not look at the picture. */
 export const unpainted = async (page) => CAREFUL && page.addInitScript(paintNothing);
