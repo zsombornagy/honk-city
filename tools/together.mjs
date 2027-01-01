@@ -7,7 +7,7 @@ import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
 import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
-const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments', 'menus'];
+const PARTS = ['meet', 'share', 'games', 'paint', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
 if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
@@ -548,6 +548,107 @@ const tests = {
   },
 
   /** What the first review found, so that it stays repaired. */
+  async paint() {
+    const [a, b] = await pair(),
+      plane = (c) =>
+        c.ask(() => {
+          const p = window.bench.plane,
+            { paint } = window.bench.game;
+          return {
+            riding: window.bench.riding,
+            ...{ x: p.x, y: p.y, z: p.z, id: p.spec.id, waits: p.waits, up: p.top.y },
+            hits: paint.hits,
+            spots: paint.spots,
+          };
+        }),
+      others = (c) => c.ask(() => window.bench.together.inspect().others[0]);
+    await check('the game with paint brings both into planes that wait in the sky', async () => {
+      await a.ask(() => {
+        window.bench.save.plane = 'jet';
+      });
+      await b.ask(() => {
+        const { together } = window.bench;
+        together.goal = 5;
+        together.start('paint');
+      });
+      await until('the question', () => a.ask(() => window.bench.asking), 5);
+      assert.match(await a.ask(() => document.querySelector('.screen').textContent), /with paint\?.*5 hits wins/);
+      await answer(a);
+      await until('both sit in a plane', async () => (await plane(a)).riding && (await plane(b)).riding, 8);
+      const before = await plane(a);
+      await wait(0.8);
+      const after = await plane(a);
+      assert.deepEqual([before.id, (await plane(b)).id, after.waits], ['jet', 'stunt', true]);
+      assert.ok(Math.hypot(before.x - after.x, before.y - after.y, before.z - after.z) < 0.5, 'it has left already');
+      assert.ok(before.y > 120 && apart(before, await plane(b)) > 300);
+    });
+    await check('everybody sees the plane of the other one where it is, and which one it is', async () => {
+      await until('go', async () => (await b.match()).phase === 'run', 9);
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.drive = { lift: 0, steer: 0 };
+        });
+      await wait(1);
+      const [there, seen] = await Promise.all([plane(a), others(b)]);
+      assert.equal(seen.ride, 'plane');
+      assert.equal(await b.ask(() => window.bench.game.together.paintable[0].thing.children.length > 0), true);
+      assert.ok(apart(there, seen) < 60, `${apart(there, seen).toFixed(0)} m`);
+    });
+    await check('whoever hits five times wins, both see the score, and the paint sticks on both screens', async () => {
+      const money = await b.ask(() => window.bench.save.money);
+      // One waits in the air like a balloon, and the other one comes from behind again and again.
+      await a.ask(() => {
+        window.hang = setInterval(() => {
+          const p = window.bench.plane;
+          Object.assign(p, { x: 0, y: 260, z: -400, speed: 40 });
+          p.point(0);
+        }, 15);
+      });
+      await b.ask(() => {
+        window.drive = { lift: 0, steer: 0, fire: true };
+        window.hunt = setInterval(() => {
+          const p = window.bench.plane;
+          if (p.z < -420 && p.z > -560) return;
+          Object.assign(p, { x: 0, y: 259, z: -540, speed: 40 });
+          p.point(0);
+        }, 15);
+      });
+      await until('a hit', async () => (await plane(b)).hits > 0, 15);
+      await until('blots on the own screen', async () => (await plane(a)).spots > 0, 3);
+      await until('the first has won', async () => (await b.match())?.phase === 'over', 40);
+      const { list } = await a.match(),
+        me = await b.ask(() => window.bench.together.inspect().me);
+      assert.deepEqual(list[0], [me, 5]);
+      assert.equal(list[1][1], 0);
+      await until('the prize', () => b.ask((m) => window.bench.save.money >= m + 15, money), 3);
+      assert.ok(
+        (await a.toasts()).some((t) => /has won/.test(t)),
+        'the other one hears who has won',
+      );
+      // Two seconds between two hits that count
+      assert.ok((await plane(a)).spots >= 5);
+      return `${(await plane(a)).spots} blots for 5 hits`;
+    });
+    await check('whoever washes the plane is clean for everybody, and can go on flying', async () => {
+      for (const c of [a, b])
+        await c.ask(() => {
+          clearInterval(window.hang);
+          clearInterval(window.hunt);
+          window.drive = { lift: 0, steer: 0 };
+        });
+      const blots = () =>
+        b.ask(() => {
+          const { thing } = window.bench.game.together.paintable[0];
+          return thing.children.filter((c) => c.name === 'blot').length;
+        });
+      assert.ok((await blots()) > 0);
+      await a.ask(() => window.bench.game.player.paintwork.clean());
+      await until('clean on the other screen', async () => (await blots()) === 0, 4);
+      await until('the game is over', async () => !(await a.match()) && !(await b.match()), 12);
+      assert.deepEqual([(await plane(a)).riding, (await plane(b)).waits], [true, false]);
+    });
+  },
+
   async care() {
     const [a, b] = await pair();
     await check('bumps from before the room opened are not told to anybody', async () => {
