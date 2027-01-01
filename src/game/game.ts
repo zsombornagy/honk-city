@@ -31,6 +31,7 @@ import { CountryTraffic } from '../world/countryTraffic';
 import { ON_THE_ROAD } from '../world/driver';
 import { addIslandColliders } from '../world/island';
 import { LooseThings } from '../world/looseThings';
+import { type MovingBody, wholeOf } from '../world/motion';
 import { People } from '../world/people';
 import {
   atHonkCity,
@@ -1066,6 +1067,14 @@ export class Game implements GameContext {
     return rides && !rides.train.aboard ? [...cars, rides.train.nose] : cars;
   }
 
+  /** Every car near by that stands on the ground here, from bumper to bumper: people walk around them. */
+  private get carsInTheWay(): MovingBody[] {
+    const { physics, spec, ride } = this.player,
+      all = ride ? [] : [wholeOf(spec, physics)];
+    for (const d of [...this.traffic.cars, ...this.countryTraffic.cars])
+      if (d.mesh.root.visible) all.push(wholeOf(d.mesh.spec, { ...d.place, vx: 0, vz: 0 }));
+    return all;
+  }
   private knockThingsOver(dt: number) {
     const { player } = this,
       c = player.physics,
@@ -1077,7 +1086,7 @@ export class Game implements GameContext {
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
     for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
-    this.people.update(dt, this.time, body, near);
+    this.people.update(dt, this.time, body, near, [...near, ...this.carsInTheWay]);
   }
   private claimGoals() {
     const goals = claim(this.save);
@@ -1110,7 +1119,7 @@ export class Game implements GameContext {
       c = player.physics;
     if (!this.running) {
       const parked = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, r: 1 };
-      this.people.update(dt, time, parked);
+      this.people.update(dt, time, parked, [], this.carsInTheWay);
       this.traffic.update(dt, time, parked);
     }
     this.city.update(time, stage.camera.position, c);

@@ -157,7 +157,7 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 Said by players: the other cars do not follow real physics, they go as if on rails. The people do not look real, and they walk right through a car that is parked on the pavement.
 
 - [~] First watch: a film of a street corner and of a country road, to see what looks wrong, before anything is changed.
-- [ ] People never walk through a car: they go around one that is parked on the pavement, or wait.
+- [x] People never walk through a car: they go around one that is parked on the pavement, or wait.
 - [ ] Cars come off their rails: those near the player get the same physics as the police and the player. They have weight, steer with their front wheels, and a hit pushes them as it would push a real one.
 - [ ] Cars: soft starting and braking with the nose going up and down, leaning in bends, slowing down before a bend and not in it, a gap that grows with the speed.
 - [ ] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { damp, makeRng, pick, type Rng, wrapAngle } from '../core/math';
+import { clamp, damp, makeRng, pick, type Rng, wrapAngle } from '../core/math';
 import { Batch } from '../graphics/batch';
 import { dissolve } from '../graphics/dissolve';
 import type { Contact, MovingBody } from './motion';
@@ -63,6 +63,9 @@ export function makePerson(rng: Rng): THREE.Mesh {
 }
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
 
+/** So much air is between somebody and a car, from the middle of the body, and so far is a way around one at most. In metres. */
+const ELBOW = 0.55,
+  FAR_ROUND = 12;
 /** Metres. In Honk City everybody always walks: it is not further across. */
 const ASLEEP = 800;
 
@@ -101,6 +104,9 @@ interface Walker {
   vy: number;
   vz: number;
   spin: number;
+  /** On which side this one goes around a car, and seconds since there was one in the way. */
+  side: number;
+  free: number;
 }
 
 export class People {
@@ -140,6 +146,8 @@ export class People {
         vy: 0,
         vz: 0,
         spin: 0,
+        side: 0,
+        free: 9,
       });
     };
     for (let i = 0; i < count; i++) add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
@@ -168,8 +176,16 @@ export class People {
       }
   }
 
-  /** `others` are cars of other players near by. */
-  update(dt: number, time: number, car: MovingBody, others: readonly MovingBody[] = []) {
+  private solid: readonly MovingBody[] = [];
+  /** `others` are cars of other players near by. `solid` is every car that somebody could walk into, from bumper to bumper. */
+  update(
+    dt: number,
+    time: number,
+    car: MovingBody,
+    others: readonly MovingBody[] = [],
+    solid: readonly MovingBody[] = [],
+  ) {
+    this.solid = solid;
     const speed = Math.hypot(car.vx, car.vz);
     for (const p of this.list) {
       const dx = p.x - car.x,
@@ -323,27 +339,81 @@ export class People {
       }
     }
   }
+  /** The car that is less than an arm's length from this place, and the way out of there. */
+  private carAt(x: number, z: number, floor: number): Contact | undefined {
+    let nearest: Contact | undefined;
+    for (const o of this.solid) {
+      if (Math.abs(o.x - x) > 9 || Math.abs(o.z - z) > 9 || Math.abs(o.y - floor) > 2) continue;
+      // From the nearest place on the line between its two ends
+      const { x: lx, z: lz } = o.long ?? { x: 0, z: 0 },
+        k = clamp(((x - o.x) * lx + (z - o.z) * lz) / (lx * lx + lz * lz || 1), -1, 1),
+        dx = x - o.x - lx * k,
+        dz = z - o.z - lz * k,
+        d = Math.hypot(dx, dz) || 0.01,
+        depth = o.r + ELBOW - d;
+      if (depth > (nearest?.depth ?? 0)) nearest = { nx: dx / d, nz: dz / d, depth };
+    }
+    return nearest;
+  }
+  /** One step towards a place, and around a car that stands in the way: always on around it on the same side, or somebody would turn back at every corner. */
+  private stepTo(p: Walker, x: number, z: number, speed: number, dt: number) {
+    const dx = x - p.x,
+      dz = z - p.z,
+      d = Math.hypot(dx, dz) || 1e-6,
+      step = Math.min(d, speed * dt);
+    let to = { x: dx / d, z: dz / d };
+    const car = this.carAt(p.x + to.x * step, p.z + to.z * step, p.floor);
+    p.free = car ? 0 : p.free + dt;
+    if (p.free > 1) p.side = 0;
+    if (car) {
+      const { nx, nz } = car,
+        along = to.x * -nz + to.z * nx;
+      if (!p.side) p.side = along < 0 ? -1 : 1;
+      if (to.x * nx + to.z * nz < 0) to = { x: -nz * p.side, z: nx * p.side };
+    }
+    p.x += to.x * step;
+    p.z += to.z * step;
+    if (car) {
+      const wall = this.wall(p.x, p.z, 0.35, p.floor + 0.6);
+      if (wall) {
+        // No way through between the car and the house
+        p.x += wall.nx * wall.depth;
+        p.z += wall.nz * wall.depth;
+        p.side = -p.side;
+      }
+      const deep = this.carAt(p.x, p.z, p.floor);
+      if (deep) {
+        p.x += deep.nx * deep.depth;
+        p.z += deep.nz * deep.depth;
+      }
+    }
+    return Math.atan2(to.x, to.z);
+  }
   private walk(p: Walker, dt: number, time: number) {
     const m = p.mesh,
       r = m.rotation;
     let at = p.walk.at(p.s),
       yaw = at.yaw + (p.dir < 0 ? Math.PI : 0),
       hurry = 1;
-    const dx = at.x - p.x,
-      dz = at.z - p.z,
-      d = Math.hypot(dx, dz);
-    if (d > 0.5) {
-      const step = Math.min(d, 2.6 * dt) / d;
-      p.x += dx * step;
-      p.z += dz * step;
-      yaw = Math.atan2(dx, dz);
-      hurry = 1.6;
+    const d = Math.hypot(at.x - p.x, at.z - p.z),
+      taken = this.solid.length > 0 && !!this.carAt(at.x, at.z, at.y);
+    // Nobody can stand where a car is, so the place to walk to is behind it.
+    if (d <= 0.5 || (taken && d < FAR_ROUND)) {
+      p.s += p.dir * p.pace * (taken ? 2 : 1) * dt;
+      at = p.walk.at(p.s);
+    }
+    if (d > 0.5 || p.free < 1) {
+      yaw = this.stepTo(p, at.x, at.z, d > 0.5 ? 2.6 : p.pace, dt);
+      hurry = d > 0.5 ? 1.6 : 1;
       p.floor = damp(p.floor, d > 1.2 ? this.floorAt(p) : at.y, 14, dt);
     } else {
-      p.s += p.dir * p.pace * dt;
-      at = p.walk.at(p.s);
-      p.x = damp(p.x, at.x, 8, dt);
-      p.z = damp(p.z, at.z, 8, dt);
+      const x = damp(p.x, at.x, 8, dt),
+        z = damp(p.z, at.z, 8, dt);
+      if (this.solid.length && this.carAt(x, z, p.floor)) p.free = 0;
+      else {
+        p.x = x;
+        p.z = z;
+      }
       p.floor = damp(p.floor, at.y, 14, dt);
     }
     const w = time * p.pace * 6 * hurry + p.phase;

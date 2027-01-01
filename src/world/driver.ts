@@ -211,7 +211,7 @@ export class Driver {
     ] as const)
       if ((Math.sin(d.yaw) * nx + Math.cos(d.yaw) * nz) * s > 0.4) d.speed = Math.min(d.speed, 1);
   }
-  private get place() {
+  get place() {
     const { x, y, z, yaw } = this;
     return { x, y, z, yaw };
   }
