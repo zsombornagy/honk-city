@@ -72,7 +72,7 @@ export const muscle: CarDefinition = {
   },
   panels: { door: [-0.62, 0.5], bonnet: [0.86, 2.12], boot: 'wing' },
   archGap: 0.05,
-  eyeLevel: 0.62,
+  eyeLevel: 0.7,
   mirrors: { height: 0.13, painted: true },
   doorHandles: { count: 1, color: CHROME },
   shirt: 0x2f3440,
@@ -101,10 +101,10 @@ export const muscle: CarDefinition = {
     });
     painted.add(pebble(1.6, 0.04, 0.24, 5), 0, 0, 1.1, back + 0.2, 0.12);
     // The engine is too big for its bonnet
-    painted.add(pebble(0.62, 0.2, 0.86, 3), 0, 0, 0.99, 1.4);
+    painted.add(pebble(0.6, 0.15, 0.84, 3), 0, 0, 0.965, 1.44);
     plain
-      .add(pebble(0.5, 0.1, 0.06, 6), 0x0b0c0e, 0, 1.025, 1.8)
-      .add(pebble(0.12, 0.03, 0.66, 4), BLACK, 0, 1.085, 1.36);
+      .add(pebble(0.48, 0.075, 0.06, 6), 0x0b0c0e, 0, 0.99, 1.83)
+      .add(pebble(0.12, 0.03, 0.64, 4), BLACK, 0, 1.035, 1.4);
     topStripes(
       kit,
       0.45,

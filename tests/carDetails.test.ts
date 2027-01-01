@@ -128,6 +128,22 @@ describe.each(CAR_SPECS.map((s) => [s.id] as const))('the seat of %s', (id) => {
     }
     expect(dark.length, dark.join()).toBeLessThan(10);
   });
+  it('looks over its own engine: one sees the road and the car ahead', () => {
+    const { shell, painted, detail, shiny } = carParts(carSpec(id)),
+      from = new THREE.Vector3(...eye),
+      both = () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+      skins = [shell, painted, detail, shiny].flatMap((g) =>
+        g ? [new THREE.Mesh(g, g.groups.length ? Array.from({ length: 6 }, both) : both())] : [],
+      ),
+      free = (x: number, y: number, far: number) => {
+        const way = new THREE.Vector3(x, y, far).sub(from);
+        // The dashboard is drawn apart, and nothing of the car is nearer than that.
+        return !new THREE.Raycaster(from, way.clone().normalize(), 0.95, way.length()).intersectObjects(skins).length;
+      };
+    // The own lane, from its left line to its right one
+    for (const x of [1.5, 0.8, 0, -0.8, -1.5]) expect(free(x, 0, 18), `road, ${x} m to the side`).toBe(true);
+    for (const x of [0.8, 0, -0.8]) expect(free(x, 0.9, 9.5), `car ahead, ${x} m to the side`).toBe(true);
+  });
   it('has a mirror that hangs above the road ahead', () => {
     const at = mirrorPlace(seat);
     // Half of the glass is about 4 degrees high.

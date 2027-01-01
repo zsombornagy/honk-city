@@ -74,7 +74,7 @@ export const hotrod: CarDefinition = {
   panels: { door: [-0.42, 0.42], bonnet: [0.72, 1.92], boot: 'hatch' },
   archGap: -0.4,
   // Higher than in other cars, to look over the engine
-  eyeLevel: 0.72,
+  eyeLevel: 0.78,
   mirrors: { height: 0.11, painted: false },
   doorHandles: { count: 1, color: CHROME },
   shirt: 0xf5f5f0,
@@ -154,12 +154,12 @@ export const hotrod: CarDefinition = {
     });
     // The engine looks out of the bonnet: block, covers, blower and two noses that breathe
     metal
-      .soft(0x9aa1aa, 0.42, 0.15, 0.86, 0, 1.08, 1.32, 0.03)
-      .soft(CHROME, 0.3, 0.08, 0.6, 0, 1.22, 1.32, 0.03)
-      .add(pebble(0.32, 0.12, 0.42, 4), 0xd8261c, 0, 1.33, 1.34);
-    plain.add(pebble(0.25, 0.07, 0.05, 5), 0x0b0c0e, 0, 1.335, 1.545);
-    for (const s of [-1, 1]) metal.add(pebble(0.13, 0.13, 0.8, 5), CHROME, s * 0.24, 1.24, 1.32, 0, 0, -s * 0.5);
-    metal.add(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20), CHROME, 0, 1.3, 1.78, Math.PI / 2);
+      .soft(0x9aa1aa, 0.42, 0.15, 0.86, 0, 1.01, 1.36, 0.03)
+      .soft(CHROME, 0.3, 0.06, 0.56, 0, 1.14, 1.38, 0.03)
+      .add(pebble(0.3, 0.09, 0.36, 4), 0xd8261c, 0, 1.215, 1.42);
+    plain.add(pebble(0.24, 0.055, 0.05, 5), 0x0b0c0e, 0, 1.22, 1.6);
+    for (const s of [-1, 1]) metal.add(pebble(0.13, 0.11, 0.8, 5), CHROME, s * 0.24, 1.14, 1.36, 0, 0, -s * 0.5);
+    metal.add(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20), CHROME, 0, 1.18, 1.82, Math.PI / 2);
     metal
       .add(pebble(0.9, 0.06, 0.07, 4), CHROME, 0, 0.44, back - 0.06)
       .add(pebble(0.9, 0.06, 0.07, 4), CHROME, 0, 0.44, front + 0.05);

@@ -12,6 +12,12 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.2',
+    date: '2027-01-01',
+    title: 'Over the engine',
+    news: [{ icon: '🔥', text: 'Flaming Fred and the muscle car: from inside you see the road over the big engine.' }],
+  },
+  {
     version: '2.22.1',
     date: '2027-01-01',
     title: 'Places that are used',

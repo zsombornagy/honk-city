@@ -220,6 +220,8 @@ it is drawn in every frame: at half the rhythm it jerks, and the frames are not 
 
 - **The gauges** are always the same distance below the eyes. In a van the dashboard is far below, so there they stand on a foot. The
   speed is also a number between the two dials, because in a corner a spoke of the steering wheel is in front of the needle.
+- Every driver sees over the own engine: the whole lane from 18 m on, and a car from 9.5 m on. A test looks out of every car (`carDetails.test.ts`). Whoever draws a large
+  engine raises `eyeLevel` a little and keeps the engine flat, and does not move the seat away from the wheel.
 - **The mirror** hangs at the upper edge of the windscreen, partly in front of the roof (`mirrorPlace`). In the middle of the windscreen of a low car it
   covered the next crossing. It hangs nearer to the eyes than the glass and is smaller, so it looks the same size.
 - **The pillars** beside the windscreen are not there for whoever sits inside, only the thin frames of the windows. They hid up to a third of the picture on
