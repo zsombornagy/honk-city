@@ -168,7 +168,8 @@ says "I am here" now and then, without drawing.) It rests when
 - a button of a wheel is pressed: wheels send no events, so the loop asks ten times a second, only while one is connected,
 - something calls `wake()` or `drawStill()`, for example a new colour in the garage.
 
-The sound is suspended as well. `npm run events` proves it: no frames are drawn while the menu is open.
+The sound is quiet at once, but it is only switched off after three minutes in the menu (`offAfter` in `sound.ts`): in Safari it took seconds until it came back
+from that. `npm run events` proves both, and that no frames are drawn while the menu is open.
 
 ## Coordinates and units
 
