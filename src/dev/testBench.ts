@@ -338,6 +338,7 @@ export class TestBench {
     this.save.hour = hour;
     this.game.together.setDay(hour, false);
     stage.setHour(hour, time);
+    this.game.jobs.light(stage.light.lamps);
     stage.lightAround(this.car.x, this.car.y, this.car.z);
     this.game.nightLights.update();
   }
