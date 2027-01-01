@@ -64,6 +64,8 @@ export class Props {
   private jets: { x: number; y: number; z: number; t: number }[] = [];
   private spray: THREE.Points;
   onKnock: (kind: PropKind, speed: number) => void = () => {};
+  /** It does not stand in its place any more, whoever has hit it. */
+  onGone: (from: Prop) => void = () => {};
   /** Rises whenever a street lamp falls or stands again. */
   lampChanges = 0;
 
@@ -214,6 +216,7 @@ export class Props {
 
   /** It flies away from a car that has hit it. */
   private launch(i: Item, car: MovingBody, speed: number, mine: boolean) {
+    if (i.state === 'home') this.onGone(i.home);
     const dx = i.x - car.x,
       dz = i.z - car.z,
       n = Math.max(Math.hypot(dx, dz), 0.1),

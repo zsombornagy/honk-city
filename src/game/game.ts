@@ -391,6 +391,9 @@ export class Game implements GameContext {
       if (hit || Math.random() < 0.5) hud.say(pick(OUCH), new THREE.Vector3(x, y, z), 1.6);
     };
     this.props.onKnock = (kind) => this.knock(kind);
+    this.props.onGone = ({ kind, x, z }) => {
+      if (kind === 'bench') this.people.benchGone(x, z);
+    };
     this.traffic.onHonk = this.countryTraffic.onHonk = (x, z) => {
       const loud = this.loudness(x, z);
       if (loud > 0) sound.horn('beep', 0.35 * loud);

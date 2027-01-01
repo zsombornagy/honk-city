@@ -314,9 +314,9 @@ describe('benches and funny cars', () => {
         people.star = funny ? car : undefined;
         people.update(DT, t, car);
         for (const p of list)
-          if (p.does === 'photo') {
+          if (p.does === 'photo' && p.rest) {
             taken.add(p);
-            turned = Math.max(turned, Math.cos(p.rest!.yaw - Math.atan2(car.x - p.x, car.z - p.z)));
+            turned = Math.max(turned, Math.cos(p.rest.yaw - Math.atan2(car.x - p.x, car.z - p.z)));
           }
       }
       return { taken: taken.size, turned };
@@ -325,5 +325,89 @@ describe('benches and funny cars', () => {
     const { taken, turned } = shots(true);
     expect(taken).toBeGreaterThan(0);
     expect(turned).toBeGreaterThan(0.99);
+  });
+});
+
+describe('what a car does to people who have something to do', () => {
+  type Any = {
+    seat?: unknown;
+    dog?: { group: { position: { x: number; z: number } } };
+    friend?: Any;
+    leads: boolean;
+    snapped: number;
+    next: number;
+    free: number;
+    rest?: { does: string; left: number };
+    does?: string;
+    x: number;
+    z: number;
+    floor: number;
+    state: string;
+    vx: number;
+    vy: number;
+    vz: number;
+    time: number;
+  };
+  const setUp = (find: (p: Any) => boolean) => {
+    const people = makePeople(),
+      list = (people as unknown as { list: Any[] }).list,
+      who = list.find(find)!;
+    let t = 0;
+    const pass = (seconds: number, car?: MovingBody, each = () => {}) => {
+      for (const end = t + seconds; t < end; t += DT) {
+        people.update(DT, t, car ?? { ...nobody, x: who.x + 9, z: who.z + 9 });
+        each();
+      }
+    };
+    return { people, who, pass };
+  };
+  it('a bench that flies away leaves nobody sitting on the air', () => {
+    const { people, who, pass } = setUp((p) => !!p.seat);
+    pass(1);
+    const { x, z } = who.seat as { x: number; z: number };
+    people.benchGone(x + 0.3, z);
+    pass(2);
+    expect(who.seat).toBeUndefined();
+  });
+  it('a horn makes somebody on a bench cheer, and they stay on it', () => {
+    const { people, who, pass } = setUp((p) => !!p.seat);
+    pass(1);
+    people.cheer(who.x, who.z);
+    pass(0.5);
+    expect(who.does).toBe('sitcheer');
+    pass(3);
+    expect(who.does).toBe('sit');
+  });
+  it('a dog runs back to its owner and does not jump there', () => {
+    const { who, pass } = setUp((p) => !!p.dog);
+    pass(2);
+    Object.assign(who, { state: 'jump', time: 0, vx: 5.5, vz: 2, vy: 4.2 });
+    const at = who.dog!.group.position;
+    let last = { x: at.x, z: at.z },
+      fastest = 0;
+    pass(5, undefined, () => {
+      fastest = Math.max(fastest, Math.hypot(at.x - last.x, at.z - last.z) / DT);
+      last = { x: at.x, z: at.z };
+    });
+    expect(fastest).toBeLessThan(7);
+    expect(Math.hypot(at.x - who.x, at.z - who.z)).toBeLessThan(1.6);
+  });
+  it('two friends take their pictures together, and nobody does so on the road', () => {
+    const { people, who, pass } = setUp((p) => !!p.friend && p.leads);
+    pass(1);
+    people.star = { x: who.x + 7, z: who.z + 7 };
+    let alone = 0;
+    pass(8, undefined, () => {
+      if ((who.rest?.does === 'photo') !== (who.friend!.rest?.does === 'photo')) alone++;
+    });
+    expect(who.snapped).toBeLessThan(20);
+    expect(alone).toBe(0);
+    const other = setUp((p) => !p.friend && !p.seat);
+    other.pass(1);
+    other.who.x += 5;
+    other.who.z += 5;
+    other.people.star = { x: other.who.x + 5, z: other.who.z };
+    other.pass(0.3);
+    expect(other.who.rest).toBeUndefined();
   });
 });

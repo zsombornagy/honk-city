@@ -186,6 +186,17 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [~] Code review, all browser tests.
 - [ ] Release.
 
+## 2.26.3 · A better game with the ball
+
+Said by players: the stadium is too small to drive around in, the ball is too big, and when it flies to the goal it goes over all cars and nobody can do anything.
+
+- [~] The field is a good deal larger, and the goals are lower.
+- [ ] A smaller ball that stays lower: it bounces and rolls more than it flies.
+- [ ] Cars can jump in the stadium, with one button, to reach a ball in the air or to save a goal. On the keyboard, the gamepad and the steering wheel.
+- [ ] No dents and no broken cars in the stadium while the ball is played.
+- [ ] The cars of the computer can do the same, and the audience has more seats.
+- [ ] Code review, checks, release.
+
 ## 2.27.0 · Demolition derby
 
 - [ ] An arena on the island with walls and a stand for the audience, which is there for everybody who drives past as well.

@@ -44,7 +44,7 @@ const PAIRS = 4,
   BESIDE = 0.48;
 /** One of so many has a dog. It wants to be so far beside them and in front of them, in metres. */
 const DOGS = 9,
-  LEASH = { side: 0.62, ahead: 0.35, long: 1.5 };
+  LEASH = { side: 0.62, ahead: 0.35 };
 /** Seconds between two things to do, and how long one of them takes. */
 const WALKS = [9, 26] as const,
   RESTS = [5, 12] as const;
@@ -119,6 +119,8 @@ interface Walker {
   dog?: Dog;
   /** A bench, for somebody who sits on it. After a fright it is gone: the car may have taken it along. */
   seat?: Point & { yaw: number };
+  /** Seconds in which somebody on a bench still cheers. */
+  glad: number;
   /** Seconds since the last picture of a funny car. */
   snapped: number;
   /** What they stop for, how many seconds are left of it, and where they look. And seconds until the next time. */
@@ -207,6 +209,7 @@ export class People {
         was: { x, z },
         look: 0,
         snapped: 99,
+        glad: 0,
       });
     };
     /** Now and then the last one gets company. */
@@ -277,6 +280,10 @@ export class People {
       p.mesh.rotation.y = seat.yaw;
     }
   }
+  /** A car has taken the bench along that stood here. */
+  benchGone(x: number, z: number) {
+    for (const p of this.list) if (p.seat && Math.hypot(p.seat.x - x, p.seat.z - z) < 1) this.getUp(p);
+  }
   /** Up from the bench, and not back onto it. */
   private getUp(p: Walker) {
     if (!p.seat) return;
@@ -300,6 +307,11 @@ export class People {
   cheer(x: number, z: number) {
     for (const p of this.list)
       if (p.state === 'walk' && Math.hypot(p.x - x, p.z - z) < 18) {
+        if (p.seat) {
+          // One can also be glad without getting up.
+          p.glad = 1.6;
+          continue;
+        }
         p.state = 'cheer';
         this.goOn(p);
         p.time = 0;
@@ -447,7 +459,7 @@ export class People {
     const ox = at.x - p.x,
       oz = at.z - p.z,
       away = Math.hypot(ox, oz) || 0.01,
-      right = clamp(away, 0.4, holds ? LEASH.long : 99);
+      right = Math.max(away, 0.4);
     at.x = p.x + (ox / away) * right;
     at.z = p.z + (oz / away) * right;
     at.y = damp(at.y, p.floor, 14, dt);
@@ -552,7 +564,7 @@ export class People {
       case 'flat':
         return p.time < 0.7 ? ['lie', lying()] : ['rise', crouching()];
     }
-    if (p.seat) return ['sit', sitting(own)];
+    if (p.seat) return p.glad ? ['sitcheer', { ...sitting(own), arms: cheering(own, 0).arms }] : ['sit', sitting(own)];
     if (p.rest) {
       const { does } = p.rest;
       return [does, { talk: talking, look: looking, phone: phoning, photo: photographing }[does](own)];
@@ -693,9 +705,26 @@ export class People {
     const { rest, friend } = p,
       { star } = this;
     p.snapped += dt;
-    if (star && p.body && p.snapped > SNAPS && p.free >= 1 && Math.hypot(star.x - p.x, star.z - p.z) < FUNNY) {
-      p.snapped = this.dice() * 9;
-      p.rest = { does: 'photo', left: 3 + this.dice() * 4, yaw: 0 };
+    const both = friend ? [p, friend] : [p],
+      // Not in the middle of the road, after a leap
+      ready = () =>
+        both.every((q) => {
+          const at = this.way(q);
+          return q.state === 'walk' && Math.hypot(at.x - q.x, at.z - q.z) < 0.5;
+        });
+    if (
+      star &&
+      p.body &&
+      p.leads &&
+      p.snapped > SNAPS &&
+      p.free >= 1 &&
+      Math.hypot(star.x - p.x, star.z - p.z) < FUNNY &&
+      ready()
+    ) {
+      const left = 3 + this.dice() * 4;
+      // Two who are together do that together.
+      for (const q of both)
+        Object.assign(q, { snapped: this.dice() * 9, rest: { does: 'photo', left, yaw: q.mesh.rotation.y } });
       return true;
     }
     if (rest) {
@@ -708,11 +737,7 @@ export class People {
     p.next -= dt;
     // Nobody sees what people do far away, and two stop together.
     if (p.next > 0 || !p.body || !p.leads || p.free < 1) return false;
-    // Not in the middle of the road, after a leap
-    for (const q of friend ? [p, friend] : [p]) {
-      const at = this.way(q);
-      if (Math.hypot(at.x - q.x, at.z - q.z) > 0.5) return false;
-    }
+    if (!ready()) return false;
     const left = this.between(RESTS);
     if (friend) {
       if (friend.state !== 'walk' || Math.hypot(friend.x - p.x, friend.z - p.z) > 2) return false;
@@ -740,6 +765,7 @@ export class People {
         p.z = damp(p.z, p.seat.z, 8, dt);
         // Whoever is small lets their feet hang.
         p.y = p.floor + SEAT * (1 - p.size);
+        p.glad = Math.max(0, p.glad - dt);
         r.set(0, r.y + wrapAngle(p.seat.yaw - r.y) * Math.min(1, dt * 5), 0, 'XYZ');
         this.squash(p, 1, 1);
         return;
