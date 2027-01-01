@@ -297,6 +297,8 @@ The first version laid the arrows anew from the car in every frame. That was rig
 did not follow them exactly.
 **Instead of** a smaller arrow in the sky, or a line along the whole way, which would be the map once more.
 **Costs.** A hill, a wall or another car can hide them. The round map always shows the way as well.
+**A choice since 2.22.5, and off at first** (`roadArrows` in the save, "Arrows on the road" in the settings). Whoever knows the city finds them in the way of the picture, and the red line on the round map
+says the same. So no text may speak of arrows on the road as if everybody had them.
 
 ## 39. The police catch a car that drives
 
@@ -421,12 +423,14 @@ hills, jumps. All of that was there already, and tested.
 **Costs.** They are not where they want to be, but where a car can be. The plan around a slow car had to become patient (`Police.sharePlaces`), and how fast they catch up had to be
 tuned again until a robot was caught as often as before.
 
-## 50. One can drive through a river
+## 50. One can drive through a river, and through all water near a shore
 
 **Why.** A river was a wall: one got a splash, a dark screen and a place on the next road. Somebody who follows a friend, or flees from the police across the meadows, does not want to look for a bridge.
 **How.** Only the wheels know about it. The land is drawn as before, with a deep bed, and `Land.open` gives no height lower than 55 cm under the water of a river.
 **Instead of** a bed that is really shallow. It would look like a puddle from the bank, and all heights of the land would change, with every tree and stone beside the river.
-**Not** the lake and the sea: they would be parking places without an end, and the police boat would have nothing to do.
+**The lake, the sea and the pond in the park** were left out at first. But from a car the arm of the sea around Honk City looks just like a river, and nobody understood why the one is a ford and
+the other takes the car away. So the first 28 m from every shore are shallow (`SHALLOWS`), and only behind that it is deep: there the car is brought back, and the police have their boat.
+**Not wider,** because the narrowest strait between Honk City and the island is 74 m. With two wide shores nobody would need the bridges. A test measures it.
 **Costs.** Police and thief get through as well. Somebody who stands in the river and looks down sees no gravel, only dark water.
 
 ## 51. What belongs to the road is drawn on the road

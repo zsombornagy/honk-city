@@ -81,7 +81,7 @@ cannot reach, add it there first and see it fail.
 | `ring.test.ts` | The highway: one ring in one direction, exits on the right, bends and bridges for 300 km/h, and cars that reach it only with a long run-up |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |
-| `ford.test.ts` | Every car gets through the river, slowly and without swimming; the lake and the sea are deep |
+| `ford.test.ts` | Every car gets through the river, slowly and without swimming; lake, sea and pond are shallow near the shore, with the wheels under water, and deep further out; no way through the narrowest strait |
 | `thief.test.ts` | When the thief is hit: hard, or pushed along for two seconds |
 | `traffic.test.ts` | Ten minutes of traffic that flows, and nobody drives through anybody: calm cars, bumped ones, and the police |
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |

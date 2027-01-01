@@ -146,7 +146,9 @@ nothing there until it was let go (`forgetMenuKeys`). A button that was chosen f
 
 **The map** has a button of its own (`map`), and the same button closes it. To put a pin on it, the wheel moves left and right,
 gas is up and brake is down. The wheel counts from where it stood when that began, because it does not come back to the middle
-by itself.
+by itself. With a controller the right stick takes the pin into the hand without any button before (`pinStick`), and a small push moves it slowly.
+The button that chooses then leads there at once: whoever has put a pin somewhere with so much care wants to go there. Only a click with the mouse still
+shows first what is at a place, because one clicks around on a map to read it.
 
 ## Game controllers (`src/input/controller.ts`)
 

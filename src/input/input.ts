@@ -135,6 +135,8 @@ export class Input {
    * from there: only how far it is from where it stood counts.
    */
   readonly aim = { x: 0, y: 0 };
+  /** The right stick of a controller: on the map it moves the pin. */
+  readonly pinStick = { x: 0, y: 0 };
   private keySteer = 0;
   /** Where the wheel, pedals and stick were when they last moved. */
   private ownWas?: number[];
@@ -363,6 +365,7 @@ export class Input {
     const now = new Set<string>(),
       menu = new Set<MenuKey>(this.cross.pressed(pads));
     Object.assign(this.aim, { x: 0, y: 0 });
+    Object.assign(this.pinStick, { x: 0, y: 0 });
     const edge = (id: string, down: boolean) => {
       if (down) now.add(id);
       return down && !this.held.has(id);
@@ -398,6 +401,7 @@ export class Input {
     // The cross is a cross on a wheel as well, but its axes are not sticks.
     for (const p of pads.filter((p) => p.standard)) {
       const [x = 0, y = 0, across = 0, up = 0] = controllers.includes(p) ? p.axes : [];
+      if (Math.hypot(across, up) > 0.2) Object.assign(this.pinStick, { x: across, y: up });
       if (Math.abs(across) > 0.2) look.turn += across;
       if (Math.abs(up) > 0.2) look.lift = up;
       if (y < -0.6) menu.add('up');

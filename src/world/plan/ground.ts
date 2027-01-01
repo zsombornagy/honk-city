@@ -1,8 +1,10 @@
+import { lerp } from '../../core/math';
 import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
-import { directionOf, inPond, KERB, shore } from './grid';
-import { type GroundKind, land } from './island/land';
-import { SEA } from './island/shape';
+import { directionOf, KERB, pondEdge, shore } from './grid';
+import { GRAVEL, type GroundKind, land } from './island/land';
+import { smoothstep } from './island/noise';
+import { SEA, SHALLOWS } from './island/shape';
 import { blockAt } from './map';
 import { atHonkCity, freshWater, HONK_CITY } from './nature';
 import type { Layout, Ramp } from './types';
@@ -14,18 +16,47 @@ export function rampHeight(r: Ramp, x: number, z: number): number {
   return along < 0 || along > r.l || across > r.w / 2 ? 0 : (along / r.l) * r.h;
 }
 
+/** On the last metres of the beach the ground goes down to the water. */
+const WET = -1.5,
+  /** The wet sand is drawn flat at this height, up to so many metres from the shore (`City.terrain`). Wheels must not sink into it. */
+  WET_SAND = { y: -0.55, out: 5 },
+  POND = KERB + 0.12;
+/** The ground beyond the beach: down to the wet sand, from its edge to firm gravel under the water, and far out steeply on. */
+function seabed(out: number): number {
+  if (out < WET_SAND.out) return lerp(KERB, WET_SAND.y, smoothstep(WET, WET_SAND.out - 1, out));
+  return (
+    lerp(WET_SAND.y, SEA - GRAVEL, smoothstep(WET_SAND.out, WET_SAND.out + 6, out)) - Math.max(0, out - SHALLOWS) * 0.3
+  );
+}
+
 /** The island of Honk City alone: how high the ground is, and what it is made of. */
 export function makeCityGround(layout: Layout) {
-  const lake = layout.blocks.find((b) => b.kind === 'lake')!;
+  const lake = layout.blocks.find((b) => b.kind === 'lake')!,
+    /** Metres from the edge of the pond in the park: positive in its water. */
+    intoPond = (x: number, z: number) => {
+      const [dx, dz] = [x - lake.x, z - lake.z];
+      return pondEdge(Math.atan2(dx, dz)) - Math.hypot(dx, dz);
+    };
   return {
     height(x: number, z: number) {
       let h = onRoad(x, z) ? 0 : KERB;
-      for (const r of layout.ramps) h = Math.max(h, rampHeight(r, x, z));
+      const out = shore(x, z),
+        pond = intoPond(x, z);
+      if (out > WET) h = seabed(out);
+      // No step at the edge, or a car would hang there
+      else if (pond > 0) h = lerp(KERB, POND - GRAVEL, smoothstep(0, 3, pond));
+      for (const r of layout.ramps) {
+        const up = rampHeight(r, x, z);
+        // Beside a ramp this is 0, and that is higher than the ground under the water.
+        if (up > 0) h = Math.max(h, up);
+      }
       return h;
     },
-    surface(x: number, z: number): 'road' | 'grass' | 'water' {
+    surface(x: number, z: number): 'road' | 'grass' | 'water' | 'ford' {
       if (onRoad(x, z)) return 'road';
-      if (shore(x, z) > 0 || inPond(x - lake.x, z - lake.z)) return 'water';
+      const out = shore(x, z);
+      if (out > WET_SAND.out) return out > SHALLOWS ? 'water' : 'ford';
+      if (intoPond(x, z) > 0) return 'ford';
       const kind = blockAt(x, z);
       return kind && !BLOCK_KINDS[kind].green ? 'road' : 'grass';
     },
@@ -74,7 +105,7 @@ function groundOf(layout: Layout) {
       return atHonkCity(x, z) && !leaving(x, z) ? city.surface(x, z) : land.surface(x, z, y);
     },
     /** Honk City is flat apart from its ramps; out there slopes pull at the car. */
-    hilly: (x: number, z: number) => !atHonkCity(x, z) || !!leaving(x, z),
+    hilly: (x: number, z: number) => !atHonkCity(x, z) || !!leaving(x, z) || shore(x, z) > WET,
   };
 }
 export type WorldGround = ReturnType<typeof makeGround>;

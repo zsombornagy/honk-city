@@ -83,6 +83,8 @@ export interface Save extends Progress {
   volume: number;
   /** Pictures per second on the screen. */
   showFrames: boolean;
+  /** Red arrows on the road show the way. Without them there are still the map and its line. */
+  roadArrows: boolean;
   /** A game controller shakes in a crash. */
   rumble: boolean;
   bindings?: Bindings;
@@ -159,6 +161,7 @@ export const newSave = (): Save => ({
   steerRange: 0.35,
   volume: 0.7,
   showFrames: false,
+  roadArrows: false,
   rumble: true,
   keys: {},
   buttons: {},
@@ -318,6 +321,7 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   steerRange: number(0.01, 1),
   volume: number(0, 1),
   showFrames: yesOrNo,
+  roadArrows: yesOrNo,
   rumble: yesOrNo,
   bindings,
   keys: table((v) => (typeof v === 'string' && isFree(v) ? v : undefined)),

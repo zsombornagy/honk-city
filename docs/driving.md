@@ -39,8 +39,10 @@ An arcade car in about 160 lines instead of a physics library:
   gravity pulls. Kerbs are too steep to count as ramps.
 - **The air** takes more the faster one is (`AIR`), and a car with a good shape less of it (`air` in its `CarSpec`): that, and not only a strong engine, makes 300 km/h possible, after
   1.4 km of full gas. Above 150 km/h the same turn of the wheel does less and less (`CALM`). Before, a tenth of it was already all that the tyres can hold.
-- **A river is a ford** (`ford` in `src/world/plan/nature.ts`). Its bed is 3 m deep to look at, but wheels find firm gravel 55 cm under the water (`GRAVEL`), so every car gets through:
-  slowly, because water holds back the more the faster one is (`WADES`). Below a bridge it stays deep (`Land.shallow`): there are two metres up to the deck, and no car fits. The lake, ponds and the sea are deep, and there one still swims. The plane does not land on either.
+- **A river is a ford, and so is every shore** (`ford` in `src/world/plan/nature.ts`). The bed of a river is 3 m deep to look at, but wheels find firm gravel 55 cm under the water (`GRAVEL`), so every car gets through:
+  slowly, because water holds back the more the faster one is (`WADES`). The lake and the sea are like that for 28 m from the shore (`SHALLOWS`), and the pond in the park everywhere. Further out it is deep: there one swims, and is brought back to the road.
+  Below a low bridge it stays deep (`Land.shallow`): over a river there are two metres up to the deck, and no car fits. The plane does not land on any water.
+- **The beach of Honk City** goes down where its sand is drawn (`seabed` in `ground.ts`): flat to the edge of the wet sand, and then to the gravel. Wheels that sink into sand that one sees look wrong at once.
 - **A landing takes speed.** What goes straight into a slope is gone, and only what goes along it is left (`KEEPS`, `GAINS`). For a moment afterwards the
   springs hold the car on the ground (`SETTLES`). Before, a car kept all of its speed when it hit the next hill, and hopped from hill to hill: over
   steep ones at 140 km/h it was in the air for seven of eight seconds.
@@ -238,7 +240,7 @@ down (`tilt`). Both are added to the direction of whatever view is on, so there 
 | Let go | It waits a second, then comes back while the car drives; beside a parked car it stays | It comes back at once |
 | Hold back | From the front, at once | Over the shoulder |
 
-The arrows to the next stop lie on the road, so they need to know nothing about where somebody looks.
+The arrows to the next stop, for whoever has them switched on, lie on the road, so they need to know nothing about where somebody looks.
 
 **Between two steps.** The physics runs in fixed steps, and a picture nearly always falls between two of them.
 `PlayerCar.atThisMoment` moves the car on by the missing part of a step while the world is shown, and puts it back

@@ -23,9 +23,11 @@ const roof = (d: number) =>
 
 export type GroundKind = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water' | 'ford';
 /** Wheels find firm gravel so many metres below the water of a river. What one sees of its bed is deeper and in the dark. */
-const GRAVEL = 0.55,
-  /** Metres beside a bridge where the river is still as deep as below it. */
-  UNDER_BRIDGE = 6;
+export const GRAVEL = 0.55;
+/** Metres beside a bridge where the water is still as deep as below it. */
+const UNDER_BRIDGE = 6,
+  /** So much room between the water and a bridge is enough for the highest car. */
+  HEADROOM = 4.6;
 export const SNOW_LINE = 165;
 
 /** The big land around Honk City: heights and what the ground is made of. */
@@ -80,12 +82,14 @@ export class Land {
     return nw + (sw - nw) * b + (se - sw) * a;
   }
   /**
-   * Height of the water of a river that wheels can cross here. Below a bridge it stays deep: there are two metres between the gravel and the deck, and a car
+   * Height of the water that wheels can cross here. Below a low bridge it stays deep: over the river there are two metres between the gravel and the deck, and a car
    * that waded there would touch the road above, its railings and its piers.
    */
   private shallow(x: number, z: number): number | undefined {
-    const river = ford(x, z);
-    return river === undefined || this.roads.overAt(x, z, UNDER_BRIDGE) ? undefined : river;
+    const level = ford(x, z);
+    if (level === undefined) return undefined;
+    const over = this.roads.overAt(x, z, UNDER_BRIDGE);
+    return over && over.y - level < HEADROOM ? undefined : level;
   }
   /** The ground without roads, as wheels feel it: in a river they do not sink to its bed. */
   private firm(x: number, z: number): number {

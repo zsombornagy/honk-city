@@ -22,8 +22,13 @@ describe('the coast of Honk City', () => {
     const bridge = (p: Point) => BRIDGES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 25);
     for (const p of shoreLine(-3).filter((p) => !bridge(p)))
       expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).not.toBe('water');
-    for (const p of shoreLine(3).filter((p) => !bridge(p)))
-      expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).toBe('water');
+    // The wet sand is drawn up to five metres out. Behind it one wades, and further out it is deep.
+    for (const [out, kind] of [
+      [7, 'ford'],
+      [31, 'water'],
+    ] as const)
+      for (const p of shoreLine(out).filter((p) => !bridge(p)))
+        expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).toBe(kind);
   });
   it('is no square: every side goes in and out', () => {
     const sides: ((p: Point) => boolean)[] = [(p) => p.x > 180, (p) => p.x < -180, (p) => p.z > 180, (p) => p.z < -180];
@@ -72,8 +77,8 @@ describe('the coast of Honk City', () => {
 describe('the pond', () => {
   const lake = layout.blocks.find((b) => b.kind === 'lake')!;
   it('is wet exactly where it is drawn', () => {
-    for (const p of pondLine(-0.3)) expect(ground.surface(lake.x + p.x, lake.z + p.z)).toBe('water');
-    for (const p of pondLine(0.3)) expect(ground.surface(lake.x + p.x, lake.z + p.z)).not.toBe('water');
+    for (const p of pondLine(-0.3)) expect(ground.surface(lake.x + p.x, lake.z + p.z)).toBe('ford');
+    for (const p of pondLine(0.3)) expect(ground.surface(lake.x + p.x, lake.z + p.z)).not.toBe('ford');
     expect(inPond(0, 0)).toBe(true);
   });
   it('is not round', () => {

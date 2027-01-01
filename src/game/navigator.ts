@@ -11,7 +11,7 @@ const REFRESH = 0.25;
 /** The first arrow lies so many metres before the bumper, where a driver can see it over the bonnet. */
 const AHEAD = 3;
 
-/** Finds the way and shows it: the line on the map, the pins, and the arrows on the road. */
+/** Finds the way and shows it: the line on the map, the pins, and, for whoever wants them, the arrows on the road. */
 export class Navigator {
   private readonly way = new Wayfinder();
   private age = 0;
@@ -55,7 +55,7 @@ export class Navigator {
       this.way.look(c, to, this.game.time);
       this.age = 0;
     } else if (!to) this.clear();
-    if (this.player.ride) this.hideArrows();
+    if (this.player.ride || !save.roadArrows) this.hideArrows();
     else this.layArrows();
     this.drawMap(to);
   }

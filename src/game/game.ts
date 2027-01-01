@@ -546,7 +546,7 @@ export class Game implements GameContext {
       this.greeted = true;
       this.hud.toast(
         HONK_CITY ? '🍕 Pizza Boing needs a driver!' : `🍕 Somebody in ${MAP_NAME} is hungry!`,
-        'Follow the arrows on the road and stop in the glowing ring.',
+        'Follow the red line on the round map and stop in the glowing ring.',
         false,
         6,
       );
@@ -762,6 +762,7 @@ export class Game implements GameContext {
       return;
     }
     this.screens.point(this.input.aim, dt);
+    this.screens.pointWithStick(this.input.pinStick, dt);
     for (const key of keys) {
       this.screens.key(key);
       if (!this.screens.open) break;

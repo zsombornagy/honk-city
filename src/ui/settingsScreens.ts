@@ -104,6 +104,20 @@ export function settingsScreen(
         },
       ),
     ),
+    setting(
+      'Arrows on the road',
+      choice(
+        [
+          ['no', 'Hide'],
+          ['yes', 'Show'],
+        ],
+        () => (save.roadArrows ? 'yes' : 'no'),
+        (v) => {
+          save.roadArrows = v === 'yes';
+          host.changed();
+        },
+      ),
+    ),
     range('Sound', save.volume, 0, 1, (v) => {
       save.volume = v;
       host.setVolume(v);

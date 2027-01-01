@@ -18,7 +18,7 @@ export interface Nature {
   roadBed(x: number, z: number): number;
   /** Height of a lake or a river here, or undefined where there is neither. */
   freshWater(x: number, z: number): number | undefined;
-  /** Height of the water of a river that one can drive through, or undefined. Lakes, ponds and the sea are deep. */
+  /** Height of the water that one can drive through, or undefined: rivers, and everything else near its shore. */
   ford(x: number, z: number): number | undefined;
   /** Metres to the island of Honk City: negative on it. Endless on maps that do not have it. */
   fromCity(x: number, z: number): number;

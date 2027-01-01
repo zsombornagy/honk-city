@@ -182,9 +182,14 @@ export function freshWater(x: number, z: number): number | undefined {
   const r = river(x, z);
   return r && r.d < RIVER.width + 3 ? r.level : undefined;
 }
-/** The river, but not where the lake or the sea is deep already. */
+/** So many metres from the shore one can still stand: wide enough to play in, and too narrow to do without the bridges. */
+export const SHALLOWS = 28;
+/** Height of the water that one can drive through: a river everywhere, a lake and the sea near their shore. Further out it is deep. */
 export function ford(x: number, z: number): number | undefined {
-  if (toLake(x, z) < 4 || coast(x, z) < 25) return undefined;
+  const lake = toLake(x, z);
+  if (lake < 4) return lake > -SHALLOWS ? LAKE.level : undefined;
   const r = river(x, z);
-  return r && r.d < RIVER.width + 3 ? r.level : undefined;
+  if (r && r.d < RIVER.width + 3) return r.level;
+  const c = coast(x, z);
+  return c < 8 && c > -SHALLOWS ? SEA : undefined;
 }

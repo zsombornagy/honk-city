@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
-import { ford, freshWater, land, makeGround, makeLayout, riverPoints } from '../src/world/plan';
+import { coast, ford, freshWater, land, makeGround, makeLayout, riverPoints, shore } from '../src/world/plan';
+import { KERB } from '../src/world/plan/grid';
+import { SEA, SHALLOWS } from '../src/world/plan/island/shape';
 
-const ground = makeGround(makeLayout()),
+const layout = makeLayout(),
+  ground = makeGround(layout),
   DT = 1 / 120,
   gas: CarInput = { steer: 0, gas: 1, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false };
 /** Places in the middle of the river, with the direction across it, away from bridges and from the sea. */
@@ -72,7 +75,9 @@ describe('the river', () => {
           const [x, z] = [p.x + rx * s, p.z + rz * s],
             // Down there, and not on the deck
             low = p.y - 6;
-          if (ford(x, z) === undefined || land.roads.near(x, z, 3)) continue;
+          const water = ford(x, z);
+          // Where a bridge is high over the water, every car fits below it.
+          if (water === undefined || land.roads.near(x, z, 3) || p.y - water > 4) continue;
           below++;
           expect(ground.surface(x, z, low), `${x.toFixed(0)} ${z.toFixed(0)}`).not.toBe('ford');
         }
@@ -80,8 +85,81 @@ describe('the river', () => {
     // It has really looked at the river.
     expect(below).toBeGreaterThan(100);
   });
-  it('is no way through the lake or into the sea: those are deep', () => {
-    expect(ground.surface(120, -905)).toBe('water');
-    expect(ground.surface(700, 560)).toBe('water');
+});
+
+describe('the shallows', () => {
+  const walk = (x: number, z: number, dx: number, dz: number, far: number) =>
+    Array.from({ length: far }, (_, s) => ({
+      s,
+      kind: ground.surface(x + dx * s, z + dz * s),
+      y: ground.height(x + dx * s, z + dz * s),
+    }));
+  it.each([
+    ['the lake', 96, -760, 0, -1],
+    ['the sea in the south of Honk City', 84, 296, 0, 1],
+    ['the sea at the coast of the island', 1375, 40, 1, 0],
+  ])('of %s can be driven into, and only further out it is deep', (_, x, z, dx, dz) => {
+    const way = walk(x, z, dx, dz, 110),
+      wet = way.filter(({ kind }) => kind === 'ford'),
+      deep = way.findIndex(({ kind }) => kind === 'water');
+    // Dry, then shallow, then deep, and nothing in between
+    expect(way[0].kind).not.toBe('ford');
+    // At the headland in the south the coast falls away fastest. Even there is room for a car to turn.
+    expect(wet.length).toBeGreaterThan(12);
+    expect(wet.length).toBeLessThan(45);
+    expect(way.findIndex(({ kind }) => kind === 'ford')).toBeLessThan(deep);
+    expect(way.slice(deep).every(({ kind }) => kind === 'water')).toBe(true);
+    // No step that a car would fall down or bump against
+    for (let i = 1; i < deep; i++) expect(Math.abs(way[i].y - way[i - 1].y), `after ${i} m`).toBeLessThan(0.45);
+  });
+  it('leave deep water in the narrowest strait, or nobody would need the bridges', () => {
+    let narrowest = Infinity;
+    for (let x = -700; x < 700; x += 7)
+      for (let z = -700; z < 700; z += 7) {
+        const [city, island] = [shore(x, z), -coast(x, z)];
+        if (city > 0 && island > 0) narrowest = Math.min(narrowest, city + island);
+      }
+    expect(narrowest).toBeGreaterThan(2 * SHALLOWS + 10);
+  });
+  it('do not make a way from Honk City to the island: for that there are bridges', () => {
+    for (const [x, z, dx, dz] of [
+      [0, -262, 0, -1],
+      [262, 0, 1, 0],
+      [-262, 0, -1, 0],
+    ])
+      expect(walk(x, z, dx, dz, 260).some(({ kind }) => kind === 'water')).toBe(true);
+  });
+  it('are in the pond of the park as well, and one gets out again', () => {
+    const lake = layout.blocks.find((b) => b.kind === 'lake')!,
+      car = new CarPhysics(CAR_SPECS[0], ground);
+    expect(ground.surface(lake.x, lake.z)).toBe('ford');
+    car.place(lake.x, lake.z, 0);
+    for (let t = 0; t < 12; t += DT) car.step(gas, DT);
+    expect(Math.hypot(car.x - lake.x, car.z - lake.z)).toBeGreaterThan(22);
+  });
+  it('have the wheels under water and the seats above it', () => {
+    const lake = layout.blocks.find((b) => b.kind === 'lake')!;
+    for (const [x, z, water] of [
+      // The sea at Honk City, the pond of its park, and the big lake
+      [84, 313 + 15, SEA],
+      [lake.x, lake.z, KERB + 0.12],
+      ...[790, 795].map((out) => [96, -out, freshWater(96, -out)!]),
+    ]) {
+      const deep = water - ground.height(x, z);
+      expect(ground.surface(x, z), `${x} ${z}`).toBe('ford');
+      expect(deep, `${x} ${z}`).toBeGreaterThan(0.35);
+      expect(deep, `${x} ${z}`).toBeLessThan(0.75);
+    }
+  });
+  it('are left again by every car that turns around', () => {
+    for (const spec of CAR_SPECS) {
+      const car = new CarPhysics(spec, ground);
+      // Fifteen metres out, with the nose to the beach
+      car.place(84, 313 + 15, Math.PI);
+      expect(ground.surface(car.x, car.z, car.y)).toBe('ford');
+      for (let t = 0; t < 15; t += DT) car.step(gas, DT);
+      expect(ground.surface(car.x, car.z, car.y), spec.id).not.toBe('ford');
+      expect(car.z, spec.id).toBeLessThan(306);
+    }
   });
 });

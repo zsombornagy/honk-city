@@ -138,6 +138,8 @@ export class Screens {
   private onBack?: () => void;
   /** While a pin is moved over the map, everything else has to wait. */
   private aiming?: { key(k: MenuKey): void; move(right: number, down: number): void; middle?: number };
+  /** On the map: takes the pin into the hand, if it is not there yet. */
+  private takePin?: () => void;
   constructor(
     private ui: HTMLElement,
     private host: ScreenHost,
@@ -176,7 +178,7 @@ export class Screens {
     this.devicesChanged = this.togetherChanged = undefined;
     this.el?.remove();
     this.el = undefined;
-    this.aiming = undefined;
+    this.aiming = this.takePin = undefined;
     this.holding = false;
   }
 
@@ -206,6 +208,14 @@ export class Screens {
     aiming.middle ??= x;
     const [right, down] = [x - aiming.middle, y].map((v) => (Math.abs(v) < 0.08 ? 0 : clamp(v, -1, 1)));
     if (right || down) aiming.move(right * PIN_SPEED * dt, down * PIN_SPEED * dt);
+  }
+  /** The stick of a controller moves the pin at once, without pressing anything first. A small push moves it slowly, for a small place. */
+  pointWithStick({ x, y }: { x: number; y: number }, dt: number) {
+    const far = Math.hypot(x, y);
+    if (far < 0.2 || !dt) return;
+    this.takePin?.();
+    const fast = PIN_SPEED * 0.8 * far * dt;
+    this.aiming?.move(x * fast, y * fast);
   }
   key(k: MenuKey) {
     if (performance.now() < this.deafUntil) return;
@@ -714,12 +724,17 @@ export class Screens {
                   'p',
                   { role: 'status' },
                   h('b', { class: 'for-touch' }, 'Tap a place on the map, then tap “Show me”. '),
-                  'Move the pin with the arrow keys or the little cross, or steer it: turn the wheel for left and right, gas is up and brake is down. Then press Enter or the horn.',
+                  'Move the pin with the right stick, the arrow keys or the little cross, or steer it: turn the wheel for left and right, gas is up and brake is down. Then press the button that chooses, Enter or the horn, and the round map shows you the way.',
                 )
               : h(
                   'div',
                   { class: 'row' },
-                  button('📍 Put a pin on the map', () => again(picked, true)),
+                  button(
+                    this.host.devices().controller
+                      ? '📍 Put a pin on the map (right stick)'
+                      : '📍 Put a pin on the map',
+                    () => again(picked, true),
+                  ),
                   button('🌍 Other maps', () => this.maps(() => again(picked))),
                   !!target &&
                     button(`Forget ${target.icon} ${target.name}`, () => {
@@ -737,7 +752,17 @@ export class Screens {
       // Whoever has pointed at something wants to go there.
       picked && !aiming && (picked.show || picked.jump) ? '.chosen' : 0,
     );
-    if (!aiming) return;
+    if (!aiming) {
+      this.takePin = () => again(picked, true);
+      return;
+    }
+    // Whoever has put the pin there wants to go there. With nothing to go to, the map says what is at this place.
+    const choose = () => {
+      const { x, z } = fromPicture(spot.u, spot.v),
+        place = this.host.pick(x, z, ICON_REACH);
+      if (place.show) go(`Stop it, show me ${place.name}`, place.show)();
+      else again(place);
+    };
     const move = (u: number, v: number) => {
       spot.u = clamp(spot.u + u, 0, 1);
       spot.v = clamp(spot.v + v, 0, 1);
@@ -756,7 +781,7 @@ export class Screens {
           back: [0, 0],
         }[k];
         if (k === 'back') again(picked);
-        else if (k === 'ok') point(spot.u, spot.v);
+        else if (k === 'ok') choose();
         else move(u * PIN_STEP, v * PIN_STEP);
       },
       move,

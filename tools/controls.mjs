@@ -35,6 +35,18 @@ const find = async (text) => {
   }
   assert.fail(`cannot reach "${text}"`);
 };
+/** The button of one line in the settings: several lines have the same answers. */
+const findIn = async (line, text) => {
+  for (let i = 0; i < 40; i++) {
+    const at = await page.evaluate(() => {
+      const e = document.querySelector('.screen .focus');
+      return [e?.textContent, e?.closest('.setting')?.textContent ?? ''];
+    });
+    if (at[0] === text && at[1].startsWith(line)) return;
+    await press('Tab');
+  }
+  assert.fail(`cannot reach "${text}" of "${line}"`);
+};
 const heading = () => page.evaluate(() => document.querySelector('.screen h1, .screen h2')?.textContent);
 const reopen = () =>
   page.evaluate(() => {
@@ -425,7 +437,7 @@ await check('the frame rate can be shown', async () => {
   });
   await find('Settings');
   await press('Enter');
-  await find('Show');
+  await findIn('Frame rate', 'Show');
   await press('Enter');
   await page.evaluate(() => {
     window.bench.play();
@@ -453,6 +465,33 @@ await check('the frame rate can be shown', async () => {
     window.bench.freeze();
     window.bench.save.showFrames = false;
   });
+});
+
+await check('the red arrows lie on the road only for whoever wants them', async () => {
+  const lie = () =>
+    page.evaluate(() => {
+      const { bench } = window;
+      bench.play();
+      bench.endJob();
+      bench.startJob('bus');
+      bench.run(0.6, undefined, false);
+      const { mesh } = bench.game.navigator.arrows;
+      return [mesh.visible && mesh.count > 0, bench.game.navigator.path.length > 1];
+    });
+  // The way is found all the same, for the map.
+  assert.deepEqual(await lie(), [false, true]);
+  for (const [answer, seen] of [
+    ['Show', true],
+    ['Hide', false],
+  ]) {
+    await reopen();
+    await find('Settings');
+    await press('Enter');
+    await findIn('Arrows on the road', answer);
+    await press('Enter');
+    assert.deepEqual(await lie(), [seen, true], answer);
+  }
+  await page.evaluate(() => window.bench.endJob());
 });
 
 await check('one can look around the car, and the camera comes back', async () => {
@@ -641,6 +680,24 @@ await check('a game controller drives, is called by its buttons, and pauses the 
       };
     set(9, 1);
     set(9, 0);
+    // The right stick takes the pin into the hand by itself, and one press leads there.
+    to('Map');
+    const pin = () => ['left', 'top'].map((k) => Number.parseFloat(document.querySelector('.pin').style[k])),
+      from = pin();
+    log.noPin = document.querySelector('.pin').classList.contains('hidden');
+    pad.axes[2] = -0.9;
+    pad.axes[3] = -0.9;
+    for (let i = 0; i < 25; i++) bench.tick();
+    pad.axes[2] = pad.axes[3] = 0;
+    bench.tick();
+    const moved = pin();
+    for (let i = 0; i < 10; i++) bench.tick();
+    log.pin = [moved[0] < from[0] - 2, moved[1] < from[1] - 2, String(pin()) === String(moved)];
+    set(0, 1);
+    set(0, 0);
+    log.leads = [bench.playing, !!bench.destination];
+    set(9, 1);
+    set(9, 0);
     to('Controls');
     log.controls = text();
     to('Change buttons');
@@ -665,6 +722,7 @@ await check('a game controller drives, is called by its buttons, and pauses the 
   assert.match(seen.buttons, /R2 is gas.*Camera △/);
   assert.match(seen.changed, /Camera: L1\. Gear down is now △/);
   assert.equal(seen.first, 'Keep driving');
+  assert.deepEqual([seen.noPin, seen.pin, seen.leads], [true, [true, true, true], [true, true]]);
   // The row below
   assert.match(seen.second, /Map/);
   assert.deepEqual([seen.playing, seen.gone], [true, false]);
@@ -909,9 +967,7 @@ await check('a wheel without paddles opens the map, puts a pin on it, and goes t
     log.steered = steered[0] > from[0] + 3 && steered[1] < from[1] - 3;
     cross(5 / 7);
     log.crossed = pin()[0] < steered[0];
-    push(3);
-    log.chosen = !!document.querySelector('.chosen');
-    log.focus = focus();
+    // One press, and the way is there: nobody has to look for another button first.
     push(3);
     log.drives = title();
     log.target = !!bench.destination;
@@ -930,8 +986,6 @@ await check('a wheel without paddles opens the map, puts a pin on it, and goes t
   assert(seen.still, 'a wheel that stands turned does not move the pin');
   assert(seen.steered, 'wheel and gas move the pin');
   assert(seen.crossed, 'the cross moves the pin');
-  assert(seen.chosen);
-  assert.match(seen.focus, /Show me/);
   assert.deepEqual([seen.drives, seen.target], [undefined, true]);
   assert.deepEqual([seen.menu, seen.back], ['Break time', undefined]);
 });

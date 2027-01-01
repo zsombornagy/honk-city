@@ -2,6 +2,7 @@ import { clamp, lerp } from '../../../core/math';
 import { Chart, type Edges } from '../chart';
 import { nearestOn, through } from '../island/curve';
 import { rough, smoothstep } from '../island/noise';
+import { SHALLOWS } from '../island/shape';
 import type { Nature } from '../nature';
 import type { PlaceMap } from './format';
 import { edgesOf, inAnyOf, toEdge } from './shapes';
@@ -181,7 +182,9 @@ export function placeNature(map: PlaceMap): PlaceNature {
     },
     ford(x, z) {
       const w = water(x, z);
-      return w?.flows && w.off < 1.5 && coast(x, z) > 25 ? w.level : undefined;
+      if (w && w.off < 1.5) return w.flows || w.off > -SHALLOWS ? w.level : undefined;
+      const c = coast(x, z);
+      return c < 8 && c > -SHALLOWS ? SEA : undefined;
     },
     fromCity: () => Infinity,
   };

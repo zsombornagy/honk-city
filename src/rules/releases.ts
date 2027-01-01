@@ -12,6 +12,25 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.5',
+    date: '2027-01-01',
+    title: 'Wet wheels',
+    news: [
+      {
+        icon: '🌊',
+        text: 'You can drive through the water near every shore: at the sea, in the lake and in the pond. Only far out it is deep.',
+      },
+      {
+        icon: '📍',
+        text: 'With a game controller the right stick moves the pin on the map. One press more, and the way leads there.',
+      },
+      {
+        icon: '🧭',
+        text: 'The red arrows on the road are a choice in the settings now, and off at first. The round map shows the way.',
+      },
+    ],
+  },
+  {
     version: '2.22.4',
     date: '2027-01-01',
     title: 'Lights on!',
