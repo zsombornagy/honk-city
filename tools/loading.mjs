@@ -87,7 +87,7 @@ const lost = async (name, pattern, says) => {
   await page.unroute(pattern);
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByText('Drive!').waitFor({ timeout: 40000 * PATIENCE });
-  await page.locator('#loading').waitFor({ state: 'detached' });
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 40000 * PATIENCE });
   console.log(name, 'is told, and trying again helps');
   await browser.close();
 };

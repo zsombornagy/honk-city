@@ -71,12 +71,12 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Shops at a corner look to both streets, and towers have an entrance.
 - [x] Code review, checks, release.
 
-## 2.22.0 · At the water (from the review)
+## 2.22.0 · At the water (released)
 
 - [x] A fishing spot at Lake Splosh.
 - [x] A beach with some life in the south.
 - [x] A bar at the river, with a view of the train.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.22.1 · Places that are used (from the review)
 
