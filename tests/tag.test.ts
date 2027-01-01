@@ -76,6 +76,15 @@ describe('tag', () => {
     look(5);
     expect(match.state.clock).toBe(clock);
   });
+  it('is not won by somebody who has left, and two who are equally good both win', () => {
+    const { match, who, look } = game('tag', [0, 1, 2, 3], 2);
+    look(20);
+    who.delete(1);
+    look(101);
+    expect(match.state.phase).toBe('over');
+    expect(match.state.list.map(([id]) => id)).toEqual([2, 3, 0]);
+    expect([0, 1, 2, 3].map((id) => prize(match.state, id))).toEqual([0, 0, 30, 30]);
+  });
   it('goes on when "it" leaves', () => {
     const { match, who, look } = game('tag', [0, 1, 2], 2);
     look(10);

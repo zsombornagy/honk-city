@@ -14,6 +14,8 @@ export interface BallWorld {
   leads(): boolean;
   /** The ball waits in the middle for the kick-off. */
   waits(): boolean;
+  /** Goals of both teams in the game that is going on, if there is one. */
+  score(): readonly number[] | undefined;
   tell(message: BallMessage): void;
 }
 const STEP = 1 / 120;
@@ -60,6 +62,8 @@ export class StadiumBall {
   private cheers = 0;
   private sent = -Infinity;
   private heard = -Infinity;
+  /** Who has sent the last news. Nobody yet: then old goals are no reason to cheer. */
+  private from?: number;
   private quiet = 0;
 
   constructor(
@@ -134,12 +138,21 @@ export class StadiumBall {
     this.quiet = 0.12;
     this.game.sound.thump(Math.min(1, speed / 22) * (1 - far / 90));
   }
+  /** "2 : 1". The referee counts a goal a moment later, so this one is added. */
+  private score(team: 0 | 1) {
+    const [a, b] = this.world.score()?.map((n, i) => n + Number(i === team)) ?? this.goals;
+    return `${a} : ${b}`;
+  }
+  /** Into a room: what was before does not count. */
+  meet() {
+    this.from = undefined;
+  }
   private goal(team: 0 | 1) {
     const { save, sound, hud } = this.game;
     if (!this.watched) return;
     sound.fanfare();
     sound.cheer();
-    hud.toast(`⚽ GOAL for ${TEAMS[team].name}! ${TEAMS[team].icon}`, `${this.goals[0]} : ${this.goals[1]}`, true, 2.5);
+    hud.toast(`⚽ GOAL for ${TEAMS[team].name}! ${TEAMS[team].icon}`, this.score(team), true, 2.5);
     save.stats.goals++;
     this.game.store();
   }
@@ -160,8 +173,11 @@ export class StadiumBall {
    * Where the ball is on the computer that leads. In between this one lets it roll by the same rules, and sees the own kick at once. So both are nearly the
    * same, and the difference goes away softly.
    */
-  receive({ t, at, goals }: BallMessage) {
-    if (t <= this.heard && this.heard - t < 5) return;
+  receive(from: number, { t, at, goals }: BallMessage) {
+    const first = this.from === undefined;
+    // Every computer has a clock of its own.
+    if (from === this.from && t <= this.heard) return;
+    this.from = from;
     this.heard = t;
     const { state } = this,
       [x, y, z, vx, vy, vz] = at,
@@ -177,7 +193,10 @@ export class StadiumBall {
     for (const team of [0, 1] as const) {
       const more = goals[team] > this.goals[team];
       this.goals[team] = goals[team];
-      if (more) this.goal(team);
+      if (!more || first) continue;
+      // Also for the case that this computer has to lead in a moment: the ball lies behind the line, and that goal is counted.
+      this.cheers = CHEERS;
+      this.goal(team);
     }
   }
 

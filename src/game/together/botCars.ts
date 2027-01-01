@@ -41,23 +41,26 @@ export interface BotWorld {
  */
 export class BotCars {
   private bots: Bot[] = [];
+  private places = '';
   private came = -Infinity;
+  /** Who has sent the last news. */
+  private from = -1;
   private sent = -Infinity;
 
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
   ) {}
-  /** So many are on the field, `first` is the place of the first one in the list of all who play: after the people. */
-  fill(first: number, count: number) {
-    if (this.bots.length === count) return;
+  /** Those places in the two teams are theirs: every other one is a team. */
+  fill(places: readonly number[]) {
+    if (String(places) === this.places) return;
     this.clear();
-    for (let i = 0; i < count; i++) {
-      const at = first + i,
-        team = (at % 2) as 0 | 1,
+    this.places = String(places);
+    for (const [i, place] of places.entries()) {
+      const team = (place % 2) as 0 | 1,
         car = new RoadCar(MODELS[i % MODELS.length], PAINT[team]);
       this.game.stage.scene.add(car.mesh.root);
-      this.bots.push({ car, team, slot: Math.floor(at / 2), track: new Track(), pause: 0 });
+      this.bots.push({ car, team, slot: Math.floor(place / 2), track: new Track(), pause: 0 });
       this.toTheStart(this.bots[i]);
     }
   }
@@ -67,6 +70,7 @@ export class BotCars {
       car.mesh.dispose();
     }
     this.bots = [];
+    this.places = '';
   }
   private toTheStart({ car, team, slot }: Bot) {
     const { x, y, z, yaw } = kickOff(team, slot);
@@ -116,7 +120,10 @@ export class BotCars {
       cars: this.bots.map(({ car }) => [car.x, car.y, car.z, car.yaw, car.speed, car.turning].map((v) => short(v, 3))),
     };
   }
-  receive({ t, cars }: BotsMessage, now: number) {
+  receive(from: number, { t, cars }: BotsMessage, now: number) {
+    // Every computer has a clock of its own: with the old one the news of the next leader would all seem to be late.
+    if (from !== this.from) for (const bot of this.bots) bot.track = new Track();
+    this.from = from;
     this.came = now;
     for (const [i, row] of cars.entries()) {
       const [x, y, z, yaw, speed, turn] = row;

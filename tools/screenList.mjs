@@ -177,6 +177,7 @@ const GAME = {
   robber: 0,
   held: 0,
   found: [],
+  teams: [0, 1, 2, 3],
   score: [],
   result: '',
   place: 20,

@@ -549,8 +549,22 @@ const tests = {
 
   /** What the first review found, so that it stays repaired. */
   async ball() {
-    const [a, b] = await pair(),
-      ball = (c) => c.ask(() => ({ ...window.bench.game.ball.state, goals: [...window.bench.game.ball.goals] })),
+    const [a, b] = await Promise.all([computer('pickup'), computer('bean')]);
+    for (const c of [a, b]) await c.ask(() => window.bench.play());
+    // One has played alone before, and the other one waits in the stadium.
+    await a.ask(() => {
+      window.bench.game.ball.goals = [4, 2];
+    });
+    await b.ask(() => window.bench.place(790, -290, 0));
+    await joinRoom(b, await openRoom(a));
+    await until('they see each other', async () => (await a.see()).others[0]?.name && (await b.see()).others[0]?.x);
+    await wait(1);
+    await check('old goals of somebody else are nothing to cheer about', async () => {
+      assert.deepEqual(await b.ask(() => window.bench.game.ball.goals), [4, 2]);
+      assert.ok(!(await b.toasts()).some((t) => /GOAL/.test(t)));
+      assert.equal(await b.ask(() => window.bench.save.stats.goals), 0);
+    });
+    const ball = (c) => c.ask(() => ({ ...window.bench.game.ball.state, goals: [...window.bench.game.ball.goals] })),
       apart3 = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
     await check('the game with the ball brings both into the stadium, each on their own side', async () => {
       await b.ask(() => {
@@ -612,8 +626,9 @@ const tests = {
           }, to);
       await shoot(1);
       await until('one to nothing', async () => String(await score()) === '1,0', 6);
+      // With the score of this game, and not with all goals that were ever shot
       for (const c of [a, b])
-        await until('the cheering', async () => (await c.toasts()).some((t) => /GOAL for Red/.test(t)), 3);
+        await until('the cheering', async () => (await c.toasts()).some((t) => /GOAL for Red!.*1 : 0/.test(t)), 3);
       await until('the kick-off', async () => (await b.match()).phase === 'ready', 6);
       await until('the ball in the middle', async () => Math.abs((await ball(b)).x - 810) < 0.5, 3);
       await until('go', async () => (await b.match()).phase === 'run', 8);
@@ -662,8 +677,9 @@ const tests = {
         'not at the same place',
       );
       assert.ok(apart(at, { x: 810, z: -298 }) > 1, 'nobody has touched the ball');
-      await a.ask(() => window.bench.together.stop());
-      await until('gone', async () => !(await bots(a)).length && !(await bots(b)).length, 4);
+      // The one who leads closes the page. The other one is alone then, and so is the field.
+      await a.ask(() => window.bench.together.leave());
+      await until('gone', async () => !(await bots(a)).length && !(await bots(b)).length, 6);
     });
   },
 

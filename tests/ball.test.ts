@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALL_RADIUS, Ball, type Kicker, teamOf } from '../src/rules/ball';
 import { ballMove, type Move } from '../src/rules/ballPlayer';
-import { type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
+import { botPlaces, type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
 import {
@@ -136,6 +136,17 @@ describe('the ball', () => {
       });
     }
   });
+  it('stays in the goal while everybody cheers', () => {
+    for (const side of [-1, 1]) {
+      const ball = new Ball();
+      Object.assign(ball.state, { x: FIELD.x + side * 40, vx: side * 30, vy: 4 });
+      for (let t = 0; t < 2.5; t += DT) {
+        ball.step(DT, []);
+        expect(Math.abs(ball.state.x - FIELD.x)).toBeLessThan(FIELD.length + GOAL.deep - BALL_RADIUS + 0.01);
+      }
+      expect(Math.abs(ball.state.x - FIELD.x)).toBeGreaterThan(FIELD.length);
+    }
+  });
   it('is a goal in the hole and nowhere else', () => {
     const shoot = (x: number, z: number, y = 0) => {
       const ball = new Ball();
@@ -265,6 +276,20 @@ describe('the game with the ball', () => {
     goals[1] += 3;
     look(2.5);
     expect([2, 3, 5, 6].map((id) => prize(match.state, id))).toEqual([0, 25, 0, 25]);
+  });
+  it('leaves everybody in their team when somebody goes, and the computer takes the free place', () => {
+    const { match, goals, there, look } = game([0, 1, 2], 3);
+    match.state.rules[1] = 1;
+    expect(botPlaces(match.state)).toEqual([3]);
+    goals[0] += 2;
+    look(0.3);
+    there.delete(0);
+    look(0.3);
+    expect([1, 2].map((id) => teamOf(match.state.teams, id))).toEqual([1, 0]);
+    expect(botPlaces(match.state)).toEqual([0, 3]);
+    goals[0]++;
+    look(2.5);
+    expect([1, 2].map((id) => prize(match.state, id))).toEqual([0, 25]);
   });
   it('goes on when one leaves, ends when nobody is left to play against, and does not go on for ever', () => {
     const { match, there, look } = game([0, 1, 2]);

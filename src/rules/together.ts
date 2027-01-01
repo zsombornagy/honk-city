@@ -82,9 +82,13 @@ export const LONGEST_BALL = 900;
 /** What another computer has asked for, if that is one of the choices. */
 export const ballGoal = ([goal]: readonly number[]): number =>
   (GOALS_TO_WIN as readonly number[]).includes(goal) ? goal : GOALS_TO_WIN[0];
-/** So many cars the computer drives in the stadium, if everybody wanted that: then there are always two against two. */
-export const botsIn = ({ game, phase, rules, players }: MatchState): number =>
-  game === 'ball' && rules[1] && phase !== 'ask' && phase !== 'ended' ? Math.max(0, MOST_PLAYERS - players.length) : 0;
+/**
+ * The places in the two teams that the computer takes, if everybody wanted that: then there are always two against two. Also that of somebody who has left.
+ */
+export const botPlaces = ({ game, phase, rules, players, teams }: MatchState): number[] =>
+  game === 'ball' && rules[1] && phase !== 'ask' && phase !== 'ended'
+    ? Array.from({ length: MOST_PLAYERS }, (_, place) => place).filter((place) => !players.includes(teams[place]))
+    : [];
 /** The team that has more goals, or nobody. */
 export const ballWinner = ({ score: [a = 0, b = 0] }: MatchState): 0 | 1 | undefined =>
   a === b ? undefined : a > b ? 0 : 1;
@@ -176,6 +180,7 @@ export class Match {
       yes: asker === undefined ? all : [asker],
       rules: game === 'cops' ? packRules(rules) : [goal, Number(fill), 0, 0],
       found: [],
+      teams: [],
       score: game === 'ball' ? [0, 0] : [],
       round: 0,
       clock: ASKED,
@@ -195,6 +200,7 @@ export class Match {
   private begin() {
     const { state } = this;
     Object.assign(state, { phase: 'ready', clock: READY, robber: state.players[0] });
+    if (state.game === 'ball') state.teams = [...state.players];
     if (state.game === 'tag') {
       state.total = tagMinutes(state.rules) * 60;
       state.list = state.players.map((id) => [id, 0]);
@@ -350,6 +356,8 @@ export class Match {
     this.safe = Math.max(0, this.safe - dt);
     state.held = this.safe / SAFE;
     state.list = state.list
+      // Whoever has left cannot win any more.
+      .filter(([id]) => state.players.includes(id))
       .map(([id, seconds]): [number, number] => [id, id === it.id ? short(seconds + dt) : seconds])
       .sort((a, b) => a[1] - b[1]);
     const caught =
@@ -512,12 +520,13 @@ export function standings(state: MatchState, all: readonly Contender[]): number[
 export function prize(state: MatchState, me: number): number {
   const { game, robber, result, players } = state;
   if (!players.includes(me)) return 0;
-  if (game === 'tag') return state.list[0]?.[0] === me ? (players.length - 1) * BEATEN_COINS : 0;
+  // Two who were never "it" have both won.
+  if (game === 'tag') return placeOf(state, me) === 1 ? (players.length - 1) * BEATEN_COINS : 0;
   // For each round: who was not found at all
   if (game === 'hide') return result === 'away' && !seeks(state, me) ? AWAY_COINS : 0;
   if (game === 'ball') {
     const winner = ballWinner(state);
-    return winner !== undefined && teamOf(players, me) === winner ? TEAM_COINS : 0;
+    return winner !== undefined && teamOf(state.teams, me) === winner ? TEAM_COINS : 0;
   }
   if (game === 'paint') return (paintPlace(state, me) ?? 0) === 1 ? (players.length - 1) * BEATEN_COINS : 0;
   if (game === 'race') {

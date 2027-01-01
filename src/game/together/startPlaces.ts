@@ -53,9 +53,9 @@ function inTheStreet({ place, players, robber }: MatchState, me: number): Stand 
   return standOn(edge, ROW + LEAD - rowOf(slot), 1, sideOf(slot));
 }
 /** Both teams on their own side, looking at the ball. */
-function onTheField({ players }: MatchState, me: number): Stand | undefined {
-  const team = teamOf(players, me);
-  return team === undefined ? undefined : kickOff(team, Math.floor(players.indexOf(me) / 2));
+function onTheField({ teams }: MatchState, me: number): Stand | undefined {
+  const team = teamOf(teams, me);
+  return team === undefined ? undefined : kickOff(team, Math.floor(teams.indexOf(me) / 2));
 }
 /** Everybody has a place of their own at the start: in cops and robbers one looks at the back of the robber. */
 export function startPlace(match: MatchState, me: number): Stand | undefined {

@@ -126,6 +126,8 @@ export interface MatchState {
   held: number;
   /** `nobody`: only the asker wanted to play. */
   result: '' | 'away' | 'caught' | 'nobody';
+  /** With the ball: everybody who was there at the start, in the order that makes the teams. It stays as it is when somebody leaves. */
+  teams: number[];
   /** Goals of the two teams. Empty in every other game. */
   score: number[];
   /** Which street or course. */
@@ -361,6 +363,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     found: once(list(count, MOST_PLAYERS)),
     held: share,
     result: oneOf('', 'away', 'caught', 'nobody'),
+    teams: once(list(count, MOST_PLAYERS)),
     score: row(count, count),
     place: count,
     course: text,

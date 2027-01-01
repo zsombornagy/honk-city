@@ -120,6 +120,15 @@ export class Ball {
         b.vz *= -WALL_BOUNCE;
       }
     }
+    // The net at the back of the goal: it catches the ball, and does not throw it back onto the field.
+    const back = FIELD.length + GOAL.deep - BALL_RADIUS;
+    if (out > back) {
+      b.x = FIELD.x + side * back;
+      if (b.vx * side > 0) {
+        b.vx *= -0.06;
+        b.vz *= 0.3;
+      }
+    }
     // Behind the line with all of it
     if (out > FIELD.length + BALL_RADIUS * 0.9) return side > 0 ? 0 : 1;
     return undefined;

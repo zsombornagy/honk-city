@@ -10,7 +10,7 @@ import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import { HIDE_SECONDS, TAG_MINUTES } from '../../rules/tag';
 import type { Contender } from '../../rules/together';
-import { botsIn, type CopsRules, packRules, USUAL } from '../../rules/together';
+import { botPlaces, type CopsRules, packRules, USUAL } from '../../rules/together';
 import type { MapPin } from '../../ui/mapPins';
 import { type GameKind, type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
@@ -66,7 +66,7 @@ export interface TogetherParts {
   /** The paint gun of this player. */
   readonly paint: PaintGun;
   /** The ball in the stadium. */
-  readonly ball: Pick<StadiumBall, 'receive' | 'goals' | 'state'>;
+  readonly ball: Pick<StadiumBall, 'receive' | 'goals' | 'state' | 'meet'>;
   /** Asks this player something, or takes the question away. */
   ask(question?: Question): void;
   /** Back into the car. */
@@ -273,6 +273,7 @@ export class Together implements TogetherView {
     const { save, sound, hud } = this.game,
       { players, world } = this;
     players.me = room.me;
+    this.parts.ball.meet();
     this.lastBeat = this.lastFrame = this.now;
     world.begin(save.hour, save.dayMode === 'passes');
     if (room.isReferee) {
@@ -354,10 +355,10 @@ export class Together implements TogetherView {
         if (!players.resting) this.bumps.receive(from, message, now);
         break;
       case 'bots':
-        if (from === players.leader) this.bots.receive(message, now);
+        if (from === players.leader) this.bots.receive(from, message, now);
         break;
       case 'ball':
-        if (from === players.leader) parts.ball.receive(message);
+        if (from === players.leader) parts.ball.receive(from, message);
         break;
       case 'shots':
         parts.paint.seeShots(message);
@@ -426,7 +427,10 @@ export class Together implements TogetherView {
     this.beacon.flash(this.game.time);
     this.match.update(dt);
 
-    if (!players.count) return;
+    if (!players.count) {
+      this.bots.clear();
+      return;
+    }
     if (rhythm.car.due(now)) this.sendCar(now, braking);
     this.playBall(dt, now);
     const news = world.news(dt, now);
@@ -437,9 +441,9 @@ export class Together implements TogetherView {
   private playBall(dt: number, now: number) {
     const { players, bots, world, parts } = this,
       { state } = this.match,
-      count = state ? botsIn(state) : 0;
-    bots.fill(state?.players.length ?? 0, count);
-    if (!state || !count) return;
+      places = state ? botPlaces(state) : [];
+    bots.fill(places);
+    if (!state || !places.length) return;
     const at = (id: number) => (id === players.me ? parts.player.physics : players.get(id)),
       news = bots.update(dt, now, {
         leads: world.leads,
@@ -448,7 +452,7 @@ export class Together implements TogetherView {
         people: state.players.flatMap((id) => {
           const o = at(id);
           const speed = id === players.me ? parts.player.velocity : (players.get(id)?.speed ?? 0);
-          return o ? [{ x: o.x, z: o.z, speed, team: teamOf(state.players, id)! }] : [];
+          return o ? [{ x: o.x, z: o.z, speed, team: teamOf(state.teams, id)! }] : [];
         }),
         others: players.driving.map(([, o]) => o.outline),
       });

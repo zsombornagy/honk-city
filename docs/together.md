@@ -519,7 +519,7 @@ The stadium (`src/world/plan/island/stadium.ts`) lies between Tootopolis and the
    goes away softly (`receive`). In tests the two screens were never more than 70 cm apart.
 2. Only the leader counts goals. `goals` counts up since the room is open, and the referee compares it with the beginning of the game. So no goal is lost with a lost message, and none counts twice.
 3. After a goal everybody cheers for two seconds (`CHEERS`), and then comes the next round: `ready` brings all to the kick-off.
-4. Teams are every other player in the order of their numbers (`teamOf`). When the one who asks wants it, the computer fills up to two against two (`botsIn`). The leader drives those cars (`botCars.ts`), and what they want is in
+4. Teams are every other player in the order of their numbers at the start (`teams`), also when somebody leaves. When the one who asks wants it, the computer takes the free places, also that of somebody who has left (`botPlaces`). The leader drives those cars (`botCars.ts`), and what they want is in
    `src/rules/ballPlayer.ts`: whoever is nearer goes to the ball, gets behind it in a bend and then pushes it to the other goal, and the other one guards the own.
 
 ## Tag, and hide and seek

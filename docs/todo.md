@@ -125,7 +125,8 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
 - [x] The menu of the room gets a page for games, because there are more than fit beside each other.
 - [x] Documents and news.
-- [~] Code review, all browser tests, pictures.
+- [x] Code review: 9 findings.
+- [~] Fix them, each with a test, then all browser tests and pictures.
 - [ ] Release.
 
 ## 2.25.0 · The tuning shop

@@ -87,6 +87,7 @@ const match = {
   found: [],
   held: 0,
   result: '',
+  teams: [],
   score: [2, 1],
   place: 0,
   course: 'block',

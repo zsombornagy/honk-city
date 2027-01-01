@@ -136,7 +136,7 @@ export class MatchPlay {
     if (!state || state.phase === 'ended' || state.phase === 'ask' || !state.players.includes(id)) return '';
     // Otherwise nobody finds a small plane in a large sky.
     if (state.game === 'paint') return '🎯';
-    if (state.game === 'ball') return TEAMS[teamOf(state.players, id) ?? 0].icon;
+    if (state.game === 'ball') return TEAMS[teamOf(state.teams, id) ?? 0].icon;
     if (state.game === 'tag') return id === state.robber ? '😈' : '🙂';
     if (state.game === 'hide') return seeks(state, id) ? '👀' : '';
     if (state.game !== 'cops') return '';
@@ -251,7 +251,7 @@ export class MatchPlay {
     const { game, course, rules } = state,
       { hud } = this.game;
     if (game === 'ball') {
-      const team = TEAMS[teamOf(state.players, this.world.me) ?? 0];
+      const team = TEAMS[teamOf(state.teams, this.world.me) ?? 0];
       // Later rounds are only the next kick-off.
       if (!state.round)
         hud.toast(
@@ -317,9 +317,10 @@ export class MatchPlay {
       sound.cheer();
     } else sound.pop();
     if (state.game === 'tag') {
-      const first = state.list[0]?.[0];
+      const first = state.list[0]?.[0],
+        mine = placeOf(state, this.world.me) === 1;
       hud.toast(
-        first === this.world.me ? `🏆 You have won!${more}` : `😈 ${this.nameOf(first ?? -1)} has won!`,
+        mine ? `🏆 You have won!${more}` : `😈 ${this.nameOf(first ?? -1)} has won!`,
         this.ranking(state),
         true,
         8,
@@ -342,7 +343,7 @@ export class MatchPlay {
     }
     if (state.game === 'ball') {
       const winner = ballWinner(state),
-        mine = winner !== undefined && winner === teamOf(state.players, this.world.me);
+        mine = winner !== undefined && winner === teamOf(state.teams, this.world.me);
       hud.toast(
         mine
           ? `🏆 You have won!${more}`
@@ -413,7 +414,7 @@ export class MatchPlay {
     return `${TEAMS[0].icon} ${a} : ${b} ${TEAMS[1].icon}`;
   }
   private showBall(state: MatchState) {
-    const team = TEAMS[teamOf(state.players, this.world.me) ?? 0];
+    const team = TEAMS[teamOf(state.teams, this.world.me) ?? 0];
     this.game.hud.showJob(
       `⚽ ${this.goals(state)}`,
       `You are ${team.icon} ${team.name} · ${ballGoal(state.rules)} goals win`,
