@@ -14,7 +14,7 @@ import {
   pebble,
   tyreProfile,
 } from './loft';
-import { apart, type Dough, doughOf, longer, plainOf, shapeName } from './stretch';
+import { apart, type Dough, doughOf, longer, longerThings, plainOf, shapeName } from './stretch';
 
 export const axlesOf = (spec: CarSpec) =>
   [-1, 1].map((end) => end * (plainOf(spec).length * 0.32 + (spec.stretch ?? 0) / 2));
@@ -371,7 +371,10 @@ function longParts(spec: CarSpec, { wheel, rim, seat, interior, ...shapes }: Car
     dough = doughOf(z, axlesOf(spec)[1], spec.wheelRadius + CAR_CATALOG[spec.id].archGap);
   delete shapes.dough;
   const long = Object.fromEntries(
-    Object.entries(shapes).map(([name, g]) => [name, g && longer(g as THREE.BufferGeometry, more, dough)]),
+    Object.entries(shapes).map(([name, g]) => [
+      name,
+      g && (name === 'shell' || name === 'cabin' ? longer : longerThings)(g as THREE.BufferGeometry, more, dough),
+    ]),
   ) as unknown as typeof shapes;
   return {
     ...long,

@@ -4,6 +4,7 @@ import type { CarInput } from '../src/core/controls';
 import { axlesOf, carParts } from '../src/vehicles/carParts';
 import { CarPhysics, type Ground } from '../src/vehicles/carPhysics';
 import { CAR_CATALOG, CAR_SPECS, type CarSpec } from '../src/vehicles/catalog';
+import { thingsIn } from '../src/vehicles/stretch';
 import { type Setup, TUNING, tuned } from '../src/vehicles/tuning';
 import { wreckParts } from '../src/vehicles/wreckParts';
 
@@ -30,6 +31,12 @@ const mixes = TUNING.reduce<Setup[]>(
   (all, g) => all.flatMap((m) => g.parts.map((p) => ({ ...m, [g.id]: p.id }))),
   [{}],
 );
+/** How long each thing in a shape is, from the back to the front. */
+const lengths = (g: BufferGeometry) =>
+  thingsIn(g).map((corners) => {
+    const z = corners.map((i) => g.attributes.position.getZ(i));
+    return Math.max(...z) - Math.min(...z);
+  });
 const LIMO: Setup = { body: 'limo' };
 
 describe('a tuned car', () => {
@@ -142,6 +149,20 @@ describe('a limousine', () => {
       ]) {
         const [before, after] = [longest(a), longest(b)];
         expect(Math.max(...after.map((s, i) => Math.abs(s - before[i]))), spec.id).toBeLessThan(1e-4);
+      }
+    }
+  });
+  it('has door handles for hands as big as before', () => {
+    for (const spec of CAR_SPECS) {
+      const long = tuned(spec, LIMO);
+      for (const [a, b] of [
+        [carParts(spec).shiny, carParts(long).shiny],
+        [wreckParts(spec).pieces.doorLeft?.shiny, wreckParts(long).pieces.doorLeft?.shiny],
+      ]) {
+        if (!a || !b) continue;
+        const [before, after] = [lengths(a), lengths(b)];
+        // Only long things, such as a strip along the side, may get longer.
+        for (const [i, size] of before.entries()) if (size < 0.3) expect(after[i], spec.id).toBeCloseTo(size, 3);
       }
     }
   });

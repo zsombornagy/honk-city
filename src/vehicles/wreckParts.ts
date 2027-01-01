@@ -5,7 +5,7 @@ import { CAR_CATALOG, type CarSpec } from './catalog';
 import { CHROME } from './catalog/colors';
 import { drawSeats } from './interior';
 import { GLASS, pebble } from './loft';
-import { apart, type Dough, longer, plainOf, shapeName, stretchedZ } from './stretch';
+import { apart, type Dough, longer, longerThings, plainOf, shapeName, stretchedZ } from './stretch';
 
 export type PieceId =
   'bonnet' | 'boot' | 'doorLeft' | 'doorRight' | 'bumperFront' | 'bumperBack' | 'mirrorLeft' | 'mirrorRight';
@@ -121,7 +121,7 @@ function longWreck(
           Array.isArray(g)
             ? g.map((one) => longer(one, more, dough))
             : g instanceof THREE.BufferGeometry
-              ? longer(g, more, dough)
+              ? longerThings(g, more, dough)
               : g,
         ]),
       ) as T,
