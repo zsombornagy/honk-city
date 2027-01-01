@@ -624,7 +624,8 @@ const tests = {
     await check('the first team with enough goals has won, and both hear who', async () => {
       const money = [await a.money(), await b.money()];
       for (let n = 2; n <= 3; n++) {
-        await until('go', async () => (await b.match())?.phase === 'run', 12);
+        // Each goal is followed by a new round, and while everybody cheers nothing counts.
+        await until('go', async () => (await b.match())?.round === n && (await b.match()).phase === 'run', 12);
         await a.ask(() =>
           Object.assign(window.bench.game.ball.state, { x: 840, y: 10.7, z: -298, vx: 24, vy: 0, vz: 0 }),
         );
