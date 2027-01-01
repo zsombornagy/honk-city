@@ -24,12 +24,12 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] One can drive through rivers, only slower.
 - [x] Code review, checks, release.
 
-## 2.19.0 · Rings, and the chase on the ground
+## 2.19.0 · Rings, and the chase on the ground (released)
 
 - [x] The rings where a job begins are easy to stay in, fill up in a way that one sees and feels, and forgive a small mistake.
 - [x] The picture of a job is printed on the ground in its ring, and does not float at the beam.
 - [x] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.20.0 · A very long highway, and cars for it
 
