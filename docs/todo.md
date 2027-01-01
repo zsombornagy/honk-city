@@ -30,11 +30,11 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
 - [x] Code review, checks, release.
 
-## 2.20.1 · Near misses
+## 2.20.1 · Near misses (released)
 
 - [x] Coins for a near miss: to pass another car very closely and very fast, without touching it. The closer and the faster, the more, and several in a row count more and more.
 - [x] No coins for a trick: not twice for the same car, not for a car that stands, and a crash ends the row.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.20.2 · Clearer menus and boxes (from the review)
 
