@@ -192,7 +192,7 @@ export class People {
   }
 
   private solid: readonly MovingBody[] = [];
-  /** `others` are cars of other players near by. `solid` is every car that somebody could walk into, from bumper to bumper. */
+  /** `others` are cars of other players near by. `solid` is every car that somebody could walk into, from bumper to bumper. One leaps aside from those of them that move. */
   update(
     dt: number,
     time: number,
@@ -222,6 +222,7 @@ export class People {
       )
         this.dodge(p, dx, dz, d, car, speed);
       for (const o of others) this.dodgeOther(p, o);
+      for (const o of solid) if (o.vx || o.vz) this.dodgeOther(p, o);
 
       const m = p.mesh,
         r = m.rotation;

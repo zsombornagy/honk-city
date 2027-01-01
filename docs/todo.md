@@ -152,7 +152,7 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [x] All browser tests again. No release waits for pictures any more: they are taken in one go at the end of this list.
 - [x] Release.
 
-## 2.26.0 · A city that seems alive
+## 2.26.0 · A city that seems alive (released)
 
 Said by players: the other cars do not follow real physics, they go as if on rails. The people do not look real, and they walk right through a car that is parked on the pavement.
 
@@ -163,12 +163,13 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] People look more real: bodies with true proportions, faces, hair and clothes, tall and small, old and young. Today each one is a single stiff shape.
 - [x] Proper animations: knees, hips, elbows and a neck that bend. Walking without sliding feet, running, standing, waving, cheering, leaping aside, falling and getting up, and one goes over into the other softly.
 - [x] A good balance: only the nearest people get joints, the others are even simpler than before. Measured: all cars of the city take 0.04 ms for each picture and the people hardly more than before, so every car has real physics.
-- [~] Code review, checks.
-- [ ] Release.
+- [x] Code review: 7 findings in two rounds, all fixed, each with a test.
+- [x] All browser tests once more.
+- [x] Release.
 
 ## 2.26.1 · Somebody with something to do
 
-- [ ] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
+- [~] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
 - [ ] Every driver a little different: one in a hurry, one who is careful, one who honks.
 - [ ] People with something to do: waiting for the bus, looking into windows, talking in pairs, sitting down, walking a dog, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.

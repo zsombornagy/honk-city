@@ -1075,8 +1075,9 @@ export class Game implements GameContext {
         all.push(wholeOf(car, { x, y, z, yaw, vx: 0, vz: 0 }));
     if (!ride) add(spec, physics);
     for (const d of [...this.traffic.cars, ...this.countryTraffic.cars]) if (d.mesh.root.visible) add(d.mesh.spec, d);
+    // They do not stay on the road, so their speed counts as well.
     for (const c of [...this.police.police.cars, this.thief.thief.car, ...this.together.reckless])
-      if (c.visible) add(c.spec, c);
+      if (c.visible) all.push(wholeOf(c.spec, { ...c, vx: Math.sin(c.yaw) * c.speed, vz: Math.cos(c.yaw) * c.speed }));
     return all;
   }
   private knockThingsOver(dt: number) {

@@ -127,6 +127,39 @@ describe('the traffic of the city', () => {
     expect(longest).toBeLessThan(0.5);
     expect(comes.z).toBeLessThan(roadAt(3));
   });
+  it('does not drive into somebody who has to stop in the middle of a crossing', () => {
+    const traffic = new Traffic(2),
+      [stands, comes] = traffic.cars as unknown as (Driver & Record<string, unknown>)[],
+      // The player stops just behind the crossing (3, 3), so that only the nose of the first one is in the way of the other.
+      parked = { ...nobody, x: roadAt(3) + 7.3, z: roadAt(3) + LANE };
+    Object.assign(stands, {
+      from: [2, 3],
+      to: [3, 3],
+      next: [4, 3],
+      x: roadAt(3) - 30,
+      z: parked.z,
+      yaw: Math.PI / 2,
+      speed: 10,
+    });
+    Object.assign(comes, {
+      from: [3, 4],
+      to: [3, 3],
+      next: [3, 2],
+      x: roadAt(3) + LANE,
+      z: roadAt(3) + 62,
+      yaw: Math.PI,
+      speed: 9,
+    });
+    let worst = 0;
+    for (let t = 0; t < 9; t += DT) {
+      traffic.update(DT, t, stands.x > roadAt(3) - 16 ? parked : nobody);
+      worst = Math.max(worst, deepest(traffic.cars));
+    }
+    // It stands on the crossing, and the other one waits in front of it.
+    expect(Math.abs(stands.x - roadAt(3))).toBeLessThan(9);
+    expect(comes.z).toBeGreaterThan(roadAt(3) + 9);
+    expect(worst).toBe(0);
+  });
   it('brakes also when a hit has sent it backwards', () => {
     for (const want of [0, 9]) {
       const d = new Driver(0);

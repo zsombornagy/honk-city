@@ -63,6 +63,24 @@ describe('somebody who is hit by a car', () => {
   });
 });
 
+describe('somebody in the way of the police', () => {
+  it('leaps aside and is not pushed along in front of the car', () => {
+    const people = makePeople(),
+      [who] = people.walkers,
+      police = (x: number): MovingBody => wholeOf(SIZES.small, { x, y: 0, z: who.z, vx: 20, vz: 0, yaw: Math.PI / 2 });
+    const states = new Set<string>();
+    let furthest = 0;
+    for (let t = 0; t < 1.5; t += DT) {
+      people.update(DT, t, { ...nobody, x: who.x, z: who.z + 30 }, [], [police(who.x - 15 + t * 20)]);
+      const [p] = people.inspect(0);
+      states.add(p.state);
+      furthest = Math.max(furthest, Math.abs(p.x - who.x));
+    }
+    expect([...states].some((s) => s === 'jump' || s === 'tumble')).toBe(true);
+    expect(furthest).toBeLessThan(8);
+  });
+});
+
 describe('the bodies with joints', () => {
   it('go to whoever is near, also after a jump to the other end of the world', () => {
     const people = makePeople(),

@@ -129,7 +129,7 @@ export class Traffic {
       d.turn = undefined;
     const line = left - BEND - 1.5;
     // Whoever stands behind somebody cannot use it, and others can.
-    if (blocked && line > 0) d.turn = undefined;
+    if (blocked && line > 0 && turn && same(turn.at, d.to)) d.turn = undefined;
     if (d.turn || blocked) return Infinity;
     if (line > 3 + d.speed ** 2 / (2 * EASY)) return Infinity;
     const wish = { at: d.to, from: d.from, to: d.next };
