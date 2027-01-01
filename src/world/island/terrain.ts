@@ -207,7 +207,7 @@ export class Terrain {
   private lay(key: string, x: number, z: number) {
     const half = TILE / 2;
     // Far out at sea there is nothing to see.
-    if (coast(x + half, z + half) < -170) {
+    if (coast(x + half, z + half) < -170 && !land.roads.near(x + half, z + half, TILE + 20)) {
       this.sunk.add(key);
       return;
     }

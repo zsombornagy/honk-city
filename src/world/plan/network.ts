@@ -54,7 +54,7 @@ class Network {
   private readonly lanes = new WeakMap<Point, number>();
 
   constructor() {
-    const names: Record<string, string> = { '5,0': 'cityN', '6,1': 'cityE', '0,5': 'cityW' };
+    const names: Record<string, string> = { '5,0': 'cityN', '6,1': 'cityE', '0,5': 'cityW', '3,6': 'cityS' };
     const node = (id: string, x: number, z: number, crossing?: Crossing) => {
       this.nodes.set(id, { id, x, z, edges: [], crossing });
     };

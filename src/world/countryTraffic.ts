@@ -12,7 +12,14 @@ const APPEAR = [170, 345],
 /** Tracks and race courses have no traffic. */
 const hasTraffic = (e: Edge) => !!e.road && e.road.kind !== 'dirt' && e.road.kind !== 'track';
 /** How fast people drive on each kind of road, in metres a second. */
-const FAST: Partial<Record<RoadKind, number>> = { road: 14.5, motorway: 27, slip: 13, village: 10, street: 10 };
+const FAST: Partial<Record<RoadKind, number>> = {
+  road: 14.5,
+  motorway: 27,
+  highway: 30,
+  slip: 13,
+  village: 10,
+  street: 10,
+};
 /** How many cars there are for each kilometre of road around the player, on the land and in town. */
 const PER_KILOMETRE = 5,
   PER_KILOMETRE_IN_TOWN = 11;

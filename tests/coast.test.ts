@@ -10,6 +10,7 @@ const layout = makeLayout(),
     [144, -266],
     [266, -144],
     [-266, 144],
+    [0, 292],
   ] as const,
   /** How far out of the old square a place is. */
   out = (p: Point) => Math.max(Math.abs(p.x), Math.abs(p.z)) - ISLAND_HALF;
@@ -17,9 +18,10 @@ const layout = makeLayout(),
 describe('the coast of Honk City', () => {
   it('is drawn where the wheels get wet', () => {
     for (const p of line) expect(Math.abs(shore(p.x, p.z))).toBeLessThan(0.01);
-    for (const p of shoreLine(-3)) expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).not.toBe('water');
     // Not where the roads go on over the water
     const bridge = (p: Point) => BRIDGES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 25);
+    for (const p of shoreLine(-3).filter((p) => !bridge(p)))
+      expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).not.toBe('water');
     for (const p of shoreLine(3).filter((p) => !bridge(p)))
       expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).toBe('water');
   });

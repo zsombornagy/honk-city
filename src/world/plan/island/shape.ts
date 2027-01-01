@@ -5,7 +5,7 @@ import { AIRPORT, CANYON, COAST, LAKE, MESAS, PEAKS, RIVER, TOWNS } from './draw
 import { hills, ridges, rough, smoothstep } from './noise';
 
 /** The square of the world that has land in it, with some sea around. */
-export const WORLD = { west: -1344, east: 1536, north: -2112, south: 576 };
+export const WORLD = { west: -1536, east: 1728, north: -2304, south: 768 };
 export const SEA = -0.9;
 /** Under water the ground goes down to here. */
 const DEEP = -13;

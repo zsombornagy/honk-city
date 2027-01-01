@@ -35,7 +35,7 @@ tells about itself in the news, and its group goes away here some versions later
 
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
-- [ ] A new part of the map with a road where one can drive very fast for a long time.
+- [~] A ring of about 10 km around the whole island, one way, partly on bridges over the sea, with bends that one can take at 300 km/h.
 - [ ] New cars that are much faster: some reach 300 km/h with a long run-up on the highway.
 - [ ] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
 

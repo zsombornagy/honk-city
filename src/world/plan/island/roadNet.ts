@@ -87,21 +87,22 @@ function makeRoad(way: Way, id: number, height: (node: string) => number): Road 
     );
   const spans = (way.over ?? []).map((o) => ({ ...o, a: closest(o.from), b: closest(o.to) }));
 
-  if (way.even)
+  const between = () => {
+    for (const { a, b, rise = 0, ramp } of spans)
+      for (let i = a + 1; i < b; i++) {
+        const s = points[i].s - points[a].s,
+          long = points[b].s - points[a].s;
+        points[i].y = lerp(points[a].y, points[b].y, s / long) + rise * bow(s, long, ramp);
+      }
+  };
+  if (way.even) {
     for (const p of points) {
       const t = clamp((p.s - level) / (length - 2 * level), 0, 1);
       p.y = lerp(first, last, lerp(t, smoothstep(0, 1, t), 0.25));
     }
-  else {
+    between();
+  } else {
     for (const p of points) p.y = roadBed(p.x, p.z);
-    const between = () => {
-      for (const { a, b, rise = 0, ramp } of spans)
-        for (let i = a + 1; i < b; i++) {
-          const s = points[i].s - points[a].s,
-            long = points[b].s - points[a].s;
-          points[i].y = lerp(points[a].y, points[b].y, s / long) + rise * bow(s, long, ramp);
-        }
-    };
     points[0].y = first;
     points[n].y = last;
     // Honk City is flat up to the bridges.

@@ -140,9 +140,10 @@ export const AIRPORT = { name: 'Bumpy Landing', at: [850, 333] as Dot, half: [28
 
 /**
  * `street` has kerbs and pavements, `lane` is narrow and cobbled, `dirt` is a track in the fields. Only on maps of real
- * places: `village` is a small street, `motorway` one side of a motorway, `slip` the way on or off it.
+ * places: `village` is a small street, `motorway` one side of a motorway, `slip` the way on or off it. `highway` is the ring around the island: four lanes, and all
+ * of them in the same direction.
  */
-export type RoadKind = 'road' | 'street' | 'lane' | 'dirt' | 'track' | 'village' | 'motorway' | 'slip';
+export type RoadKind = 'road' | 'street' | 'lane' | 'dirt' | 'track' | 'village' | 'motorway' | 'slip' | 'highway';
 /** Half the width of the part that one drives on. */
 export const HALF_WIDTH: Record<RoadKind, number> = {
   road: 5,
@@ -152,6 +153,7 @@ export const HALF_WIDTH: Record<RoadKind, number> = {
   track: 8,
   village: 3.9,
   motorway: 5.6,
+  highway: 9,
   slip: 3.8,
 };
 
@@ -566,3 +568,176 @@ for (const i of NEW_COLUMNS.keys())
 // New roads come last, because the order is a number for each of them.
 NODES.airport = { at: [930, 292], y: AIRPORT.y };
 WAYS.push({ name: 'Airport Road', kind: 'road', from: newNode(2, 3), to: 'airport', via: [[930, 222]] });
+
+/**
+ * The Whoosh Ring: a highway around the whole island, out in the sea. A square with very round corners, because at 300 km/h a car needs a bend of 450 metres.
+ * Everybody drives clockwise, so the island and all exits are on the right.
+ */
+export const RING = { west: -1420, east: 1610, north: -2200, south: 650, corner: 650, y: 7 };
+/** So many metres of the ring to the next dot. */
+const RING_STEP = 90;
+/** A piece of the ring, clockwise from one place on it to another. Places are `side` and metres along x or z. */
+type OnRing = { side: 'north' | 'east' | 'south' | 'west'; at: number };
+export const ringDot = ({ side, at }: OnRing): Dot =>
+  side === 'north' || side === 'south' ? [at, RING[side]] : [RING[side], at];
+function ringPiece(from: OnRing, to: OnRing): Dot[] {
+  const { west, east, north, south, corner: r } = RING,
+    bend = (x: number, z: number, start: number): Dot[] => {
+      const n = Math.round((r * Math.PI) / 2 / RING_STEP);
+      // 0 is north, and it goes to the east
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const a = start + ((i / n) * Math.PI) / 2;
+        return [x + Math.sin(a) * r, z - Math.cos(a) * r] as const;
+      });
+    },
+    corners = {
+      north: bend(east - r, north + r, 0),
+      east: bend(east - r, south - r, Math.PI / 2),
+      south: bend(west + r, south - r, Math.PI),
+      west: bend(west + r, north + r, Math.PI * 1.5),
+    },
+    next = { north: 'east', east: 'south', south: 'west', west: 'north' } as const,
+    all: Dot[] = [ringDot(from)];
+  for (let { side } = from; side !== to.side; side = next[side]) all.push(...corners[side]);
+  all.push(ringDot(to));
+  // Long straight pieces get dots as well, or the line would swing out between two far ones.
+  return all.flatMap((b, i): Dot[] => {
+    if (!i) return [b];
+    const a = all[i - 1],
+      long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      n = Math.max(1, Math.round(long / RING_STEP));
+    return Array.from({ length: n }, (_, k) => [
+      a[0] + ((b[0] - a[0]) * (k + 1)) / n,
+      a[1] + ((b[1] - a[1]) * (k + 1)) / n,
+    ]);
+  });
+}
+/** Where roads come from the land, clockwise. */
+const EXITS: Record<string, OnRing> = {
+  ringEast: { side: 'east', at: -90 },
+  ringCity: { side: 'south', at: 0 },
+  ringWest: { side: 'west', at: -100 },
+  ringDesert: { side: 'east', at: -1330 },
+};
+for (const [id, place] of Object.entries(EXITS)) NODES[id] = { at: ringDot(place), y: RING.y };
+NODES.cityS = { at: [0, 216], y: 0 };
+
+/** Parts of the ring that are bridges. They rise slowly, or a fast car would fly off at the top. */
+const spans = (...pieces: [OnRing, OnRing][]): Way['over'] =>
+  pieces.map(([from, to]) => ({ kind: 'bridge', from: ringDot(from), to: ringDot(to), rise: 6, ramp: 220 }));
+const ringWay = (name: string, from: string, to: string, over: Way['over']): Way => ({
+  name,
+  kind: 'highway',
+  from,
+  to,
+  via: ringPiece(EXITS[from], EXITS[to]).slice(1, -1),
+  even: true,
+  oneWay: true,
+  over,
+});
+WAYS.push(
+  ringWay(
+    'Whoosh Ring East',
+    'ringDesert',
+    'ringEast',
+    spans([
+      { side: 'east', at: -880 },
+      { side: 'east', at: -340 },
+    ]),
+  ),
+  ringWay(
+    'Whoosh Ring South',
+    'ringEast',
+    'ringCity',
+    spans([
+      { side: 'south', at: 840 },
+      { side: 'south', at: 300 },
+    ]),
+  ),
+  ringWay(
+    'Whoosh Ring Bay',
+    'ringCity',
+    'ringWest',
+    spans([
+      { side: 'south', at: -230 },
+      { side: 'south', at: -740 },
+    ]),
+  ),
+  ringWay(
+    'Whoosh Ring North',
+    'ringWest',
+    'ringDesert',
+    spans(
+      [
+        { side: 'west', at: -420 },
+        { side: 'west', at: -1000 },
+      ],
+      [
+        { side: 'north', at: -560 },
+        { side: 'north', at: 40 },
+      ],
+      [
+        { side: 'north', at: 420 },
+        { side: 'north', at: 900 },
+      ],
+    ),
+  ),
+  {
+    name: 'South Bridge',
+    kind: 'road',
+    from: 'cityS',
+    to: 'ringCity',
+    via: [
+      [0, 262],
+      [0, 340],
+      [0, 450],
+      [0, 560],
+      [0, 618],
+    ],
+    over: [{ kind: 'bridge', from: [0, 270], to: [0, 612], rise: 3, ramp: 120 }],
+  },
+  {
+    name: 'Seagull Road',
+    kind: 'road',
+    from: newNode(4, 1),
+    to: 'ringEast',
+    via: [
+      [1260, -90],
+      [1350, -90],
+      [1440, -90],
+      [1520, -90],
+      [1578, -90],
+    ],
+    over: [{ kind: 'bridge', from: [1392, -90], to: [1572, -90], rise: 2, ramp: 70 }],
+  },
+  {
+    name: 'Scorpion Road',
+    kind: 'road',
+    from: 'desertEast',
+    to: 'ringDesert',
+    via: [
+      [1260, -1326],
+      [1350, -1330],
+      [1460, -1330],
+      [1530, -1330],
+      [1578, -1330],
+    ],
+    over: [{ kind: 'bridge', from: [1400, -1330], to: [1572, -1330], rise: 2, ramp: 70 }],
+  },
+  {
+    name: 'Otter Road',
+    kind: 'road',
+    from: 'forest',
+    to: 'ringWest',
+    via: [
+      [-760, 30],
+      [-900, 10],
+      [-1040, -70],
+      [-1150, -100],
+      [-1240, -100],
+      [-1320, -100],
+      [-1388, -100],
+    ],
+    over: [{ kind: 'bridge', from: [-1200, -100], to: [-1382, -100], rise: 2, ramp: 65 }],
+  },
+);

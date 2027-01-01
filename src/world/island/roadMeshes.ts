@@ -40,6 +40,15 @@ export const LOOKS: Record<RoadKind, Look> = {
   // The streets of a real village: no paint, and grass up to the asphalt
   village: { surface: 'asphalt', color: 0x7b7875, shoulder: 0x84805f, paint: '' },
   motorway: { surface: 'asphalt', color: 0x6a6968, shoulder: 0x8d8b86, paint: DASHES },
+  // Four lanes, all in one direction, and long dashes: at 300 km/h short ones would flicker
+  highway: {
+    surface: 'asphalt',
+    color: 0x666566,
+    shoulder: 0x8d8b86,
+    paint: `
+  for (int i = -1; i <= 1; i++) white = max(white, stripe(across, float(i) * 4.3, 0.09) * step(fract(along / 24.0), 0.33));
+  white = max(white, stripe(abs(across), half_ - 0.42, 0.12));`,
+  },
   slip: {
     surface: 'asphalt',
     color: 0x6f6e6c,
