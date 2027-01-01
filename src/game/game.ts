@@ -67,6 +67,7 @@ import { PoliceSystem } from './policeSystem';
 import { Portraits } from './portraits';
 import { Rides } from './rides';
 import { makeScreenHost } from './screenHost';
+import { StadiumBall } from './stadiumBall';
 import type { Stage } from './stage';
 import { StarHunt } from './starHunt';
 import { Stunts } from './stunts';
@@ -118,6 +119,8 @@ export class Game implements GameContext {
   readonly surprises: Surprises;
   /** Only where there are an airport and a railway. */
   readonly rides?: Rides;
+  /** The ball in the stadium. Not on maps of real places. */
+  readonly ball: StadiumBall;
   /** What the planes shoot. */
   readonly paint: PaintGun;
   /** Other computers that play in the same world. Does nothing until somebody opens a room. */
@@ -206,6 +209,12 @@ export class Game implements GameContext {
       balloons: () => this.rides?.plane.balloons.targets ?? [],
       tell: (message) => this.together.tell(message),
       counts: (who) => this.together.match.paintCounts(who),
+    });
+    this.ball = new StadiumBall(this, this.player, {
+      cars: () => this.together.kickers,
+      leads: () => this.together.leads,
+      waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
+      tell: (message) => this.together.tell(message),
     });
     this.player.paintwork = { spots: () => this.paint.spots, clean: () => this.paint.clean() };
     this.together = new Together(this, this.togetherParts());
@@ -383,6 +392,7 @@ export class Game implements GameContext {
       countryTraffic: this.countryTraffic,
       train: this.rides?.train,
       paint: this.paint,
+      ball: this.ball,
       get running() {
         return game.running;
       },
@@ -933,6 +943,7 @@ export class Game implements GameContext {
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
     this.rides?.update(dt);
+    if (HONK_CITY) this.ball.update(dt, performance.now() / 1000);
     this.paint.update(dt, !!controls.fire && !!plane?.aboard && !together.match.holds);
     // Behind a menu a job goes on, but none begins because the car stands in its ring.
     jobs.update(dt, speed, this.playing);

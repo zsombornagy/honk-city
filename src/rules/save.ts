@@ -45,6 +45,8 @@ export interface Stats {
   flights: number;
   /** Things and players that were hit with paint, and balloons. */
   painted: number;
+  /** Goals in the stadium that this player has seen from the field. */
+  goals: number;
   balloons: number;
   skyRounds: number;
   /** Stops at a railway station, and rounds around the island by train. */
@@ -152,6 +154,7 @@ export const newSave = (): Save => ({
     hunts: 0,
     flights: 0,
     painted: 0,
+    goals: 0,
     balloons: 0,
     skyRounds: 0,
     trainStops: 0,

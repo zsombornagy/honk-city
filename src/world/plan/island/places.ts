@@ -1,7 +1,7 @@
 import { type Edge, NETWORK } from '../network';
 import type { Star } from '../types';
 import { BOARDING } from './airport';
-import { AIRPORT, TOWNS, type TownId } from './drawing';
+import { AIRPORT, STADIUM, TOWNS, type TownId } from './drawing';
 import { land } from './land';
 import { RAILWAY } from './railway';
 import { planIsland } from './towns';
@@ -138,6 +138,10 @@ export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
     RAILWAY!.stations[0].car,
     RAILWAY!.stations[0].house,
   ),
+  sight('stadium', '🏟️', STADIUM.name, 'A ball as large as a car, and two goals.', 70, onWay('Bowl Road', 0.5), {
+    x: STADIUM.at[0],
+    z: STADIUM.at[1],
+  }),
 ];
 
 /** On the ground, `x` and `z` given. */

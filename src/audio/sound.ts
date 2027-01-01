@@ -334,6 +334,11 @@ export class Sound {
     if (!this.play('splash', volume)) this.burst(1800, 0.9, 0.7);
     this.tone('sine', 300, 70, 0.5, volume * 0.22);
   }
+  /** A ball as large as a car hits something. */
+  thump(volume: number) {
+    this.tone('sine', 130, 52, 0.22, 0.55 * volume);
+    this.burst(420, 0.07, 0.35 * volume);
+  }
   /** Paint leaves the gun. Many times a second, so it is short and soft. */
   squirt() {
     this.tone('sine', 620, 240, 0.07, 0.16);

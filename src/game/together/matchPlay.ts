@@ -1,9 +1,12 @@
 import { clockText } from '../../core/text';
 import type { CarState, MatchState } from '../../link/messages';
+import { TEAMS, teamOf } from '../../rules/ball';
 import type { Job } from '../../rules/jobs';
 import { COURSES, jobById } from '../../rules/jobs';
 import { goalOf } from '../../rules/paint';
 import {
+  ballGoal,
+  ballWinner,
   type Contender,
   FINISHED,
   paintPlace,
@@ -105,6 +108,7 @@ export class MatchPlay {
     if (!state || state.phase === 'ended' || state.phase === 'ask' || !state.players.includes(id)) return '';
     // Otherwise nobody finds a small plane in a large sky.
     if (state.game === 'paint') return '🎯';
+    if (state.game === 'ball') return TEAMS[teamOf(state.players, id) ?? 0].icon;
     if (state.game !== 'cops') return '';
     return id === state.robber ? '🦝' : '🚓';
   }
@@ -122,7 +126,7 @@ export class MatchPlay {
       round = `${state.id}:${state.round}`;
     if (state.game === 'race' && !COURSES.some((c) => c.id === state.course)) return;
     // There is no airport on maps of real places.
-    if (state.game === 'paint' && !HONK_CITY) return;
+    if ((state.game === 'paint' || state.game === 'ball') && !HONK_CITY) return;
     // Somebody comes in when a game is over already.
     if (state.phase === 'ended' && !before) return;
     this.state = state;
@@ -162,10 +166,11 @@ export class MatchPlay {
     const race = COURSES.find((c) => c.id === course)?.name;
     this.game.sound.pop();
     this.world.ask({
-      title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint' }[game]}?`,
+      title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint', ball: 'ball in the stadium' }[game]}?`,
       text: {
         race: `🏁 A race: ${race}`,
         cops: rulesText(readRules(rules)),
+        ball: `⚽ Two teams, two goals. The first team with ${ballGoal(rules)} goals wins.`,
         paint: `🎨 Everybody in a plane. The first one with ${goalOf(rules)} hits wins.`,
       }[game],
       answer: (plays) => this.answer(plays, id),
@@ -209,8 +214,21 @@ export class MatchPlay {
     return id === this.world.me ? 'You' : `The ${this.world.nameOf(id)}`;
   }
 
-  private announce({ game, course, rules }: MatchState) {
-    const { hud } = this.game;
+  private announce(state: MatchState) {
+    const { game, course, rules } = state,
+      { hud } = this.game;
+    if (game === 'ball') {
+      const team = TEAMS[teamOf(state.players, this.world.me) ?? 0];
+      // Later rounds are only the next kick-off.
+      if (!state.round)
+        hud.toast(
+          `${team.icon} You play for ${team.name}!`,
+          `Push the ball into the ${team.icon === '🔴' ? 'blue' : 'red'} goal. ${ballGoal(rules)} goals win.`,
+          true,
+          4,
+        );
+      return;
+    }
     if (game === 'paint') {
       hud.toast('🎨 Make them painty!', `The first one with ${goalOf(rules)} hits wins.`, true, 4);
       return;
@@ -227,7 +245,7 @@ export class MatchPlay {
     const { sound, hud } = this.game;
     sound.fanfare();
     this.warned = false;
-    if (state.game === 'paint') return;
+    if (state.game === 'paint' || state.game === 'ball') return;
     if (state.game === 'race') {
       this.jobs.start(jobById(`race:${state.course}`));
       this.job = this.jobs.current;
@@ -243,6 +261,21 @@ export class MatchPlay {
       sound.fanfare();
       sound.cheer();
     } else sound.pop();
+    if (state.game === 'ball') {
+      const winner = ballWinner(state),
+        mine = winner !== undefined && winner === teamOf(state.players, this.world.me);
+      hud.toast(
+        mine
+          ? `🏆 You have won!${more}`
+          : winner === undefined
+            ? '🤝 Nobody has won'
+            : `⚽ ${TEAMS[winner].name} has won!`,
+        this.goals(state),
+        true,
+        8,
+      );
+      return;
+    }
     if (state.game === 'paint') {
       const winner = paintWinner(state);
       hud.toast(
@@ -296,6 +329,17 @@ export class MatchPlay {
   private score({ list }: MatchState) {
     return list.map(([who, hits]) => `${this.nameOf(who)} ${hits}`).join(' · ');
   }
+  /** "🔴 2 : 1 🔵" */
+  private goals({ score: [a = 0, b = 0] }: MatchState) {
+    return `${TEAMS[0].icon} ${a} : ${b} ${TEAMS[1].icon}`;
+  }
+  private showBall(state: MatchState) {
+    const team = TEAMS[teamOf(state.players, this.world.me) ?? 0];
+    this.game.hud.showJob(
+      `⚽ ${this.goals(state)}`,
+      `You are ${team.icon} ${team.name} · ${ballGoal(state.rules)} goals win`,
+    );
+  }
   private showPaint(state: MatchState) {
     const goal = goalOf(state.rules),
       [[first, most] = [-1, 0]] = state.list,
@@ -327,15 +371,16 @@ export class MatchPlay {
       const left = Math.ceil(state.clock);
       if (left !== this.count && left <= 3 && left > 0) sound.tick();
       this.count = left;
-      const icon = { race: '🏁', paint: '🎨', cops: this.isRobber ? '🦝' : '🚓' }[state.game];
-      hud.showJob(`${icon} Start in ${left}`, 'Ready …');
+      const icon = { race: '🏁', paint: '🎨', ball: '⚽', cops: this.isRobber ? '🦝' : '🚓' }[state.game];
+      hud.showJob(`${icon} Start in ${left}`, state.game === 'ball' ? this.goals(state) : 'Ready …');
     } else if (state.phase === 'over') {
       if (jobs.destination === this.target) jobs.destination = undefined;
       hud.showJob(
-        { cops: '🚨 Cops and robbers', race: '🏁 Finished!', paint: '🎨 Finished!' }[state.game],
+        { cops: '🚨 Cops and robbers', race: '🏁 Finished!', paint: '🎨 Finished!', ball: '⚽ Finished!' }[state.game],
         'Wait a moment …',
       );
-    } else if (state.game === 'paint') this.showPaint(state);
+    } else if (state.game === 'ball') this.showBall(state);
+    else if (state.game === 'paint') this.showPaint(state);
     else if (state.game === 'race') this.showRace(state);
     else if (this.isRobber) this.showGetAway(state);
     else this.showChase(state);

@@ -100,7 +100,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race' | 'paint';
+  game: 'cops' | 'race' | 'paint' | 'ball';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -123,6 +123,8 @@ export interface MatchState {
   held: number;
   /** `nobody`: only the asker wanted to play. */
   result: '' | 'away' | 'caught' | 'nobody';
+  /** Goals of the two teams. Empty in every other game. */
+  score: number[];
   /** Which street or course. */
   place: number;
   course: string;
@@ -133,6 +135,15 @@ export interface MatchState {
   cars: [number, string, number][];
   /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. With paint it is who and hits. */
   list: number[][];
+}
+/** The ball of the stadium. Only the computer that leads the world sends it. */
+export interface BallMessage {
+  kind: 'ball';
+  t: number;
+  /** Place and speed. */
+  at: number[];
+  /** Goals of both teams since the room is open. They only count up, because a message could get lost. */
+  goals: number[];
 }
 /** Blobs of paint that somebody has just shot: place and speed of each. */
 export interface ShotsMessage {
@@ -154,7 +165,7 @@ export interface SplatMessage {
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'paint' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'ball' | 'stop' | 'yes' | 'no';
   course: string;
   /** Only for cops and robbers. */
   rules: readonly number[];
@@ -182,6 +193,7 @@ export type GameMessage =
   | MatchState
   | WishMessage
   | ShotsMessage
+  | BallMessage
   | SplatMessage;
 export type Message = RoomMessage | GameMessage;
 
@@ -310,6 +322,11 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
   push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: SLIDE },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
+  ball: {
+    t: seconds,
+    at: full(row(metres, metres, metres, speed, speed, speed)),
+    goals: full(row(count, count)),
+  },
   shots: { color, blobs: list(full(row(metres, metres, metres, speed, speed, speed)), 12) },
   splat: {
     who: count,
@@ -319,7 +336,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   },
   match: {
     id: count,
-    game: oneOf('cops', 'race', 'paint'),
+    game: oneOf('cops', 'race', 'paint', 'ball'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -331,13 +348,14 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     robber: count,
     held: share,
     result: oneOf('', 'away', 'caught', 'nobody'),
+    score: row(count, count),
     place: count,
     course: text,
     cars: once(list(full(row(count, text, color)), MOST_PLAYERS), first),
     // Who, and how many seconds
     list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
-  wish: { wish: oneOf('cops', 'race', 'paint', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
+  wish: { wish: oneOf('cops', 'race', 'paint', 'ball', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
 };
 
 /**

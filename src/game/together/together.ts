@@ -3,6 +3,7 @@ import { Rhythm } from '../../core/rhythm';
 import { Lobby } from '../../link/lobby';
 import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
+import { GOALS_TO_WIN } from '../../rules/ball';
 import { COURSES } from '../../rules/jobs';
 import { GOALS_OF_PAINT } from '../../rules/paint';
 import { Referee } from '../../rules/referee';
@@ -10,7 +11,7 @@ import { VERSION } from '../../rules/releases';
 import type { Contender } from '../../rules/together';
 import { type CopsRules, packRules, USUAL } from '../../rules/together';
 import type { MapPin } from '../../ui/mapPins';
-import { type TogetherView, troubleText } from '../../ui/togetherScreens';
+import { type GameKind, type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
 import type { CountryTraffic } from '../../world/countryTraffic';
 import { ALONE, type Company } from '../../world/driver';
@@ -22,6 +23,7 @@ import type { JobDirector } from '../jobDirector';
 import { type Paintable, PaintGun } from '../paintGun';
 import type { PlayerCar } from '../playerCar';
 import type { PoliceSystem } from '../policeSystem';
+import type { StadiumBall } from '../stadiumBall';
 import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
 import { Bumps } from './bumps';
@@ -61,6 +63,8 @@ export interface TogetherParts {
   gather(place: Stand, flying: boolean): void;
   /** The paint gun of this player. */
   readonly paint: PaintGun;
+  /** The ball in the stadium. */
+  readonly ball: Pick<StadiumBall, 'receive' | 'goals'>;
   /** Asks this player something, or takes the question away. */
   ask(question?: Question): void;
   /** Back into the car. */
@@ -222,6 +226,14 @@ export class Together implements TogetherView {
     this.world.choose(hour, passes);
     room.send(this.world.sky);
   }
+  /** This computer drives the traffic, the train and the ball for everybody. Alone it always does. */
+  get leads(): boolean {
+    return !this.inCompany || this.world.leads;
+  }
+  /** Cars that can push the ball. */
+  get kickers() {
+    return this.players.driving.map(([, o]) => o.outline);
+  }
   /** What one can paint in this room. Whoever has a menu open cannot fly away, so nobody hits them. */
   get paintable(): Paintable[] {
     return this.players.here.flatMap(([who, o]) =>
@@ -332,6 +344,9 @@ export class Together implements TogetherView {
         // Whoever has a menu open stands like a rock.
         if (!players.resting) this.bumps.receive(from, message, now);
         break;
+      case 'ball':
+        if (from === players.leader) parts.ball.receive(message);
+        break;
       case 'shots':
         parts.paint.seeShots(message);
         break;
@@ -433,7 +448,7 @@ export class Together implements TogetherView {
     if (!this.active) return;
     this.lead();
     if (players.resting && this.rhythm.resting.due(now)) this.sendCar(now, false);
-    const news = this.referee?.update(dt, now, this.contenders, players.coming);
+    const news = this.referee?.update(dt, now, this.contenders, players.coming, this.parts.ball.goals);
     if (news) {
       this.send(news);
       this.follow(news);
@@ -521,10 +536,14 @@ export class Together implements TogetherView {
   readonly rules: CopsRules = { ...USUAL };
   /** Hits that win with paint. */
   goal: number = GOALS_OF_PAINT[0];
+  /** Goals that win with the ball. */
+  goals: number = GOALS_TO_WIN[0];
   /** Planes are only at the airport of Honk City. */
   readonly planes = HONK_CITY;
-  start(game: 'cops' | 'race' | 'paint', course = '') {
-    const rules = { cops: packRules(this.rules), race: [], paint: [this.goal, 0, 0, 0] }[game];
+  start(game: GameKind, course = '') {
+    const rules = { cops: packRules(this.rules), race: [], paint: [this.goal, 0, 0, 0], ball: [this.goals, 0, 0, 0] }[
+      game
+    ];
     this.wish({ kind: 'wish', wish: game, course, rules, about: 0 });
   }
   stop() {

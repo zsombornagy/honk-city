@@ -1,0 +1,35 @@
+import { STADIUM } from './drawing';
+import type { Stand } from './places';
+
+/**
+ * The Rumble Bowl: a field with walls for games with cars. It lies along x, with a goal at each end, and its gate looks to the south, where the road comes.
+ * All numbers are metres.
+ */
+const [x, z] = STADIUM.at,
+  { y } = STADIUM;
+/** Half the length and half the width of the field, between the walls. */
+export const FIELD = { x, z, y, length: 48, width: 29 };
+/** A hole in the short wall: half its width, its height, and how far it goes back. */
+export const GOAL = { half: 8.5, high: 7, deep: 7 };
+/** The walls around the field, and half the width of the gate in the southern one. */
+export const WALL = { high: 2.4, thick: 0.8, gate: 6 };
+
+/** On the flat ground of the stadium. Nothing grows or is built there. */
+export const inStadium = (px: number, pz: number, margin = 0) =>
+  Math.abs(px - x) <= STADIUM.half[0] + margin && Math.abs(pz - z) <= STADIUM.half[1] + margin;
+/** Inside of the walls, or in one of the goals. */
+export const onField = (px: number, pz: number) => {
+  const dx = Math.abs(px - x),
+    dz = Math.abs(pz - z);
+  return (dx < FIELD.length && dz < FIELD.width) || (dx < FIELD.length + GOAL.deep && dz < GOAL.half);
+};
+
+/**
+ * Where the cars stand at the kick-off: two teams that look at each other. `team` 0 begins in the west, `slot` is the place in the team.
+ */
+export function kickOff(team: 0 | 1, slot: number): Stand {
+  const side = team ? 1 : -1;
+  return { x: x + side * (22 + slot * 9), y, z: z + (slot % 2 ? 7 : -4) * side, yaw: (-side * Math.PI) / 2 };
+}
+/** The gate, as somebody drives in. */
+export const GATE: Stand = { x, y, z: z + FIELD.width + 8, yaw: Math.PI };

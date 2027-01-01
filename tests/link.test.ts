@@ -86,6 +86,7 @@ const match = {
   robber: 0,
   held: 0,
   result: '',
+  score: [2, 1],
   place: 0,
   course: 'block',
   cars: [

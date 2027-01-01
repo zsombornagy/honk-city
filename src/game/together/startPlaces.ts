@@ -1,6 +1,7 @@
 import type { MatchState } from '../../link/messages';
+import { teamOf } from '../../rules/ball';
 import { COURSES } from '../../rules/jobs';
-import { type Edge, NETWORK, route, type Stand } from '../../world/plan';
+import { type Edge, kickOff, NETWORK, route, type Stand } from '../../world/plan';
 
 /** The robber is so many metres in front of the first police cars. */
 const LEAD = 34;
@@ -43,9 +44,15 @@ function inTheSky(match: MatchState, me: number): Stand {
     yaw: a + Math.PI,
   };
 }
+/** Both teams on their own side, looking at the ball. */
+function onTheField({ players }: MatchState, me: number): Stand | undefined {
+  const team = teamOf(players, me);
+  return team === undefined ? undefined : kickOff(team, Math.floor(players.indexOf(me) / 2));
+}
 /** Everybody has a place of their own at the start: in cops and robbers one looks at the back of the robber. */
 export function startPlace(match: MatchState, me: number): Stand | undefined {
   if (match.game === 'paint') return inTheSky(match, me);
+  if (match.game === 'ball') return onTheField(match, me);
   if (match.game === 'cops') {
     const edge = NETWORK.edges[match.place];
     if (!edge) return undefined;

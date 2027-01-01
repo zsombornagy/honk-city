@@ -12,6 +12,7 @@ import { Meadow } from './meadow';
 import { Rails, railWalls } from './rails';
 import { makeIslandRoads } from './roadMeshes';
 import { BUILD, Settlements, settlementColliders } from './settlements';
+import { makeStadium, stadiumWalls } from './stadium';
 import { makeStations, stationWalls } from './stations';
 import { Terrain } from './terrain';
 import { makeTracks } from './tracks';
@@ -58,7 +59,14 @@ export class Island {
     if (this.rails) this.group.add(this.rails.mesh);
     if (HONK_CITY) {
       this.airport = new Airport();
-      this.group.add(this.airport.group, ...makeTracks(), ...makeStations(), ...makeWaterside(), this.crossings!.group);
+      this.group.add(
+        this.airport.group,
+        ...makeTracks(),
+        ...makeStations(),
+        ...makeWaterside(),
+        ...makeStadium(),
+        this.crossings!.group,
+      );
     }
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
@@ -98,7 +106,9 @@ export function addIslandColliders(all: Colliders) {
     ...bridgeWalls(),
     ...bridgePiers(),
     ...tunnelWalls(),
-    ...(HONK_CITY ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...watersideWalls()] : []),
+    ...(HONK_CITY
+      ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...watersideWalls(), ...stadiumWalls()]
+      : []),
     ...plantColliders(plants),
     ...settlementColliders(),
   ])

@@ -82,6 +82,7 @@ function computer() {
         countryTraffic: none,
         running: true,
         paint: { hits: 0, washes: 0, seeShots: nothing, seeSplat: nothing },
+        ball: { goals: [0, 0], receive: nothing },
         gather: gathered,
         ask: (q?: Question) => {
           question = q;

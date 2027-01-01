@@ -118,14 +118,44 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 
 For two to four players in one room. What is missing of four, the computer can play.
 
-- [ ] Ball: a ball as large as a car, two goals, two teams. One against one, two against one and two against two. The first team with five goals wins.
+- [~] Ball: a ball as large as a car, two goals, two teams. One against one, two against one and two against two. The first team with five goals wins.
 - [ ] The computer drives for a team that has one player less, if everybody wants that.
 - [ ] Tag: whoever is "it" has to touch somebody, and then that one is. The longest time without being "it" wins. For a moment after a touch nobody can be tagged back.
 - [ ] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
 - [ ] The menu of the room gets a page for games, because there are more than fit beside each other.
 - [ ] Code review, checks, release.
 
-## 2.25.0 · Demolition derby
+## 2.25.0 · The tuning shop
+
+Every part has a good side and a bad side. So there is no best car, only one that fits what somebody wants to do: race, climb, play ball, crash or look silly.
+
+- [ ] Engine: a strong one is fast but heavy in the nose and spins its wheels, an electric one starts like a rocket but has a low top speed, a small one is slow but makes the car light and nimble.
+- [ ] Tyres: racing tyres hold on the road and slip on grass, big ones climb everything and are slow in bends, hard ones slide beautifully and stop late.
+- [ ] Spoiler: presses the car onto the road in fast bends, and costs top speed. Small, large and ridiculous.
+- [ ] Springs: low is calm in bends and bumps on every kerb, high climbs and jumps well and leans over.
+- [ ] Gears: short ones start quickly and end early, long ones are slow to start and go on for ever.
+- [ ] Body: light breaks sooner and is pushed around, armoured is slow and pushes the others. And every car can be stretched into a limousine: very calm, and no bend is wide enough.
+- [ ] To look at: rims, stripes and stickers, neon light below, exhausts, a hat on the roof. They change nothing and cost little.
+- [ ] Bars show before one buys what gets better and what gets worse, and a test drive is free. Each car keeps its own parts.
+- [ ] Others in the room see all of it. For races one can agree on cars without tuning.
+- [ ] A test drives every mix of parts around the same courses: none may win everywhere.
+- [ ] Code review, checks, release.
+
+## 2.26.0 · A city that seems alive
+
+Said by players: the other cars do not drive like real ones, and the people could look and behave more like people.
+
+- [ ] First watch: a film of a street corner and of a country road, to see what looks wrong, before anything is changed.
+- [ ] Cars: soft starting and braking with the nose going up and down, leaning in bends, slowing down before a bend and not in it, a gap that grows with the speed.
+- [ ] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
+- [ ] Every driver a little different: one in a hurry, one who is careful, one who honks.
+- [ ] People: better bodies and clothes, a walk in which feet do not slide, hands and heads that move.
+- [ ] People with something to do: waiting for the bus, looking into windows, talking in pairs, sitting down, walking a dog, crossing at the zebra and looking first.
+- [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
+- [ ] As fast as before: a hundred of them may not cost more time than today.
+- [ ] Code review, checks, release.
+
+## 2.27.0 · Demolition derby
 
 - [ ] An arena on the island with walls and a stand for the audience, which is there for everybody who drives past as well.
 - [ ] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
@@ -133,34 +163,34 @@ For two to four players in one room. What is missing of four, the computer can p
 - [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
 - [ ] Code review, checks, release.
 
-## 2.26.0 · Police with five levels
+## 2.28.0 · Police with five levels
 
 - [ ] The longer one gets away, the higher the level, and the more coins: more cars, faster cars, road blocks, spikes on the road, and a helicopter with a searchlight.
 - [ ] Together: all players flee as one gang, and whoever gets away last brings the coins for all. Who was caught can be freed.
 - [ ] Cops and robbers with the same levels: the robber has to hold out longer, and the police of the players may ask for road blocks and the helicopter.
 - [ ] Code review, checks, release.
 
-## 2.27.0 · Drift points
+## 2.29.0 · Drift points
 
 - [ ] Long and clean slides bring points, with a multiplier that grows with every bend and is lost at a touch.
 - [ ] Bends of the mountain road as drift courses, with medals.
 - [ ] Together: a drift duel on the same course one after the other or side by side, with the points of all on the screen.
 - [ ] Code review, checks, release.
 
-## 2.28.0 · Shops worth looking into
+## 2.30.0 · Shops worth looking into
 
 - [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
   the towers, and Pizza Boing. Shelves with depth, goods that one recognizes, light.
 - [ ] Every kind of shop has its own goods: books, bread, socks, fishing things. Towers have a lobby behind the glass, and Pizza Boing an oven and a counter.
 - [ ] Code review, checks, release.
 
-## 2.28.1 · Beautiful or fast
+## 2.30.1 · Beautiful or fast
 
 - [ ] The picture gets better again after a slow moment.
 - [ ] A choice “beautiful / fast” in the menu.
 - [ ] Code review, checks, release.
 
-## 2.29.0 · The goods train
+## 2.31.0 · The goods train
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
@@ -178,7 +208,6 @@ For two to four players in one room. What is missing of four, the computer can p
 ## Ideas for players who want a challenge, not decided yet
 
 - [?] Race against a ghost: the own best drive, or that of somebody else at home, goes along as a see-through car. With a table of the best times.
-- [?] Tuning: better engine, tyres, brakes, springs and gears for coins, each with its good and its bad side. And spoilers, rims and stickers.
 - [?] Build your own track: put down ramps, loops, gates and walls, race on it, and give it to others as a file.
 - [?] A racing league: drivers of the computer who race for real, from the village cup to the big final, each with a car and a way of driving.
 - [?] Program a car: a few lines or blocks tell it when to steer and brake, and then the own robot races against those of the others.

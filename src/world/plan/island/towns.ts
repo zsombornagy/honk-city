@@ -10,6 +10,7 @@ import type { Plant } from './plants';
 import { RAILWAY } from './railway';
 import type { Road } from './roadNet';
 import { coast, inRegion, toLake, townAt } from './shape';
+import { inStadium } from './stadium';
 import { BAR, watersideProps } from './waterside';
 
 /** The wall around the old town: a ring with gaps for the gates. */
@@ -327,6 +328,7 @@ function farms(p: Planner) {
             (q) =>
               townAt(q.x, q.z) ||
               inAirport(q.x, q.z) ||
+              inStadium(q.x, q.z, 12) ||
               coast(q.x, q.z) < 45 ||
               toLake(q.x, q.z) < 14 ||
               inRegion('plain', q.x, q.z) < 0.9,

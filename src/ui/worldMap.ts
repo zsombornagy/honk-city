@@ -1,5 +1,6 @@
 import {
   coast,
+  FIELD,
   freshWater,
   HONK_CITY,
   ISLAND_HALF,
@@ -105,6 +106,9 @@ export class WorldMap {
       for (const t of TARMAC) box(t.x, t.z, t.w + 5, t.d + 5, 0, '#fffaf0');
       for (const t of TARMAC) box(t.x, t.z, t.w, t.d, 0, '#6d7280');
       box(RUNWAY.x, RUNWAY.z, RUNWAY.w - 30, 2.5, 0, '#ffffff');
+      box(FIELD.x, FIELD.z, FIELD.length * 2 + 12, FIELD.width * 2 + 12, 0, '#fffaf0');
+      box(FIELD.x, FIELD.z, FIELD.length * 2, FIELD.width * 2, 0, '#7fbd5b');
+      box(FIELD.x, FIELD.z, 2, FIELD.width * 2, 0, '#ffffff');
       g.strokeStyle = '#a8977a';
       g.lineWidth = 6;
       g.beginPath();

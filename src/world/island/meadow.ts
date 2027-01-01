@@ -7,6 +7,7 @@ import {
   GRID,
   HONK_CITY,
   inRegion,
+  inStadium,
   inYard,
   land,
   onTarmac,
@@ -88,7 +89,7 @@ export class Meadow {
           !this.underRoof(x, z, y) &&
           !this.paved(x, z) &&
           !trodden(paths, x, z) &&
-          !(HONK_CITY && onTarmac(x, z, 2)) &&
+          !(HONK_CITY && (onTarmac(x, z, 2) || inStadium(x, z, 2))) &&
           !inYard(x, z) &&
           freshWater(x, z) === undefined;
         const at = (j * CORNERS + i) * 2;

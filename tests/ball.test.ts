@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest';
+import { BALL_RADIUS, Ball, type Kicker, teamOf } from '../src/rules/ball';
+import { type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
+import { makeColliders } from '../src/world/colliders';
+import { addIslandColliders } from '../src/world/island';
+import {
+  FIELD,
+  GATE,
+  GOAL,
+  kickOff,
+  land,
+  makeGround,
+  makeLayout,
+  NETWORK,
+  onField,
+  onWay,
+  STADIUM,
+} from '../src/world/plan';
+
+const DT = 1 / 120,
+  layout = makeLayout(),
+  ground = makeGround(layout),
+  solid = makeColliders(layout);
+addIslandColliders(solid);
+const car = (x: number, z: number, vx = 0, vz = 0): Kicker => ({
+  x: FIELD.x + x,
+  y: FIELD.y,
+  z: FIELD.z + z,
+  vx,
+  vz,
+  r: 1,
+  long: { x: 1.1, z: 0 },
+});
+/** Lets the ball roll; the cars drive on as they are. Returns who got a goal. */
+function roll(ball: Ball, seconds: number, cars: Kicker[] = [], look = () => {}) {
+  for (let t = 0; t < seconds; t += DT) {
+    for (const c of cars) {
+      c.x += c.vx * DT;
+      c.z += c.vz * DT;
+    }
+    const goal = ball.step(DT, cars);
+    look();
+    if (goal !== undefined) return goal;
+  }
+  return undefined;
+}
+
+describe('the stadium', () => {
+  it('is flat, and its field can be driven on everywhere', () => {
+    for (let x = -FIELD.length + 2; x < FIELD.length - 1; x += 4)
+      for (let z = -FIELD.width + 2; z < FIELD.width - 1; z += 4) {
+        const [px, pz] = [FIELD.x + x, FIELD.z + z];
+        expect(ground.height(px, pz)).toBeCloseTo(FIELD.y, 1);
+        expect(ground.surface(px, pz)).toBe('road');
+        expect(solid.hit(px, pz, 1, FIELD.y), `${x} ${z}`).toBeUndefined();
+      }
+  });
+  it('can be reached by road, through its gate', () => {
+    expect(NETWORK.nearest(GATE).edge.name).toBe('Bowl Road');
+    for (let z = onWay('Bowl Road', 0.1).z; z > FIELD.z; z -= 1)
+      expect(solid.hit(STADIUM.at[0], z, 1.2, ground.height(STADIUM.at[0], z)), `${z}`).toBeUndefined();
+  });
+  it('has walls all around, so nobody leaves it by accident', () => {
+    for (let a = 0; a < 6.28; a += 0.05) {
+      let out = false;
+      for (let r = 5; r < 75 && !out; r += 0.4) {
+        const [x, z] = [FIELD.x + Math.sin(a) * r, FIELD.z + Math.cos(a) * r];
+        // Through the gate one may leave.
+        if (solid.hit(x, z, 0.9, FIELD.y + 0.3) || (z > FIELD.z + FIELD.width && Math.abs(x - FIELD.x) < 6)) break;
+        out = !onField(x, z) && Math.abs(x - FIELD.x) > 7;
+      }
+      expect(out, `${a}`).toBe(false);
+    }
+  });
+  it('has nothing in its way that stood there before', () => {
+    for (const r of land.roads.roads)
+      for (const p of r.points) if (r.name !== 'Bowl Road') expect(onField(p.x, p.z), r.name).toBe(false);
+  });
+  it('gives every player a place of their own on their side', () => {
+    const at = ([0, 1] as const).flatMap((team) => [0, 1].map((slot) => ({ team, ...kickOff(team, slot) })));
+    for (const [i, a] of at.entries()) {
+      expect(Math.sign(a.x - FIELD.x)).toBe(a.team ? 1 : -1);
+      // Everybody looks at the ball.
+      expect(Math.sin(a.yaw) * (FIELD.x - a.x)).toBeGreaterThan(15);
+      for (const b of at.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(7);
+    }
+  });
+});
+
+describe('the ball', () => {
+  it('lies still until somebody comes', () => {
+    const ball = new Ball();
+    roll(ball, 5);
+    expect([ball.state.x, ball.state.y, ball.state.z]).toEqual([FIELD.x, FIELD.y + BALL_RADIUS, FIELD.z]);
+  });
+  it('rolls away in front of a car, and further when that is faster', () => {
+    const far = (speed: number) => {
+      const ball = new Ball(),
+        c = car(-12, 0, speed);
+      roll(ball, 12 / speed + 0.1, [c]);
+      c.vx = 0;
+      roll(ball, 1.5, [c]);
+      return ball.state.x - FIELD.x;
+    };
+    expect(far(6)).toBeGreaterThan(4);
+    expect(far(15)).toBeGreaterThan(far(6) + 8);
+  });
+  it('goes to the side when it is hit at its side', () => {
+    const ball = new Ball();
+    roll(ball, 1.6, [car(-12, 1.6, 12)]);
+    expect(ball.state.z).toBeLessThan(FIELD.z - 2);
+  });
+  it('bounces on the ground, lower each time, and comes to rest', () => {
+    const ball = new Ball();
+    ball.state.y += 8;
+    const tops: number[] = [];
+    let last = 0;
+    roll(ball, 12, [], () => {
+      if (last > 0 && ball.state.vy <= 0) tops.push(ball.state.y);
+      last = ball.state.vy;
+    });
+    expect(tops.length).toBeGreaterThan(2);
+    for (let i = 1; i < tops.length; i++) expect(tops[i]).toBeLessThanOrEqual(tops[i - 1] + 1e-9);
+    expect(ball.state.y).toBeCloseTo(FIELD.y + BALL_RADIUS);
+  });
+  it('never leaves the field, however hard and wherever it is hit', () => {
+    for (let a = 0; a < 6.28; a += 0.11) {
+      const ball = new Ball();
+      Object.assign(ball.state, { vx: Math.sin(a) * 60, vz: Math.cos(a) * 60, vy: 14 });
+      roll(ball, 14, [], () => {
+        const { x, y, z } = ball.state;
+        expect(Math.abs(x - FIELD.x)).toBeLessThan(FIELD.length + GOAL.deep);
+        expect(Math.abs(z - FIELD.z)).toBeLessThan(FIELD.width);
+        expect(y).toBeGreaterThan(FIELD.y + BALL_RADIUS - 0.01);
+      });
+    }
+  });
+  it('is a goal in the hole and nowhere else', () => {
+    const shoot = (x: number, z: number, y = 0) => {
+      const ball = new Ball();
+      Object.assign(ball.state, { x: FIELD.x + x * 30, z: FIELD.z + z, vx: x * 30 });
+      ball.state.y += y;
+      return roll(ball, 1.2);
+    };
+    expect([shoot(1, 0), shoot(-1, 0), shoot(1, 5)]).toEqual([0, 1, 0]);
+    expect([shoot(1, 9.5), shoot(-1, -12), shoot(1, 0, 14)]).toEqual([undefined, undefined, undefined]);
+  });
+  it('can be freed from a corner by one car alone', () => {
+    const ball = new Ball();
+    Object.assign(ball.state, { x: FIELD.x + FIELD.length - BALL_RADIUS, z: FIELD.z + FIELD.width - BALL_RADIUS });
+    // Along the wall, as one would do it
+    roll(ball, 2.4, [car(38, FIELD.width - 1.2, 9, 0)]);
+    const { x, z } = ball.state;
+    expect(Math.hypot(x - FIELD.x - FIELD.length, z - FIELD.z - FIELD.width)).toBeGreaterThan(4);
+  });
+});
+
+it('makes two teams of everybody, as even as possible', () => {
+  for (const players of [
+    [0, 1],
+    [0, 2, 3],
+    [1, 2, 5, 6],
+  ]) {
+    const teams = players.map((id) => teamOf(players, id));
+    expect(Math.abs(teams.filter((t) => t === 0).length - teams.filter((t) => t === 1).length)).toBeLessThan(2);
+  }
+  expect(teamOf([0, 1], 7)).toBeUndefined();
+});
+
+describe('the game with the ball', () => {
+  const somebody = (id: number): Contender => ({
+    id,
+    car: 'bean',
+    paint: id,
+    body: { x: id * 9, y: 0, z: 0, vx: 0, vz: 0, r: 1 } as Contender['body'],
+    speed: 0,
+    paused: false,
+    swims: 0,
+    gates: 0,
+    ahead: 0,
+    grabbed: 0,
+    hits: 0,
+  });
+  /** Somebody has played with the ball before: those goals do not count. */
+  function game(players: number[], goal = 3) {
+    const match = new Match(1, 'ball', players, () => 0, '', [], { goal }),
+      goals = [4, 7],
+      there = new Set(players),
+      look = (seconds: number) => {
+        for (let t = 0; t < seconds; t += 0.1) match.update(0.1, [...there].map(somebody), goals);
+      };
+    look(READY + 0.2);
+    return { match, goals, there, look };
+  }
+  it('goes back to the kick-off after each goal, and ends with enough of them', () => {
+    const { match, goals, look } = game([0, 1]);
+    expect([match.state.phase, match.state.score]).toEqual(['run', [0, 0]]);
+    for (const [i, team] of [0, 1, 0].entries()) {
+      goals[team]++;
+      look(0.3);
+      // First they cheer.
+      expect(match.state.phase).toBe('run');
+      look(2.2);
+      expect([match.state.phase, match.state.round]).toEqual(['ready', i + 1]);
+      look(4);
+      expect(match.state.phase).toBe('run');
+    }
+    expect(match.state.score).toEqual([2, 1]);
+    goals[0]++;
+    look(2.5);
+    expect([match.state.phase, match.state.score]).toEqual(['over', [3, 1]]);
+    expect([0, 1].map((id) => prize(match.state, id))).toEqual([25, 0]);
+  });
+  it('pays everybody in the team that has won', () => {
+    const { match, goals, look } = game([2, 3, 5, 6]);
+    goals[1] += 3;
+    look(2.5);
+    expect([2, 3, 5, 6].map((id) => prize(match.state, id))).toEqual([0, 25, 0, 25]);
+  });
+  it('goes on when one leaves, ends when nobody is left to play against, and does not go on for ever', () => {
+    const { match, there, look } = game([0, 1, 2]);
+    there.delete(2);
+    look(0.5);
+    expect(match.state.phase).toBe('run');
+    look(LONGEST_BALL + 3);
+    expect(['over', 'ended']).toContain(match.state.phase);
+    const other = game([0, 1]);
+    other.there.delete(1);
+    other.look(0.5);
+    expect(other.match.ended).toBe(true);
+  });
+});

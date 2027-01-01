@@ -18,9 +18,9 @@ function print(forest: Plants) {
 // Players know where the trees stand, and tests drive between them. A faster way to plant has to plant the same.
 it('plants the same forest as ever', () => {
   const before = new Plants((x, z) => inHideout(x, z) || planCountry().taken(x, z), planCountry().trees);
-  expect(print(before)).toEqual({ count: 24809, sum: -152787299 });
+  expect(print(before)).toEqual({ count: 24799, sum: -152357825 });
   // Eight of them stood where people sit at the water today.
-  expect(print(plants)).toEqual({ count: 24801, sum: -880020750 });
+  expect(print(plants)).toEqual({ count: 24791, sum: 184382134 });
 });
 
 it('has trees in groups: who stands next to a tall one is mostly tall as well', () => {

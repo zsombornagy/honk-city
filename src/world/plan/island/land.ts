@@ -5,6 +5,7 @@ import type { RoadKind } from './drawing';
 import { smoothstep } from './noise';
 import { RoadNet } from './roadNet';
 import { SEA } from './shape';
+import { onField } from './stadium';
 
 /** The ground is drawn as triangles with corners so many metres apart. The wheels feel the same triangles. */
 export const GRID = 4;
@@ -123,7 +124,7 @@ export class Land {
     if (over && Math.abs(y - over.y) < 3) return paved(over.road.kind);
     const road = this.roads.near(x, z, 0.8);
     if (road) return paved(road.road.kind);
-    if (HONK_CITY && onTarmac(x, z)) return 'road';
+    if (HONK_CITY && (onTarmac(x, z) || onField(x, z))) return 'road';
     const h = this.drawn(x, z);
     // First of all: near its mouth the bed of the river is lower than the sea.
     const river = this.shallow(x, z);

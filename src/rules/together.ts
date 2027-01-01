@@ -1,6 +1,7 @@
 import { clamp } from '../core/math';
 import type { MatchState } from '../link/messages';
 import { gapBetween, type MovingBody } from '../world/motion';
+import { GOALS_TO_WIN, teamOf } from './ball';
 import { goalOf } from './paint';
 
 /** What the referee knows about somebody who plays. */
@@ -73,11 +74,23 @@ const STANDS_SECONDS = 2,
 const LEVEL = 4;
 /** Seconds that the others still have when the first one has won the race. */
 export const LAST_CHANCE = 60;
+/** Seconds of cheering after a goal, until the next kick-off, and for a whole game with the ball. */
+const CHEERS = 2,
+  KICK_OFF = 3.5;
+export const LONGEST_BALL = 900;
+/** What another computer has asked for, if that is one of the choices. */
+export const ballGoal = ([goal]: readonly number[]): number =>
+  (GOALS_TO_WIN as readonly number[]).includes(goal) ? goal : GOALS_TO_WIN[0];
+/** The team that has more goals, or nobody. */
+export const ballWinner = ({ score: [a = 0, b = 0] }: MatchState): 0 | 1 | undefined =>
+  a === b ? undefined : a > b ? 0 : 1;
 /** A game with paint ends after so many seconds, also when nobody has hit anybody ten times. */
 export const LONGEST_PAINT = 600;
 /** Nobody has finished after so many seconds: somebody went to have lunch. */
 const LONGEST_RACE = 900;
 
+/** For everybody in the team that has won. */
+export const TEAM_COINS = 25;
 /** Coins for the robber who got away, for each police car when the robber is caught, and in a race for everybody who was beaten. */
 export const AWAY_COINS = 30,
   CAUGHT_COINS = 20,
@@ -122,6 +135,9 @@ export class Match {
   private swims = new Map<number, number>();
   /** The same for the hits with paint. */
   private hits = new Map<number, number>();
+  /** Goals of both teams when the game began, and seconds for which everybody cheers after one. */
+  private goals?: readonly number[];
+  private cheers = 0;
   /** Those who were through all gates and left before anybody looked. */
   private readonly through = new Set<number>();
   private readonly rules: CopsRules;
@@ -146,7 +162,8 @@ export class Match {
       phase: 'ask',
       asker: asker ?? all[0],
       yes: asker === undefined ? all : [asker],
-      rules: game === 'paint' ? [goal, 0, 0, 0] : packRules(rules),
+      rules: game === 'paint' || game === 'ball' ? [goal, 0, 0, 0] : packRules(rules),
+      score: game === 'ball' ? [0, 0] : [],
       round: 0,
       clock: ASKED,
       total: 0,
@@ -204,7 +221,8 @@ export class Match {
     if (game === 'race' && phase === 'run' && gates >= FINISHED && players.includes(id)) this.through.add(id);
   }
 
-  update(dt: number, everybody: readonly Contender[]) {
+  /** `goals`: of both teams in the stadium, since ever. */
+  update(dt: number, everybody: readonly Contender[], goals: readonly number[] = [0, 0]) {
     const { state } = this;
     if (this.ended) return;
     const here = state.players.filter((id) => everybody.some((c) => c.id === id)),
@@ -231,6 +249,7 @@ export class Match {
         this.swims.set(c.id, c.swims);
         this.hits.set(c.id, c.hits);
       }
+      this.goals ??= goals.slice();
       if (state.game === 'cops' && robberLeft) this.nextRound();
       else if (state.clock <= 0) {
         state.phase = 'run';
@@ -238,6 +257,7 @@ export class Match {
       }
     } else if (state.phase === 'run') {
       if (state.game === 'paint') this.paint(dt, all);
+      else if (state.game === 'ball') this.ball(dt, goals);
       else this.chase(dt, all, robberLeft);
     } else {
       state.clock -= dt;
@@ -288,6 +308,26 @@ export class Match {
       next = state.players.find((id) => id > state.robber);
     if (next === undefined || state.players.length < 2) this.stop();
     else Object.assign(state, roundOf(state.players, state.round + 1, next, this.rules), { place: this.place() });
+  }
+
+  // ---- Ball -------------------------------------------------------------------------------------
+
+  /** A goal, some cheering, and everybody stands at the kick-off again, until one team has enough of them. */
+  private ball(dt: number, goals: readonly number[]) {
+    const { state } = this;
+    state.total += dt;
+    state.score = goals.map((n, team) => Math.max(0, n - (this.goals?.[team] ?? n)));
+    const all = state.score[0] + state.score[1];
+    if (this.cheers) {
+      this.cheers = Math.max(0, this.cheers - dt);
+      if (this.cheers) return;
+      // A game without an end is no fun for whoever has to have lunch.
+      if (Math.max(...state.score) >= ballGoal(state.rules) || state.total > LONGEST_BALL)
+        Object.assign(state, { phase: 'over', clock: SHOWN });
+      else Object.assign(state, { phase: 'ready', round: state.round + 1, clock: KICK_OFF });
+      return;
+    }
+    if (all > state.round || state.total > LONGEST_BALL) this.cheers = CHEERS;
   }
 
   // ---- Paint ------------------------------------------------------------------------------------
@@ -363,6 +403,10 @@ export function standings(state: MatchState, all: readonly Contender[]): number[
 export function prize(state: MatchState, me: number): number {
   const { game, robber, result, players } = state;
   if (!players.includes(me)) return 0;
+  if (game === 'ball') {
+    const winner = ballWinner(state);
+    return winner !== undefined && teamOf(players, me) === winner ? TEAM_COINS : 0;
+  }
   if (game === 'paint') return (paintPlace(state, me) ?? 0) === 1 ? (players.length - 1) * BEATEN_COINS : 0;
   if (game === 'race') {
     const place = placeOf(state, me);

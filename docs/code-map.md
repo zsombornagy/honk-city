@@ -218,6 +218,7 @@ Draws the big island. See [island.md](island.md).
 | File | What for |
 |---|---|
 | `airport.ts` | The airport: runway, houses, lamps, windsock |
+| `stadium.ts` | The stadium: field, goals, gate, and where cars stand at the kick-off |
 | `bridges.ts` | Bridges, their railings, and what they stand on: never on a road below |
 | `fields.ts` | Corn, wheat and other fields |
 | `forest.ts` | Trees and stones outside of the city |
@@ -284,6 +285,7 @@ The big island as data.
 | File | What for |
 |---|---|
 | `airport.ts` | Where the runway, the houses and the plane of the airport are |
+| `stadium.ts` | The stadium as one sees it, and its walls |
 | `curve.ts` | Smooth lines through dots |
 | `drawing.ts` | The map drawn by hand, in numbers: coast, mountains, roads, towns |
 | `hideouts.ts` | Where the [surprises](surprises.md) are |
@@ -366,6 +368,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
 | `balloons.ts` | Where balloons hang, and what they bring |
+| `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
 | `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 | `together.ts` | Cops and robbers, and a race of several players: the clock, who has won, the coins |
@@ -445,6 +448,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `skyRound.ts` | The rings in the sky, one after the other |
 | `balloonField.ts` | Balloons over the island for pilots with a paint gun |
 | `paintGun.ts` | The paint gun of the planes: who shoots, who is hit, and who hears about it |
+| `stadiumBall.ts` | The ball in the stadium: who moves it, how others see it, and what one hears |
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |
 | `stunts.ts` | Jumps, drifts and swimming |

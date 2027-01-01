@@ -2,7 +2,7 @@ import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { COURSES } from './jobs';
 import { goalOf } from './paint';
-import { type Contender, Match, readRules } from './together';
+import { ballGoal, type Contender, Match, readRules } from './together';
 
 /** Seconds between two messages about a match that goes on. */
 const EVERY = 0.2;
@@ -32,7 +32,10 @@ export class Referee {
     else if (
       !this.match &&
       !this.wishes.has(from) &&
-      (wish.wish === 'cops' || wish.wish === 'paint' || COURSES.some((c) => c.id === wish.course))
+      (wish.wish === 'cops' ||
+        wish.wish === 'paint' ||
+        wish.wish === 'ball' ||
+        COURSES.some((c) => c.id === wish.course))
     )
       this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
@@ -60,20 +63,26 @@ export class Referee {
   private start(wish: WishMessage, asker: number, players: readonly number[], everybody: readonly Contender[]) {
     this.wishes.clear();
     const { wish: game, course, rules } = wish;
-    if (this.match || (game !== 'cops' && game !== 'race' && game !== 'paint') || players.length < 2) return;
+    if (this.match || game === 'stop' || game === 'yes' || game === 'no' || players.length < 2) return;
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
     this.match = new Match(++this.count, game, players, this.place, course, cars, {
       asker,
       rules: readRules(rules),
-      goal: goalOf(rules),
+      goal: game === 'ball' ? ballGoal(rules) : goalOf(rules),
     });
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */
-  update(dt: number, now: number, everybody: readonly Contender[], coming = false): MatchState | undefined {
+  update(
+    dt: number,
+    now: number,
+    everybody: readonly Contender[],
+    coming = false,
+    goals?: readonly number[],
+  ): MatchState | undefined {
     this.begin(now, everybody, coming);
     const { match } = this;
     if (!match) return undefined;
-    match.update(dt, everybody);
+    match.update(dt, everybody, goals);
     const phase = `${match.state.id} ${match.state.round} ${match.state.phase}`;
     // A new phase is told at once.
     if (phase !== this.said) this.rhythm.reset();

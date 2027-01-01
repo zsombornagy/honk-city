@@ -1,9 +1,11 @@
 import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/messages';
+import { GOALS_TO_WIN } from '../rules/ball';
 import { GOALS_OF_PAINT } from '../rules/paint';
 import { COPS_CHOICES, type CopsRules } from '../rules/together';
 import { button, choice, h, setting, tile, waitingTile } from './dom';
 
+export type GameKind = 'cops' | 'race' | 'paint' | 'ball';
 /** What the menu knows about playing together. */
 export interface TogetherView {
   view(): {
@@ -17,7 +19,7 @@ export interface TogetherView {
     /** Somebody is in, and it is not known yet where. A game has to wait for them. */
     coming: boolean;
     /** The game that goes on. */
-    playing?: 'cops' | 'race' | 'paint';
+    playing?: GameKind;
     /** Not everybody has said yet whether they play. */
     asking: boolean;
   };
@@ -27,9 +29,11 @@ export interface TogetherView {
   open(): void;
   join(code: string): void;
   leave(): void;
-  start(game: 'cops' | 'race' | 'paint', course?: string): void;
+  start(game: GameKind, course?: string): void;
   /** Hits that win with paint. The screen changes it. */
   goal: number;
+  /** Goals that win with the ball. */
+  goals: number;
   /** There is an airport on this map. */
   readonly planes: boolean;
   stop(): void;
@@ -75,10 +79,11 @@ interface Ways {
   cops(): void;
   /** To the choices for the game with paint. */
   paint(): void;
+  ball(): void;
   play(): void;
 }
 /** Who is there, and what they could do together. */
-export function togetherScreen(together: TogetherView, { back, type, race, cops, paint, play }: Ways) {
+export function togetherScreen(together: TogetherView, { back, type, race, cops, paint, ball, play }: Ways) {
   const { phase, trouble, code, players, coming, playing, asking, referee } = together.view(),
     said =
       phase === 'opening'
@@ -149,6 +154,7 @@ export function togetherScreen(together: TogetherView, { back, type, race, cops,
       tile('🚗', 'Drive around', play),
       waitingTile('🚓', 'Cops and robbers', cops, wait || undefined),
       waitingTile('🏁', 'Race', race, wait || undefined),
+      together.planes && waitingTile('⚽', 'Ball in the stadium', ball, wait || undefined),
       together.planes && waitingTile('🎨', 'Paint in the sky', paint, wait || undefined),
       !!playing && tile('🏳️', 'Stop the game', () => together.stop()),
       tile('👋', referee ? 'Close the room' : 'Leave the room', () => together.leave()),
@@ -234,6 +240,41 @@ export function copsScreen(together: TogetherView, back: () => void, begin: () =
     row('Head start in seconds', 'headStart', String),
     row('The police are', 'grip', (v) => GRIPS[v]),
     row('Extra police cars', 'helpers', (v) => (v ? String(v) : 'None')),
+  );
+}
+
+/** Two teams and a ball as large as a car. */
+export function ballScreen(together: TogetherView, back: () => void, begin: () => void) {
+  return page(
+    '⚽ Ball in the stadium',
+    back,
+    h(
+      'p',
+      {},
+      'Two teams, two goals, and a ball as large as a car. Heavy cars push harder, fast ones are there first.',
+    ),
+    h(
+      'div',
+      { class: 'row start' },
+      button(
+        '🙋 Ask the others',
+        () => {
+          together.start('ball');
+          begin();
+        },
+        'main',
+      ),
+    ),
+    setting(
+      'Goals to win',
+      choice(
+        [...GOALS_TO_WIN].sort((a, b) => a - b).map((value) => [value, String(value)] as const),
+        () => together.goals,
+        (value) => {
+          together.goals = value;
+        },
+      ),
+    ),
   );
 }
 

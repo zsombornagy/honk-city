@@ -7,7 +7,7 @@ import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
 import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
-const PARTS = ['meet', 'share', 'games', 'paint', 'four', 'care', 'moments', 'menus'];
+const PARTS = ['meet', 'share', 'games', 'paint', 'ball', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
 if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
@@ -548,6 +548,96 @@ const tests = {
   },
 
   /** What the first review found, so that it stays repaired. */
+  async ball() {
+    const [a, b] = await pair(),
+      ball = (c) => c.ask(() => ({ ...window.bench.game.ball.state, goals: [...window.bench.game.ball.goals] })),
+      apart3 = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+    await check('the game with the ball brings both into the stadium, each on their own side', async () => {
+      await b.ask(() => {
+        const { together } = window.bench;
+        together.goals = 3;
+        together.start('ball');
+      });
+      await until('the question', () => a.ask(() => window.bench.asking), 5);
+      assert.match(await a.ask(() => document.querySelector('.screen').textContent), /stadium\?.*3 goals wins/);
+      await answer(a);
+      await until(
+        'both are there',
+        async () => apart(await a.me(), await b.me()) > 35 && apart(await a.me(), await b.me()) < 60,
+        8,
+      );
+      const [p, q, at] = [await a.me(), await b.me(), await ball(a)];
+      assert.ok(Math.abs(apart(p, at) - apart(q, at)) < 2, 'one is nearer to the ball');
+      assert.deepEqual([(await a.see()).others[0].badge, (await b.see()).others[0].badge].sort(), ['🔴', '🔵'].sort());
+    });
+    await check('the ball is at the same place on both screens, whoever pushes it', async () => {
+      await until('go', async () => (await b.match()).phase === 'run', 9);
+      let worst = 0,
+        moved = 0;
+      for (const c of [b, a]) {
+        const before = await ball(a);
+        // Straight at the ball, from ten metres away
+        await c.ask(() => {
+          const { x, z } = window.bench.game.ball.state,
+            { car } = window.bench,
+            yaw = Math.atan2(x - car.x, z - car.z);
+          window.bench.place(x - Math.sin(yaw) * 10, z - Math.cos(yaw) * 10, yaw, 11);
+          window.drive = { gas: 0.5 };
+        });
+        for (let i = 0; i < 16; i++) {
+          await wait(0.08);
+          worst = Math.max(worst, apart3(...(await Promise.all([ball(a), ball(b)]))));
+        }
+        await c.ask(() => {
+          window.drive = { brake: 0, gas: 0, handbrake: true };
+        });
+        moved += apart3(before, await ball(a));
+      }
+      assert.ok(moved > 8, `the ball has moved only ${moved.toFixed(1)} m`);
+      // Both are asked one after the other, and it flies fifteen metres in a second.
+      assert.ok(worst < 4, `${worst.toFixed(1)} m apart`);
+      await wait(2);
+      const rest = apart3(...(await Promise.all([ball(a), ball(b)])));
+      assert.ok(rest < 1, `${rest.toFixed(2)} m apart when it is calm again`);
+      return `at most ${worst.toFixed(1)} m apart while it flies, ${rest.toFixed(2)} m after that`;
+    });
+    await check('a goal counts once, everybody hears it, and the kick-off follows', async () => {
+      const score = async () => (await b.match())?.score,
+        // The computer that leads decides where the ball is.
+        shoot = (to) =>
+          a.ask((to) => {
+            const s = window.bench.game.ball.state;
+            Object.assign(s, { x: 810 + to * 30, y: 10.7, z: -298, vx: to * 24, vy: 0, vz: 0 });
+          }, to);
+      await shoot(1);
+      await until('one to nothing', async () => String(await score()) === '1,0', 6);
+      for (const c of [a, b])
+        await until('the cheering', async () => (await c.toasts()).some((t) => /GOAL for Red/.test(t)), 3);
+      await until('the kick-off', async () => (await b.match()).phase === 'ready', 6);
+      await until('the ball in the middle', async () => Math.abs((await ball(b)).x - 810) < 0.5, 3);
+      await until('go', async () => (await b.match()).phase === 'run', 8);
+      await shoot(-1);
+      await until('one all', async () => String(await score()) === '1,1', 6);
+      await until('go', async () => (await b.match()).round === 2 && (await b.match()).phase === 'run', 12);
+      assert.deepEqual(await score(), [1, 1]);
+    });
+    await check('the first team with enough goals has won, and both hear who', async () => {
+      const money = [await a.money(), await b.money()];
+      for (let n = 2; n <= 3; n++) {
+        await until('go', async () => (await b.match())?.phase === 'run', 12);
+        await a.ask(() =>
+          Object.assign(window.bench.game.ball.state, { x: 840, y: 10.7, z: -298, vx: 24, vy: 0, vz: 0 }),
+        );
+        await until(`${n} goals`, async () => (await b.match())?.score[0] === n, 6);
+      }
+      await until('the end', async () => (await b.match())?.phase === 'over', 6);
+      await wait(0.3);
+      const more = [(await a.money()) - money[0], (await b.money()) - money[1]].sort((x, y) => x - y);
+      assert.deepEqual(more, [0, 25]);
+      await until('no game any more', async () => !(await a.match()), 12);
+    });
+  },
+
   async paint() {
     const [a, b] = await pair(),
       plane = (c) =>

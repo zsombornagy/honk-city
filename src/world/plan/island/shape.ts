@@ -1,7 +1,7 @@
 import { lerp } from '../../../core/math';
 import { Chart } from '../chart';
 import { type Dot, nearestOn, through } from './curve';
-import { AIRPORT, CANYON, COAST, LAKE, MESAS, PEAKS, RIVER, TOWNS } from './drawing';
+import { AIRPORT, CANYON, COAST, LAKE, MESAS, PEAKS, RIVER, STADIUM, TOWNS } from './drawing';
 import { hills, ridges, rough, smoothstep } from './noise';
 
 /** The square of the world that has land in it, with some sea around. */
@@ -156,8 +156,10 @@ export function wildHeight(x: number, z: number): number {
     if (k > 0) h = lerp(h, t.y, k);
   }
 
-  const k = inTown(x, z, AIRPORT.at, AIRPORT.half, 45);
-  if (k > 0) h = lerp(h, AIRPORT.y, k);
+  for (const { at, half, y } of [AIRPORT, STADIUM]) {
+    const k = inTown(x, z, at, half, 45);
+    if (k > 0) h = lerp(h, y, k);
+  }
 
   // The beach
   if (c < 30) h = lerp(SEA + c * 0.05, h, smoothstep(0, 30, c));

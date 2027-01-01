@@ -4,6 +4,7 @@ import { inAirport } from './airport';
 import { land } from './land';
 import { chance, hills, rough, smoothstep } from './noise';
 import { SEA } from './shape';
+import { inStadium } from './stadium';
 
 export type PlantKind = 'pine' | 'broad' | 'bush' | 'cactus' | 'shrub' | 'rock';
 export interface Plant {
@@ -96,7 +97,13 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
         [least, more] = SIZES[kind],
         luck = chance(gx, gz, 4);
       if (land.roads.near(x, z, AWAY[kind] + (kind === 'rock' ? 2 : 0)) || land.roads.overAt(x, z, 7)) continue;
-      if (townAt(x, z) || (HONK_CITY && inAirport(x, z)) || taken(x, z) || freshWater(x, z) !== undefined) continue;
+      if (
+        townAt(x, z) ||
+        (HONK_CITY && (inAirport(x, z) || inStadium(x, z, 8))) ||
+        taken(x, z) ||
+        freshWater(x, z) !== undefined
+      )
+        continue;
       const big = kind === 'rock' ? luck ** 3 : chance(gx, gz, 5),
         own = least + more * big,
         tree = kind === 'pine' || kind === 'broad',
