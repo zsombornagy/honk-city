@@ -21,19 +21,21 @@ export interface GamesView {
 /** Where the buttons lead. */
 export interface GameWays {
   back(): void;
-  /** Out of the menu: the game begins, or the others are asked. */
-  play(): void;
+  /** Out of the menu: the game begins, or the others are asked. Before that somebody may have to give up a job. */
+  begin(start: () => void): void;
+  /** To the screen for playing with others. */
+  room(): void;
+}
+export interface ListWays extends GameWays {
   game(kind: GameKind): void;
   /** The police of the computer. */
   chase(): void;
-  /** To the screen for playing with others. */
-  room(): void;
 }
 
 /** "1 to 4 players" */
 const howMany = (kind: GameKind) => (GAMES[kind].alone ? '1 to 4 players' : '2 to 4 players');
 /** All games, for one or for several. First of all those that one can play alone. */
-export function gamesScreen(games: GamesView, { back, game, chase }: GameWays, closed?: string) {
+export function gamesScreen(games: GamesView, { back, game, chase }: ListWays, closed?: string) {
   const all = GAME_KINDS.filter((kind) => games.honkCity || !GAMES[kind].onlyHonkCity),
     tileOf = (kind: GameKind) => {
       const { icon, name } = GAMES[kind],
@@ -68,23 +70,28 @@ const choiceOf = ({ name, values }: Choice, rules: number[], at: number) =>
     ),
   );
 /** One game: who plays, how, and go. */
-export function gameScreen(kind: GameKind, games: GamesView, { back, play, room }: GameWays) {
+/** `without` is kept outside: the screen is drawn again when somebody comes or leaves. */
+export function gameScreen(
+  kind: GameKind,
+  games: GamesView,
+  { back, begin: go, room }: GameWays,
+  without: Set<number>,
+) {
   const { icon, name, how, alone, choices } = GAMES[kind],
     { others, busy } = games,
-    without = new Set<number>(),
     /** Only for those who are not alone. */
     together: HTMLElement[] = [],
     starts: HTMLElement[] = [],
+    nobody = () => others.every(({ id }) => without.has(id)),
     begin = (course?: string) => () => {
-      if (games.busy || (!alone && without.size === others.length)) return;
-      games.start(kind, course, [...without]);
-      play();
+      if (games.busy || (!alone && nobody())) return;
+      go(() => games.start(kind, course, [...without]));
     },
     draw = () => {
-      const nobody = without.size === others.length;
-      for (const e of together) e.classList.toggle('hidden', nobody);
+      const only = nobody();
+      for (const e of together) e.classList.toggle('hidden', only);
       for (const b of starts)
-        b.textContent = nobody ? (alone ? '🏁 Start' : 'Choose somebody first') : '🙋 Ask the others';
+        b.textContent = only ? (alone ? '🏁 Start' : 'Choose somebody first') : '🙋 Ask the others';
     };
   if (!alone && !others.length)
     return page(

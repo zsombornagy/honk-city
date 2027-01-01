@@ -228,7 +228,7 @@ Said by players: one should get much further through water, and much slower wher
 - [x] Code review: 6 findings, all fixed. All browser tests.
 - [x] Release.
 
-## 2.26.7 · One place for all games
+## 2.26.7 · One place for all games (released)
 
 Said by a player: games should also be there for one alone against the computer, and with four people perhaps only two want to play ball. It should be easier to choose.
 
@@ -237,14 +237,14 @@ Said by a player: games should also be there for one alone against the computer,
 - [x] Ball alone against the computer.
 - [x] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.
 - [x] A ring in front of the stadium begins a game, too.
-- [~] Code review, all browser tests.
-- [ ] Release.
+- [x] Code review: 5 findings, all fixed. All browser tests.
+- [x] Release.
 
 ## 2.27.0 · Demolition derby
 
 - [x] An arena with walls and an audience: the Rumble Bowl, which is large enough now. And cars can jump in it.
 - [~] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
-- [ ] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
+- [~] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
 - [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
 - [ ] Code review, checks, release.
 

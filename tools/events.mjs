@@ -110,7 +110,16 @@ const alone = await page.evaluate(async () => {
   bench.place(ring.x, ring.z, Math.PI);
   await drive(3, () => ({ handbrake: true }));
   log.ring = document.querySelector('.screen h2')?.textContent;
+  // Whoever has a job is asked first.
+  bench.play();
+  bench.game.jobs.start(bench.game.jobs.startPoints.find((p) => p.job).job);
+  bench.pause();
+  press('Games');
+  press('Ball in the stadium');
   press('Start');
+  log.asks = document.querySelector('.screen h2')?.textContent;
+  log.still = !!bench.game.jobs.current;
+  press('Stop it and play');
   await drive(1);
   // The way to the start takes real time.
   while (bench.rescuing) await new Promise((done) => setTimeout(done, 25));
@@ -134,6 +143,7 @@ const alone = await page.evaluate(async () => {
 });
 console.log('alone in the stadium', JSON.stringify(alone));
 assert(/Ball in the stadium/.test(alone.ring ?? ''), 'the ring in front of the stadium leads to the ball');
+assert(/^Stop “/.test(alone.asks ?? '') && alone.still, 'nobody loses a job without being asked');
 assert(alone.ready[0] === 'ready' && alone.ready[1] === 1 && alone.run === 'run', 'one alone can play ball');
 assert(alone.bots === 3 && alone.played, 'the computer fills both teams and plays');
 assert(alone.waits, 'a break stops the game');
@@ -161,6 +171,12 @@ const hunt = await page.evaluate(() => {
   log.title = title();
   bench.pause();
   log.closed = choose('Cars').disabled;
+  // And no game is a way out of it.
+  choose('Games').click();
+  choose('Race').click();
+  log.games = document.querySelector('.screen [role=status]')?.textContent;
+  choose('Back').click();
+  choose('Back').click();
   choose('Map').click();
   log.hint = document.querySelector('.places p[role=status]')?.textContent;
   bench.play();
@@ -216,6 +232,7 @@ const hunt = await page.evaluate(() => {
   return log;
 });
 say('hunt', hunt);
+assert(/chase has to end/.test(hunt.games ?? ''), 'no game begins in the middle of a chase');
 assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
 assert.match(hunt.hint, /^No jumping in a chase/);
 assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);

@@ -16,7 +16,7 @@ import type { Setup } from '../vehicles/tuning';
 import { fit, ownsPart, tunedCar, withPart } from '../vehicles/tuningShop';
 import { HONK_CITY, MAP_CREDITS, MAP_NAME } from '../world/plan';
 import { button, coins, h, tile } from './dom';
-import { type GamesView, type GameWays, gameScreen, gamesScreen } from './gameScreens';
+import { type GamesView, gameScreen, gamesScreen } from './gameScreens';
 import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { otherRow } from './rows';
@@ -480,12 +480,17 @@ export class Screens {
       back,
       focus,
     );
-    // What one can press changes while one looks at it. The same thing has to stay selected, or somebody closes the room who wanted to race.
+    this.keepUp(() => this.together(back));
+  }
+  /**
+   * What one can press changes while one looks at it. The same thing has to stay selected, or somebody closes the room who wanted to race.
+   */
+  private keepUp(drawAgain: () => void) {
     this.togetherChanged = () => {
       const panel = () => this.el?.querySelector('.panel'),
         name = nameOf(this.items()[this.focus]),
         down = panel()?.scrollTop ?? 0;
-      this.together(back);
+      drawAgain();
       // The new screen begins at its top, and what is selected may be further down. Nobody should press what they do not see.
       panel()?.scrollTo(0, down);
       const same = this.items().findIndex((item) => nameOf(item) === name);
@@ -495,20 +500,41 @@ export class Screens {
   }
   /** First the game, then who plays, and then it begins. */
   games(back: () => void) {
-    this.show(gamesScreen(this.host.games, this.gameWays(back), this.host.garageClosed()), back, 1);
+    const again = () => this.games(back);
+    this.show(
+      gamesScreen(
+        this.host.games,
+        {
+          ...this.gameWays(again, back),
+          game: (kind) => this.game(kind, again),
+          chase: () => this.hunt(again),
+        },
+        this.host.garageClosed(),
+      ),
+      back,
+      1,
+    );
+    this.keepUp(again);
   }
   /** The ring of a game leads here. */
-  game(kind: GameKind, back: () => void) {
-    this.show(gameScreen(kind, this.host.games, this.gameWays(back)), back, '.start');
+  game(kind: GameKind, back: () => void, without = new Set<number>()) {
+    const again = () => this.game(kind, back, without);
+    this.show(gameScreen(kind, this.host.games, this.gameWays(again, back), without), back, '.start');
+    this.keepUp(again);
   }
-  private gameWays(back: () => void): GameWays {
-    const again = () => this.games(back);
+  /** `again` leads back to the screen from where somebody goes. */
+  private gameWays(again: () => void, back: () => void) {
     return {
       back,
-      play: () => this.host.play(),
-      game: (kind) => this.game(kind, again),
-      chase: () => this.hunt(again),
       room: () => this.together(again),
+      begin: (start: () => void) => {
+        const go = () => {
+          start();
+          this.host.play();
+        };
+        if (this.host.cancelJob()) this.askToStop('Stop it and play', go, again);
+        else go();
+      },
     };
   }
   settings(back: () => void, said = '') {
