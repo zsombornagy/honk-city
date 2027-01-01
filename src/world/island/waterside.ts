@@ -4,7 +4,21 @@ import { Batch } from '../../graphics/batch';
 import { mix } from '../buildings/colors';
 import type { Collider } from '../colliders';
 import { lampGlass, plain } from '../materials';
-import { BAR, BEACH, BOATS, type Boat, FISHING, freshWater, LAKE, land, waterWays } from '../plan';
+import {
+  BAR,
+  BARREL,
+  BEACH,
+  BOATS,
+  type Boat,
+  FISHING,
+  freshWater,
+  LAKE,
+  land,
+  POLE,
+  type Point,
+  shore,
+  waterWays,
+} from '../plan';
 import { pathMesh } from './pathMesh';
 import { DRAWN } from './terrain';
 
@@ -94,8 +108,9 @@ function drawReeds(b: Batch) {
 }
 
 /** Two towels, and what the last high tide has left: shells, pebbles and seaweed in a broken line. */
-function drawBeach(b: Batch) {
-  const rng = makeRng(62);
+export function beachThings() {
+  const b = new Batch(),
+    rng = makeRng(62);
   for (const [dx, dz, yaw, color] of [
     [-1.2, 1.6, 0.25, 0xf2c14e],
     [6.9, 1.2, -0.3, 0x58b3a8],
@@ -107,18 +122,22 @@ function drawBeach(b: Batch) {
   for (let i = 0; i < 90; i++) {
     const x = BEACH.x - 26 + rng() * 62;
     if (Math.sin(x * 0.4) < -0.1) continue;
-    const z = BEACH.z + 3.6 + Math.sin(x * 0.13) * 0.8 + rng() * 0.7,
-      kind = rng();
+    // Where the wet sand begins. The shore has bends.
+    let z = BEACH.z - 12;
+    while (shore(x, z) < -1.3 && z < BEACH.z + 20) z += 0.1;
+    z -= rng() * 0.8;
+    const kind = rng();
     if (kind < 0.35)
       b.add(new THREE.SphereGeometry(0.22, 6, 3).scale(1.6, 0.12, 0.6), 0x4f6340, x, 0.03, z, 0, rng() * 3);
     else b.bead(kind < 0.8 ? 0x9c958a : 0xf4e6da, 0.05 + rng() * 0.06, x, 0.03, z);
   }
+  return b;
 }
 
 /** Bulbs on a line from the bar to a pole at the tables. */
 function drawLights(b: Batch, bulbs: Batch) {
-  const from = new THREE.Vector3(BAR.x + 3.2, groundAt(BAR.x, BAR.z) + 2.9, BAR.z + 1),
-    foot = { x: BAR.x + 17, z: BAR.z + 0.2 },
+  const from = new THREE.Vector3(BAR.x + 3.2, groundAt(BAR.x, BAR.z) + 3.1, BAR.z + 1),
+    foot = POLE,
     ground = groundAt(foot.x, foot.z),
     to = new THREE.Vector3(foot.x, ground + 3, foot.z);
   b.origin(0, 0, 0).cylinder(0x6b4a34, 0.05, 0.07, 3.1, foot.x, ground, foot.z, 8);
@@ -142,11 +161,10 @@ function drawLights(b: Batch, bulbs: Batch) {
 export function makeWaterside(): THREE.Object3D[] {
   const things = new Batch(),
     reeds = new Batch(),
-    beach = new Batch(),
+    beach = beachThings(),
     bulbs = new Batch();
   for (const boat of BOATS) drawBoat(boat.over ? beach : things, boat);
   drawReeds(reeds);
-  drawBeach(beach);
   const lights = new Batch();
   drawLights(lights, bulbs);
   return [
@@ -159,6 +177,7 @@ export function makeWaterside(): THREE.Object3D[] {
   ];
 }
 export function watersideWalls(): Collider[] {
+  const post = ({ x, z }: Point, r: number, tall: number) => ({ x, z, hw: r, hd: r, r, high: groundAt(x, z) + tall });
   return [
     ...BOATS.map(({ x, z, yaw }) => {
       const dx = Math.sin(yaw) * (LONG / 2 - 0.5),
@@ -173,5 +192,7 @@ export function watersideWalls(): Collider[] {
         high: groundAt(x, z) + 0.8,
       };
     }),
+    post(POLE, 0.15, 3.2),
+    post(BARREL, 0.36, 1),
   ];
 }

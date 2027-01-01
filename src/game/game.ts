@@ -153,7 +153,9 @@ export class Game implements GameContext {
     this.people = new People(this.layout, HONK_CITY ? 60 : 0, this.ground, (x, z, r, y) =>
       this.obstacles.hit(x, z, r, y),
     );
-    this.props = new Props([...this.layout.props, ...planCountry().props]);
+    this.props = new Props([...this.layout.props, ...planCountry().props], (x, z, y) =>
+      Math.max(this.ground.height(x, z, y), freshWater(x, z) ?? SEA),
+    );
     this.stage.scene.add(
       city.group,
       this.nature.group,

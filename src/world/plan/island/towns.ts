@@ -497,6 +497,11 @@ function makeCountry(): Country & { statue: Point } {
     BAR.yaw,
     barStop(p),
   );
+  // The upper side stands on the ground, and the lower one on a wall.
+  const bar = p.buildings.at(-1)!,
+    under = corners(bar.x, bar.z, bar.w, bar.d, BAR.yaw).map((q) => land.drawn(q.x, q.z));
+  bar.y = Math.max(...under);
+  bar.foot = bar.y - Math.min(...under) + 0.3;
   p.props.push(...watersideProps());
   const crops = p.fields.map((f) => corners(f.x, f.z, f.w + 3, f.d + 3, f.yaw));
   return {

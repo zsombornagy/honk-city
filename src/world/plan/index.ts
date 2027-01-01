@@ -58,7 +58,7 @@ export type { Road, RoadPoint } from './island/roadNet';
 export { riverPoints, SEA } from './island/shape';
 export { type Country, TOWN_WALL } from './island/towns';
 export { alongTrack, type TrackCrossing } from './island/track';
-export { atWaterside, BAR, BEACH, BOATS, type Boat, FISHING } from './island/waterside';
+export { atWaterside, BAR, BARREL, BEACH, BOATS, type Boat, FISHING, POLE } from './island/waterside';
 export { blockAt } from './map';
 export {
   atHonkCity,

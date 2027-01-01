@@ -53,6 +53,9 @@ export function shade({ geometry }: THREE.Mesh, part: number) {
   color.needsUpdate = true;
 }
 
+/** Things out in the country stand so much over their `y`, because the land is drawn a little higher than wheels feel it. */
+export const STANDS = 0.1;
+
 /** Everything in the street that can be knocked over. It all comes back when nobody is looking. */
 export class Props {
   readonly group = new THREE.Group();
@@ -64,7 +67,11 @@ export class Props {
   /** Rises whenever a street lamp falls or stands again. */
   lampChanges = 0;
 
-  constructor(props: readonly Prop[]) {
+  /** `ground` is where a thing out in the country comes to rest: on the land or on the water. In Honk City everything is flat. */
+  constructor(
+    props: readonly Prop[],
+    private readonly ground?: (x: number, z: number, y: number) => number,
+  ) {
     for (const kind of Object.keys(PROPS) as PropKind[]) {
       const b = new Batch(),
         parts = new Map<string, Prop[]>();
@@ -133,8 +140,9 @@ export class Props {
     for (const i of this.items) if (i.kind === kind) this.putBack(i);
   }
   private putBack(i: Item) {
+    i.floor = i.home.y ?? 0;
     i.x = i.home.x;
-    i.y = i.floor + (i.home.y === undefined ? KERB + 0.06 : 0.1);
+    i.y = i.floor + (i.home.y === undefined ? KERB + 0.06 : STANDS);
     i.z = i.home.z;
     i.vx = i.vy = i.vz = i.spin = 0;
     i.q.setFromAxisAngle(UP, i.home.yaw);
@@ -179,6 +187,7 @@ export class Props {
         i.y += i.vy * dt;
         i.z += i.vz * dt;
         i.q.premultiply(Q.setFromAxisAngle(i.axis, i.spin * dt));
+        if (i.home.y !== undefined && this.ground) i.floor = this.ground(i.x, i.z, i.y);
         const floor = i.floor + 0.25;
         if (i.y < floor) {
           i.y = floor;

@@ -22,6 +22,9 @@ export interface PropDefinition {
 /** The same colour in the shade: the lower side of a thin cloth. */
 const mixed = (hex: number) => new THREE.Color(hex).multiplyScalar(0.72).getHex();
 
+/** Where the float of the angler swims, seen from the seat: metres to the side, out over the water, and up. */
+export const FLOAT = { side: 0.72, out: 3.9, up: -0.22 };
+
 /** Everything that stands in the street and can be knocked over. */
 export const PROPS: Record<PropKind, PropDefinition> = {
   cone: {
@@ -349,10 +352,21 @@ export const PROPS: Record<PropKind, PropDefinition> = {
       b.box(0xa9794c, 1.3, 0.07, 0.42, 0, 0.44, 0);
       for (const x of [-0.5, 0.5]) b.box(0x7a5a40, 0.09, 0.44, 0.36, x, 0, 0);
       b.box(0xf6d5dc, 0.34, 0.16, 0.3, -0.38, 0.51, 0).box(0xe0604f, 0.35, 0.165, 0.05, -0.38, 0.51, 0);
-      // The rod leans out over the water.
-      b.add(new THREE.CylinderGeometry(0.012, 0.03, 3.8, 6), 0x5a3a26, 0.72, 1.35, 1.35, 0.95)
-        .add(new THREE.CylinderGeometry(0.004, 0.004, 2, 3), 0xf4f4f4, 0.72, 1.45, 2.9)
-        .ball(0xff4a35, 0.06, 0.72, 0.42, 2.9, 8);
+      // The rod leans out over the water. Its tip is right over the float, and the line hangs down to it.
+      const { side, out, up } = FLOAT,
+        foot = { y: 0.5, z: -0.1 },
+        tip = { y: 2.75, z: out },
+        long = Math.hypot(tip.y - foot.y, tip.z - foot.z);
+      b.add(
+        new THREE.CylinderGeometry(0.01, 0.03, long, 6),
+        0x5a3a26,
+        side,
+        (foot.y + tip.y) / 2,
+        (foot.z + tip.z) / 2,
+        Math.atan2(tip.z - foot.z, tip.y - foot.y),
+      )
+        .add(new THREE.CylinderGeometry(0.004, 0.004, tip.y - up, 3), 0xf4f4f4, side, (tip.y + up) / 2, out)
+        .ball(0xff4a35, 0.07, side, up, out, 8);
     },
   },
 };

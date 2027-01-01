@@ -10,6 +10,10 @@ export const FISHING = { x: 96, z: -769.4 };
 /** The sand in the south of Honk City where people lie in the sun. */
 export const BEACH = { x: 84, z: 306 };
 
+/** The pole at the far end of the lights, and the barrel beside the counter: from the middle of the bar. */
+export const POLE = { x: BAR.x + 17, z: BAR.z + 0.2 };
+export const BARREL = { x: BAR.x + 3.55, z: BAR.z - 1.2 };
+
 /** Nothing grows here, so that one sees them from the road. */
 export const atWaterside = (x: number, z: number) =>
   HONK_CITY && (Math.hypot(x - BAR.x - 8, z - BAR.z) < 19 || Math.hypot(x - FISHING.x, z - FISHING.z) < 11);
@@ -26,8 +30,8 @@ export const BOATS: readonly Boat[] = [
   { x: BEACH.x - 9, z: BEACH.z + 0.6, yaw: 1.15, color: 0xd9574a, over: true },
 ];
 
-/** Height of the sand on the beaches of Honk City. */
-const SAND = 0.02;
+/** The sand on the beaches of Honk City is at 0.02, and a thing stands 0.1 over its `y`. */
+const SAND = 0.02 - 0.1;
 /** What a car can knock over there. Added after everything else, because others go by the number of a thing. */
 export function watersideProps(): Prop[] {
   if (!HONK_CITY) return [];
@@ -55,8 +59,8 @@ export function watersideProps(): Prop[] {
     ).map(at(BAR)),
     ...(
       [
-        ['angler', 0, -1.4, Math.PI],
-        ['bucket', 1.3, -1.1, 0.4],
+        ['angler', 0, -2.6, Math.PI],
+        ['bucket', 1.3, -2, 0.4],
       ] as [PropKind, number, number, number][]
     ).map(at(FISHING)),
     ...(
