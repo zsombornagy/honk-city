@@ -29,8 +29,8 @@ export interface ChaseContact extends Contact {
   car: RoadCar;
 }
 
-/** Metres of water in which the police turn around. */
-const TOO_DEEP = 1.1;
+/** Metres of water in which the police turn around: a little deeper than anybody gets whom they chase, see `SHARED_DEPTH`. */
+export const TOO_DEEP = 1.55;
 /** Seconds in which nobody steers after a hard bump. */
 const DIZZY = 0.9;
 const HELPLESS: CarInput = {

@@ -7,6 +7,11 @@ import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 
 const SOAP = new Color(0xffd9ea);
+/**
+ * Where somebody runs after somebody, the water ends for all of them at the same depth, in metres. Otherwise a high car would stand where nobody else can come, and the sea would be the best
+ * place to hide from the police.
+ */
+export const SHARED_DEPTH = 1.45;
 /** Jumps shorter than this are not worth a message, metres. */
 const REAL_JUMP = 7;
 
@@ -14,6 +19,8 @@ const REAL_JUMP = 7;
 export class Stunts {
   /** The car is in the water and has to be put back on the road. */
   onSwim: () => void = () => {};
+  /** In a chase or a game with others the rescue comes sooner, see `SHARED_DEPTH`. */
+  limit = Infinity;
   private takeOff?: Point;
   /** In the river since the last splash, drops that are due, and seconds on dry land. */
   private wet = false;
@@ -49,7 +56,10 @@ export class Stunts {
     const c = this.player.physics,
       { x, y, z } = c,
       s = fromCity(x, z);
-    return (this.game.ground.surface(x, z, y) === 'water' || c.depth > drownsAt(c.spec)) && (s > 1 || s < -20);
+    return (
+      (this.game.ground.surface(x, z, y) === 'water' || c.depth > Math.min(this.limit, drownsAt(c.spec))) &&
+      (s > 1 || s < -20)
+    );
   }
 
   /** Through a river: water to both sides, the more the faster. */
@@ -76,7 +86,8 @@ export class Stunts {
         const at = (Math.random() < 0.7 ? 0.36 : -0.3) * length;
         effects.spray.add(
           c.x + fx * at + (fz * s * width) / 2,
-          c.y + 0.6,
+          // Out of the water, and not out of the ground below it
+          c.y + Math.max(0.6, c.depth + 0.08),
           c.z + fz * at - (fx * s * width) / 2,
           { x: fz * s, z: -fx * s },
           c,

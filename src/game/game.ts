@@ -75,7 +75,7 @@ import { makeScreenHost } from './screenHost';
 import { StadiumBall } from './stadiumBall';
 import type { Stage } from './stage';
 import { StarHunt } from './starHunt';
-import { Stunts } from './stunts';
+import { SHARED_DEPTH, Stunts } from './stunts';
 import { Surprises } from './surprises';
 import { ThiefSystem } from './thiefSystem';
 import type { Question } from './together/matchPlay';
@@ -1001,6 +1001,7 @@ export class Game implements GameContext {
     this.knockThingsOver(dt);
     this.bowling.update(dt);
     if (!ride) {
+      this.stunts.limit = police.police.active || match ? SHARED_DEPTH : Infinity;
       this.stunts.update(dt, speed);
       this.nearMisses.update(dt);
     }
@@ -1167,7 +1168,7 @@ export class Game implements GameContext {
     this.nature.update(dt, time, c, eye, stage.light.daylight, over?.over === 'tunnel' && Math.abs(over.y - c.y) < 5);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
-    const sitting = this.save.view === 'inside' && this.hud.visible && !player.ride;
+    const sitting = player.view === 'inside' && this.hud.visible && !player.ride;
     player.pose(dt, sitting);
     this.hud.sitInside(sitting);
     this.camera.update(dt);

@@ -1,6 +1,6 @@
 import type { CarInput } from '../core/controls';
 import { clamp, damp, lerp, wrapAngle } from '../core/math';
-import type { CarSpec } from './catalog';
+import { CAR_CATALOG, type CarSpec } from './catalog';
 import { Gearbox } from './gearbox';
 
 /** What the car needs to know about the world. */
@@ -32,9 +32,14 @@ const WADES = 0.035;
 const DEEP = 1,
   /** The water of a river, in metres. */
   RIVER_DEEP = 0.55;
+/** The highest place of the roof, in metres above the road. */
+function roofOf({ id }: CarSpec): number {
+  const { cabin, seat, body } = CAR_CATALOG[id];
+  return Math.max(cabin?.high.y ?? 0, seat?.roof ?? 0, ...body.top.map(([, y]) => y));
+}
 /** In so deep water it is over the roof, in metres. High cars, those for rough ground, and stilts get further. */
-export const drownsAt = ({ smokeHeight, offroad, lift = 0 }: CarSpec) =>
-  Math.min(3.1, smokeHeight + 0.65 + (offroad ? 0.35 : 0) + Math.max(0, lift) * 2.5);
+export const drownsAt = (spec: CarSpec) =>
+  Math.min(3.1, Math.max(1.6, roofOf(spec) + 0.15) + (spec.offroad ? 0.2 : 0) + Math.max(0, spec.lift ?? 0) * 2.5);
 /** What the air takes, for the square of the speed. */
 const AIR = 0.0015;
 /** From this speed on, in m/s, the same turn of the wheel does less and less. At 300 km/h it would throw the car across all lanes otherwise. */
@@ -140,7 +145,8 @@ export class CarPhysics {
     this.y = this.ground.height(x, z, y);
     this.vx = this.vy = this.vz = this.yawRate = this.slip = this.pitch = this.roll = this.lean = 0;
     this.airborne = false;
-    this.airTime = this.wheels = this.settling = 0;
+    this.airTime = this.wheels = this.settling = this.depth = 0;
+    this.wading = false;
     this.good = { x, y: this.y, z };
     this.gearbox.gear = this.gearbox.mode === 'auto' ? 1 : this.gearbox.gear;
   }

@@ -65,31 +65,33 @@ export class CameraRig {
   }
   update(dt: number) {
     const { player } = this,
-      { hud, save } = this.game;
+      { hud } = this.game;
     player.shake = damp(player.shake, 0, 6, dt);
     this.lookAround(dt);
     const { ride } = player;
     // From inside it goes straight to its place behind the car, and with a look back straight to the other side.
     const { back } = this.game.input.look;
-    if (!hud.visible || save.view === 'inside' || save.view === 'bonnet' || back !== this.lookedBack) this.leash.drop();
+    if (!hud.visible || this.player.view === 'inside' || this.player.view === 'bonnet' || back !== this.lookedBack)
+      this.leash.drop();
     this.lookedBack = back;
     if (!hud.visible) this.flyOverCity();
-    else if (ride && (save.view === 'inside' || save.view === 'bonnet')) this.sitInRide(ride, save.view);
-    else if (save.view === 'inside') this.sitInside(dt);
-    else if (save.view === 'bonnet') this.standOnBonnet();
-    else if (ride?.axes) this.chasePlane(dt, ride, ride.axes, save.view === 'far');
-    else this.follow(dt, save.view === 'far');
+    else if (ride && (this.player.view === 'inside' || this.player.view === 'bonnet'))
+      this.sitInRide(ride, this.player.view);
+    else if (this.player.view === 'inside') this.sitInside(dt);
+    else if (this.player.view === 'bonnet') this.standOnBonnet();
+    else if (ride?.axes) this.chasePlane(dt, ride, ride.axes, this.player.view === 'far');
+    else this.follow(dt, this.player.view === 'far');
   }
 
   /** A head cannot turn as far as a camera can fly. */
   private get around() {
-    const { save, input } = this.game;
+    const { input } = this.game;
     if (!input.look.back) return this.look;
-    return save.view === 'inside' ? BACK_INSIDE : Math.PI;
+    return this.player.view === 'inside' ? BACK_INSIDE : Math.PI;
   }
   private lookAround(dt: number) {
     const { look: wish } = this.game.input,
-      { view } = this.game.save,
+      { view } = this.player,
       seated = view === 'inside' || view === 'bonnet';
     this.idle += dt;
     if (wish.held) {
@@ -190,6 +192,8 @@ export class CameraRig {
       floor = height(p.x, p.z, c.y + 2);
     p.y = Math.max(p.y, floor + 1.3, height((p.x + c.x) / 2, (p.z + c.z) / 2, c.y + 2) + 1.1);
     if (height(p.x, p.z) > floor + 7) p.y = Math.min(p.y, floor + UNDER_ROOF);
+    // And not under water: from there one would see neither the sea nor the car.
+    if (c.depth > 0.7) p.y = Math.max(p.y, c.y + c.depth + 0.7);
     // Ahead of the car while driving; whoever flies around it wants to see the car itself.
     const ahead = 5 * Math.max(0, Math.cos(this.around));
     camera.lookAt(c.x + cx * ahead, c.y + 1.5, c.z + cz * ahead);

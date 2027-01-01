@@ -361,3 +361,52 @@ describe('on the field of the stadium', () => {
     expect(far(true, true)).toBeGreaterThan(15);
   });
 });
+
+describe('a car in deep water', () => {
+  const nothing = new Proxy({}, { get: () => () => {} }),
+    swim = (depth: number, limit = Infinity) => {
+      const car = player('bean', { ...flat, surface: () => 'ford', depth: () => depth }, new Colliders()),
+        drops: number[] = [];
+      Object.assign((car as unknown as { game: object }).game, {
+        sound: nothing,
+        input: nothing,
+        hud: nothing,
+        effects: { puffs: { add() {} }, spray: { add: (_x: number, y: number) => drops.push(y) } },
+      });
+      const { game } = car as unknown as { game: GameContext };
+      Object.assign(game.save.stats, { bestJump: 0, topSpeed: 0, splashes: 0, drift: 0 });
+      const stunts = new Stunts(game, car);
+      let swims = 0;
+      stunts.onSwim = () => {
+        swims++;
+      };
+      stunts.limit = limit;
+      car.physics.place(400, 400, 0);
+      for (let t = 0; t < 1; t += STEP) {
+        car.physics.step({ ...idle, gas: 1 }, STEP);
+        stunts.update(STEP, 2);
+      }
+      return { car, swims, drops };
+    };
+  it('is rescued when the water is over the roof, and sooner in a chase', () => {
+    expect(swim(1.4).swims).toBe(0);
+    expect(swim(1.5).swims).toBe(0);
+    expect(swim(1.5, 1.45).swims).toBeGreaterThan(0);
+    expect(swim(2.4).swims).toBeGreaterThan(0);
+  });
+  it('throws up drops where one sees them: at the surface and not at the ground', () => {
+    const { drops } = swim(1.4);
+    expect(drops.length).toBeGreaterThan(3);
+    expect(Math.min(...drops)).toBeGreaterThan(1.3);
+  });
+  it('is looked at from behind as soon as the eyes of the driver are under water', () => {
+    const { car } = swim(0.55),
+      { save } = (car as unknown as { game: { save: { view: string } } }).game;
+    save.view = 'inside';
+    expect(car.view).toBe('inside');
+    car.physics.depth = 1.4;
+    expect(car.view).toBe('behind');
+    save.view = 'far';
+    expect(car.view).toBe('far');
+  });
+});

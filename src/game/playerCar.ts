@@ -4,6 +4,7 @@ import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
 import type { Cabin } from '../effects/debris';
+import type { View } from '../rules/save';
 import { CarMesh } from '../vehicles/carMesh';
 import { carParts } from '../vehicles/carParts';
 import { CarPhysics } from '../vehicles/carPhysics';
@@ -171,6 +172,15 @@ export class PlayerCar {
     this.game.sound.boing();
     this.game.input.rumble(0.35, 0.3, 0.1);
     return true;
+  }
+  /** From where one sees the car now. Under water there is nothing to see, so whoever sits there looks on from behind until their eyes are out of it again. */
+  get view(): View {
+    const { view } = this.game.save,
+      { depth } = this.physics;
+    if ((view !== 'inside' && view !== 'bonnet') || this.ride || depth < 0.7) return view;
+    const eyes =
+      view === 'inside' ? carParts(this.spec).seat.eye[1] + (this.spec.lift ?? 0) : this.spec.bonnetView.height;
+    return depth > eyes - 0.2 ? 'behind' : view;
   }
   /** Parts on a test drive, instead of those that are paid. */
   trial?: Setup;
@@ -727,7 +737,7 @@ export class PlayerCar {
   sing(speed: number, dt: number) {
     if (this.ride) {
       const { power } = this.ride,
-        inside = this.game.save.view === 'inside',
+        inside = this.view === 'inside',
         engine = { rev: 0.25 + power * 0.7, load: power, damage: 0, running: true, inside };
       this.game.sound.drive({ engine, slip: 0, speed, scrape: 0 }, dt);
       return;
@@ -743,7 +753,7 @@ export class PlayerCar {
           load: gearbox.shifting ? gas * 0.15 : gas,
           damage: this.damage,
           running: !this.broken && !this.repairing,
-          inside: this.game.save.view === 'inside',
+          inside: this.view === 'inside',
         },
         slip: airborne ? 0 : slip + this.physics.spins * 3,
         speed,
@@ -767,7 +777,7 @@ export class PlayerCar {
     const { tilt } = this.mesh;
     body.rotation.set(tilt.x, 0, c.roll + tilt.y);
     // The engine makes it tremble. The camera on the bonnet stands still, and the bonnet right in front of it would dance up and down.
-    const hum = this.game.save.view === 'bonnet' ? 0 : Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
+    const hum = this.view === 'bonnet' ? 0 : Math.sin(time * 40) * 0.004 * (1 + c.gearbox.rev * 2);
     body.position.y = tilt.z - this.squash * Math.cos(time * 22) * 0.8 + hum;
     this.mesh.sitInside(sitting);
   }

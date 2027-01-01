@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
+import { TOO_DEEP } from '../src/game/pursuit/roadCar';
+import { SHARED_DEPTH } from '../src/game/stunts';
+import { carParts } from '../src/vehicles/carParts';
 import { CarPhysics, drownsAt } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { tuned } from '../src/vehicles/tuning';
@@ -268,5 +271,24 @@ describe('deep water', () => {
         }
         expect(ground.surface(back.x, back.z, back.y), `${spec.id} ${JSON.stringify(setup)}`).not.toBe('ford');
       }
+  });
+  it('is over the roof before somebody is rescued, whatever they drive', () => {
+    for (const spec of CAR_SPECS) {
+      const { shell, cabin } = carParts(spec);
+      let roof = 0;
+      for (const g of [shell, cabin])
+        if (g) roof = Math.max(roof, ...(g.attributes.position.array as Float32Array).filter((_, i) => i % 3 === 1));
+      expect(drownsAt(spec), spec.id).toBeGreaterThan(Math.min(3, roof) - 0.05);
+    }
+  });
+  it('is the same for everybody in a chase and in a game: nobody finds a place in it where the others cannot come', () => {
+    for (const spec of CAR_SPECS) expect(drownsAt(spec), spec.id).toBeGreaterThan(SHARED_DEPTH);
+    expect(TOO_DEEP).toBeGreaterThan(SHARED_DEPTH);
+  });
+  it('is forgotten as soon as a car is put somewhere else, or it would be rescued again and again', () => {
+    const { car } = out(CAR_SPECS[0]);
+    expect(car.depth).toBeGreaterThan(1);
+    car.place(0, 0, 0);
+    expect([car.depth, car.wading]).toEqual([0, false]);
   });
 });

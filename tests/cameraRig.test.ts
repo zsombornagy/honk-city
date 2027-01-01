@@ -15,7 +15,7 @@ function onBonnet(pose: { pitch?: number; lean?: number; yaw?: number }) {
       input: { look: { held: false, x: 0, y: 0, turn: 0, lift: 0, back: false } },
       time: 0,
     },
-    player = { physics, spec: { bonnetView: { height: 1.7, forward: 0.4 } }, shake: 0 };
+    player = { view: 'bonnet', physics, spec: { bonnetView: { height: 1.7, forward: 0.4 } }, shake: 0 };
   new CameraRig(game as unknown as GameContext, player as unknown as PlayerCar).update(1 / 60);
   const car = new THREE.Object3D();
   car.position.set(physics.x, physics.y, physics.z);
