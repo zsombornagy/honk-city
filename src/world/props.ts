@@ -46,9 +46,9 @@ export function duckMesh(): THREE.Mesh {
 /** Paints something darker than it was made, or as it was made with 1. In headlights at night light yellow is only a white spot. */
 export function shade({ geometry }: THREE.Mesh, part: number) {
   const { color } = geometry.attributes,
-    made: Float32Array = (geometry.userData.made ??= Float32Array.from(color.array));
-  if (geometry.userData.part === part) return;
-  geometry.userData.part = part;
+    { part: now = 1, made = Float32Array.from(color.array) } = geometry.userData;
+  if (now === part) return;
+  Object.assign(geometry.userData, { part, made });
   for (let i = 0; i < made.length; i++) color.array[i] = made[i] * part;
   color.needsUpdate = true;
 }

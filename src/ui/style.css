@@ -1081,8 +1081,8 @@ body:not(:has(.is-touch)) .for-touch {
 @media (orientation: portrait) and (max-width: 760px) and (min-height: 700px) {
   /* Above the horn */
   .is-touch .inside .map {
-    bottom: 336px;
-    width: 92px;
-    height: 92px;
+    bottom: 334px;
+    width: 84px;
+    height: 84px;
   }
 }
