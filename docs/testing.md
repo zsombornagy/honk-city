@@ -18,6 +18,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears, the internet that disappears, and single moments: a hit right after a menu has opened, the selected tile when somebody comes in, a train whose driver is stuck, a broken message, shapes that would stay on the graphics card. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
+| `node tools/studio.mjs look script.js out.png` | A quick look while one works: the game stays open, so a picture takes 3 seconds. Only after a change of the code it takes 40, because the processor has to learn all shaders again | 3 s | no |
 | `npm run photos` | What everything looks like, at four times of the day: [photos.md](photos.md) | 4 min | no |
 | `npm run screens` | Every menu, and what stands on the picture in special moments, on a computer and on a phone: [screens.md](screens.md) | 5 min | no |
 | `npm run loading` | The loading screen: fast, slow, without 3D, and with scripts that get lost (needs a build) | 10 s | no |

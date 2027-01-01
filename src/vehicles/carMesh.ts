@@ -53,6 +53,8 @@ const antennaShape = () => {
 /** Seconds for once on and off, as every indicator does. */
 const BLINK = 0.72;
 const ORANGE = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a00).multiplyScalar(1.25) });
+/** One shape for the lamps of all cars. */
+const SIGNAL = new THREE.SphereGeometry(0.1, 10, 7).scale(1, 0.75, 0.6);
 
 /** One car on the road: shared shapes, its own paint, wheels that turn, a wreck after a crash, and an inside when it is needed. */
 export class CarMesh {
@@ -293,7 +295,7 @@ export class CarMesh {
       this.antenna.rotation.z = Math.sin(time * 13) * 0.05 + (broken ? 0.9 : 0);
     }
   }
-  private signals?: Record<-1 | 1, THREE.Mesh>;
+  private signals?: Record<-1 | 1, THREE.Group>;
   /** Made for the first time when somebody turns: most cars that are built never do. */
   private indicate(side: -1 | 0 | 1, time: number) {
     if (!side && !this.signals) return;
@@ -303,22 +305,18 @@ export class CarMesh {
   }
   private signal(side: -1 | 1) {
     const { head, tail } = lampSpots(this.spec),
-      b = new Batch();
+      both = new THREE.Group();
     for (const [{ side: x, y, z }, end] of [
       [head, 1],
       [tail, -1],
-    ] as const)
-      b.add(
-        new THREE.SphereGeometry(0.1, 10, 7).scale(1, 0.75, 0.6),
-        0xffffff,
-        side * (x + 0.15),
-        y - 0.03,
-        z + end * 0.02,
-      );
-    const mesh = new THREE.Mesh(b.geometry()!, ORANGE);
-    mesh.name = NO_PAINT;
-    this.body.add(mesh);
-    return mesh;
+    ] as const) {
+      const lamp = new THREE.Mesh(SIGNAL, ORANGE);
+      lamp.name = NO_PAINT;
+      lamp.position.set(side * (x + 0.15), y - 0.03, z + end * 0.02);
+      both.add(lamp);
+    }
+    this.body.add(both);
+    return both;
   }
   /** How a wreck hangs on its corner: turn around x and z, and height. */
   readonly tilt = new THREE.Vector3();
