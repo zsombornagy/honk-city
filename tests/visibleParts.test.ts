@@ -287,6 +287,20 @@ describe('parts on a wreck', () => {
   });
 });
 
+it('the light below a car fades away at its edge, also in a picture with nothing behind it', () => {
+  const [glow] = extras(tuned(CAR_SPECS[0], { neon: 'blue' }))!.road as THREE.Mesh[],
+    { position, color } = glow.geometry.attributes;
+  expect(color.itemSize).toBe(4);
+  const box = new THREE.Box3().setFromBufferAttribute(position as THREE.BufferAttribute);
+  let brightest = 0;
+  for (let i = 0; i < position.count; i++) {
+    const edge = Math.abs(position.getX(i)) > box.max.x * 0.99 || Math.abs(position.getZ(i)) > box.max.z * 0.99;
+    if (edge) expect(color.getW(i)).toBeLessThan(1e-6);
+    brightest = Math.max(brightest, color.getW(i));
+  }
+  expect(brightest).toBeGreaterThan(0.9);
+});
+
 describe('a test drive', () => {
   it('says which part is tried, and what is good and bad about it', () => {
     const save = { car: 'bean', setups: { bean: { engine: 'small', stripes: 'red' } }, parts: {} } as never;

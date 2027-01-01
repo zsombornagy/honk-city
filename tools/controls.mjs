@@ -384,6 +384,26 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
   );
   assert(/Big Bertha.*👍.*👎.*▲/.test(aboutBertha) && /Lightning Box/.test(aboutBox), aboutBertha);
   assert(box.length > 1000);
+  // Far down the car is still in sight, below the heading, and a mouse that only lies there changes nothing.
+  await worn('A pizza');
+  const low = await page.evaluate(() => {
+    const top = (q) => document.querySelector(q).getBoundingClientRect(),
+      about = () => document.querySelector('.shop .facts h3').textContent,
+      other = document.querySelector('#part-roof-hat'),
+      said = [about()];
+    other.dispatchEvent(new PointerEvent('pointerenter'));
+    other.dispatchEvent(new PointerEvent('pointermove', { movementX: 0, movementY: 0, bubbles: true }));
+    said.push(about());
+    other.dispatchEvent(new PointerEvent('pointermove', { movementX: 4, movementY: 1, bubbles: true }));
+    said.push(about());
+    return {
+      said,
+      free: top('.shop .tuned').top - top('.screen .row').bottom,
+      scrolled: document.querySelector('.panel').scrollTop,
+    };
+  });
+  assert(low.scrolled > 300 && low.free > -2, JSON.stringify(low));
+  assert(/pizza/.test(low.said[0]) && low.said[1] === low.said[0] && /hat/.test(low.said[2]), low.said.join());
   await choose('Lightning Box', 'Test drive');
   const driving = await now();
   assert(

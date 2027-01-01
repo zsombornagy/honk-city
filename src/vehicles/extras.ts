@@ -501,9 +501,10 @@ function glow({ length, width }: CarSpec, color: number): THREE.Mesh {
     // Brightest below the sills, and nothing at the edge
     const d = Math.hypot(at.getX(i) / (width * 1.15), at.getZ(i) / (length * 0.75)),
       light = Math.max(0, 1 - d) ** 1.2;
-    colors.push(c.r * light, c.g * light, c.b * light);
+    // How much light there is goes into the alpha: in a picture for the garage there is nothing behind it, and dark light would be a black patch.
+    colors.push(c.r, c.g, c.b, light);
   }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
   const mesh = new THREE.Mesh(g, glowLight());
   mesh.name = NO_PAINT;
   mesh.position.y = 0.05;
@@ -533,7 +534,8 @@ export interface Extras {
 /** Kinds of paint and light that only tuned cars have. The graphics card should know them before a friend comes around the corner with them. */
 export function extraSamples(): THREE.Object3D[] {
   const tiny = new THREE.PlaneGeometry(0.01, 0.01);
-  tiny.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(1), 3));
+  // With alpha, as the glow has it
+  tiny.setAttribute('color', new THREE.Float32BufferAttribute(new Array(16).fill(1), 4));
   return [stripePaint(0xffffff), glowLight(), rimPaint(0xffffff)].map((m) => {
     const mesh = new THREE.Mesh(tiny, m);
     mesh.receiveShadow = true;

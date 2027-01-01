@@ -36,8 +36,9 @@ interface Ways {
 /** Every picture is a whole car that has to be painted, so only those that somebody has in sight are. */
 function whenSeen(place: HTMLElement, paint: () => void) {
   const eye = new IntersectionObserver(
-    ([at]) => {
-      if (!at.isIntersecting) return;
+    (seen) => {
+      // Several may come together, and the first of them is the oldest.
+      if (!seen.some((at) => at.isIntersecting)) return;
       eye.disconnect();
       paint();
     },
@@ -125,10 +126,15 @@ export function tuningScreen(save: Save, { back, picture, open }: Ways) {
             { id, class: `btn card part ${fitted ? 'on' : ''}`, onclick: () => open(shelf, item, id) },
             small,
             h('b', {}, item.name),
+            // Only on a narrow phone, where there is no place beside it
+            'good' in item && item.bad ? h('small', {}, `👍 ${item.good} 👎 ${item.bad}`) : false,
             h('em', {}, fitted ? 'In the car' : ownsPart(save, shelf, item) ? 'Put it in' : coins(item.price)),
           );
           tile.addEventListener('focus', look);
-          tile.addEventListener('pointerenter', look);
+          // Only a mouse that moves: one that lies there gets another tile below it whenever somebody goes on with the keys.
+          tile.addEventListener('pointermove', (e) => {
+            if (e.movementX || e.movementY) look();
+          });
           return tile;
         }),
       ),
