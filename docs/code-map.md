@@ -107,6 +107,9 @@ How a car moves and looks. See [driving.md](driving.md).
 | `plane.ts` | The plane: how it flies, looks and sounds in one object |
 | `planeMesh.ts` | Draws the plane |
 | `planePhysics.ts` | How a plane flies for somebody with two pedals and a wheel |
+| `planes.ts` | The three planes of the airport: how fast, how nimble, how they sound |
+| `planeShapes.ts` | The shapes of the jet and of the seaplane |
+| `splats.ts` | Blots of paint that stick to a plane or a car, until it is washed |
 | `ride.ts` | What the game has to know about anything that is driven instead of a car |
 | `train.ts` | The train: engine, tender and coaches on their rails, and what is solid of them |
 | `trainDriver.ts` | Drives the train while the player does not |
@@ -329,6 +332,7 @@ What flies, burns and glows.
 | `wave.ts` | The light that runs outwards when a ring is full |
 | `chaseRing.ts` | The circle that gets tighter around a car that is chased, and marks towards the police |
 | `roadArrows.ts` | The arrows on the road that show the way |
+| `paintDrops.ts` | Blobs of paint in the air, and the drops into which they burst |
 | `shapes.ts` | The star |
 
 ## `src/effects/nature`
@@ -361,6 +365,8 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `backup.ts` | A file with all the progress: writing, reading, and refusing one that was changed |
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
+| `balloons.ts` | Where balloons hang, and what they bring |
+| `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 | `together.ts` | Cops and robbers, and a race of several players: the clock, who has won, the coins |
 
@@ -437,6 +443,8 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `rides.ts` | Everything that is driven instead of a car, in one object |
 | `screenHost.ts` | What menus may see and do |
 | `skyRound.ts` | The rings in the sky, one after the other |
+| `balloonField.ts` | Balloons over the island for pilots with a paint gun |
+| `paintGun.ts` | The paint gun of the planes: who shoots, who is hit, and who hears about it |
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |
 | `stunts.ts` | Jumps, drifts and swimming |

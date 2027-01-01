@@ -19,7 +19,7 @@ import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
 import { type CarId, carSpec } from '../vehicles/catalog';
-import type { PlaneId } from '../vehicles/planes';
+import { type PlaneId, planeSpec } from '../vehicles/planes';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
 import type { City } from '../world/city';
@@ -61,6 +61,7 @@ import { GameLoop } from './loop';
 import { Navigator } from './navigator';
 import { NearMissSystem } from './nearMissSystem';
 import { NightLights } from './nightLights';
+import { type Paintable, PaintGun } from './paintGun';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
 import { Portraits } from './portraits';
@@ -117,6 +118,8 @@ export class Game implements GameContext {
   readonly surprises: Surprises;
   /** Only where there are an airport and a railway. */
   readonly rides?: Rides;
+  /** What the planes shoot. */
+  readonly paint: PaintGun;
   /** Other computers that play in the same world. Does nothing until somebody opens a room. */
   readonly together: Together;
   /** Leaves in the wind, butterflies and birds. */
@@ -197,6 +200,13 @@ export class Game implements GameContext {
             .map(({ x, y, z, yaw, mesh: { spec } }) => ({ x, y, z, yaw, length: spec.length, width: spec.width }))
             .concat(this.together.onRails),
       });
+    this.paint = new PaintGun(this, this.player, {
+      plane: () => (this.rides?.plane.aboard ? this.rides.plane.plane : undefined),
+      around: () => this.paintable,
+      balloons: () => this.rides?.plane.balloons.targets ?? [],
+      tell: (message) => this.together.tell(message),
+    });
+    this.player.paintwork = { spots: () => this.paint.spots, clean: () => this.paint.clean() };
     this.together = new Together(this, this.togetherParts());
     this.screens = new Screens(ui, makeScreenHost(this));
     this.together.onChange = () => {
@@ -371,10 +381,11 @@ export class Game implements GameContext {
       traffic: this.traffic,
       countryTraffic: this.countryTraffic,
       train: this.rides?.train,
+      paint: this.paint,
       get running() {
         return game.running;
       },
-      gather: (place: Stand) => this.gather(place),
+      gather: (place: Stand, flying: boolean) => this.gather(place, flying),
       ask: (question?: Question) => this.ask(question),
       leaveRide: () => this.rides?.leave(),
       cheer: (x: number, z: number) => this.people.cheer(x, z),
@@ -741,7 +752,7 @@ export class Game implements GameContext {
     });
   }
   /** A game with others begins: out of whatever this player does, and to the start. */
-  private gather(place: Stand) {
+  private gather(place: Stand, flying = false) {
     const { player, jobs, police } = this;
     // Nobody drives while another window is in front. The car is brought there all the same.
     if (!this.playing && !document.hidden) this.play();
@@ -751,7 +762,8 @@ export class Game implements GameContext {
     if (player.ride) this.rides?.leave();
     player.repairAtOnce();
     this.rescuing = false;
-    this.jumpTo(place, true);
+    if (flying) this.changeSeat(() => this.rides?.plane.takeAt(place, planeSpec(this.save.plane).id));
+    else this.jumpTo(place, true);
   }
   /** From the map to a place that was found. */
   jumpTo({ x, y, z, yaw }: Stand, brought = false) {
@@ -800,6 +812,7 @@ export class Game implements GameContext {
     // Wheels that were set up before there was a button for it: the horn mends a broken car as well.
     if (player.ride) {
       // In a plane the horn is the paint.
+      if (pressed.has('fix')) player.paintwork.clean();
       if (!pressed.has('horn') || this.rides?.plane.aboard) return;
       if (this.rides?.train.aboard) this.rides.train.whistle();
       else this.sound.horn(save.horn);
@@ -878,6 +891,9 @@ export class Game implements GameContext {
     if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
     const { together } = this;
     controls = together.control(controls);
+    const plane = this.rides?.plane;
+    // Before the start of a game all planes hang in the air.
+    if (plane?.aboard) plane.plane.pose.waits = together.match.holds;
     together.before(dt);
     player.drive(controls, dt);
     const speed = player.velocity,
@@ -911,6 +927,7 @@ export class Game implements GameContext {
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
     this.rides?.update(dt);
+    this.paint.update(dt, !!controls.fire && !!plane?.aboard && !together.match.holds);
     // Behind a menu a job goes on, but none begins because the car stands in its ring.
     jobs.update(dt, speed, this.playing);
     this.navigator.update(dt);
@@ -936,7 +953,8 @@ export class Game implements GameContext {
     );
     this.showPurse();
     hud.clock(this.hour);
-    if (ride) hud.drawPower(Math.abs(c.speed) * 3.6, ride.power, ride.dial, ride.hurry);
+    // Straight up it is as fast as on the level: not what the shadow on the ground does.
+    if (ride) hud.drawPower(Math.abs(ride.pose.speed) * 3.6, ride.power, ride.dial, ride.hurry);
     else this.drawGears();
     if (this.atGarage && this.playing) this.openGarage();
     else if (this.atPlanes && this.playing) this.choosePlane();
@@ -954,6 +972,19 @@ export class Game implements GameContext {
     this.hud.drawDash(Math.abs(wheels) * 3.6, rev, gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), flash);
   }
   /** Cars that do not stop for anybody. */
+  /** Everything that gets paint on it: other players, and every car. */
+  private get paintable(): Paintable[] {
+    const car = ({ x, y, z }: { x: number; y: number; z: number }, thing: THREE.Object3D): Paintable => ({
+      target: { x, y: PaintGun.middle(y) - 0.5, z, r: 2.5, plain: true },
+      thing,
+    });
+    return [
+      ...this.together.paintable,
+      ...[...this.traffic.cars, ...this.countryTraffic.cars, ...this.police.police.cars, this.thief.thief.car]
+        .filter((c) => c.mesh.root.visible && c.mesh.root.parent)
+        .map((c) => car(c, c.mesh.root)),
+    ];
+  }
   private get recklessCars() {
     const { rides } = this,
       cars: { x: number; y: number; z: number }[] = [

@@ -1894,6 +1894,8 @@ exports[`goals > are the same and pay the same 1`] = `
   "tunnel 🕳️ Honk in the Mole Tunnel 10 1",
   "escape 🚨 Police chase: shake them off 25 1",
   "fly1 ✈️ Fly the plane at the airport 20 1",
+  "balloons10 🎈 Hit ten balloons with paint from a plane 30 10",
+  "painted25 🎨 Paint 25 blots on cars and planes from the air 30 25",
   "train1 🚂 Stop the train at a station 20 1",
   "fix 🔧 Crash your car and fix it 5 1",
   "pins 🎳 Knock over 10 giant bowling pins 15 10",
@@ -1972,7 +1974,7 @@ exports[`goals > are the same and pay the same 2`] = `
     "missRow5",
   ],
   860,
-  "pins",
+  "balloons10",
 ]
 `;
 

@@ -4,6 +4,7 @@ import { Lobby } from '../../link/lobby';
 import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
 import { COURSES } from '../../rules/jobs';
+import { GOALS_OF_PAINT } from '../../rules/paint';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import type { Contender } from '../../rules/together';
@@ -14,10 +15,11 @@ import type { CarSpec } from '../../vehicles/catalog';
 import type { CountryTraffic } from '../../world/countryTraffic';
 import { ALONE, type Company } from '../../world/driver';
 import type { MovingBody } from '../../world/motion';
-import type { CarOnRails, Point, Stand } from '../../world/plan';
+import { type CarOnRails, HONK_CITY, type Point, type Stand } from '../../world/plan';
 import type { Traffic } from '../../world/traffic';
 import type { GameContext } from '../context';
 import type { JobDirector } from '../jobDirector';
+import { type Paintable, PaintGun } from '../paintGun';
 import type { PlayerCar } from '../playerCar';
 import type { PoliceSystem } from '../policeSystem';
 import type { TrainTrips } from '../trainTrips';
@@ -56,7 +58,9 @@ export interface TogetherParts {
   readonly train?: TrainTrips;
   /** The world moves on this computer, perhaps behind a menu. */
   readonly running: boolean;
-  gather(place: Stand): void;
+  gather(place: Stand, flying: boolean): void;
+  /** The paint gun of this player. */
+  readonly paint: PaintGun;
   /** Asks this player something, or takes the question away. */
   ask(question?: Question): void;
   /** Back into the car. */
@@ -135,7 +139,7 @@ export class Together implements TogetherView {
         ...this.players.here.filter(([, o]) => o.badge === '🚓').map(([, o]) => o),
         ...parts.police.police.cars.filter((c) => c.visible),
       ],
-      gather: (place) => parts.gather(place),
+      gather: (place, flying) => parts.gather(place, flying),
       ask: (question) => parts.ask(question),
       help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),
     };
@@ -217,6 +221,25 @@ export class Together implements TogetherView {
     if (!room?.isReferee) return;
     this.world.choose(hour, passes);
     room.send(this.world.sky);
+  }
+  /** What one can paint in this room. Whoever has a menu open cannot fly away, so nobody hits them. */
+  get paintable(): Paintable[] {
+    return this.players.here.flatMap(([who, o]) =>
+      o.thing && !o.paused
+        ? [
+            {
+              target: { x: o.x, y: PaintGun.middle(o.y), z: o.z, r: o.driving ? 2.6 : 4.2, ...o.velocity },
+              thing: o.thing,
+              who,
+              name: this.players.nameOf(who),
+            },
+          ]
+        : [],
+    );
+  }
+  /** Something about paint that everybody should know. */
+  tell(message: GameMessage) {
+    if (this.active && this.players.count) this.send(message);
   }
   honked() {
     this.own.honks++;
@@ -309,6 +332,12 @@ export class Together implements TogetherView {
         // Whoever has a menu open stands like a rock.
         if (!players.resting) this.bumps.receive(from, message, now);
         break;
+      case 'shots':
+        parts.paint.seeShots(message);
+        break;
+      case 'splat':
+        parts.paint.seeSplat(message, message.to === players.me, players.get(message.to)?.thing, players.nameOf(from));
+        break;
       case 'match':
         this.follow(message);
         break;
@@ -374,7 +403,12 @@ export class Together implements TogetherView {
   private sendCar(now: number, braking: boolean) {
     const { resting } = this.players;
     this.send(
-      this.own.state(now, { resting, braking }, this.world.trainRow, { ...this.match.progress, grabbed: this.grabbed }),
+      this.own.state(now, { resting, braking }, this.world.trainRow, {
+        ...this.match.progress,
+        grabbed: this.grabbed,
+        hits: this.parts.paint.hits,
+        spots: this.parts.paint.spots,
+      }),
     );
   }
 
@@ -424,6 +458,7 @@ export class Together implements TogetherView {
         paused: players.resting,
         swims: own.swims,
         grabbed: this.grabbed,
+        hits: this.parts.paint.hits,
         ...this.match.progress,
       },
       ...players.here.map(([id, o]) => o.contender(id, now)),
@@ -479,8 +514,13 @@ export class Together implements TogetherView {
   }
   /** What this player has chosen last for cops and robbers. */
   readonly rules: CopsRules = { ...USUAL };
-  start(game: 'cops' | 'race', course = '') {
-    this.wish({ kind: 'wish', wish: game, course, rules: game === 'cops' ? packRules(this.rules) : [], about: 0 });
+  /** Hits that win with paint. */
+  goal: number = GOALS_OF_PAINT[0];
+  /** Planes are only at the airport of Honk City. */
+  readonly planes = HONK_CITY;
+  start(game: 'cops' | 'race' | 'paint', course = '') {
+    const rules = { cops: packRules(this.rules), race: [], paint: [this.goal, 0, 0, 0] }[game];
+    this.wish({ kind: 'wish', wish: game, course, rules, about: 0 });
   }
   stop() {
     this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], about: 0 });

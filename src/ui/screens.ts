@@ -17,7 +17,7 @@ import { loadingTimes } from './loadingTimes';
 import { fromPicture, ICON_REACH, type MapView, mapPicture, toPicture } from './mapScreen';
 import { otherRow } from './rows';
 import { controlsScreen, settingsScreen } from './settingsScreens';
-import { codeScreen, copsScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
+import { codeScreen, copsScreen, paintScreen, raceScreen, type TogetherView, togetherScreen } from './togetherScreens';
 
 export interface Task {
   icon: string;
@@ -461,6 +461,7 @@ export class Screens {
           ),
         race: () => this.show(raceScreen(together, again, play), again, 1),
         cops: () => this.show(copsScreen(together, again, play), again, `.start`),
+        paint: () => this.show(paintScreen(together, again, play), again, `.start`),
         play,
       }),
       back,

@@ -26,6 +26,12 @@ export interface CarState {
   damage: number;
   /** What is driven instead of the car. Empty for the car. */
   ride: '' | 'plane' | 'train';
+  /** Which plane, and where it points: three numbers for its nose and three for its top. Empty in everything else. */
+  plane: string;
+  axes: number[];
+  /** How often this player has hit others with paint, and how many blots are on what they drive. With 0 it is clean again for everybody. */
+  hits: number;
+  spots: number;
   /** Only in the train: metres along the line, speed, and what the engine gives. */
   train: number[];
   /** A menu is open. */
@@ -94,7 +100,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race';
+  game: 'cops' | 'race' | 'paint';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -125,13 +131,29 @@ export interface MatchState {
    * a computer that has only come later.
    */
   cars: [number, string, number][];
-  /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. */
+  /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. With paint it is who and hits. */
   list: number[][];
+}
+/** Blobs of paint that somebody has just shot: place and speed of each. */
+export interface ShotsMessage {
+  kind: 'shots';
+  color: number;
+  blobs: number[][];
+}
+/** Somebody was hit, as the computer of the one who shot has seen it. Everybody hears it, because everybody sees the blot. */
+export interface SplatMessage {
+  kind: 'splat';
+  to: number;
+  color: number;
+  /** Where, seen from the middle of what was hit, and which way that place looks. */
+  at: number[];
+  /** It brings a point. */
+  counts: boolean;
 }
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'stop' | 'yes' | 'no';
   course: string;
   /** Only for cops and robbers. */
   rules: readonly number[];
@@ -150,7 +172,16 @@ export type RoomMessage =
   | { kind: 'left'; who: number }
   | { kind: 'bye' };
 export type GameMessage =
-  CarState | WorldState | SkyMessage | PoliceState | PushMessage | HitMessage | MatchState | WishMessage;
+  | CarState
+  | WorldState
+  | SkyMessage
+  | PoliceState
+  | PushMessage
+  | HitMessage
+  | MatchState
+  | WishMessage
+  | ShotsMessage
+  | SplatMessage;
 export type Message = RoomMessage | GameMessage;
 
 /** Returns what is good about a value, or undefined. */
@@ -165,7 +196,7 @@ const seconds = within(1e7),
   since: Check = (v) => (Number(v) >= 0 ? seconds(v) : undefined),
   /** The island is a few kilometres wide. */
   metres = within(2e4),
-  /** Metres a second. The plane does less than a hundred. */
+  /** Metres a second. A blob of paint from a jet in a dive does less than four hundred. */
   speed = within(500),
   /** Radians, or radians a second. */
   angle = within(1e3),
@@ -252,6 +283,10 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     paint: color,
     damage: share,
     ride: oneOf('', 'plane', 'train'),
+    plane: text,
+    axes: row(part, part, part, part, part, part),
+    hits: count,
+    spots: count,
     train: TRAIN,
     paused: yesOrNo,
     honks: count,
@@ -274,9 +309,16 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
   push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: SLIDE },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
+  shots: { color, blobs: list(full(row(metres, metres, metres, speed, speed, speed)), 12) },
+  splat: {
+    to: count,
+    color,
+    at: full(row(within(30), within(30), within(30), part, part, part)),
+    counts: yesOrNo,
+  },
   match: {
     id: count,
-    game: oneOf('cops', 'race'),
+    game: oneOf('cops', 'race', 'paint'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -294,7 +336,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     // Who, and how many seconds
     list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
-  wish: { wish: oneOf('cops', 'race', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
+  wish: { wish: oneOf('cops', 'race', 'paint', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
 };
 
 /**

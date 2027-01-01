@@ -96,6 +96,8 @@ export class PlanePhysics {
   bumped = 0;
   /** Set when it leaves the ground, until somebody has seen it. */
   tookOff = false;
+  /** It hangs in the air and waits for the start of a game. */
+  waits = false;
   /** The wind turns it around at the moment. */
   turned = false;
   /** How much the nose is being pulled up: the hand on the stick is never as quick as a switch. */
@@ -137,6 +139,7 @@ export class PlanePhysics {
 
   step(input: CarInput, dt: number) {
     this.landed = 0;
+    if (this.waits) return;
     this.setLever(input);
     if (this.flying) this.fly(input, dt);
     else this.taxi(input, dt);

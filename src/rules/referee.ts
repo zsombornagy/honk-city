@@ -1,6 +1,7 @@
 import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { COURSES } from './jobs';
+import { goalOf } from './paint';
 import { type Contender, Match, readRules } from './together';
 
 /** Seconds between two messages about a match that goes on. */
@@ -31,7 +32,7 @@ export class Referee {
     else if (
       !this.match &&
       !this.wishes.has(from) &&
-      (wish.wish === 'cops' || COURSES.some((c) => c.id === wish.course))
+      (wish.wish === 'cops' || wish.wish === 'paint' || COURSES.some((c) => c.id === wish.course))
     )
       this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
@@ -59,9 +60,13 @@ export class Referee {
   private start(wish: WishMessage, asker: number, players: readonly number[], everybody: readonly Contender[]) {
     this.wishes.clear();
     const { wish: game, course, rules } = wish;
-    if (this.match || (game !== 'cops' && game !== 'race') || players.length < 2) return;
+    if (this.match || (game !== 'cops' && game !== 'race' && game !== 'paint') || players.length < 2) return;
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
-    this.match = new Match(++this.count, game, players, this.place, course, cars, { asker, rules: readRules(rules) });
+    this.match = new Match(++this.count, game, players, this.place, course, cars, {
+      asker,
+      rules: readRules(rules),
+      goal: goalOf(rules),
+    });
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */
   update(dt: number, now: number, everybody: readonly Contender[], coming = false): MatchState | undefined {

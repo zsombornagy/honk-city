@@ -334,6 +334,16 @@ export class Sound {
     if (!this.play('splash', volume)) this.burst(1800, 0.9, 0.7);
     this.tone('sine', 300, 70, 0.5, volume * 0.22);
   }
+  /** Paint leaves the gun. Many times a second, so it is short and soft. */
+  squirt() {
+    this.tone('sine', 620, 240, 0.07, 0.16);
+    this.burst(2600, 0.05, 0.1);
+  }
+  /** And lands on somebody. */
+  splat() {
+    this.burst(900, 0.16, 0.5);
+    this.tone('sine', 210, 60, 0.16, 0.35);
+  }
   grind() {
     this.burst(3200, 0.28, 0.35, 'bandpass');
     this.tone('sawtooth', 95, 70, 0.28, 0.25);

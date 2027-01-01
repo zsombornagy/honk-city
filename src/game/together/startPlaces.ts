@@ -30,8 +30,22 @@ function standOn(edge: Edge, s: number, way: number, side: number): Stand {
 const rowOf = (slot: number) => Math.floor(slot / 2) * ROW,
   sideOf = (slot: number) => (slot % 2 ? -1 : 1);
 
+/** With paint everybody begins in the sky over Honk City, on a circle, and looks to its middle. */
+export const SKY = { around: 340, high: 170, higher: 22 };
+function inTheSky(match: MatchState, me: number): Stand {
+  const slot = Math.max(0, match.players.indexOf(me)),
+    a = (slot / Math.max(1, match.players.length)) * Math.PI * 2;
+  return {
+    x: Math.sin(a) * SKY.around,
+    // Not all at one height, or they would meet in the middle.
+    y: SKY.high + slot * SKY.higher,
+    z: Math.cos(a) * SKY.around,
+    yaw: a + Math.PI,
+  };
+}
 /** Everybody has a place of their own at the start: in cops and robbers one looks at the back of the robber. */
 export function startPlace(match: MatchState, me: number): Stand | undefined {
+  if (match.game === 'paint') return inTheSky(match, me);
   if (match.game === 'cops') {
     const edge = NETWORK.edges[match.place];
     if (!edge) return undefined;

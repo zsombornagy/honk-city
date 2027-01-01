@@ -1,6 +1,7 @@
 import { clamp } from '../core/math';
 import type { MatchState } from '../link/messages';
 import { gapBetween, type MovingBody } from '../world/motion';
+import { goalOf } from './paint';
 
 /** What the referee knows about somebody who plays. */
 export interface Contender {
@@ -20,6 +21,8 @@ export interface Contender {
   ahead: number;
   /** Police cars of the computer at the bumper. */
   grabbed: number;
+  /** How often this player has hit others with paint. */
+  hits: number;
 }
 
 /** What somebody can choose about cops and robbers before it begins. */
@@ -70,6 +73,8 @@ const STANDS_SECONDS = 2,
 const LEVEL = 4;
 /** Seconds that the others still have when the first one has won the race. */
 export const LAST_CHANCE = 60;
+/** A game with paint ends after so many seconds, also when nobody has hit anybody ten times. */
+export const LONGEST_PAINT = 600;
 /** Nobody has finished after so many seconds: somebody went to have lunch. */
 const LONGEST_RACE = 900;
 
@@ -115,6 +120,8 @@ export class Match {
   readonly state: MatchState;
   /** How often each of them had been in the water when the round began. */
   private swims = new Map<number, number>();
+  /** The same for the hits with paint. */
+  private hits = new Map<number, number>();
   /** Those who were through all gates and left before anybody looked. */
   private readonly through = new Set<number>();
   private readonly rules: CopsRules;
@@ -127,7 +134,7 @@ export class Match {
     private readonly place: () => number,
     course = '',
     cars: MatchState['cars'] = [],
-    { asker, rules = USUAL }: { asker?: number; rules?: CopsRules } = {},
+    { asker, rules = USUAL, goal = 0 }: { asker?: number; rules?: CopsRules; goal?: number } = {},
   ) {
     this.rules = rules;
     // In the order of their numbers, because the next robber is the next number.
@@ -139,7 +146,7 @@ export class Match {
       phase: 'ask',
       asker: asker ?? all[0],
       yes: asker === undefined ? all : [asker],
-      rules: packRules(rules),
+      rules: game === 'paint' ? [goal, 0, 0, 0] : packRules(rules),
       round: 0,
       clock: ASKED,
       total: 0,
@@ -220,14 +227,18 @@ export class Match {
     if (racing) return;
     if (state.phase === 'ready') {
       state.clock -= dt;
-      for (const c of all) this.swims.set(c.id, c.swims);
+      for (const c of all) {
+        this.swims.set(c.id, c.swims);
+        this.hits.set(c.id, c.hits);
+      }
       if (state.game === 'cops' && robberLeft) this.nextRound();
       else if (state.clock <= 0) {
         state.phase = 'run';
         state.clock = state.game === 'cops' ? state.total : 0;
       }
     } else if (state.phase === 'run') {
-      this.chase(dt, all, robberLeft);
+      if (state.game === 'paint') this.paint(dt, all);
+      else this.chase(dt, all, robberLeft);
     } else {
       state.clock -= dt;
       if (state.clock > 0) return;
@@ -277,6 +288,22 @@ export class Match {
       next = state.players.find((id) => id > state.robber);
     if (next === undefined || state.players.length < 2) this.stop();
     else Object.assign(state, roundOf(state.players, state.round + 1, next, this.rules), { place: this.place() });
+  }
+
+  // ---- Paint ------------------------------------------------------------------------------------
+
+  /**
+   * The first one who has hit others so many times has won. What counts is how often one hits and not how often one is hit: so it works for two and for four,
+   * and nobody is out and has to watch.
+   */
+  private paint(dt: number, all: readonly Contender[]) {
+    const { state } = this;
+    state.clock += dt;
+    state.list = all
+      .map((c): [number, number] => [c.id, Math.max(0, c.hits - (this.hits.get(c.id) ?? c.hits))])
+      .sort((a, b) => b[1] - a[1]);
+    if (state.list[0]?.[1] >= goalOf(state.rules) || state.clock > LONGEST_PAINT)
+      Object.assign(state, { phase: 'over', clock: SHOWN });
   }
 
   // ---- The race ---------------------------------------------------------------------------------
@@ -336,6 +363,7 @@ export function standings(state: MatchState, all: readonly Contender[]): number[
 export function prize(state: MatchState, me: number): number {
   const { game, robber, result, players } = state;
   if (!players.includes(me)) return 0;
+  if (game === 'paint') return (paintPlace(state, me) ?? 0) === 1 ? (players.length - 1) * BEATEN_COINS : 0;
   if (game === 'race') {
     const place = placeOf(state, me);
     // Never less than nothing: this goes into a save, whatever the list says.
@@ -343,6 +371,11 @@ export function prize(state: MatchState, me: number): number {
   }
   if (result === 'away') return me === robber ? AWAY_COINS : 0;
   return result === 'caught' && me !== robber ? CAUGHT_COINS : 0;
+}
+/** The place in a game with paint, from 1. Nobody who has not hit anybody is the first. */
+export function paintPlace({ list }: MatchState, who: number): number | undefined {
+  const own = list.find(([id]) => id === who);
+  return own && (own[1] ? 1 + list.filter(([, hits]) => hits > own[1]).length : list.length);
 }
 /** "2nd" */
 export const placeText = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`;

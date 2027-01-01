@@ -3,6 +3,7 @@ import { Plane } from '../vehicles/plane';
 import { PLANES, type PlaneId } from '../vehicles/planes';
 import { circlesOf, nearestTo } from '../world/motion';
 import { AIRPORT, CAR_PARK, PARKED_PLANE, PARKED_PLANES, type Stand, TAKE_OFF, WORLD } from '../world/plan';
+import { BalloonField } from './balloonField';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
 import type { Trips } from './rides';
@@ -21,6 +22,7 @@ export class PlaneTrips implements Trips {
   /** The one that was taken last. */
   plane: Plane;
   readonly sky: SkyRound;
+  readonly balloons: BalloonField;
   private told = 0;
 
   constructor(
@@ -30,7 +32,8 @@ export class PlaneTrips implements Trips {
     this.planes = PLANES.map(({ id }) => new Plane(game.ground, EDGES, id));
     [this.plane] = this.planes;
     this.sky = new SkyRound(game);
-    game.stage.scene.add(...this.planes.map((p) => p.root), this.sky.group);
+    this.balloons = new BalloonField(game);
+    game.stage.scene.add(...this.planes.map((p) => p.root), this.sky.group, this.balloons.group);
     for (const p of this.planes) this.park(p);
   }
   get ride() {
@@ -69,8 +72,17 @@ export class PlaneTrips implements Trips {
     this.plane.running = true;
     this.player.board(this.plane);
     this.sky.start();
+    this.balloons.start();
     sound.fanfare();
     hud.toast(`${this.plane.pose.spec.icon} ${this.plane.pose.spec.name}`, this.lesson, true, 8);
+  }
+  /** Somebody else has begun a game: into the plane that was flown last, which is in the air already. */
+  takeAt({ x, y, z, yaw }: Stand, id: PlaneId) {
+    if (this.aboard) this.leave();
+    this.board(id);
+    const { pose } = this.plane;
+    Object.assign(pose, { x, y, z, flying: true, speed: (pose.spec.slow + pose.spec.fast) / 2 });
+    pose.point(yaw);
   }
   /** Out of it, and back into the car. In the air that would be a long step, so there the car waits at the airport. */
   leave() {
@@ -82,6 +94,9 @@ export class PlaneTrips implements Trips {
       { x, y, z, yaw } = stays ? pose : CAR_PARK;
     this.player.leaveRide(x, z, yaw, y);
     this.sky.stop();
+    this.balloons.stop();
+    this.player.paintwork.clean();
+    pose.waits = false;
     this.park(plane);
     this.game.input.pilot = false;
     this.game.sound.door();
@@ -133,7 +148,10 @@ export class PlaneTrips implements Trips {
         for (let i = 0; i < 3; i++)
           effects.puffs.add(pose.x + Math.cos(pose.yaw) * s * 1.2, pose.y + 0.2, pose.z - Math.sin(pose.yaw) * s * 1.2);
       hud.toast(pose.afloat ? '🌊 Splash! What a landing!' : '🛬 What a landing!', '', false, 2);
-      if (pose.afloat) sound.splash(0.8);
+      if (pose.afloat) {
+        sound.splash(0.8);
+        this.player.paintwork.clean();
+      }
       pose.touched = 0;
     }
     if (pose.bumped) {
@@ -149,6 +167,7 @@ export class PlaneTrips implements Trips {
       pose.bumped = 0;
     }
     this.sky.update(pose, time);
+    this.balloons.update(dt, time);
     hud.showJob(
       pose.flying
         ? `${icon} ${Math.round(pose.y)} m high · power ${Math.round(pose.lever * 100)} %`

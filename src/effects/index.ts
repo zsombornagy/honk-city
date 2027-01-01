@@ -42,6 +42,7 @@ export class Effects {
 
 export { BEAM, emojiPicture, MARKER_RADIUS, Marker } from './marker';
 export { Nature } from './nature';
+export { PaintDrops } from './paintDrops';
 export { SMOKE, STEAM } from './puffs';
 export { RoadArrows } from './roadArrows';
 export { starMesh } from './shapes';

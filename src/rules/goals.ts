@@ -93,6 +93,22 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.stats.flights, 1],
   },
   {
+    id: 'balloons10',
+    onlyInHonkCity: true,
+    icon: '🎈',
+    title: 'Hit ten balloons with paint from a plane',
+    reward: 30,
+    progress: (s) => [s.stats.balloons, 10],
+  },
+  {
+    id: 'painted25',
+    onlyInHonkCity: true,
+    icon: '🎨',
+    title: 'Paint 25 blots on cars and planes from the air',
+    reward: 30,
+    progress: (s) => [s.stats.painted, 25],
+  },
+  {
     id: 'train1',
     onlyInHonkCity: true,
     icon: '🚂',

@@ -559,9 +559,16 @@ export class PlayerCar {
     const force = (speed - HARMLESS) * 0.8;
     if (force > 0) mesh.crash(crashAt(mesh.spec, yaw, { nx: -nx, nz: -nz }, force), vx, vz, this.around);
   }
+  /** Paint that others have shot at this player. The paint gun knows about it. */
+  paintwork = { spots: () => 0, clean: () => {} };
   /** One button mends everything, for free, but not while the car is racing along. */
   repair() {
-    if ((!this.damage && !this.gearWear) || this.repairing) return;
+    if (this.repairing) return;
+    if (!this.damage && !this.gearWear) {
+      // Only dirty: that needs no workshop.
+      this.paintwork.clean();
+      return;
+    }
     // Over the ground, whichever way: backwards and sideways count as well.
     if (this.velocity > MEND_BELOW) {
       this.game.hud.toast('🐢 Slow down to fix the car!', 'It has to be slower than 30 km/h.', false, 2);
@@ -606,6 +613,7 @@ export class PlayerCar {
     if (before > WHOLE_AGAIN && this.repairTime <= WHOLE_AGAIN) {
       this.mesh.repair();
       this.damage = this.gearWear = 0;
+      this.paintwork.clean();
     }
     if (this.repairTime <= 0) {
       this.repairTime = 0;
@@ -659,7 +667,11 @@ export class PlayerCar {
           ? wheel || touch
             ? '🔧 Fix'
             : `🔧 Fix (${key})`
-          : '';
+          : this.paintwork.spots()
+            ? wheel || touch
+              ? '🧽 Wash'
+              : `🧽 Wash (${key})`
+            : '';
     hud.showFix(text, this.broken);
   }
 

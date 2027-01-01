@@ -2,9 +2,11 @@ import { clockText } from '../../core/text';
 import type { CarState, MatchState } from '../../link/messages';
 import type { Job } from '../../rules/jobs';
 import { COURSES, jobById } from '../../rules/jobs';
+import { goalOf } from '../../rules/paint';
 import {
   type Contender,
   FINISHED,
+  paintPlace,
   placeOf,
   placeText,
   prize,
@@ -13,7 +15,7 @@ import {
   rulesText,
   standings,
 } from '../../rules/together';
-import type { Point, Stand } from '../../world/plan';
+import { HONK_CITY, type Point, type Stand } from '../../world/plan';
 import type { GameContext } from '../context';
 import { warn } from '../danger';
 import type { Destination, JobDirector } from '../jobDirector';
@@ -29,8 +31,8 @@ export interface MatchWorld {
   stateOf(id: number): (Point & { y: number } & Pick<CarState, 'paused'>) | undefined;
   /** Every police car that is after this player, also those of the computer. */
   police(): Point[];
-  /** Out of every menu, job, plane and chase, and to this place. */
-  gather(place: Stand): void;
+  /** Out of every menu, job, plane and chase, and to this place. With `flying` into a plane that waits there in the air. */
+  gather(place: Stand, flying: boolean): void;
   /** Shows a question with two answers, or takes it away when it is too late for one. */
   ask(question?: Question): void;
   /** Police cars of the computer come after this player, or drive home. */
@@ -56,6 +58,8 @@ export class MatchPlay {
   /** The game about which this player is asked now. */
   private asked = 0;
   private helped = false;
+  /** Everybody has heard that somebody needs only one more hit. */
+  private warned = false;
 
   constructor(
     private readonly game: GameContext,
@@ -91,8 +95,10 @@ export class MatchPlay {
   }
   badgeOf(id: number): string {
     const { state } = this;
-    if (state?.game !== 'cops' || state.phase === 'ended' || state.phase === 'ask' || !state.players.includes(id))
-      return '';
+    if (!state || state.phase === 'ended' || state.phase === 'ask' || !state.players.includes(id)) return '';
+    // Otherwise nobody finds a small plane in a large sky.
+    if (state.game === 'paint') return '🎯';
+    if (state.game !== 'cops') return '';
     return id === state.robber ? '🦝' : '🚓';
   }
   /** How far this player is in the race. */
@@ -108,6 +114,8 @@ export class MatchPlay {
     const before = this.state,
       round = `${state.id}:${state.round}`;
     if (state.game === 'race' && !COURSES.some((c) => c.id === state.course)) return;
+    // There is no airport on maps of real places.
+    if (state.game === 'paint' && !HONK_CITY) return;
     // Somebody comes in when a game is over already.
     if (state.phase === 'ended' && !before) return;
     this.state = state;
@@ -123,7 +131,7 @@ export class MatchPlay {
       this.endJob();
       this.count = 0;
       const place = startPlace(state, this.world.me);
-      if (place) this.world.gather(place);
+      if (place) this.world.gather(place, state.game === 'paint');
       this.announce(state);
     } else if (state.phase === 'run' && this.running !== round) {
       this.running = round;
@@ -147,15 +155,19 @@ export class MatchPlay {
     const race = COURSES.find((c) => c.id === course)?.name;
     this.game.sound.pop();
     this.world.ask({
-      title: `${this.nameOf(asker)} asks: do you play ${game === 'race' ? 'along' : 'cops and robbers'}?`,
-      text: game === 'race' ? `🏁 A race: ${race}` : rulesText(readRules(rules)),
+      title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint' }[game]}?`,
+      text: {
+        race: `🏁 A race: ${race}`,
+        cops: rulesText(readRules(rules)),
+        paint: `🎨 Everybody in a plane. The first one with ${goalOf(rules)} hits wins.`,
+      }[game],
       answer: (plays) => this.answer(plays, id),
     });
   }
   /** The robber brings the police of the computer along: they need to know every moment where that car is. */
   private callHelpers(state: MatchState) {
     const { helpers, headStart } = readRules(state.rules),
-      needed = this.playing && state.phase === 'run' && this.isRobber && helpers > 0;
+      needed = state.game === 'cops' && this.playing && state.phase === 'run' && this.isRobber && helpers > 0;
     if (needed === this.helped) return;
     this.helped = needed;
     this.world.help(needed ? helpers : 0, headStart);
@@ -190,8 +202,12 @@ export class MatchPlay {
     return id === this.world.me ? 'You' : `The ${this.world.nameOf(id)}`;
   }
 
-  private announce({ game, course }: MatchState) {
+  private announce({ game, course, rules }: MatchState) {
     const { hud } = this.game;
+    if (game === 'paint') {
+      hud.toast('🎨 Make them painty!', `The first one with ${goalOf(rules)} hits wins.`, true, 4);
+      return;
+    }
     if (game === 'race')
       hud.toast(`🏁 ${COURSES.find((c) => c.id === course)?.name ?? 'A race'}`, 'Everybody at once. Ready …', true, 4);
     else if (this.isRobber) hud.toast('🦝 You are the robber!', 'Get away until the clock runs out.', true, 4);
@@ -203,6 +219,8 @@ export class MatchPlay {
   private go(state: MatchState) {
     const { sound, hud } = this.game;
     sound.fanfare();
+    this.warned = false;
+    if (state.game === 'paint') return;
     if (state.game === 'race') {
       this.jobs.start(jobById(`race:${state.course}`));
       this.job = this.jobs.current;
@@ -218,6 +236,16 @@ export class MatchPlay {
       sound.fanfare();
       sound.cheer();
     } else sound.pop();
+    if (state.game === 'paint') {
+      const first = paintPlace(state, this.world.me) === 1;
+      hud.toast(
+        first ? `🏆 You have won!${more}` : `🎨 ${this.nameOf(state.list[0]?.[0] ?? -1)} has won!`,
+        this.score(state),
+        true,
+        8,
+      );
+      return;
+    }
     if (state.game === 'race') {
       const place = placeOf(state, this.world.me);
       hud.toast(
@@ -253,6 +281,27 @@ export class MatchPlay {
       .join(' · ');
   }
 
+  /** "You 7 · The Red Bean 4" */
+  private score({ list }: MatchState) {
+    return list.map(([who, hits]) => `${this.nameOf(who)} ${hits}`).join(' · ');
+  }
+  private showPaint(state: MatchState) {
+    const goal = goalOf(state.rules),
+      [[first, most] = [-1, 0]] = state.list,
+      mine = state.list.find(([who]) => who === this.world.me)?.[1] ?? 0;
+    this.game.hud.showJob(`🎨 ${mine} of ${goal} hits`, this.score(state) || 'Shoot the others!', {
+      time: mine / goal,
+    });
+    if (most !== goal - 1 || this.warned) return;
+    this.warned = true;
+    this.game.sound.tick();
+    this.game.hud.toast(
+      `🎯 One more, and ${first === this.world.me ? 'you have' : `${this.nameOf(first)} has`} won!`,
+      '',
+      true,
+      3,
+    );
+  }
   /** In every frame, after the jobs have written what they have to say. */
   update() {
     const { state, jobs } = this,
@@ -267,11 +316,16 @@ export class MatchPlay {
       const left = Math.ceil(state.clock);
       if (left !== this.count && left <= 3 && left > 0) sound.tick();
       this.count = left;
-      hud.showJob(`${state.game === 'race' ? '🏁' : this.isRobber ? '🦝' : '🚓'} Start in ${left}`, 'Ready …');
+      const icon = { race: '🏁', paint: '🎨', cops: this.isRobber ? '🦝' : '🚓' }[state.game];
+      hud.showJob(`${icon} Start in ${left}`, 'Ready …');
     } else if (state.phase === 'over') {
       if (jobs.destination === this.target) jobs.destination = undefined;
-      hud.showJob(state.game === 'cops' ? '🚨 Cops and robbers' : '🏁 Finished!', 'Wait a moment …');
-    } else if (state.game === 'race') this.showRace(state);
+      hud.showJob(
+        { cops: '🚨 Cops and robbers', race: '🏁 Finished!', paint: '🎨 Finished!' }[state.game],
+        'Wait a moment …',
+      );
+    } else if (state.game === 'paint') this.showPaint(state);
+    else if (state.game === 'race') this.showRace(state);
     else if (this.isRobber) this.showGetAway(state);
     else this.showChase(state);
   }

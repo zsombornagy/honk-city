@@ -18,7 +18,7 @@ export class OwnCar {
     now: number,
     { resting, braking }: { resting: boolean; braking: boolean },
     train: number[],
-    progress: Pick<CarState, 'gates' | 'ahead' | 'grabbed'>,
+    progress: Pick<CarState, 'gates' | 'ahead' | 'grabbed' | 'hits' | 'spots'>,
   ): CarState {
     const { player, honks, swims } = this,
       { save } = this.game,
@@ -32,7 +32,7 @@ export class OwnCar {
       y: short(c.y, 3),
       z: short(c.z, 3),
       vx: short(c.vx * moving),
-      vy: short(c.airborne ? c.vy * moving : 0),
+      vy: short(c.airborne || ride?.axes ? c.vy * moving : 0),
       vz: short(c.vz * moving),
       yaw: short(c.yaw, 4),
       pitch: short(c.pitch, 3),
@@ -44,6 +44,10 @@ export class OwnCar {
       paint: player.paint,
       damage: short(player.damage, 3),
       ride: inTrain ? 'train' : ride ? 'plane' : '',
+      plane: ride?.axes ? save.plane : '',
+      axes: ride?.axes
+        ? [ride.axes.ahead, ride.axes.top].flatMap(({ x, y, z }) => [x, y, z].map((v) => short(v, 3)))
+        : [],
       train: !inTrain ? [] : resting ? [train[0], 0, 0] : train,
       paused: resting,
       honks,

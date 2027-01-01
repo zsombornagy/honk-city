@@ -8,6 +8,8 @@ import { CarMesh } from '../../vehicles/carMesh';
 import { type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Surroundings } from '../../vehicles/looseMotion';
 import { Plane } from '../../vehicles/plane';
+import type { Vector } from '../../vehicles/planePhysics';
+import { wash } from '../../vehicles/splats';
 import { crashAt } from '../../vehicles/wreck';
 import { type MovingBody, outlineOf } from '../../world/motion';
 import type { GameContext } from '../context';
@@ -115,11 +117,11 @@ export class OtherCar {
   }
   /** For the referee, who may have a menu open. Then nobody moves the cars on that computer, so this asks where it is now. */
   contender(id: number, now: number): Contender {
-    const { car, paint, swims, gates, ahead, grabbed } = this.state!,
+    const { car, paint, swims, gates, ahead, grabbed, hits } = this.state!,
       { paused } = this,
       { vx, vz } = this.motion,
       body = bumperOf(this.spec, { ...this.track.at(now), vx, vz });
-    return { id, car, paint, body, speed: this.speed, paused, swims, gates, ahead, grabbed };
+    return { id, car, paint, body, speed: this.speed, paused, swims, gates, ahead, grabbed, hits };
   }
   private get moving() {
     const { x, y, z, yaw } = this,
@@ -164,6 +166,8 @@ export class OtherCar {
       mesh.update({ speed, steer: state.steer, braking: state.braking, yawRate: turn, high }, dt, time);
     }
     this.fly(state, near, dt);
+    // Its driver has washed it.
+    if (!state.spots) for (const thing of [mesh.root, this.plane?.root]) if (thing) wash(thing);
     this.beacon.put(this.badge === '🚓' ? mesh : undefined);
     this.beacon.flash(time);
     this.showSign(this.paused ? '⏸️' : this.badge, near && state.ride !== 'train');
@@ -209,8 +213,17 @@ export class OtherCar {
       1.4,
     );
   }
+  /** What one sees of this player now, for paint. */
+  get thing(): THREE.Object3D | undefined {
+    return this.state?.ride === 'plane' ? this.plane?.root : this.state?.ride ? undefined : this.mesh?.root;
+  }
+  /** How it flies or drives, also up and down. */
+  get velocity() {
+    const { vx, vz } = this.motion;
+    return { vx, vy: this.paused ? 0 : (this.state?.vy ?? 0), vz };
+  }
   /** Everybody has a plane of their own: the one at the airport stays where it is. */
-  private fly({ ride, pitch, roll }: CarState, near: boolean, dt: number) {
+  private fly({ ride, plane, axes }: CarState, near: boolean, dt: number) {
     const flies = ride === 'plane';
     if (!flies && !this.plane) return;
     if (!this.plane) {
@@ -220,7 +233,22 @@ export class OtherCar {
       this.game.stage.scene.add(this.plane.root);
     }
     this.plane.root.visible = flies && near;
-    if (flies) this.plane.show({ x: this.x, y: this.y, z: this.z, yaw: this.yaw, pitch, roll }, 0, dt);
+    if (!flies) return;
+    this.plane.change(plane);
+    const { pose } = this.plane,
+      // The news comes in steps, and a plane that turns in steps looks broken. Two arrows can go on softly through every loop.
+      soft = 1 - Math.exp(-16 * dt);
+    if (axes.length) {
+      const [ax, ay, az, tx, ty, tz] = axes,
+        mixed = (a: Vector, x: number, y: number, z: number): Vector => {
+          const m = { x: a.x + (x - a.x) * soft, y: a.y + (y - a.y) * soft, z: a.z + (z - a.z) * soft },
+            long = Math.hypot(m.x, m.y, m.z) || 1;
+          return { x: m.x / long, y: m.y / long, z: m.z / long };
+        };
+      pose.ahead = mixed(pose.ahead, ax, ay, az);
+      pose.top = mixed(pose.top, tx, ty, tz);
+    }
+    this.plane.showAt(this.x, this.y, this.z, pose, dt);
   }
   private showSign(icon: string, near: boolean) {
     this.sign.visible = !!icon && near;

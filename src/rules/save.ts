@@ -43,6 +43,9 @@ export interface Stats {
   hunts: number;
   /** Take-offs, and rounds through all rings in the sky. */
   flights: number;
+  /** Things and players that were hit with paint, and balloons. */
+  painted: number;
+  balloons: number;
   skyRounds: number;
   /** Stops at a railway station, and rounds around the island by train. */
   trainStops: number;
@@ -148,6 +151,8 @@ export const newSave = (): Save => ({
     tunnelHonks: 0,
     hunts: 0,
     flights: 0,
+    painted: 0,
+    balloons: 0,
     skyRounds: 0,
     trainStops: 0,
     trainRounds: 0,

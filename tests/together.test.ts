@@ -78,6 +78,7 @@ const somebody = (
   gates: 0,
   ahead: 100,
   grabbed: 0,
+  hits: 0,
   ...more,
 });
 /** Lets time pass until `done`, at most so many seconds. Returns how many it were. */
@@ -924,6 +925,10 @@ const news = (more: Partial<CarState> = {}): CarState => ({
   paint: 0xf2553d,
   damage: 0,
   ride: '',
+  plane: '',
+  axes: [],
+  hits: 0,
+  spots: 0,
   train: [],
   paused: false,
   honks: 0,
@@ -1155,7 +1160,7 @@ describe('bumps between players', () => {
 
 describe('what others hear of the own car', () => {
   const physics = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 1, pitch: 0, roll: 0, yawRate: 1, steer: 0 },
-    progress = { gates: 2, ahead: 50, grabbed: 0 },
+    progress = { gates: 2, ahead: 50, grabbed: 0, hits: 4, spots: 2 },
     say = (ride: string, resting: boolean) => {
       const player = {
           physics: { ...physics, airborne: true },
