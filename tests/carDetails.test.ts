@@ -144,6 +144,10 @@ describe.each(CAR_SPECS.map((s) => [s.id] as const))('the seat of %s', (id) => {
     for (const x of [1.5, 0.8, 0, -0.8, -1.5]) expect(free(x, 0, 18), `road, ${x} m to the side`).toBe(true);
     for (const x of [0.8, 0, -0.8]) expect(free(x, 0.9, 9.5), `car ahead, ${x} m to the side`).toBe(true);
   });
+  it('leaves room for a dashboard between the gauges and the windscreen', () => {
+    // As in `Cockpit`: the gauges are 60 cm in front of the eyes.
+    expect(seat.cowl - (eye[2] + 0.6) + 0.1).toBeGreaterThan(0.05);
+  });
   it('has a mirror that hangs above the road ahead', () => {
     const at = mirrorPlace(seat);
     // Half of the glass is about 4 degrees high.
