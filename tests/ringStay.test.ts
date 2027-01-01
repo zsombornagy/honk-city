@@ -66,6 +66,9 @@ describe('a ring', () => {
     );
     expect(full).toBeLessThan(1.4);
   });
+  it('has been left only by who is further away than it lets somebody roll', () => {
+    expect([RADIUS, RADIUS + 2, RADIUS + 3].map((m) => RingStay.left(m, RADIUS))).toEqual([false, false, true]);
+  });
   it('does not take over what another ring has seen', () => {
     const s = new RingStay();
     for (let t = 0; t < 0.8; t += DT) s.update(DT, ring, 0, NEEDED);

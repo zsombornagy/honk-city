@@ -71,7 +71,9 @@ export class ChaseRing {
     police: readonly { x: number; z: number }[],
     time: number,
   ) {
-    const { x, y, z } = car,
+    const { x, z } = car,
+      // On the road, also below a car that jumps
+      y = this.ground.height(x, z, car.y + 0.5),
       part = clamp(caught, 0, 1);
     this.asked = this.mesh.visible = true;
     this.mesh.position.set(x, y + 0.24, z);

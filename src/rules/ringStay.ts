@@ -17,6 +17,10 @@ export class RingStay {
   private ring?: object;
   private last?: object;
 
+  /** Whether a car so many metres from the middle has really left, so that coming back is a new visit. */
+  static left(metres: number, radius: number) {
+    return metres > radius + LEAVES;
+  }
   /** Whether a car so many metres from the middle of this ring is in it. `radius` is what one sees. */
   holds(ring: object, metres: number, radius: number): boolean {
     return metres < radius + (this.ring === ring ? LEAVES : COMES);

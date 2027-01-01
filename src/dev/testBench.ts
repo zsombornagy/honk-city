@@ -202,6 +202,15 @@ export class TestBench {
   get looseThings() {
     return this.game.stage.scene.children.map((o) => ({ x: o.position.x, z: o.position.z, pieces: o.children.length }));
   }
+  get firePower() {
+    return this.game.effects.fire.power;
+  }
+  /** How full the ring is that one sees filling up. */
+  get ringFill() {
+    return Math.max(
+      ...[...this.game.jobs.startPoints.map((p) => p.marker), this.game.jobs.target].map((m) => m.filled),
+    );
+  }
   get hoseOn() {
     return this.game.effects.hose.mesh.visible;
   }

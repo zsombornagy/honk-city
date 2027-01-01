@@ -181,6 +181,10 @@ export class Marker {
   get height() {
     return this.icon.visible ? this.icon.position.y : 0;
   }
+  /** For the tests: how full it looks. */
+  get filled() {
+    return this.look.fill.value;
+  }
   /** `fill` is how long the car has been inside, 0..1, and `eye` where somebody looks from. */
   update(time: number, fill: number, eye: { x: number; z: number }) {
     const { look, group, icon } = this,

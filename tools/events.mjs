@@ -195,26 +195,30 @@ await page.evaluate(() => {
 // The police do not hang on the player as if on a rod: they fall back, come close and change sides.
 const loose = await page.evaluate(() => {
   const { bench } = window;
-  bench.police.stop();
-  bench.stand(bench.island.onWay('Lake Road', 0.1), 12);
-  bench.callPolice();
   const back = [],
-    side = [];
-  for (let i = 0; i < 60 * 50 && window.pull(i, 12); i++) {
-    const { x, z, yaw } = bench.car;
-    const p = bench.police.cars[0];
-    if (!p.visible || p.distance > 24) continue;
-    const dx = p.x - x,
-      dz = p.z - z;
-    back.push(-(dx * Math.sin(yaw) + dz * Math.cos(yaw)));
-    side.push(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    side = [],
+    RUNS = 4;
+  // An officer has ideas, and some of them are bad. One run says little.
+  for (let run = 0; run < RUNS; run++) {
+    bench.police.stop();
+    bench.stand(bench.island.onWay('Lake Road', 0.1), 12);
+    bench.callPolice();
+    for (let i = 0; i < 60 * 50 && window.pull(i, 12); i++) {
+      const { x, z, yaw } = bench.car;
+      const p = bench.police.cars[0];
+      if (!p.visible || p.distance > 24) continue;
+      const dx = p.x - x,
+        dz = p.z - z;
+      back.push(-(dx * Math.sin(yaw) + dz * Math.cos(yaw)));
+      side.push(dx * Math.cos(yaw) - dz * Math.sin(yaw));
+    }
   }
   const range = (all) => {
     const s = [...all].sort((a, b) => a - b);
     return [0.05, 0.5, 0.95].map((q) => Number(s[Math.floor(s.length * q)]?.toFixed(1)));
   };
   bench.police.stop();
-  return { near: back.length / 60, back: range(back), side: range(side) };
+  return { near: back.length / 60 / RUNS, back: range(back), side: range(side) };
 });
 // Whoever does not shake them off is stopped while driving: no gas, nobody jumps into the garage, and they drive home.
 const arrest = await page.evaluate(() => {
@@ -276,6 +280,57 @@ assert.equal(arrest.thrown, 0, 'the police do not bounce off');
 assert(arrest.speed[0] > 3 && arrest.speed[2] < 3, 'the car is braked, and gas does not help');
 assert(arrest.over && arrest.home && arrest.gone && arrest.drives > 4, 'they drive home, and the player drives on');
 assert(arrest.damage < 0.6, 'they stop a car, they do not wreck it');
+
+// Rings forgive, and say what is true.
+const rings = await page.evaluate(() => {
+  const { bench } = window,
+    log = {},
+    hold = () => ({ handbrake: true }),
+    /** So many metres beside the middle of the ring at the next stop. */
+    beside = (metres) => {
+      const { x, z } = bench.job.stop.spot;
+      bench.place(x + metres, z, Math.PI / 2);
+    };
+  bench.play();
+  bench.startJob('fire');
+  for (let i = 0; i < 5 && bench.job.stop.task !== 'hose'; i++) {
+    beside(0);
+    bench.run(1.2, hold, false);
+  }
+  beside(0);
+  bench.run(1.2, hold, false);
+  log.sprays = [bench.hoseOn, bench.firePower];
+  log.says = document.querySelector('.job').textContent;
+  // Out of it: the water stops, the fire does not go out by itself, and the ring drains where one sees it.
+  beside(14);
+  bench.run(0.1, hold, false);
+  log.left = [bench.hoseOn, bench.firePower, bench.ringFill];
+  log.saysOutside = document.querySelector('.job').textContent;
+  bench.endJob();
+  // Rolled a bit too far at the end of a job: backing up through the ring does not begin the same job again.
+  const p = bench.layout.pizzeria.stop;
+  bench.place(p.x, p.z, Math.PI / 2);
+  bench.run(0.1, hold, false);
+  bench.startJob('pizza');
+  bench.place(p.x + 6, p.z, Math.PI / 2);
+  bench.endJob();
+  bench.run(0.2, hold, false);
+  bench.place(p.x + 2, p.z, Math.PI / 2);
+  bench.run(2, hold, false);
+  log.again = bench.jobKind;
+  bench.place(p.x + 20, p.z, Math.PI / 2);
+  bench.run(0.2, hold, false);
+  bench.place(p.x, p.z, Math.PI / 2);
+  bench.run(1.5, hold, false);
+  log.later = bench.jobKind;
+  bench.endJob();
+  return log;
+});
+say('rings', rings);
+assert(rings.sprays[0] && rings.sprays[1] < 0.85 && /water is on/.test(rings.says), 'the hose works');
+assert(!rings.left[0] && rings.left[1] > 0.55 && rings.left[2] > 0.2, 'nothing jumps when one rolls out of a ring');
+assert(!/water is on/.test(rings.saysOutside), 'it says that the water is on, and it is not');
+assert(rings.again !== 'pizza' && rings.later === 'pizza', 'only a new visit begins a job again');
 
 // The water is no way out.
 const wet = await page.evaluate(async () => {

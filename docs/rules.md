@@ -152,6 +152,7 @@ two pedals, like a person.
 - **Before a bend he brakes.** The place he wants to get to says how tight the bend is, and the grip of the tyres how fast one may be in it (`CAREFUL`).
 - **Around calm people** he drives in a bow (`passBy`). When that does not work he pushes them, and feels it himself (`meet`).
 - **Against a wall** he waits for a moment, backs out, and tries it past the thing, first on one side and then on the other.
+- **Behind somebody slow he hurries** (`want` in `Police.update`): a car that came from ahead has to turn around, is 40 m behind then, and would need half a minute to be back.
 - **Nobody is a ghost.** Two police cars that touch push each other apart (`part`), and so do a police car and the player: each one half of the way.
 - The pickup of the police is tuned (`TUNED`). One from the shop would never see a fast car again.
 

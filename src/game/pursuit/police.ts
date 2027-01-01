@@ -237,7 +237,7 @@ export class Police {
           beside = d < Math.hypot(p.x - leaves.x, p.z - leaves.z) + 12,
           aim = (!beside && path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11)) || p;
         // They catch up with somebody who dawdles. Faster than about 80 km/h they can be left behind by somebody who drives well.
-        const want = clamp(speed * 0.66 + 5 + pathLength(path) * 0.03, 12, 34);
+        const want = clamp(speed * 0.5 + 9 + pathLength(path) * 0.03, 12, 34);
         c.drive(aim, want, dt, around, time);
       }
       c.flash(time + i);

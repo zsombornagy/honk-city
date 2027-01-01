@@ -212,9 +212,13 @@ export class JobDirector {
       here = stops && this.stay.holds(job.stop, this.metresTo(job.stop.spot), MARKER_RADIUS) ? job.stop : start,
       hosing = here === job?.stop && job?.stop.task === 'hose',
       before = this.filled;
-    this.needed = hosing ? HOSE_SECONDS : STOP_SECONDS;
-    this.filling = !here ? undefined : here === start ? start.marker : this.target;
+    // Outside of every ring the last one goes on draining, and is as large as before.
+    if (here) {
+      this.needed = hosing ? HOSE_SECONDS : STOP_SECONDS;
+      this.filling = here === start ? start.marker : this.target;
+    } else if (!this.standing) this.filling = undefined;
     const full = this.stay.update(dt, here, speed, this.needed);
+    this.spraying = hosing && this.standing > 0.3 && speed < SLOW;
     // A little scale, up to the moment when it is full
     if (here && Math.floor(this.filled * 4) > Math.floor(before * 4)) this.game.sound.fills(this.filled);
     if (full && here === start) {
@@ -229,7 +233,8 @@ export class JobDirector {
       } else if (full) {
         this.pop(this.target);
         this.arrive(job);
-      } else if (task === 'hose') effects.fire.power = clamp(1.1 - this.filled, 0.05, 1);
+      } else if (task === 'hose')
+        effects.fire.power = clamp(1.1 - (this.filling === this.target ? this.filled : 0), 0.05, 1);
       if (this.current) this.showProgress(job);
       this.chat(job, dt);
     } else if (this.destination?.pin && this.near(this.destination, PIN_REACHED, 4)) {
@@ -250,7 +255,7 @@ export class JobDirector {
         hud.showJob('Free driving', `${goal.icon} ${goal.title}  (${Math.min(n, max)}/${max})`);
       } else hud.showJob('Free driving', `🏆 You did everything! You rule ${MAP_NAME}.`);
     }
-    this.useHose(hosing && this.standing > 0.3 && speed < SLOW, dt);
+    this.useHose(this.spraying, dt);
   }
   /** Seconds in a ring that count, and how full it is, 0..1. */
   get standing() {
@@ -261,6 +266,8 @@ export class JobDirector {
   }
   private readonly stay = new RingStay();
   private needed = STOP_SECONDS;
+  /** The water of the fire engine is on. */
+  private spraying = false;
   /** The ring that fills up now. */
   private filling?: Marker;
   /** Metres to the middle of a ring. Endless from the hill above when that is in a tunnel. */
@@ -273,7 +280,9 @@ export class JobDirector {
     let here: StartPoint | undefined;
     for (const p of this.startPoints) {
       p.marker.group.visible = !this.closed && (!this.current || !(p.job || p.board));
-      if (!this.stay.holds(p, this.metresTo(p), MARKER_RADIUS)) p.armed = true;
+      const metres = this.metresTo(p);
+      if (RingStay.left(metres, MARKER_RADIUS)) p.armed = true;
+      else if (!this.stay.holds(p, metres, MARKER_RADIUS)) continue;
       // Whoever is caught in a ring did not come for the job.
       else if (this.closed) p.armed = false;
       else if (p.armed && begins && p.marker.group.visible) here = p;
@@ -448,7 +457,7 @@ export class JobDirector {
     } else hud.toast(text);
     this.current = undefined;
     // Many jobs end where they start: only a new visit starts another round.
-    for (const p of this.startPoints) if (this.near(p)) p.armed = false;
+    for (const p of this.startPoints) if (!RingStay.left(this.metresTo(p), MARKER_RADIUS)) p.armed = false;
     this.target.group.visible = effects.fire.group.visible = this.duck.visible = false;
     this.passengers.sendHome();
     this.passengers.fillTaxiSign();
@@ -500,7 +509,7 @@ export class JobDirector {
     return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.length, medal))}` : 'keep going!'}`;
   }
   private stopText({ task, spot }: Stop) {
-    if (task === 'hose' && this.standing > 0.3) return 'Hold still, the water is on!';
+    if (task === 'hose' && this.spraying) return 'Hold still, the water is on!';
     return `${task === 'ram' || task === 'through' ? '' : `${spot.label} · `}${roundMetres(this.distance())} m`;
   }
 }
