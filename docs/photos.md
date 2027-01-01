@@ -1647,6 +1647,55 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Lake Splosh from above](photos/lake_above_dawn.webp)](photos/lake_above_dawn.webp) | [![Lake Splosh from above](photos/lake_above_day.webp)](photos/lake_above_day.webp) | [![Lake Splosh from above](photos/lake_above_evening.webp)](photos/lake_above_evening.webp) | [![Lake Splosh from above](photos/lake_above_night.webp)](photos/lake_above_night.webp) |
 | `lake_above_dawn` | `lake_above_day` | `lake_above_evening` | `lake_above_night` |
 
+### Somebody fishes in Lake Splosh
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Somebody fishes in Lake Splosh](photos/lake_fishing_dawn.webp)](photos/lake_fishing_dawn.webp) | [![Somebody fishes in Lake Splosh](photos/lake_fishing_day.webp)](photos/lake_fishing_day.webp) | [![Somebody fishes in Lake Splosh](photos/lake_fishing_evening.webp)](photos/lake_fishing_evening.webp) | [![Somebody fishes in Lake Splosh](photos/lake_fishing_night.webp)](photos/lake_fishing_night.webp) |
+| `lake_fishing_dawn` | `lake_fishing_day` | `lake_fishing_evening` | `lake_fishing_night` |
+
+### The fishing spot from Lake Road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The fishing spot from Lake Road](photos/lake_fishing_road_dawn.webp)](photos/lake_fishing_road_dawn.webp) | [![The fishing spot from Lake Road](photos/lake_fishing_road_day.webp)](photos/lake_fishing_road_day.webp) | [![The fishing spot from Lake Road](photos/lake_fishing_road_evening.webp)](photos/lake_fishing_road_evening.webp) | [![The fishing spot from Lake Road](photos/lake_fishing_road_night.webp)](photos/lake_fishing_road_night.webp) |
+| `lake_fishing_road_dawn` | `lake_fishing_road_day` | `lake_fishing_road_evening` | `lake_fishing_road_night` |
+
+### The Damp Duck at the river
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The Damp Duck at the river](photos/river_bar_dawn.webp)](photos/river_bar_dawn.webp) | [![The Damp Duck at the river](photos/river_bar_day.webp)](photos/river_bar_day.webp) | [![The Damp Duck at the river](photos/river_bar_evening.webp)](photos/river_bar_evening.webp) | [![The Damp Duck at the river](photos/river_bar_night.webp)](photos/river_bar_night.webp) |
+| `river_bar_dawn` | `river_bar_day` | `river_bar_evening` | `river_bar_night` |
+
+### Tables with a view of the railway bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Tables with a view of the railway bridge](photos/river_bar_tables_dawn.webp)](photos/river_bar_tables_dawn.webp) | [![Tables with a view of the railway bridge](photos/river_bar_tables_day.webp)](photos/river_bar_tables_day.webp) | [![Tables with a view of the railway bridge](photos/river_bar_tables_evening.webp)](photos/river_bar_tables_evening.webp) | [![Tables with a view of the railway bridge](photos/river_bar_tables_night.webp)](photos/river_bar_tables_night.webp) |
+| `river_bar_tables_dawn` | `river_bar_tables_day` | `river_bar_tables_evening` | `river_bar_tables_night` |
+
+### The bar from the road bridge
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The bar from the road bridge](photos/river_bar_bridge_dawn.webp)](photos/river_bar_bridge_dawn.webp) | [![The bar from the road bridge](photos/river_bar_bridge_day.webp)](photos/river_bar_bridge_day.webp) | [![The bar from the road bridge](photos/river_bar_bridge_evening.webp)](photos/river_bar_bridge_evening.webp) | [![The bar from the road bridge](photos/river_bar_bridge_night.webp)](photos/river_bar_bridge_night.webp) |
+| `river_bar_bridge_dawn` | `river_bar_bridge_day` | `river_bar_bridge_evening` | `river_bar_bridge_night` |
+
+### The beach in the south of Honk City
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The beach in the south of Honk City](photos/beach_south_dawn.webp)](photos/beach_south_dawn.webp) | [![The beach in the south of Honk City](photos/beach_south_day.webp)](photos/beach_south_day.webp) | [![The beach in the south of Honk City](photos/beach_south_evening.webp)](photos/beach_south_evening.webp) | [![The beach in the south of Honk City](photos/beach_south_night.webp)](photos/beach_south_night.webp) |
+| `beach_south_dawn` | `beach_south_day` | `beach_south_evening` | `beach_south_night` |
+
+### The way from the last street to the beach
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The way from the last street to the beach](photos/beach_south_path_dawn.webp)](photos/beach_south_path_dawn.webp) | [![The way from the last street to the beach](photos/beach_south_path_day.webp)](photos/beach_south_path_day.webp) | [![The way from the last street to the beach](photos/beach_south_path_evening.webp)](photos/beach_south_path_evening.webp) | [![The way from the last street to the beach](photos/beach_south_path_night.webp)](photos/beach_south_path_night.webp) |
+| `beach_south_path_dawn` | `beach_south_path_day` | `beach_south_path_evening` | `beach_south_path_night` |
+
 ### The river
 
 | Dawn | Day | Evening | Night |
