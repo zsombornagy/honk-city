@@ -190,6 +190,29 @@ export const ISLAND_GROUPS = [
     ],
   },
   {
+    name: 'The highway',
+    scenes: [
+      {
+        photos: {
+          ring_city: road('From Honk City out to the highway', 'South Bridge', 0.12, { ahead: 60 }),
+          ring_above: view('The highway and Honk City', [330, 90, 800], [-60, 0, 420], 60),
+          ring_sea: road('Four lanes, and nobody comes the other way', 'Whoosh Ring South', 0.52, { ahead: 90 }),
+          ring_bridge: view('A long bridge in the north', [330, 46, -2350], [720, 8, -2180], 60),
+          ring_exit: road('An exit, always on the right', 'Whoosh Ring South', 0.95, { ahead: 70, side: 5 }),
+        },
+      },
+      {
+        set: (bench) => {
+          bench.save.stats.pizzas = 1;
+          bench.changeCar('needle');
+          bench.stand(bench.island.onWay('Whoosh Ring North', 0.16), 82);
+          bench.run(0.5, () => ({ gas: 1 }), false);
+        },
+        photos: { ring_fast: { title: 'Nearly 300 km/h' } },
+      },
+    ],
+  },
+  {
     name: 'Tootopolis',
     scenes: [
       {

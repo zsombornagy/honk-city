@@ -12,6 +12,24 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.20.0',
+    date: '2027-01-01',
+    title: 'Whoosh!',
+    news: [
+      {
+        icon: '🛣️',
+        text: 'A highway around the whole island, out in the sea! Ten kilometres, four lanes, one direction. Take the new bridge in the south of Honk City.',
+      },
+      {
+        icon: '☄️',
+        text: 'Three new cars that are much faster than all others. One of them reaches 300 km/h, if the road is long enough.',
+      },
+      { icon: '🏁', text: 'A new race: once around everything, as fast as you can.' },
+      { icon: '🏆', text: 'Two new goals: 250 km/h and 300 km/h.' },
+      { icon: '🛞', text: 'The steering is calmer when you are very fast.' },
+    ],
+  },
+  {
     version: '2.19.0',
     date: '2027-01-01',
     title: 'Circles on the road',

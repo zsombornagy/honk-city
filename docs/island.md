@@ -2,7 +2,7 @@
 
 Around Honk City lies an island of about 2.5 km from side to side: mountains with a serpentine road, a tunnel, a forest,
 a lake and a river, a desert with a canyon, Tootopolis with its towers, old Crumbleton behind a wall, and five villages.
-23 km of roads, 3.5 km of railway, 16 places to find.
+25 km of roads, a highway of 10.8 km around it, 3.5 km of railway, 17 places to find.
 
 ![The island from above](photos/isle_from_above_day.webp)
 
@@ -26,7 +26,7 @@ flowchart LR
 
 ## Honk City is an island of its own
 
-The old city was not moved or changed. It lies in a bay and three bridges join it to the big land.
+The old city was not moved or changed. It lies in a bay and three bridges join it to the big land. A fourth one leads south to the highway.
 
 **Why.** Its beaches, jumps, pins, stars and races depend on the sea around it and on flat ground, and saved games
 remember stars and medals. So everything old stays exactly right, and the tests can prove it: the fingerprint of the city in
@@ -109,6 +109,20 @@ After a jump from the map, and for photos, everything near is built at once behi
 
 `waters.ts` lays one flat sheet over the lake and a sloping ribbon along the river. Both are wider than the water: the
 banks cut them to size.
+
+### The highway
+
+The Whoosh Ring goes once around everything (`RING` and `EXITS` in `drawing.ts`), 200 m off the coast.
+
+| | |
+|---|---|
+| Shape | A square with very round corners: 650 m in the drawing, and nowhere tighter than 500 m. At 300 km/h the grip of the fastest car is enough for 450 m |
+| Lanes | Four, all in one direction (`kind: 'highway'`, `oneWay`), clockwise. So the island is on the right, and every exit is a simple turn to the right, without a bridge over the other side |
+| Ground | A dam that rises from the sea by itself, because every road lifts the land below it; grass and a beach on both sides, so that a slide does not end in the water at once |
+| Bridges | Six, 500 to 600 m long. They rise by 6 m over 220 m: shorter, and a car at 300 km/h would take off |
+| Exits | `ringCity` to Honk City, `ringEast` to Tootopolis, `ringDesert`, `ringWest` to the forest |
+
+`tests/ring.test.ts` measures all of it, so that somebody who moves a dot hears of it before a car flies into the sea.
 
 ### The airport
 

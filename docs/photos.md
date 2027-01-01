@@ -35,6 +35,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [Mountains](#mountains)
 - [Forest, water and fields](#forest-water-and-fields)
 - [Desert](#desert)
+- [The highway](#the-highway)
 - [Tootopolis](#tootopolis)
 - [Old Crumbleton](#old-crumbleton)
 - [Villages](#villages)
@@ -800,6 +801,48 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Night Comet, from behind](photos/car_comet_back_dawn.webp)](photos/car_comet_back_dawn.webp) | [![Night Comet, from behind](photos/car_comet_back_day.webp)](photos/car_comet_back_day.webp) | [![Night Comet, from behind](photos/car_comet_back_evening.webp)](photos/car_comet_back_evening.webp) | [![Night Comet, from behind](photos/car_comet_back_night.webp)](photos/car_comet_back_night.webp) |
 | `car_comet_back_dawn` | `car_comet_back_day` | `car_comet_back_evening` | `car_comet_back_night` |
 
+### Silver Streak, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Silver Streak, from the front](photos/car_streak_front_dawn.webp)](photos/car_streak_front_dawn.webp) | [![Silver Streak, from the front](photos/car_streak_front_day.webp)](photos/car_streak_front_day.webp) | [![Silver Streak, from the front](photos/car_streak_front_evening.webp)](photos/car_streak_front_evening.webp) | [![Silver Streak, from the front](photos/car_streak_front_night.webp)](photos/car_streak_front_night.webp) |
+| `car_streak_front_dawn` | `car_streak_front_day` | `car_streak_front_evening` | `car_streak_front_night` |
+
+### Silver Streak, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Silver Streak, from behind](photos/car_streak_back_dawn.webp)](photos/car_streak_back_dawn.webp) | [![Silver Streak, from behind](photos/car_streak_back_day.webp)](photos/car_streak_back_day.webp) | [![Silver Streak, from behind](photos/car_streak_back_evening.webp)](photos/car_streak_back_evening.webp) | [![Silver Streak, from behind](photos/car_streak_back_night.webp)](photos/car_streak_back_night.webp) |
+| `car_streak_back_dawn` | `car_streak_back_day` | `car_streak_back_evening` | `car_streak_back_night` |
+
+### Jet Jennifer, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Jet Jennifer, from the front](photos/car_booster_front_dawn.webp)](photos/car_booster_front_dawn.webp) | [![Jet Jennifer, from the front](photos/car_booster_front_day.webp)](photos/car_booster_front_day.webp) | [![Jet Jennifer, from the front](photos/car_booster_front_evening.webp)](photos/car_booster_front_evening.webp) | [![Jet Jennifer, from the front](photos/car_booster_front_night.webp)](photos/car_booster_front_night.webp) |
+| `car_booster_front_dawn` | `car_booster_front_day` | `car_booster_front_evening` | `car_booster_front_night` |
+
+### Jet Jennifer, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Jet Jennifer, from behind](photos/car_booster_back_dawn.webp)](photos/car_booster_back_dawn.webp) | [![Jet Jennifer, from behind](photos/car_booster_back_day.webp)](photos/car_booster_back_day.webp) | [![Jet Jennifer, from behind](photos/car_booster_back_evening.webp)](photos/car_booster_back_evening.webp) | [![Jet Jennifer, from behind](photos/car_booster_back_night.webp)](photos/car_booster_back_night.webp) |
+| `car_booster_back_dawn` | `car_booster_back_day` | `car_booster_back_evening` | `car_booster_back_night` |
+
+### Record Ruby, from the front
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Record Ruby, from the front](photos/car_needle_front_dawn.webp)](photos/car_needle_front_dawn.webp) | [![Record Ruby, from the front](photos/car_needle_front_day.webp)](photos/car_needle_front_day.webp) | [![Record Ruby, from the front](photos/car_needle_front_evening.webp)](photos/car_needle_front_evening.webp) | [![Record Ruby, from the front](photos/car_needle_front_night.webp)](photos/car_needle_front_night.webp) |
+| `car_needle_front_dawn` | `car_needle_front_day` | `car_needle_front_evening` | `car_needle_front_night` |
+
+### Record Ruby, from behind
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Record Ruby, from behind](photos/car_needle_back_dawn.webp)](photos/car_needle_back_dawn.webp) | [![Record Ruby, from behind](photos/car_needle_back_day.webp)](photos/car_needle_back_day.webp) | [![Record Ruby, from behind](photos/car_needle_back_evening.webp)](photos/car_needle_back_evening.webp) | [![Record Ruby, from behind](photos/car_needle_back_night.webp)](photos/car_needle_back_night.webp) |
+| `car_needle_back_dawn` | `car_needle_back_day` | `car_needle_back_evening` | `car_needle_back_night` |
+
 ### Quick Quentin, from the front
 
 | Dawn | Day | Evening | Night |
@@ -990,6 +1033,27 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![Inside: Night Comet](photos/view_inside_comet_dawn.webp)](photos/view_inside_comet_dawn.webp) | [![Inside: Night Comet](photos/view_inside_comet_day.webp)](photos/view_inside_comet_day.webp) | [![Inside: Night Comet](photos/view_inside_comet_evening.webp)](photos/view_inside_comet_evening.webp) | [![Inside: Night Comet](photos/view_inside_comet_night.webp)](photos/view_inside_comet_night.webp) |
 | `view_inside_comet_dawn` | `view_inside_comet_day` | `view_inside_comet_evening` | `view_inside_comet_night` |
+
+### Inside: Silver Streak
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Silver Streak](photos/view_inside_streak_dawn.webp)](photos/view_inside_streak_dawn.webp) | [![Inside: Silver Streak](photos/view_inside_streak_day.webp)](photos/view_inside_streak_day.webp) | [![Inside: Silver Streak](photos/view_inside_streak_evening.webp)](photos/view_inside_streak_evening.webp) | [![Inside: Silver Streak](photos/view_inside_streak_night.webp)](photos/view_inside_streak_night.webp) |
+| `view_inside_streak_dawn` | `view_inside_streak_day` | `view_inside_streak_evening` | `view_inside_streak_night` |
+
+### Inside: Jet Jennifer
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Jet Jennifer](photos/view_inside_booster_dawn.webp)](photos/view_inside_booster_dawn.webp) | [![Inside: Jet Jennifer](photos/view_inside_booster_day.webp)](photos/view_inside_booster_day.webp) | [![Inside: Jet Jennifer](photos/view_inside_booster_evening.webp)](photos/view_inside_booster_evening.webp) | [![Inside: Jet Jennifer](photos/view_inside_booster_night.webp)](photos/view_inside_booster_night.webp) |
+| `view_inside_booster_dawn` | `view_inside_booster_day` | `view_inside_booster_evening` | `view_inside_booster_night` |
+
+### Inside: Record Ruby
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Inside: Record Ruby](photos/view_inside_needle_dawn.webp)](photos/view_inside_needle_dawn.webp) | [![Inside: Record Ruby](photos/view_inside_needle_day.webp)](photos/view_inside_needle_day.webp) | [![Inside: Record Ruby](photos/view_inside_needle_evening.webp)](photos/view_inside_needle_evening.webp) | [![Inside: Record Ruby](photos/view_inside_needle_night.webp)](photos/view_inside_needle_night.webp) |
+| `view_inside_needle_dawn` | `view_inside_needle_day` | `view_inside_needle_evening` | `view_inside_needle_night` |
 
 ### Inside: Quick Quentin
 
@@ -1689,6 +1753,50 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![The speedway from above](photos/desert_speedway_above_dawn.webp)](photos/desert_speedway_above_dawn.webp) | [![The speedway from above](photos/desert_speedway_above_day.webp)](photos/desert_speedway_above_day.webp) | [![The speedway from above](photos/desert_speedway_above_evening.webp)](photos/desert_speedway_above_evening.webp) | [![The speedway from above](photos/desert_speedway_above_night.webp)](photos/desert_speedway_above_night.webp) |
 | `desert_speedway_above_dawn` | `desert_speedway_above_day` | `desert_speedway_above_evening` | `desert_speedway_above_night` |
+
+## The highway
+
+### From Honk City out to the highway
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![From Honk City out to the highway](photos/ring_city_dawn.webp)](photos/ring_city_dawn.webp) | [![From Honk City out to the highway](photos/ring_city_day.webp)](photos/ring_city_day.webp) | [![From Honk City out to the highway](photos/ring_city_evening.webp)](photos/ring_city_evening.webp) | [![From Honk City out to the highway](photos/ring_city_night.webp)](photos/ring_city_night.webp) |
+| `ring_city_dawn` | `ring_city_day` | `ring_city_evening` | `ring_city_night` |
+
+### The highway and Honk City
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The highway and Honk City](photos/ring_above_dawn.webp)](photos/ring_above_dawn.webp) | [![The highway and Honk City](photos/ring_above_day.webp)](photos/ring_above_day.webp) | [![The highway and Honk City](photos/ring_above_evening.webp)](photos/ring_above_evening.webp) | [![The highway and Honk City](photos/ring_above_night.webp)](photos/ring_above_night.webp) |
+| `ring_above_dawn` | `ring_above_day` | `ring_above_evening` | `ring_above_night` |
+
+### Four lanes, and nobody comes the other way
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Four lanes, and nobody comes the other way](photos/ring_sea_dawn.webp)](photos/ring_sea_dawn.webp) | [![Four lanes, and nobody comes the other way](photos/ring_sea_day.webp)](photos/ring_sea_day.webp) | [![Four lanes, and nobody comes the other way](photos/ring_sea_evening.webp)](photos/ring_sea_evening.webp) | [![Four lanes, and nobody comes the other way](photos/ring_sea_night.webp)](photos/ring_sea_night.webp) |
+| `ring_sea_dawn` | `ring_sea_day` | `ring_sea_evening` | `ring_sea_night` |
+
+### A long bridge in the north
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![A long bridge in the north](photos/ring_bridge_dawn.webp)](photos/ring_bridge_dawn.webp) | [![A long bridge in the north](photos/ring_bridge_day.webp)](photos/ring_bridge_day.webp) | [![A long bridge in the north](photos/ring_bridge_evening.webp)](photos/ring_bridge_evening.webp) | [![A long bridge in the north](photos/ring_bridge_night.webp)](photos/ring_bridge_night.webp) |
+| `ring_bridge_dawn` | `ring_bridge_day` | `ring_bridge_evening` | `ring_bridge_night` |
+
+### An exit, always on the right
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![An exit, always on the right](photos/ring_exit_dawn.webp)](photos/ring_exit_dawn.webp) | [![An exit, always on the right](photos/ring_exit_day.webp)](photos/ring_exit_day.webp) | [![An exit, always on the right](photos/ring_exit_evening.webp)](photos/ring_exit_evening.webp) | [![An exit, always on the right](photos/ring_exit_night.webp)](photos/ring_exit_night.webp) |
+| `ring_exit_dawn` | `ring_exit_day` | `ring_exit_evening` | `ring_exit_night` |
+
+### Nearly 300 km/h
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Nearly 300 km/h](photos/ring_fast_dawn.webp)](photos/ring_fast_dawn.webp) | [![Nearly 300 km/h](photos/ring_fast_day.webp)](photos/ring_fast_day.webp) | [![Nearly 300 km/h](photos/ring_fast_evening.webp)](photos/ring_fast_evening.webp) | [![Nearly 300 km/h](photos/ring_fast_night.webp)](photos/ring_fast_night.webp) |
+| `ring_fast_dawn` | `ring_fast_day` | `ring_fast_evening` | `ring_fast_night` |
 
 ## Tootopolis
 

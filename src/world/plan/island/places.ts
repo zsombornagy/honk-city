@@ -110,6 +110,7 @@ export const islandPlaces = (inTunnel = onWay('Mole Tunnel', 0.5)): Place[] => [
     onWay('Canyon Bridge', 0.5),
   ),
   sight('speedway', '🏎️', 'Hot Tyre Speedway', 'Round and round and round.', 60, onWay('Hot Tyre Speedway', 0.2)),
+  sight('ring', '🛣️', 'Whoosh Ring', 'Four lanes, no bends to speak of, and the sea.', 60, onWay('South Bridge', 0.84)),
   sight('summit', '🏔️', 'Muffin Top', 'Higher than everything else.', 40, onWay('Summit Track', 0.97)),
   sight(
     'airport',

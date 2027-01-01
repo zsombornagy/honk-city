@@ -137,7 +137,7 @@ GitHub Actions publishes only `dist/` to GitHub Pages.
 **Why.** The first version stretched one recording over four times its pitch and hid a buzzer under it. A measurement showed that the
 free recordings are almost only a hum below 80 Hz, which small speakers cannot play. A model has every
 engine speed, answers to the gas pedal, gives each car a voice from nine numbers, and can cough when it is damaged.
-**Instead of** many recordings at fixed speeds that fade into each other: good ones cost money, 22 cars would be a big
+**Instead of** many recordings at fixed speeds that fade into each other: good ones cost money, 25 cars would be a big
 download, and damage would need more of them.
 **Costs.** Tuning by ear and by looking at spectra. Without audio worklets the engine is silent.
 
@@ -268,7 +268,7 @@ Place, size and direction are real, walls and colours are not.
 ## 36. The garage paints its own pictures of the cars
 
 `src/game/portraits.ts` draws each car once with the graphics card of the game and turns the result into a small picture.
-**Why.** With twenty-two cars a name and a joke are not enough to choose. The pictures are always right: a new car has one without
+**Why.** With twenty-five cars a name and a joke are not enough to choose. The pictures are always right: a new car has one without
 any work, and it changes with the paint.
 **Instead of** picture files, which somebody has to make again after every change, or cars that turn in the menu, which would
 keep the graphics card busy while the game rests.
@@ -436,3 +436,17 @@ The picture of a job is painted in its ring, a ring fills up where the car stand
 of a chase was a riddle: it went up and down, and nobody knew what it was about. Whoever drives looks at the road, so that is where it has to be told.
 **Instead of** more words in the box at the top. Nobody reads with three police cars behind them.
 **Costs.** From far away one sees which job it is only on the map; the beam only says that there is something. From the driver's seat the road around the car is out of sight, hence the red edge.
+
+## 52. The highway is a ring in the sea, in one direction
+
+**Why.** To drive very fast one needs kilometres without a crossing, without a tight bend, and without anybody who comes the other way. On the island there is no such place. A ring never ends, so nobody has to turn
+around, and one sees the whole island from it.
+**Instead of** a straight road to a new island. One has to come back the same way, and the map would become twice as wide for one line.
+**One direction**, because at 300 km/h nobody can avoid somebody who comes towards them, and because every exit is then a simple turn to the right.
+**Costs.** From one exit to the one before it is a trip around the island. Whoever turns around meets everybody else: it is not forbidden, and the arrows avoid it.
+
+## 53. 300 km/h is possible, but not everywhere
+
+**Why.** A number that one reaches in every street is not exciting. The fastest car needs 1.4 km of full gas, and only the highway has that.
+**How.** The air holds everybody back with the square of the speed, so the last 20 km/h take as long as the first 250. The wheel gets calmer at speed, which also changed the six cars that could do more than 150 km/h before.
+**Costs.** Somebody who buys the dearest car and stays in the city does not notice much of it.

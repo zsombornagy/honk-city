@@ -39,14 +39,16 @@ feedback: browsers do not offer it for wheels.
 ## Things to do
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
-parcels, eggs that break, and hikers who got lost. There are also seven races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 53 goals. *Menu → Things to do* lists them and shows the way.
+parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
+end of a jump, stars in hidden places, and 55 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
   villages. Places that you found are on the map (`M`), and one click takes you there. A pin on any road
   shows the way to it.
 
+- **The Whoosh Ring** is a highway of 10.8 km around the whole island, out in the sea: four lanes, one direction, long bridges. Three cars are built for
+  it, and one of them reaches 300 km/h, if the road ahead is long enough.
 - **The airport** lies south of Tootopolis. Stop in the ring there and you sit in a red plane: gas is up, brake is down. Golden
   rings in the sky lead once around the island. [How it flies](docs/driving.md#the-plane).
 - **The Kettle Express** steams around the island and stops at six stations. Stop in the ring beside one and you drive it:
@@ -105,7 +107,7 @@ Seven ideas worth a look:
   light (`src/graphics/lamplight.ts`), waves, 15,000 tufts of grass that travel with the camera, and rooms
   behind the windows that are only imagined (`src/graphics/rooms.ts`). Slow computers drop the costly parts by themselves.
 - **Engines without recordings.** Cylinders fire into an exhaust pipe, sample by sample (`src/audio/engineModel.ts`), so
-  the 22 cars sound different, react to the gas pedal, and cough when they are damaged.
+  the 25 cars sound different, react to the gas pedal, and cough when they are damaged.
 - **A robot test driver.** `npm run playtest` finishes the jobs of the city in the real game (`npm run island` does those
   of the island), then a pretend wheel with a
   separate gear stick goes through the setup screen and drives off with it.

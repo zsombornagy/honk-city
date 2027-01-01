@@ -33,13 +33,21 @@ function inCity(id: string, name: string, start: Crossing, gates: Crossing[], la
   } satisfies Course;
 }
 /** A course on roads of the island, one after the other. A minus before the name drives a road from its end. */
-function onIsland(id: string, name: string, about: string, roads: string[], speeds: Course['speeds'], rounds = 1) {
+function onIsland(
+  id: string,
+  name: string,
+  about: string,
+  roads: string[],
+  speeds: Course['speeds'],
+  rounds = 1,
+  every = GATE_EVERY,
+) {
   const gates: Spot[] = [];
   let start: Spot | undefined;
   for (const way of Array.from({ length: rounds }, () => roads).flat()) {
     const back = way.startsWith('-'),
       road = back ? way.slice(1) : way,
-      count = Math.max(2, Math.round(wayByName(road).length / GATE_EVERY)),
+      count = Math.max(2, Math.round(wayByName(road).length / every)),
       at = (part: number, aside?: number) => ({
         ...onWay(road, back ? 1 - part : part, { back, aside }),
         label: name,
@@ -134,6 +142,16 @@ const ofHonkCity = (): Course[] => [
       'Tower Road',
     ],
     [21, 17, 12],
+  ),
+  onIsland(
+    'whoosh',
+    'Whoosh!',
+    'Once around the whole island on the highway. Bring the fastest car that you have.',
+    ['South Bridge', 'Whoosh Ring Bay', 'Whoosh Ring North', 'Whoosh Ring East', 'Whoosh Ring South'],
+    // Gold is for a car that was built for the highway.
+    [55, 42, 29],
+    1,
+    470,
   ),
 ];
 /** The races on this map. Their ids are in the saves. */

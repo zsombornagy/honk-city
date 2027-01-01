@@ -37,6 +37,8 @@ An arcade car in about 160 lines instead of a physics library:
   `PlayerCar.drive` calls `outOfTheGround()` before it measures a step, or the way back would count as movement and the picture would tremble.
 - The ground is a function `height(x, z, y)`; `y` tells a bridge from what is below it. Ramps are heights in it. A car takes off when the ground falls away faster than
   gravity pulls. Kerbs are too steep to count as ramps.
+- **The air** takes more the faster one is (`AIR`), and a car with a good shape less of it (`air` in its `CarSpec`): that, and not only a strong engine, makes 300 km/h possible, after
+  1.4 km of full gas. Above 150 km/h the same turn of the wheel does less and less (`CALM`). Before, a tenth of it was already all that the tyres can hold.
 - **A river is a ford** (`ford` in `src/world/plan/nature.ts`). Its bed is 3 m deep to look at, but wheels find firm gravel 55 cm under the water (`GRAVEL`), so every car gets through:
   slowly, because water holds back the more the faster one is (`WADES`). Below a bridge it stays deep (`Land.shallow`): there are two metres up to the deck, and no car fits. The lake, ponds and the sea are deep, and there one still swims. The plane does not land on either.
 - **A landing takes speed.** What goes straight into a slope is gone, and only what goes along it is left (`KEEPS`, `GAINS`). For a moment afterwards the

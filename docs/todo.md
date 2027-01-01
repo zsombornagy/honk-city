@@ -4,14 +4,6 @@ What was noticed while playing, and what an outside look at all pictures found, 
 release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits. What is released
 tells about itself in the news, and its group goes away here some versions later. Ideas without a date are in [future-plans.md](future-plans.md).
 
-## 2.17.3 · Cops and robbers your way (released)
-
-- [x] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
-- [x] The others are asked, and can say yes or no, before a game begins.
-- [x] Extra police cars that the computer drives can help the police.
-- [x] In a room with others the menu does not stop the world.
-- [x] Code review, checks, release.
-
 ## 2.18.0 · Real police cars (released)
 
 - [x] Police cars drive like cars and do not float like a kite: with the physics of the player’s car, and an officer at the wheel.
@@ -33,14 +25,15 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.20.0 · A very long highway, and cars for it
 
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
-  with the same browser engine; waits for an answer from the Mac.)
-- [~] A ring of about 10 km around the whole island, one way, partly on bridges over the sea, with bends that one can take at 300 km/h.
-- [ ] New cars that are much faster: some reach 300 km/h with a long run-up on the highway.
-- [ ] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
+- [x] A ring of about 10 km around the whole island, one way, partly on bridges over the sea, with bends that one can take at 300 km/h.
+- [x] New cars that are much faster: some reach 300 km/h with a long run-up on the highway.
+- [x] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
+- [~] Code review, checks, release.
 
 ## 2.20.1 · Clearer menus and boxes (from the review)
 
+- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
+  with the same browser engine; waits for an answer from the Mac.)
 - [ ] The menu for a chase shows the chosen time without scrolling, on phones too.
 - [ ] Choosing the job that is already going on offers to go on with it.
 - [ ] The number of the room stays in sight while others join.
