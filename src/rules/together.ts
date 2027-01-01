@@ -228,6 +228,11 @@ export class Match {
       this.stop();
     }
   }
+  /** With the ball: everybody who is left plays for the same team, and no car of the computer for the other one. */
+  private get noOpponents() {
+    const { game, teams, players, rules } = this.state;
+    return game === 'ball' && !rules[1] && new Set(players.map((id) => teamOf(teams, id))).size < 2;
+  }
   get ended() {
     return this.state.phase === 'ended';
   }
@@ -260,7 +265,7 @@ export class Match {
     // Before anything else: who is through may have left already, and the race may be decided by that.
     if (racing) this.race(dt, all);
     // Nobody plays alone. A result is still shown, but there is no next round.
-    if (here.length < 2 && state.phase !== 'over') {
+    if ((here.length < 2 || this.noOpponents) && state.phase !== 'over') {
       if (racing && state.list.length) this.raceOver();
       else this.stop();
       return;

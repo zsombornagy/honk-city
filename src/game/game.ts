@@ -213,7 +213,11 @@ export class Game implements GameContext {
     this.ball = new StadiumBall(this, this.player, {
       cars: () => this.together.kickers,
       leads: () => this.together.leads,
-      score: () => (this.together.match.state?.game === 'ball' ? this.together.match.state.score : undefined),
+      match: () => {
+        const { state } = this.together.match;
+        if (state?.game !== 'ball') return undefined;
+        return { id: state.id, counts: state.phase === 'ready' || state.phase === 'run' };
+      },
       waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
       tell: (message) => this.together.tell(message),
     });

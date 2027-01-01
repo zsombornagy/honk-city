@@ -14,8 +14,8 @@ export interface BallWorld {
   leads(): boolean;
   /** The ball waits in the middle for the kick-off. */
   waits(): boolean;
-  /** Goals of both teams in the game that is going on, if there is one. */
-  score(): readonly number[] | undefined;
+  /** The game with the ball, if there is one: its number, and whether goals count now. */
+  match(): { id: number; counts: boolean } | undefined;
   tell(message: BallMessage): void;
 }
 const STEP = 1 / 120;
@@ -57,6 +57,8 @@ export class StadiumBall {
   readonly mesh: THREE.Mesh;
   /** Goals of both teams since the game was opened. */
   goals: [number, number] = [0, 0];
+  /** All goals when the game with this number began. */
+  private base = { id: -1, goals: [0, 0] };
   private readonly ball = new Ball();
   private time = 0;
   private cheers = 0;
@@ -95,6 +97,8 @@ export class StadiumBall {
       others = world.cars().filter((c) => this.near(c)),
       own = this.watched && !player.ride ? player.outline : undefined;
     this.quiet -= dt;
+    const match = world.match();
+    if (match?.counts && match.id !== this.base.id) this.base = { id: match.id, goals: [...this.goals] };
     if (world.waits()) {
       ball.reset();
       this.cheers = 0;
@@ -138,21 +142,28 @@ export class StadiumBall {
     this.quiet = 0.12;
     this.game.sound.thump(Math.min(1, speed / 22) * (1 - far / 90));
   }
-  /** "2 : 1". The referee counts a goal a moment later, so this one is added. */
-  private score(team: 0 | 1) {
-    const [a, b] = this.world.score()?.map((n, i) => n + Number(i === team)) ?? this.goals;
+  /**
+   * "2 : 1" for the game that is going on, or for everything that was ever shot. From the own count: the word of the referee may come before or after the goal.
+   * While somebody is asked or the result is shown a goal is fun, but it has no score.
+   */
+  private get score() {
+    const { goals, base } = this,
+      match = this.world.match();
+    if (match && !match.counts) return '';
+    const [a, b] = match ? goals.map((n, i) => n - base.goals[i]) : goals;
     return `${a} : ${b}`;
   }
   /** Into a room: what was before does not count. */
   meet() {
     this.from = undefined;
+    this.base.id = -1;
   }
   private goal(team: 0 | 1) {
     const { save, sound, hud } = this.game;
     if (!this.watched) return;
     sound.fanfare();
     sound.cheer();
-    hud.toast(`⚽ GOAL for ${TEAMS[team].name}! ${TEAMS[team].icon}`, this.score(team), true, 2.5);
+    hud.toast(`⚽ GOAL for ${TEAMS[team].name}! ${TEAMS[team].icon}`, this.score, true, 2.5);
     save.stats.goals++;
     this.game.store();
   }

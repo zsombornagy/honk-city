@@ -648,6 +648,13 @@ const tests = {
         await until(`${n} goals`, async () => (await b.match())?.score[0] === n, 6);
       }
       await until('the end', async () => (await b.match())?.phase === 'over', 6);
+      // Somebody goes on shooting while the result is shown: that is no goal of this game.
+      await a.ask(() => {
+        for (const t of document.querySelectorAll('.toast')) t.remove();
+        Object.assign(window.bench.game.ball.state, { x: 840, y: 10.7, z: -298, vx: 24, vy: 0, vz: 0 });
+      });
+      await until('the goal after the end', async () => (await a.toasts()).some((t) => /GOAL/.test(t)), 6);
+      assert.ok(!(await a.toasts()).some((t) => /GOAL.*\d : \d/.test(t)), 'it says a score');
       await wait(0.3);
       const more = [(await a.money()) - money[0], (await b.money()) - money[1]].sort((x, y) => x - y);
       assert.deepEqual(more, [0, 25]);

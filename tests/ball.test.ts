@@ -291,6 +291,15 @@ describe('the game with the ball', () => {
     look(2.5);
     expect([1, 2].map((id) => prize(match.state, id))).toEqual([0, 25]);
   });
+  it('ends when the whole other team has left, but not when the computer plays for it', () => {
+    for (const fill of [0, 1]) {
+      const { match, there, look } = game([0, 1, 2]);
+      match.state.rules[1] = fill;
+      there.delete(1);
+      look(0.3);
+      expect(match.ended, `${fill}`).toBe(!fill);
+    }
+  });
   it('goes on when one leaves, ends when nobody is left to play against, and does not go on for ever', () => {
     const { match, there, look } = game([0, 1, 2]);
     there.delete(2);
