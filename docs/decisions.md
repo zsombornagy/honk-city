@@ -532,3 +532,13 @@ In the tuning shop the own car wears a part as soon as somebody comes to it, wit
 **How.** The car stays large beside the shelves, with the four things that change the most. The buttons are small pictures of the own car. Each is painted only when somebody has it in sight, and what one looks at comes first (`Portraits`).
 **A mouse that only lies there says nothing,** or the large car would show another part than the one that is chosen with the keys.
 **On a phone** there is no place for a large car. There the buttons say what is good and bad, and a tap opens the page of the part.
+
+## 62. Deep water is slow water
+
+Beyond the shallows the firm ground goes down bit by bit, and the deeper a car is, the slower. Only when the water is over the roof the rescue comes.
+**Why.** Before, there were 28 metres to play in, and then the car was taken away in a moment. Players wanted to get further, and to feel that it is deep.
+**How.** `seaDepth` and `bedDepth` (`src/world/plan/island/shape.ts`) say how deep the ground is, and `CarPhysics.sunk` how much of the car is under water. What holds it back grows with the square of the speed, so that everybody always gets away again: a test drives
+every car into the deep and out of it.
+**High cars get further** (`drownsAt`), and stilts are good for something.
+**In the middle of a strait it is always too deep,** however narrow or wide it is. Otherwise nobody would need the bridges.
+**Costs.** The bed that one sees is much deeper than the one that wheels feel. In dark water nobody notices.

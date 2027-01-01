@@ -222,10 +222,11 @@ Said by a player: the shop is a lot of text on many buttons, and one has to open
 
 Said by players: one should get much further through water, and much slower where it is deep.
 
-- [~] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
-- [ ] One sees and hears it: a bow wave, the engine gurgles, bubbles. Cars for rough ground get further.
-- [ ] The same in the sea, in the lake and in the river, and for police and friends.
-- [ ] Code review, checks, release.
+- [x] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
+- [x] One sees it: a bow wave and bubbles. Cars for rough ground and those on stilts get further.
+- [x] The same in the sea and in the lake. The river stays shallow, and the police turn around: they have a boat.
+- [~] Code review, all browser tests.
+- [ ] Release.
 
 ## 2.26.7 · One place for all games
 

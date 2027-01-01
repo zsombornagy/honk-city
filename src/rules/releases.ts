@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.6',
+    date: '2027-01-01',
+    title: 'Into the deep',
+    news: [
+      {
+        icon: '🌊',
+        text: 'You can drive much further into the sea and the lake. The deeper it is, the slower your car.',
+      },
+      { icon: '🤿', text: 'Only when the water is over the roof somebody comes to your rescue.' },
+      { icon: '🚙', text: 'High cars get further out, and so does a car on stilts from the tuning shop.' },
+    ],
+  },
+  {
     version: '2.26.5',
     date: '2027-01-01',
     title: 'A shop to look at',

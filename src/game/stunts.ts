@@ -119,7 +119,7 @@ export class Stunts {
     this.air += dt * 9 * c.sunk;
     for (; this.air > 1; this.air--) {
       const a = Math.random() * 6.28;
-      this.game.effects.puffs.add(c.x + Math.sin(a) * 1.1, c.y + c.depth, c.z + Math.cos(a) * 1.5, 0.35, STEAM, 1.3);
+      this.game.effects.puffs.add(c.x + Math.sin(a) * 1.1, c.y + c.depth, c.z + Math.cos(a) * 1.5, 0.19, STEAM, 1.3);
     }
   }
   private soap = 0;
