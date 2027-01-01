@@ -716,7 +716,10 @@ const rest = await page.evaluate(async () => {
     await wait(ms);
     return [bench.render.frames - a, Number((bench.time - t).toFixed(2))];
   };
-  const log = { driving: await count(700) };
+  // Until ten pictures have come. How long that takes says nothing about the game when other tests run beside this one.
+  const first = bench.render.frames;
+  for (let i = 0; i < 300 && bench.render.frames - first <= 10; i++) await wait(50);
+  const log = { driving: [bench.render.frames - first] };
   bench.pause();
   await wait(200);
   log.paused = await count(1500);
@@ -737,7 +740,8 @@ await page.keyboard.press('Enter');
 rest.again = await page.evaluate(async () => {
   const bench = window.bench,
     a = bench.render.frames;
-  await new Promise((r) => setTimeout(r, 600));
+  for (let i = 0; i < 300 && (bench.render.frames - a <= 10 || bench.audioState !== 'running'); i++)
+    await new Promise((r) => setTimeout(r, 50));
   return [bench.playing, bench.render.frames - a, bench.audioState];
 });
 say('pause', JSON.stringify(rest));

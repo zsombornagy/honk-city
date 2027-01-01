@@ -5,7 +5,10 @@ import { createServer } from 'vite';
 
 /** Starts a dev server. It does not watch the files, so an edit during a test cannot reload the game. */
 export async function serve() {
-  const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' });
+  const server = await createServer({
+    server: { port: 0, hmr: false, watch: null, forwardConsole: false },
+    logLevel: 'error',
+  });
   await server.listen();
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }

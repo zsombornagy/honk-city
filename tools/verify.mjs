@@ -6,7 +6,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { build } from 'vite';
 import { serve } from './browser.mjs';
 
 /** The longest ones first, so that none of them is left over at the end. */
@@ -61,8 +60,12 @@ async function run(name) {
   for (const line of lines.slice(0, 8)) console.log(`       ${line.slice(0, 200)}`);
 }
 if (chosen(TOOLS).includes('loading')) {
-  // It looks at the finished build, and that should be the one of today.
-  await build({ logLevel: 'error' });
+  // It looks at the finished build, and that should be the one of today. In a process of its own: after a build Vite believes that everything is finished, and the server
+  // below would hide the test bench.
+  const code = await new Promise((done) =>
+    spawn('npx', ['vite', 'build', '--logLevel', 'error'], { stdio: 'inherit' }).on('close', done),
+  );
+  if (code !== 0) process.exit(1);
 }
 // One server for all: several that start together would rebuild the same cache at the same time.
 const server = await serve(),
