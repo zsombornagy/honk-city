@@ -126,7 +126,8 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] The menu of the room gets a page for games, because there are more than fit beside each other.
 - [x] Documents and news.
 - [x] Code review: 9 findings.
-- [~] Fix them, each with a test, then all browser tests and pictures.
+- [x] All 9 fixed.
+- [~] All browser tests again, a last look of the review, and pictures.
 - [ ] Release.
 
 ## 2.25.0 · The tuning shop

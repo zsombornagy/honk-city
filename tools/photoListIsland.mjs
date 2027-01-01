@@ -489,6 +489,24 @@ export const ISLAND_GROUPS = [
     ],
   },
   {
+    name: 'The Rumble Bowl, the stadium',
+    scenes: [
+      {
+        photos: {
+          stadium_gate: view('The gate of the stadium', [810, 4, -232], [810, 4, -270], 60),
+          stadium_above: view('The stadium from above', [752, 52, -222], [812, 0, -300], 55),
+        },
+      },
+      {
+        set: (bench) => {
+          bench.place(786, -300, Math.PI / 2, 8);
+          bench.run(0.8, () => ({ gas: 0.6 }), false);
+        },
+        photos: { stadium_ball: { title: 'A ball as large as a car' } },
+      },
+    ],
+  },
+  {
     name: 'The Kettle Express',
     scenes: [
       {
