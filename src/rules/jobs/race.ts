@@ -13,7 +13,7 @@ export const race = (course: Course): JobDefinition => ({
   about: course.about,
   color: 0xffffff,
   course,
-  gateRadius: 9,
+  gateRadius: course.gateRadius ?? 9,
   startsAt: () => course.start,
   plan({ addSpot }) {
     for (const gate of course.gates) addSpot('through', gate);

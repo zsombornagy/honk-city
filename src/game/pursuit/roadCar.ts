@@ -1,7 +1,7 @@
 import type { CarInput } from '../../core/controls';
-import { clamp, lerp, wrapAngle } from '../../core/math';
+import { clamp, wrapAngle } from '../../core/math';
 import { CarMesh } from '../../vehicles/carMesh';
-import { CarPhysics } from '../../vehicles/carPhysics';
+import { CarPhysics, steerLock } from '../../vehicles/carPhysics';
 import { type CarId, type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Colliders } from '../../world/colliders';
 import type { Driver } from '../../world/driver';
@@ -201,7 +201,7 @@ export class RoadCar {
       most = Math.max(4.5, Math.sqrt(CAREFUL * grip * radius)),
       goal = Math.min(want, Math.abs(turn) > 1.2 ? Math.min(most, 6) : most),
       // The physics turns the wheels less at speed: so far they can go now.
-      lock = lerp(0.62, 0.1, clamp(Math.abs(v) / 42, 0, 1)),
+      lock = steerLock(v),
       rate = clamp(turn * 3.4, -2.6, 2.6),
       angle = Math.atan((rate * length * 0.62) / Math.max(2.5, Math.abs(v))),
       steer = clamp(-angle / lock, -1, 1);

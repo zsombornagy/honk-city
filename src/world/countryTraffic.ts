@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math';
 import { ALONE, type Company, Driver, type Reckless, type TrafficContact } from './driver';
 import type { MovingBody } from './motion';
-import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind } from './plan';
+import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind, THIRD_LANE } from './plan';
 
 /** Cars appear and disappear this far from the player: near by only behind the back of the driver, and ahead where they are a dot. */
 const APPEAR = [170, 345],
@@ -52,6 +52,15 @@ function nearest(all: readonly Point[], { x, z }: Point): number {
   return best;
 }
 
+/** The right lane, the one beside it, and now and then the next one. The left lane is for those who are really fast. */
+const LANES = [
+  [THIRD_LANE * 3, 0.8],
+  [THIRD_LANE, 0.95],
+  [THIRD_LANE * 3, 0.86],
+  [-THIRD_LANE, 1.1],
+  [THIRD_LANE, 1],
+] as const;
+
 class CountryDriver extends Driver {
   edge!: Edge;
   /** 1 from `edge.a` to `edge.b`, -1 back. */
@@ -61,6 +70,14 @@ class CountryDriver extends Driver {
   parked = true;
   /** Which one it is in the line in front of a barrier. 0 is in no line. */
   queue = 0;
+  /** On the highway: metres from the middle to the lane of this driver, and how much of the speed there is enough for them. Further to the left one is faster. */
+  readonly highwayLane: number;
+  readonly hurry: number;
+
+  constructor(number: number) {
+    super(number);
+    [this.highwayLane, this.hurry] = LANES[number % LANES.length];
+  }
 }
 
 /** Drivers on the free roads outside of the city. There are only a few: they are always where the player is. */
@@ -168,14 +185,17 @@ export class CountryTraffic {
     const { x, y, z, dx, dz } = NETWORK.along(d.edge, clamp(d.s + ahead * d.way, 0, d.edge.length)),
       fx = dx * d.way,
       fz = dz * d.way,
-      { lane } = d.edge;
+      lane = d.edge.road!.kind === 'highway' ? d.highwayLane : d.edge.lane;
     return { x: x - fz * lane, y, z: z + fx * lane, dx: fx, dz: fz };
   }
   /** At a junction: any road that has asphalt, but not the way back. */
   private turnOff(d: CountryDriver) {
-    const node: Node = d.way > 0 ? d.edge.b : d.edge.a,
-      // Not into a one-way street from its end
-      roads = node.edges.filter((e) => e !== d.edge && hasTraffic(e) && !(e.road!.oneWay && e.a !== node));
+    const node: Node = d.way > 0 ? d.edge.b : d.edge.a;
+    // Not into a one-way street from its end
+    let roads = node.edges.filter((e) => e !== d.edge && hasTraffic(e) && !(e.road!.oneWay && e.a !== node));
+    // Whoever is on the highway stays there: at that speed nobody takes an exit.
+    const on = d.edge.road!.kind === 'highway' ? roads.filter((e) => e.road!.kind === 'highway') : [];
+    if (on.length) roads = on;
     // The city has drivers of its own, and at the end of a road one turns around.
     if (!roads.length || node.crossing) {
       // Nobody turns around on a motorway: at the edge of the map the car is gone.
@@ -247,8 +267,15 @@ export class CountryTraffic {
     const turn = d.steer(this.lane(d, 6 + d.speed * 0.35), dt),
       later = this.lane(d, 10 + d.speed * 1.5),
       bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),
-      fast = FAST[d.edge.road!.kind] ?? 6;
-    let want = Math.min(fast, left < 22 ? 7 : Infinity, 5 + 9.5 / (1 + bend * 2.5) - Math.abs(turn) * 4);
+      fast = (FAST[d.edge.road!.kind] ?? 6) * (d.edge.road!.kind === 'highway' ? d.hurry : 1);
+    const highway = d.edge.road!.kind === 'highway',
+      // On a straight road as fast as it allows, in a bend slower. Nobody leaves the highway, so nobody brakes for its exits.
+      straight = Math.max(14.5, fast);
+    let want = Math.min(
+      fast,
+      left < 22 && !highway ? 7 : Infinity,
+      5 + (straight - 5) / (1 + bend * 2.5) - Math.abs(turn) * 4,
+    );
     want = Math.max(2.5, want);
     want = Math.min(want, d.behindAll(car, 6.5));
     for (const o of reckless) want = Math.min(want, d.behind(o, 9));

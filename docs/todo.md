@@ -30,7 +30,12 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.
 - [~] Code review, checks, release.
 
-## 2.20.1 · Clearer menus and boxes (from the review)
+## 2.20.1 · Near misses
+
+- [ ] Coins for a near miss: to pass another car very closely and very fast, without touching it. The closer and the faster, the more, and several in a row count more and more.
+- [ ] No coins for a trick: not twice for the same car, not for a car that stands, and a crash ends the row.
+
+## 2.20.2 · Clearer menus and boxes (from the review)
 
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)

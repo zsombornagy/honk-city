@@ -44,8 +44,12 @@ interface Place {
 
 /** Turning around costs so many metres when a way is chosen. */
 const TURNING = 50;
-/** Driving the wrong way counts as so many times the distance: only when there is no other way. */
-const WRONG_WAY = 8;
+/** Driving the wrong way counts as so many times the distance: only when there is no other way. On the highway not even then: once around the island is better. */
+const WRONG_WAY = 8,
+  NEVER = 2000;
+const against = ({ road }: Edge) => (road?.oneWay ? (road.kind === 'highway' ? NEVER : WRONG_WAY) : 1);
+/** From the middle of the highway to the middle of the third of its four lanes. Painted lines are at 0 and 4.3 m. */
+export const THIRD_LANE = 2.15;
 
 class Network {
   readonly nodes = new Map<string, Node>();
@@ -88,7 +92,7 @@ class Network {
         points: road.points,
         length: road.length,
         half: road.half,
-        lane: road.half * (LANE / ROAD_HALF),
+        lane: road.kind === 'highway' ? THIRD_LANE : road.half * (LANE / ROAD_HALF),
         name: road.name,
         road,
       });
@@ -149,11 +153,9 @@ class Network {
       last = new Map<Node, Edge | undefined>(),
       done = new Set<Node>();
     const direct =
-      from.edge === to.edge
-        ? Math.abs(from.s - to.s) * (from.edge.road?.oneWay && to.s < from.s ? WRONG_WAY : 1)
-        : Infinity;
+      from.edge === to.edge ? Math.abs(from.s - to.s) * (to.s < from.s ? against(from.edge) : 1) : Infinity;
     for (const [node, way] of [
-      [from.edge.a, from.s * (from.edge.road?.oneWay ? WRONG_WAY : 1)],
+      [from.edge.a, from.s * against(from.edge)],
       [from.edge.b, from.edge.length - from.s],
     ] as const) {
       let c = way;
@@ -169,7 +171,7 @@ class Network {
     const ends = new Map<Node, number>();
     for (const [node, way] of [
       [to.edge.a, to.s],
-      [to.edge.b, (to.edge.length - to.s) * (to.edge.road?.oneWay ? WRONG_WAY : 1)],
+      [to.edge.b, (to.edge.length - to.s) * against(to.edge)],
     ] as const)
       ends.set(node, Math.min(way, ends.get(node) ?? Infinity));
     let best = direct,
@@ -191,7 +193,7 @@ class Network {
       }
       for (const e of here.edges) {
         const next = e.a === here ? e.b : e.a,
-          c = least + e.length * (e.road?.oneWay && e.b === here ? WRONG_WAY : 1);
+          c = least + e.length * (e.b === here ? against(e) : 1);
         if (c >= (cost.get(next) ?? Infinity)) continue;
         cost.set(next, c);
         last.set(next, e);

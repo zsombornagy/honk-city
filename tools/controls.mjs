@@ -155,7 +155,7 @@ await check('the garage stays where it is when something is chosen', async () =>
     bench.changeCar('bean');
     // Just enough for the dearest car: all the others that are not bought yet cannot be pressed afterwards.
     const money = bench.save.money;
-    bench.save.money = 1200;
+    bench.save.money = 2200;
     bench.openGarage();
     [...document.querySelectorAll('.card')].at(-1).click();
     log.bought = document.activeElement.textContent.includes('Night Comet');

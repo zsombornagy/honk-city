@@ -72,7 +72,7 @@ export {
   WORLD,
   wildHeight,
 } from './nature';
-export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, type WayPoint } from './network';
+export { type Edge, inTownTraffic, NETWORK, type Node, pathLength, route, THIRD_LANE, type WayPoint } from './network';
 export type { PlaceMap } from './place/format';
 export { inVillage } from './place/village';
 export {

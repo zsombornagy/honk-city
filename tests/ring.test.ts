@@ -1,7 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { Group } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS, carSpec } from '../src/vehicles/catalog';
-import { land, makeGround, makeLayout, NETWORK, route } from '../src/world/plan';
+import { CountryTraffic } from '../src/world/countryTraffic';
+import type { Driver } from '../src/world/driver';
+import { land, makeGround, makeLayout, NETWORK, PLACES, route } from '../src/world/plan';
+
+// Painting a car needs a browser, driving it does not.
+vi.mock('../src/vehicles/carMesh', () => ({
+  CarMesh: class {
+    root = new Group();
+    body = new Group();
+    constructor(readonly spec: unknown) {}
+    repair() {}
+    update() {}
+  },
+}));
 
 const ring = ['East', 'South', 'Bay', 'North'].map(
     (name) => land.roads.roads.find((r) => r.name === `Whoosh Ring ${name}`)!,
@@ -70,6 +84,84 @@ describe('the highway around the island', () => {
       [middle, { x: 0, z: 100 }],
     ])
       expect(route(from, to, { x: 0, z: 1 }).length).toBeGreaterThan(5);
+  });
+});
+
+describe('who drives there', () => {
+  const highway = NETWORK.edges.filter((e) => e.road?.kind === 'highway');
+  it('finds the place on the map in every lane', () => {
+    const place = PLACES.find((p) => p.id === 'ring')!;
+    for (const lane of [-6.45, -2.15, 2.15, 6.45]) {
+      const near = Math.min(
+        ...highway.flatMap((e) =>
+          e.points.map(({ s }) => {
+            const { x, z, dx, dz } = NETWORK.along(e, s);
+            return Math.hypot(x - dz * lane - place.x, z + dx * lane - place.z);
+          }),
+        ),
+      );
+      expect(near, `${lane}`).toBeLessThan(place.reach - 10);
+    }
+  });
+  it('is never sent against the traffic, not even just behind an exit', () => {
+    for (const [edge, to] of highway.map((e, i) => [e, highway[(i + 2) % 4].points[60]] as const))
+      for (const s of [25, 120, 800]) {
+        const at = NETWORK.along(edge, s),
+          // The exit that was missed: the road that ends at the beginning of this piece
+          exit = land.roads.roads.find((r) => r.to === edge.a.id && r.kind === 'road')!.points[3];
+        for (const goal of [to, exit]) {
+          const [, a, b] = route(at, goal, { x: at.dx, z: at.dz }),
+            next = b && Math.hypot(a.x - at.x, a.z - at.z) < 3 ? b : a,
+            ahead = (next.x - at.x) * at.dx + (next.z - at.z) * at.dz;
+          expect(ahead, `${edge.name} ${s} m behind the exit`).toBeGreaterThan(0);
+        }
+      }
+  });
+  it('has traffic in the middle of its lanes, fast, and a free lane beside it', () => {
+    const traffic = new CountryTraffic(5),
+      list = (traffic as unknown as { list: (Driver & Record<string, unknown>)[] }).list,
+      [edge] = highway.filter((e) => e.length > 4000);
+    list.forEach((d, i) => {
+      const at = NETWORK.along(edge, 400 + i * 60);
+      Object.assign(d, { edge, way: 1, s: 400 + i * 60, parked: false, speed: 12 });
+      Object.assign(d, { x: at.x - at.dz * 4, y: at.y, z: at.z + at.dx * 4, yaw: Math.atan2(at.dx, at.dz) });
+    });
+    const offs = new Set<string>();
+    for (let t = 0; t < 30; t += 0.05) {
+      const { x, y, z } = list[0];
+      traffic.update(0.05, t, { x: x + 80, y, z, vx: 0, vz: 0, r: 1 });
+      if (t < 12) continue;
+      for (const d of list.filter((d) => !d.parked)) {
+        const p = NETWORK.along(d.edge as (typeof highway)[0], d.s as number),
+          off = -(d.x - p.x) * p.dz + (d.z - p.z) * p.dx,
+          lane = [-6.45, -2.15, 2.15, 6.45].reduce((a, b) => (Math.abs(b - off) < Math.abs(a - off) ? b : a));
+        expect(Math.abs(off - lane), `${off.toFixed(1)}`).toBeLessThan(1);
+        expect(lane).not.toBe(-6.45);
+        offs.add(`${lane}`);
+      }
+    }
+    expect(offs.size).toBeGreaterThan(1);
+    // 80 km/h at least, and nobody slows down for an exit that they do not take
+    const there = list.filter((d) => !d.parked);
+    expect(there.length).toBeGreaterThan(2);
+    expect(Math.min(...there.map((d) => d.speed))).toBeGreaterThan(22);
+  });
+  it('leaves the jump on the south beach as it was, for every car', () => {
+    for (const spec of CAR_SPECS) {
+      const car = new CarPhysics(spec, ground);
+      car.place(20, 244, -Math.PI / 2);
+      car.vx = -18;
+      let high = 0;
+      for (let i = 0; i < 240 && car.x > -40; i++) {
+        car.step(
+          { steer: 0, gas: 1, brake: 0, clutch: 0, handbrake: false, shiftUp: false, shiftDown: false },
+          1 / 120,
+        );
+        high = Math.max(high, car.y);
+        expect(car.bumped, spec.id).toBe(0);
+      }
+      expect(high, spec.id).toBeGreaterThan(1.5);
+    }
   });
 });
 

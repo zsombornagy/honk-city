@@ -15,6 +15,8 @@ export interface Course {
   /** Ends where it starts. */
   lap: boolean;
   speeds: [number, number, number];
+  /** Metres from the middle of a gate to its edge, if not as usual. */
+  gateRadius?: number;
 }
 
 /** Metres between two gates on the island. */
@@ -143,16 +145,20 @@ const ofHonkCity = (): Course[] => [
     ],
     [21, 17, 12],
   ),
-  onIsland(
-    'whoosh',
-    'Whoosh!',
-    'Once around the whole island on the highway. Bring the fastest car that you have.',
-    ['South Bridge', 'Whoosh Ring Bay', 'Whoosh Ring North', 'Whoosh Ring East', 'Whoosh Ring South'],
-    // Gold is for a car that was built for the highway.
-    [55, 42, 29],
-    1,
-    470,
-  ),
+  {
+    ...onIsland(
+      'whoosh',
+      'Whoosh!',
+      'Once around the whole island on the highway. Bring the fastest car that you have.',
+      ['South Bridge', 'Whoosh Ring Bay', 'Whoosh Ring North', 'Whoosh Ring East', 'Whoosh Ring South'],
+      // Gold is for a car that was built for the highway.
+      [55, 42, 29],
+      1,
+      470,
+    ),
+    // From one beach to the other: nobody can turn around for a gate there, and the next time it comes after ten kilometres.
+    gateRadius: 16,
+  },
 ];
 /** The races on this map. Their ids are in the saves. */
 export const COURSES: Course[] = HONK_CITY ? ofHonkCity() : placeCourses();

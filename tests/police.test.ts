@@ -115,6 +115,29 @@ describe('a police car is a car', () => {
       expect(most, `${v} m/s`).toBeLessThan(17);
     }
   });
+  it('knows how far its wheels turn, also very fast', () => {
+    for (const v of [20, 42, 66]) {
+      const c = new PoliceCar();
+      c.place(0, 0, 0);
+      c.speed = v;
+      let most = 0;
+      // A wide bend, for which there is grip enough
+      const radius = Math.max(60, (v * v) / 8);
+      go(
+        c,
+        () => {
+          const a = Math.atan2(c.z, radius - c.x) + (v * 0.5) / radius;
+          return { x: radius - Math.cos(a) * radius, z: Math.sin(a) * radius };
+        },
+        v,
+        3,
+        () => {
+          most = Math.max(most, Math.abs(Math.hypot(radius - c.x, c.z) - radius));
+        },
+      );
+      expect(most, `${v} m/s ${most.toFixed(2)}`).toBeLessThan(0.8);
+    }
+  });
   it('brakes before a corner, gets around it, and is fast again', () => {
     const c = new PoliceCar();
     c.place(0, 0, 0);

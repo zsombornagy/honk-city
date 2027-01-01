@@ -615,7 +615,7 @@ function ringPiece(from: OnRing, to: OnRing): Dot[] {
 /** Where roads come from the land, clockwise. */
 const EXITS: Record<string, OnRing> = {
   ringEast: { side: 'east', at: -90 },
-  ringCity: { side: 'south', at: 0 },
+  ringCity: { side: 'south', at: 7 },
   ringWest: { side: 'west', at: -100 },
   ringDesert: { side: 'east', at: -1330 },
 };
@@ -683,18 +683,20 @@ WAYS.push(
     ),
   ),
   {
+    // Seven metres beside the middle, because the jump on the beach needs its run-up
     name: 'South Bridge',
     kind: 'road',
     from: 'cityS',
     to: 'ringCity',
     via: [
-      [0, 262],
-      [0, 340],
-      [0, 450],
-      [0, 560],
-      [0, 618],
+      [4, 236],
+      [7, 262],
+      [7, 340],
+      [7, 450],
+      [7, 560],
+      [7, 618],
     ],
-    over: [{ kind: 'bridge', from: [0, 270], to: [0, 612], rise: 3, ramp: 120 }],
+    over: [{ kind: 'bridge', from: [7, 270], to: [7, 612], rise: 3, ramp: 120 }],
   },
   {
     name: 'Seagull Road',
