@@ -77,7 +77,9 @@ export class Body {
   frozen(parts: readonly Joint[]): THREE.BufferGeometry {
     const { mesh } = this,
       { geometry } = mesh,
-      { skinIndex, color } = geometry.attributes,
+      { skinIndex, skinWeight, color } = geometry.attributes,
+      /** The bone that holds a corner the most. */
+      boneOf = (i: number) => (skinWeight.getY(i) > skinWeight.getX(i) ? skinIndex.getY(i) : skinIndex.getX(i)),
       wanted = new Set(parts.map((p) => NAMES.indexOf(p))),
       at: number[] = [],
       colors: number[] = [],
@@ -97,7 +99,7 @@ export class Body {
     const from = geometry.index!;
     for (let i = 0; i < from.count; i += 3) {
       const face = [from.getX(i), from.getX(i + 1), from.getX(i + 2)];
-      if (face.every((c) => wanted.has(skinIndex.getX(c)))) faces.push(...face.map(keep));
+      if (face.every((c) => wanted.has(boneOf(c)))) faces.push(...face.map(keep));
     }
     const still = new THREE.BufferGeometry();
     still.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
