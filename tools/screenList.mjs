@@ -466,6 +466,14 @@ export const SCREENS = [
           pause(bench, 'Play together', 'Cops and robbers');
         },
       },
+      together_paint: {
+        title: 'Paint in the sky: how it goes',
+        set: (bench) => {
+          number(bench);
+          room(bench);
+          pause(bench, 'Play together', 'Paint in the sky');
+        },
+      },
       together_question: {
         title: 'Somebody asks whether one plays',
         set: async (bench) => {
@@ -695,6 +703,14 @@ export const SCREENS = [
   {
     name: 'In the plane and in the train',
     screens: {
+      ride_planes: {
+        title: 'Which plane?',
+        set: (bench) => {
+          played(bench);
+          bench.run(0.1);
+          bench.game.choosePlane();
+        },
+      },
       ride_plane_begins: {
         title: 'Just got into the plane',
         set: (bench) => {
@@ -718,13 +734,25 @@ export const SCREENS = [
             x: x - Math.sin(yaw) * 130,
             y,
             z: z - Math.cos(yaw) * 130,
-            yaw,
             speed: 40,
-            vy: 0,
             flying: true,
           });
-          bench.run(0.6, undefined, false);
+          plane.point(yaw);
+          bench.run(0.6, () => ({ lift: 0 }), false);
           now(bench);
+        },
+      },
+      ride_plane_paint: {
+        title: 'Shooting balloons with paint',
+        set: (bench) => {
+          played(bench);
+          bench.boardPlane();
+          const [{ target }] = bench.game.rides.plane.balloons.targets,
+            { plane } = bench;
+          Object.assign(plane, { x: target.x - 9, y: target.y - 4, z: target.z - 120, speed: 40, flying: true });
+          plane.point(0.07);
+          bench.run(0.5, () => ({ lift: 0, fire: true }), false);
+          now(bench, () => ({ lift: 0, fire: true }));
         },
       },
       ride_train: {

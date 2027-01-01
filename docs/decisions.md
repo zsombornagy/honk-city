@@ -324,6 +324,8 @@ thing, and a small car would still be stuck.
 
 ## 41. The plane flies like a car, and the car stays the player
 
+**Half of it is no longer true:** since 2.23.0 planes fly like planes, see [54](#54-planes-fly-like-planes). That the car stays the player still is.
+
 A plane is a `Ride`: it moves, and `player.physics` is told where it is. Gas is up and brake is down.
 **Why.** The players have a steering wheel and pedals, and many are children. A real plane needs a stick, a rudder, a throttle and
 an hour of patience, and it falls down when one of them is wrong. Here everybody flies at the first try. For the code: forty
@@ -455,3 +457,24 @@ around, and one sees the whole island from it.
 **Why.** A number that one reaches in every street is not exciting. The fastest car needs 1.4 km of full gas, and only the highway has that.
 **How.** The air holds everybody back with the square of the speed, so the last 20 km/h take as long as the first 250. The wheel gets calmer at speed, which also changed the six cars that could do more than 150 km/h before.
 **Costs.** Somebody who buys the dearest car and stays in the city does not notice much of it.
+
+## 54. Planes fly like planes
+
+The nose goes where one pulls it, the speed comes from a lever and from diving, and loops are possible.
+**Why.** The first plane did what the pedals asked for, softly and by itself: gas was up and fast, brake was down and slow, and before every mountain it pulled up. Nobody could do anything wrong, so nobody
+did anything twice. What makes flying fun is that height is speed, and that one may fly low and get away with it.
+**How.** Two arrows instead of three angles, see [driving.md](driving.md#the-plane). With a wheel the pedals are the nose, because they can be pressed a little, and the gear stick is the lever: it has six places and nothing else to do in the sky.
+**Kept:** it cannot break. Whoever flies into a hill bounces and flies on. After a real crash one would be back at the airport, and that is a minute without fun for one second of bad luck.
+**Instead of** an easy way beside the real one. It would have been the first thing everybody finds, and the boring one.
+**Costs.** The first minute is harder. The camera must follow upside down, and everything that asks for an angle has to live with its jump at the top of a loop.
+
+## 55. Paint instead of weapons
+
+Planes shoot blobs of paint. Who is hit gets blots in the colour of the other one, flies on, and can wash them off.
+**Why.** To chase each other in the sky one needs something to do when one is behind the other. Paint can be seen by everybody, hurts nobody, and looks sillier with every hit.
+**The one who shoots decides who was hit,** and tells everybody. Over a network both see each other a moment late. A hit that one has clearly seen and that does not count is worse than one that the other
+one did not expect.
+**The game counts hits that one lands,** and not those one takes. The first wish was "whoever was hit ten times has lost". With two players that is the same, but with three or four somebody would be out early and
+have to watch. After a hit two seconds bring no more points, or all would hunt the same player.
+**Instead of** teams, lives or health.
+**Costs.** A changed browser could claim hits. The room is one home, so that is a matter for the living room.

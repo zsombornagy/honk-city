@@ -147,24 +147,36 @@ each step moves the ride and copies its place and speed into `player.physics`. S
 that is built around the player and everything that can be knocked over go on asking the car, and know nothing of planes. [Decision 41](decisions.md)
 says why.
 
-**How it flies** (`planePhysics.ts`). There are no wings in these numbers. The pedals choose what the plane *should* do, and it gets there softly:
+**Three planes** (`planes.ts`) stand at the airport, and whoever stops in the ring chooses one: the stunt plane turns best, the jet does 520 km/h and needs a lot of sky, and the
+seaplane lands on water. All are free. The last one is remembered (`plane` in the save).
+
+**How they fly** (`planePhysics.ts`). A plane goes where its nose points, and the nose can point anywhere. So how it is turned is no angle but two arrows, `ahead` and `top`: at the top of a loop all
+angles jump at once, and arrows do not. `measure` makes angles of them for everybody who only wants to know where north is.
 
 | | On the ground | In the air |
 |---|---|---|
-| Gas | Faster; over 27 m/s it takes off | Up, and faster |
-| Nothing | Rolls out | Straight on, at 44 m/s |
-| Brake | Slower, then backwards | Down, and slower |
-| Wheel | Turns, less when it is fast | Leans and turns |
-| Handbrake | | One roll |
+| `lift`: gas and brake of a wheel, the left stick, the arrow keys | Up as soon as it is fast enough | The nose up or down, and it stays there. Held, it is a loop |
+| `steer` | Turns, less when it is fast | Leans, at most 70 degrees, and goes around to that side. Pulling as well makes the bend tighter |
+| The lever: gear stick 1 to 6, two paddles, the triggers, W and S | | The power, and with it the speed |
+| Handbrake (H on a keyboard) | | One roll |
+| Horn (the space bar) | | Paint |
 
-It cannot stall and does not break. `LOOK_AHEAD` seconds in front of it the ground is felt, and it pulls up before a mountain by itself. It
-only touches the ground when the brake is pressed over flat, dry land, and the lower it is, the slower it sinks, so every landing is a good one.
-It also waits until a roll is done. What is below it says `ground.below(x, z, y)` in `src/world/plan/ground.ts`, and not `height`, which is
-for wheels: water counts with its surface and not its bed, a hill also where a tunnel goes through, and a bridge only for who
-is above it, so one can fly under it. Over water it stays in the air.
+- **Speed and height are the same thing** (`GRAVITY`): a dive makes fast, a climb costs speed. Slower than `STALL` the nose falls by itself until it flies again.
+- **In a loop it stays on its back** until it comes around (`leanWith`). Otherwise it turns upright as soon as nobody steers: who lets go of everything flies level again.
+- **Right after the start** it climbs softly (`fresh`), although the pedal is still down that made it roll. Otherwise every start would be a loop into the runway.
+- **It does not break.** Coming down gently is a landing, and everything else a bump: `meetTheGround` and `bounce` turn the nose away from whatever is in the way (`turnAway`), and it flies on.
+- **Water** is a runway for the seaplane (`floats`), and something to hop on for the others. What is below says `ground.below(x, z, y)` in `src/world/plan/ground.ts`, and not `height`, which is
+  for wheels: water counts with its surface and not its bed, a hill also where a tunnel goes through, and a bridge only for who is above it, so one can fly under it.
+
+**The camera** (`chasePlane` in `cameraRig.ts`) follows the same two arrows, a little late, so it flies every loop along. In a bend it leans only half as far as the plane, or nobody would know where the
+ground is.
+
+**The paint gun** (`paintGun.ts`, rules in `src/rules/paint.ts`). Blobs fly at 190 m/s on top of the speed of the plane. Whoever has somebody nearly in front of the nose is helped (`aimAt`): the blob goes to where the
+other one is about to be. What was hit gets a blot where the blob touched it (`splats.ts`), and the button that mends a car washes it, as does a landing on water. Balloons (`balloonField.ts`) are for pilots who are
+alone. How a hit reaches other computers is in [together.md](together.md#paint).
 
 Everything solid has a top (`Collider.high`); a test looks for things without one, because they would be walls up to the sky.
-The plane bounces off the side of a house (`bounce`) and hops off its roof (`hop`). 450 m outside of the island the wind turns it around.
+A plane bounces off the side of a house (`bounce`) and hops off its roof (`hop`). 450 m outside of the island the wind turns it around.
 
 **Getting in and out** (`src/game/planeTrips.ts`). The ring at the airport is a start point with `board` instead of a job. The button *back to the
 road* leads back into the car: on the ground the car stands where the plane was, also when that still rolls. In the air it stands at the airport (`CAR_PARK`). The

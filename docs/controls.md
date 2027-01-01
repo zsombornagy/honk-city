@@ -150,6 +150,20 @@ by itself. With a controller the right stick takes the pin into the hand without
 The button that chooses then leads there at once: whoever has put a pin somewhere with so much care wants to go there. Only a click with the mouse still
 shows first what is at a place, because one clicks around on a map to read it.
 
+## In a plane
+
+While somebody sits in a plane `Input.pilot` is true, and `CarInput` gets three more numbers: `lift` for the nose, `boost` for the power, and `fire`.
+
+| | Wheel | Controller | Keyboard |
+|---|---|---|---|
+| Nose up and down | Gas and brake pedal | Left stick: pulling back is up | Arrow up and down |
+| Lean | The wheel | Left stick | Arrow left and right |
+| Power | Gear stick, or the paddles | Triggers | W and S |
+| Paint | The horn | The button of the horn | Space bar |
+| Roll | Handbrake button | Handbrake button | H |
+
+The pedals are the nose and not the gear stick, because one wants to pull a little, and a gear stick knows only places. On the ground gas is still gas.
+
 ## Game controllers (`src/input/controller.ts`)
 
 The browser puts the buttons of nearly all controllers in the same order and calls that `standard`. So `standardBindings` is the

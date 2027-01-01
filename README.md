@@ -11,7 +11,7 @@ can take a 3D game: from procedural world generation and vehicle physics to hard
 ![A short film: delivering pizza, a mountain road, the view from the driver's seat, a crash, and the island from a plane](docs/images/film.webp)
 
 There are ten jobs, from pizza and taxi to rescuing ducks and catching the sock thief. There are races with medals, ten giant
-bowling pins at the end of a jump, a police chase for whoever asks for one, 25 cars, and nothing to install. It is made for steering wheels, and works with a
+bowling pins at the end of a jump, a police chase for whoever asks for one, 25 cars, three planes with paint guns, and nothing to install. It is made for steering wheels, and works with a
 keyboard, a game controller and a touch screen too.
 
 ## Engineering highlights

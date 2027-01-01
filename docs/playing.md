@@ -41,8 +41,9 @@ end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lis
 
 - **The Whoosh Ring** is a highway of 10.8 km around the whole island, out in the sea: four lanes, one direction, long bridges. Three cars are built for
   it, and one of them reaches 300 km/h, if the road ahead is long enough.
-- **The airport** lies south of Tootopolis. Stop in the ring there and you sit in a red plane: gas is up, brake is down. Golden
-  rings in the sky lead once around the island. [How it flies](driving.md#the-plane).
+- **The airport** lies south of Tootopolis. Stop in the ring there and choose one of three planes: a stunt plane, a jet, or a seaplane that lands on water. Pull the nose up for a
+  loop, dive to get fast, and shoot balloons with the paint gun. Golden rings in the sky lead once around the island. [How they fly](driving.md#the-plane), and
+  [which button does what](controls.md#in-a-plane).
 - **The Kettle Express** steams around the island and stops at six stations. Stop in the ring beside one and you drive it:
   gas goes, brake stops, the rails do the steering. Passengers pay when the train stands in the right place.
   [How it runs](driving.md#the-train).
@@ -50,7 +51,7 @@ end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lis
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
   [How it works](maps.md).
 - **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
-  bump into each other, play cops and robbers, or race. [How it works](together.md).
+  bump into each other, play cops and robbers, race, or paint each other's planes in the sky. [How it works](together.md).
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
   in, and nobody comes unless you ask. Two or three at your bumper stop you.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.

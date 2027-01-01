@@ -38,7 +38,7 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
 | **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
-| **Match** | One game of cops and robbers, or one race |
+| **Match** | One game of cops and robbers, one race, or one game with paint |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
 has time to calculate*, and changes with every break.
@@ -164,6 +164,8 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
 | `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
 | `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
+| `shots` | Whoever shoots → all | Safe | With every blob | Where blobs of paint begin, and how they fly |
+| `splat` | Whoever shoots → all | Safe | At a hit | Who was hit, where on the plane or car, in which colour, and whether it counts |
 | `wish` | Guest → referee | Safe | When pressed | Start or stop a game, yes or no to the question of somebody else |
 | `match` | Referee → all | Safe | 5 times a second, and at every new phase | How the game stands |
 
@@ -490,3 +492,18 @@ counts as 20 ms; a real Wi-Fi has never been measured; for a moment two computer
 ## What does not work
 
 Friends in other houses, maps of real places, one job for two, two players on one screen. See [future-plans.md](future-plans.md).
+
+## Paint
+
+Everybody is in a plane with a paint gun. The first one with ten hits has won; five or twenty can be chosen. The rules are in `src/rules/paint.ts` and `Match.paint` in `src/rules/together.ts`, the gun is
+`src/game/paintGun.ts`.
+
+1. At the start everybody hangs in the sky over Honk City on a circle and looks to its middle (`inTheSky` in `startPlaces.ts`), in the plane they have flown last. `PlanePhysics.waits` holds them there.
+2. Whoever shoots sends `shots`. The others only draw these blobs.
+3. On the computer of the one who shoots, a blob meets a plane or a car. It sends `splat` to all, and everybody sticks the blot to the same place of what they see there.
+4. `hits` in the message about the own car counts up. The referee compares it with what it was when the game began, so nobody can lose a hit with a lost message.
+5. `spots` in the same message says how many blots somebody still has. When it is 0, all others wash that plane as well.
+
+A hit counts only when the last one is two seconds old (`Protection`). Everybody hears of every hit, so all agree on that, except for two hits in the same moment: then both count. Whoever has a menu open cannot be hit.
+
+A plane is sent with the two arrows of [driving.md](driving.md#the-plane) (`axes`) and not with angles, and `OtherCar.fly` turns it softly from one message to the next.

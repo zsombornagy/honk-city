@@ -75,6 +75,13 @@ const station = (title, number, from, at, fov = 55) => ({
   },
 });
 
+/** High over the bay, on the way to the city. */
+const inTheAir = (bench, kind) => {
+  bench.boardPlane(kind);
+  Object.assign(bench.plane, { x: 330, y: 150, z: 420, speed: 60, flying: true });
+  bench.plane.point(-2.5);
+  bench.run(1.2, () => ({ lift: 0 }), false);
+};
 export const ISLAND_GROUPS = [
   {
     name: 'The big island',
@@ -448,23 +455,34 @@ export const ISLAND_GROUPS = [
         },
       },
       {
-        set: (bench) => {
-          bench.boardPlane();
-          bench.run(16, () => ({ gas: 1 }), false);
-        },
+        photos: { fly_planes: view('Three planes wait for their pilots', [906, 7, 352], [868, 2, 315], 50) },
+      },
+      ...[
+        ['fly', 'stunt', 'The stunt plane', 11],
+        ['fly_jet', 'jet', 'The jet', 13],
+        ['fly_sea', 'sea', 'The seaplane', 13],
+      ].map(([id, kind, title, far]) => ({
+        set: (bench) => inTheAir(bench, kind),
         photos: {
-          fly_behind: { title: 'In the air' },
-          fly_beside: {
-            title: 'The plane',
-            look: ({ plane }) => facing(plane, plane.yaw, 11, 2.5, 1, 0.8, 50),
+          [`${id}_behind`]: { title: `${title} in the air` },
+          [`${id}_beside`]: {
+            title,
+            look: ({ plane }) => facing(plane, plane.yaw, far, 2.5, 1, 0.8, 50),
           },
         },
+      })),
+      {
+        set: (bench) => {
+          inTheAir(bench, 'stunt');
+          bench.plane.lever = 1;
+          bench.run(2.6, () => ({ lift: 1 }), false);
+        },
+        photos: { fly_loop: { title: 'At the top of a loop' } },
       },
       {
         set: (bench) => {
           bench.save.view = 'inside';
-          bench.boardPlane();
-          bench.run(16, () => ({ gas: 1 }), false);
+          inTheAir(bench, 'stunt');
         },
         photos: { fly_inside: { title: 'From the seat of the pilot' } },
       },

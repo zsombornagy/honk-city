@@ -12,6 +12,26 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.23.0',
+    date: '2027-01-01',
+    title: 'Loops and paint',
+    news: [
+      {
+        icon: '🛩️',
+        text: 'Three planes at the airport: one for stunts, a very fast jet, and a seaplane that lands on water.',
+      },
+      {
+        icon: '🔄',
+        text: 'They really fly now: pull up the nose for a loop, dive to get fast. The gear stick or the triggers are the power.',
+      },
+      { icon: '🎨', text: 'Every plane has a paint gun. Shoot balloons, or make the cars down there colourful.' },
+      {
+        icon: '👥',
+        text: 'Playing together there is a new game: paint in the sky. The first one with ten hits wins.',
+      },
+    ],
+  },
+  {
     version: '2.22.5',
     date: '2027-01-01',
     title: 'Wet wheels',

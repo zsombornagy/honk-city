@@ -100,16 +100,15 @@ tells about itself in the news, and its group goes away here some versions later
 
 Why the one there is now is not: it is slower than the fast cars (115 to 215 km/h), gas always means up and brake always means down, and it does everything that is exciting by itself.
 
-- [ ] Flying feels like flying: up and down with the stick, the gas only for the speed. Diving makes fast, climbing costs speed, loops and rolls are possible. No easy mode: this is the only way to fly.
-- [ ] With a steering wheel: the wheel leans the plane, the gas pedal lifts the nose, the brake pushes it down, the gear stick is the lever for the power (1 slow, 6 full), paddles do the same without a stick. The horn button shoots, the handbrake button rolls. Which pedal is up, and where the power is, stays easy to swap, because only a real wheel shows whether it feels right.
-- [ ] With a controller: the left stick leans and lifts, the triggers are the power, one button shoots. With keys: arrows, W and S for the power, Space shoots.
-- [ ] Different planes that one chooses at the airport, for example a stunt plane, a fast jet, and a seaplane that lands on water.
-- [ ] A paint gun on the planes: whoever is hit gets blots of paint in the colour of the other player, and everybody in the room sees them. Nobody crashes from it. It paints cars on the ground as well, those of other players, the traffic and the police; a hit on a player counts the same in a car as in a plane. Cars cannot shoot back at first.
-- [ ] A game for it when playing together: the first one who has hit others ten times wins. It counts hits that one lands and not those one takes, so it works for two, three and four, and nobody is out and has to watch. Everybody sees the score all the time. Alone there are balloons to hit.
-- [ ] After a hit that plane cannot be hit for two seconds, or one unlucky player would be everybody's ten points.
-- [ ] Paint comes off again: by flying through a cloud or the water of the seaplane, or with the button that mends the car.
-- [ ] More to do up there: races through rings, dropping parcels, putting out fires from the air.
-- [ ] Code review, checks, release.
+- [x] Flying feels like flying: up and down with the stick, the gas only for the speed. Diving makes fast, climbing costs speed, loops and rolls are possible. No easy mode: this is the only way to fly.
+- [x] With a steering wheel: the wheel leans the plane, the gas pedal lifts the nose, the brake pushes it down, the gear stick is the lever for the power (1 slow, 6 full), paddles do the same without a stick. The horn button shoots, the handbrake button rolls. Which pedal is up, and where the power is, stays easy to swap, because only a real wheel shows whether it feels right.
+- [x] With a controller: the left stick leans and lifts, the triggers are the power, one button shoots. With keys: arrows, W and S for the power, Space shoots.
+- [x] Different planes that one chooses at the airport, for example a stunt plane, a fast jet, and a seaplane that lands on water.
+- [x] A paint gun on the planes: whoever is hit gets blots of paint in the colour of the other player, and everybody in the room sees them. Nobody crashes from it. It paints cars on the ground as well, those of other players, the traffic and the police; a hit on a player counts the same in a car as in a plane. Cars cannot shoot back at first.
+- [x] A game for it when playing together: the first one who has hit others ten times wins. It counts hits that one lands and not those one takes, so it works for two, three and four, and nobody is out and has to watch. Everybody sees the score all the time. Alone there are balloons to hit.
+- [x] After a hit that plane cannot be hit for two seconds, or one unlucky player would be everybody's ten points.
+- [x] Paint comes off again: by landing on water, or with the button that mends the car.
+- [~] Code review, checks, release.
 
 ## 2.24.0 · Shops worth looking into
 
@@ -131,6 +130,7 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 
 ## Ideas, not decided yet
 
+- [?] More to do up there: races through the rings against the clock, dropping parcels, putting out fires from the air.
 - [?] Split screen: two players on one computer.
 - [?] The story of this project for the portfolio, with a short film.
 - [?] Playing together with friends in other houses.
