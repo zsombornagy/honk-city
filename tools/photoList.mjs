@@ -270,16 +270,17 @@ export const GROUPS = [
               ['pizzeria', 'Pizzeria', 22],
               ['garage', 'Garage', 24],
               ['hospital', 'Hospital', 36],
-              ['school', 'School', 36],
+              // Past the street lamp in front of its sign
+              ['school', 'School', 36, -0.25],
               ['fireStation', 'Fire station', 30],
               ['policeStation', 'Police station', 30],
-            ].map(([kind, title, far]) => [
+            ].map(([kind, title, far, turn = -0.55]) => [
               kind.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
               {
                 title,
                 look: (bench) => {
                   const b = bench.layout[kind];
-                  return facing(b, (b.facing * Math.PI) / 2, far, 5, 4.5, -0.55, 55);
+                  return facing(b, (b.facing * Math.PI) / 2, far, 5, 4.5, turn, 55);
                 },
               },
             ]),

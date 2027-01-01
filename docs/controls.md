@@ -84,6 +84,8 @@ It is a list of `Step`s. Each one knows its question, how to listen (`feed`), wh
 - **Change one thing** lists all controls with their numbers. What is pressed on the wheel lights up in the list. A click asks
   only for that control. A button can do one thing, so a control that had it before is empty afterwards, and the screen says so.
   Every change is saved at once; "Leave it as it was" brings the old one back.
+- Every device counts its buttons from 0, so a wheel and a separate gear stick both have a button 0. With more than one device the list
+  says "button 0 of the gear stick" (`where`).
 
 Below, the screen shows everything the browser receives. That is the first thing to look at when a wheel does something odd, and
 *Copy details* copies it.
@@ -97,7 +99,8 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 - **Game controllers** need no setup, see below.
 - **Phones** get buttons from `src/ui/touchControls.ts`. A lost finger lets go of everything. They have nothing to shift with,
   so while `Input.fingers` is true the gears are automatic, whatever was chosen in the settings. The choice is kept for the
-  first key, wheel or controller. Without this, somebody at a wall could not drive backwards.
+  first key, wheel or controller. Without this, somebody at a wall could not drive backwards. *Controls* explains the buttons, but only
+  where there are some (`for-touch` in the styles).
 - **Dragging** the world with a mouse or finger turns the camera. Only drags that begin on the world count, not on a button,
   and only the finger that began it: another one may hold the gas.
 - When the window loses the focus, all keys are let go, because nobody reports their release any more. The same happens when Cmd
@@ -131,6 +134,10 @@ Nobody should have to let go of the wheel, also when it has no paddles set up be
 | Horn | Chooses. On a slider it takes hold, the paddles move it, and the horn lets go |
 | Menu | Back |
 | *Menu: up*, *down*, *choose* in "Change one thing" | The same, on any button. It may be one that does something else while driving (`inMenus` in `wheelSetup.ts`) |
+
+**What is chosen is in sight.** Enter and the horn choose it, so a screen that opens with something further down selected scrolls to it
+(`Screens.show`). The heading of every menu stays at the top while the rest moves below it (`.panel > .row:first-child`): it holds the
+way back, and what one needs while looking at the list, such as the coins in the garage or the number of a room.
 
 A direction that is held goes on by itself. Several buttons can mean the same direction, and together they are one press
 (`holdMenuKeys`). Choosing and going back never repeat. What is held while a menu opens, such as the stick in a bend, does

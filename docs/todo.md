@@ -38,22 +38,26 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.20.2 · Clearer menus and boxes (from the review)
 
+- [x] The menu for a chase shows the chosen time without scrolling, on phones too.
+- [x] Choosing the job that is already going on offers to go on with it.
+- [x] The number of the room stays in sight while others join.
+- [x] On a phone the map says “Tap a place”, and names of places are not squeezed.
+- [x] A distance and its unit stay on one line.
+- [x] The last stop of a job and its total are one message.
+- [x] Buttons of two devices with the same number say which device they belong to.
+- [x] From inside on a phone: the map covers a gauge, the goal and the menu cover the mirror.
+- [x] The gauge of the train is red at full power. Red is for braking.
+- [x] The controls speak of the buttons on the screen, and that gears change by themselves with them.
+- [x] The garage shows which paint is on the car.
+- [x] The rescue duck is a duck at night and not two lights.
+- [x] A straight edge between pink and blue on the snow at sunset: looked at. It is a real shadow, of a steep rock face 50 to 70 m behind, and stays.
+- [x] The album: “first delivery” shows the last one; three photos cut something off; two are older than the clocks.
+- [~] Code review, checks, release.
+
+## 2.20.3 · Sound in Safari (waits for an answer from the Mac)
+
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
-- [ ] The menu for a chase shows the chosen time without scrolling, on phones too.
-- [ ] Choosing the job that is already going on offers to go on with it.
-- [ ] The number of the room stays in sight while others join.
-- [ ] On a phone the map says “Tap a place”, and names of places are not squeezed.
-- [ ] A distance and its unit stay on one line.
-- [ ] The last stop of a job and its total are one message.
-- [ ] Buttons of two devices with the same number say which device they belong to.
-- [ ] From inside on a phone: the map covers a gauge, the goal and the menu cover the mirror.
-- [ ] The gauge of the train is red at full power. Red is for braking.
-- [ ] The controls speak of the buttons on the screen, and that gears change by themselves with them.
-- [ ] The garage shows which paint is on the car.
-- [ ] The rescue duck is a duck at night and not two lights.
-- [ ] A straight edge between pink and blue on the snow at sunset: find out whether it is a shadow or a seam.
-- [ ] The album: “first delivery” shows the last one; three photos cut something off; two are older than the clocks.
 
 ## 2.21.0 · A prettier world (from the review)
 

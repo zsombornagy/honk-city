@@ -27,7 +27,7 @@ Small things that everybody may use. No graphics, no browser.
 | `math.ts` | `clamp`, `lerp`, `damp`, angles, how loud something far away is, and chance that can be repeated (`makeRng`) |
 | `rhythm.ts` | Something that is done again and again, but not too often |
 | `signal.ts` | Tells several listeners that something happened |
-| `text.ts` | Race times as text, 1:05 |
+| `text.ts` | Race times as text, 1:05, and distances whose unit stays on the same line |
 | `timings.ts` | Where the time goes while loading: the names of the steps and how long they took |
 
 ## `src/link`

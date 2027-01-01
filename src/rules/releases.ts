@@ -12,6 +12,23 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.20.2',
+    date: '2027-01-01',
+    title: 'Clear and tidy',
+    news: [
+      {
+        icon: '📌',
+        text: 'The heading of a menu stays in sight: your coins in the garage, the number of a room, and the way back.',
+      },
+      { icon: '▶️', text: 'In the list of things to do you can go on with the job that you are doing.' },
+      { icon: '🧾', text: 'At the end of a job one message says what you earned.' },
+      { icon: '📱', text: 'On phones the mirror and the gauges are free from inside, and the map says what to tap.' },
+      { icon: '🎨', text: 'The garage shows which paint is on your car.' },
+      { icon: '🎛️', text: 'With a wheel and a gear stick, the controls say which of them a button belongs to.' },
+      { icon: '🚂', text: 'In the train, red means: brake now!' },
+    ],
+  },
+  {
     version: '2.20.1',
     date: '2027-01-01',
     title: 'That was close!',

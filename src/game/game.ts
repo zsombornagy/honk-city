@@ -992,6 +992,7 @@ export class Game implements GameContext {
     this.hud.sitInside(sitting);
     this.camera.update(dt);
     stage.setHour(this.hour, time);
+    this.jobs.light(stage.light.lamps);
     stage.lightAround(c.x, c.y, c.z);
     this.nightLights.update();
   }

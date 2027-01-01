@@ -43,6 +43,8 @@ too far. Outside it drains slowly and does not begin again from nothing. It fill
 - Each stop gives time for its distance along the roads: metres / 8 + 16 seconds. A job with `timeLimit` has one clock for
   everything instead.
 - Running out of time never ends a job. It only costs the tip. The thief is the one exception.
+- Every stop that pays says so, apart from the last one: there a single message has the sum of the whole job and, in small print, what the
+  last stop brought (`JobDirector.finish`). Two amounts at once looked like two rewards.
 - `care` starts at 1 and falls with every bump while something `fragile` is on board.
 - `addHouse(task, min, max)` measures along the roads and not as the crow flies, so a stop is never just around the corner.
 
@@ -70,7 +72,8 @@ for collectors (`cars4`, `cars10`, `carsAll`) count what is in `save.cars`; a ne
 reached it yet.
 
 The speed on a card is driven, not read from the gears (`topSpeed` in `src/vehicles/topSpeed.ts`): the air stops most cars before the
-last gear ends. After every choice the garage is drawn again, at the same place and with the same button selected.
+last gear ends. After every choice the garage is drawn again, at the same place and with the same button selected. The paint that is
+on the car has a check mark. A car that still has the paint it came with, in a colour that is not for sale, gets a sentence instead.
 
 `Portraits` in `src/game/portraits.ts` paints the pictures of the cars, see
 [decisions.md](decisions.md#36-the-garage-paints-its-own-pictures-of-the-cars).

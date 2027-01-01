@@ -31,8 +31,8 @@ const GATE_RADIUS = 4.2;
 /** A pin on the map lies in the middle of the road, and nobody has to hit it exactly. */
 const PIN_REACHED = 12;
 /** Metres on a sign: nobody counts single ones. */
-/** How bright the yellow of the duck is at night. */
-const DUCK_AT_NIGHT = 0.4;
+/** How much of its yellow the duck keeps when the car has its lights on: close to the car, and 60 m away. */
+const DUCK_IN_HEADLIGHTS = [0.2, 0.6];
 const roundMetres = (m: number) => Math.round(m / 10) * 10;
 
 /** Where the arrow may lead: a ring, or a place to find. */
@@ -323,7 +323,6 @@ export class JobDirector {
   /** Moving pictures, also while nobody plays. */
   animate(dt: number, time: number) {
     if (this.duck.visible) {
-      shade(this.duck, this.game.stage.light.night > 0.5 ? DUCK_AT_NIGHT : 1);
       this.duck.rotation.y = time * 1.4;
       this.duck.position.y = this.duckFloor + Math.abs(Math.sin(time * 5)) * 0.5;
     }
@@ -338,6 +337,15 @@ export class JobDirector {
       const { spot } = this.current.stop;
       this.target.set(spot.x, spot.z, this.level(spot), this.game.ground);
     } else this.target.group.visible = false;
+  }
+
+  /** The hour has changed, perhaps while the game stands still. */
+  light(lamps: number) {
+    if (!this.duck.visible) return;
+    const [near, far] = DUCK_IN_HEADLIGHTS,
+      part = clamp((this.metresTo(this.duck.position) - 15) / 45, 0, 1);
+    // In steps, because every one paints it again
+    shade(this.duck, lamps > 0.05 ? Math.round((near + (far - near) * part) * 20) / 20 : 1);
   }
 
   // ---- From the start to the end ----------------------------------------------------------------
