@@ -4,7 +4,7 @@ import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
 import type { Cabin } from '../effects/debris';
-import { derbyHarm, WALL_HARM } from '../rules/derbyDriver';
+import { derbyHarm, SPARED, WALL_HARM } from '../rules/derbyDriver';
 import type { View } from '../rules/save';
 import { CarMesh } from '../vehicles/carMesh';
 import { carParts } from '../vehicles/carParts';
@@ -163,6 +163,8 @@ export class PlayerCar {
   tough = false;
   /** The derby runs: hits count as the rules say, nobody leaves the field, and nobody is mended. */
   fights = false;
+  /** Seconds after a hit in the derby in which no other one counts. */
+  private spared = 0;
   private jumpPause = 0;
   /** The wheels have left the ground because of the horn. That is no stunt. */
   hopped = false;
@@ -339,6 +341,7 @@ export class PlayerCar {
     }
     this.bumpPause -= dt;
     this.jumpPause -= dt;
+    this.spared -= dt;
   }
   /**
    * Time does not stop between two steps: a picture shows the car as far on as it is by now. Without that it would
@@ -602,11 +605,10 @@ export class PlayerCar {
       crash = crashAt(this.spec, c.yaw, { nx, nz, end }, force);
     this.mesh.crash(crash, c.vx, c.vz, this.around);
     const { damage } = this.spec.crash,
-      broken = !this.fights
-        ? crash.harm
-        : car
-          ? derbyHarm(speed, c.yaw, nx, nz, damage)
-          : (speed - HARMLESS) * damage * WALL_HARM;
+      hurts = car ? derbyHarm(speed, c.yaw, nx, nz, damage) : (speed - HARMLESS) * damage * WALL_HARM,
+      // The cars of the computer are spared for the same moment.
+      broken = !this.fights ? crash.harm : this.spared > 0 ? 0 : hurts;
+    if (this.fights && broken > 0) this.spared = SPARED;
     this.damage = Math.max(before, Math.min(most, before + broken));
     this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
     effects.debris.burst(
@@ -626,7 +628,7 @@ export class PlayerCar {
         effects.puffs.add(SCRATCH.x, c.y + 0.4 + i * 0.06, SCRATCH.z, 1.6, i % 2 ? SMOKE : STEAM, 1.6);
       // In the derby that means something else, and there it is told.
       if (!this.fights) hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
-    } else if (force > 7) hud.toast('💥 Crash!', '', false, 1.4);
+    } else if (force > 7 && !this.fights) hud.toast('💥 Crash!', '', false, 1.4);
   }
   /** The other car gets its share. It never breaks down, because its driver wants to go on. */
   private dentOther(mesh: CarMesh, yaw: number, nx: number, nz: number, speed: number, vx: number, vz: number) {

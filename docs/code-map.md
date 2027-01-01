@@ -387,6 +387,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `balloons.ts` | Where balloons hang, and what they bring |
 | `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
 | `ballPlayer.ts` | Where a player of the computer wants to go with the ball |
+| `derbyDriver.ts` | The derby: how much a hit breaks, whom a driver of the computer goes for, and where it drives |
 | `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 | `together.ts` | What all games have in common: asking, waiting for the start, somebody leaves, the coins |
@@ -399,6 +400,7 @@ Everything about a game except how it looks: its name, what can be chosen, its r
 |---|---|
 | `ball.ts` | Ball in the stadium: goals, kick-off, and which places the computer takes |
 | `cops.ts` | Cops and robbers: how the robber is caught, and how long it has to get away |
+| `derby.ts` | Demolition derby: how many cars, who is out, who has won, and the coins |
 | `game.ts` | What a game is: its description, its choices, and the questions that its referee answers |
 | `hide.ts` | Hide and seek: times, distances, and who seeks |
 | `index.ts` | The list of all games |
@@ -501,7 +503,7 @@ Other players. See [together.md](together.md).
 |---|---|
 | `beacon.ts` | Blue and red lamps on the roof of a player who is the police |
 | `bumps.ts` | Bumps between players: noticing them, telling them, and not counting one twice |
-| `botCars.ts` | Cars of the computer that fill up the teams in the stadium |
+| `botCars.ts` | Cars of the computer in the stadium: one computer drives them, all see them, and in the derby they break. What they want says the game |
 | `contact.ts` | Whether two players touch, and how each of them bounces |
 | `matchPlay.ts` | What every game does for a player: the question, the start, the coins. The rest is in `games/` |
 | `othersPolice.ts` | Police that chase somebody else, and what others hear of the own ones |
@@ -520,6 +522,7 @@ How a player sees each game: where they stand at the start, what the display say
 |---|---|
 | `ballGame.ts` | Ball in the stadium |
 | `copsGame.ts` | Cops and robbers, as the robber and as the police |
+| `derbyGame.ts` | Demolition derby: the cars of the computer and their names, who is out, and where they go then |
 | `game.ts` | The questions that every game answers, with the usual answers |
 | `hideGame.ts` | Hide and seek: cold and warm, the dark screen, the honks |
 | `index.ts` | Which file belongs to which game |

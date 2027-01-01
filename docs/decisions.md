@@ -553,3 +553,12 @@ There is one list of games, for one player and for several. Before, games with o
 **Each game is a file of its own** for its rules and one for how it looks. Before, two classes asked in forty places which game it is, and each new game made all others harder to read.
 **Instead of** two games at the same time in one room. That needs two referees and two clocks for everybody, and nobody has missed it yet.
 **Costs.** A game alone has a referee like one with others, although there is nobody to agree with. So there is only one way in which a game can go.
+
+## 64. The derby breaks cars, the stadium does not
+
+In the stadium nothing breaks, because of the ball. Only as long as a derby runs hits count there, and then nobody can mend a car.
+**Why.** A derby without damage is only pushing. But the damage of the street would be too much: three good crashes, and a round would be over in ten seconds.
+**How.** The nose is strong, the side is soft, and a wall does nearly nothing (`derbyHarm`). So one thinks about where to hit, and it is no use to only drive fast. Jumping onto a roof hurts the most, because that is the hardest to do.
+**Measured, not guessed.** The first drivers of the computer chased each other in a circle for four minutes. A test lets them fight without pictures in seconds, and so the strength of a hit was chosen: a round lasts about a minute or a little more.
+**Who is out does not watch the end,** but is brought to the gate and drives on. Waiting is no game.
+**Instead of** several lives. That makes a round longer, but nobody is afraid for the car any more.

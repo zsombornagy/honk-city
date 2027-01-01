@@ -292,6 +292,14 @@ export const SCREENS = [
           pause(bench, 'Games', 'Ball in the stadium');
         },
       },
+      menu_derby: {
+        title: 'The derby, before it begins',
+        waits: true,
+        set: (bench) => {
+          played(bench);
+          pause(bench, 'Games', 'Demolition derby');
+        },
+      },
       menu_chase: {
         title: 'Police chase',
         set: (bench) => {

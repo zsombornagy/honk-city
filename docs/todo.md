@@ -245,7 +245,7 @@ Said by a player: games should also be there for one alone against the computer,
 - [x] An arena with walls and an audience: the Rumble Bowl, which is large enough now. And cars can jump in it.
 - [~] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
 - [~] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
-- [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
+- [~] Who is out does not have to wait: after a few seconds the car is whole again, stands at the gate and can go anywhere.
 - [ ] Code review, checks, release.
 
 ## 2.27.1 · A clean workshop
@@ -317,6 +317,7 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 
 ## Ideas, not decided yet
 
+- [ ] Derby: whoever is out can sit in the stand, look on, and throw tyres into the arena with the horn. Left out of 2.27.0, because driving on is more fun than waiting.
 - [?] More to do up there: races through the rings against the clock, dropping parcels, putting out fires from the air.
 - [?] Split screen: two players on one computer.
 - [?] The story of this project for the portfolio, with a short film.

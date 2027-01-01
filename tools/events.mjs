@@ -149,6 +149,72 @@ assert(alone.bots === 3 && alone.played, 'the computer fills both teams and play
 assert(alone.waits, 'a break stops the game');
 assert(!alone.after[0] && alone.after[1] === 0 && alone.after[2], 'afterwards nothing of it is left');
 
+// The derby for one alone: the computer fills the arena, hits break cars, and nobody mends one in it.
+const derby = await page.evaluate(async () => {
+  const bench = window.bench,
+    { player, together, save } = bench.game,
+    log = {},
+    press = (text) =>
+      [...document.querySelectorAll('.screen button')].find((b) => b.textContent.includes(text)).click(),
+    drive = async (seconds, control) => {
+      for (let t = 0; t < seconds; t += 0.25) {
+        bench.run(0.25, control, false);
+        // Words of the referee come by the clock.
+        await new Promise((done) => setTimeout(done, 5));
+      }
+    },
+    state = () => together.match.state,
+    until = async (what, most, control) => {
+      for (let t = 0; t < most && !what(); t += 0.25) await drive(0.25, control);
+      return what();
+    };
+  bench.play();
+  bench.pause();
+  press('Games');
+  press('Demolition derby');
+  press('Start');
+  await drive(1);
+  // The way to the start takes real time.
+  for (let i = 0; i < 100 && bench.rescuing; i++) await new Promise((done) => setTimeout(done, 50));
+  log.runs = await until(() => state()?.phase === 'run', 12);
+  log.bots = together.bots.cars.length;
+  log.whole = player.damage;
+  player.repair();
+  player.crash({ speed: 20, nx: 1, nz: 0, car: true });
+  log.hurt = player.damage;
+  player.repair();
+  await drive(1.5);
+  log.mended = player.damage < log.hurt;
+  // One of the others is nearly broken, and a small hit is the end of it.
+  const [bot] = together.bots.bots;
+  bot.damage = 0.99;
+  bot.spared = 0;
+  together.bots.hurt(bot, 15, 1, 0);
+  log.out = await until(() => state().list.some(([who]) => who === bot.seat.id), 2);
+  const { money } = save;
+  player.damage = 1;
+  log.over = await until(() => state()?.phase === 'over' || !state(), 5);
+  log.place = state()?.list.findIndex(([who]) => who === together.players.me) + 1;
+  log.coins = save.money - money;
+  log.gone = await until(() => !state(), 15);
+  for (let i = 0; i < 100 && bench.rescuing; i++) await new Promise((done) => setTimeout(done, 50));
+  await drive(1);
+  log.after = [player.fights, player.damage, together.bots.cars.length];
+  return log;
+});
+console.log('derby', JSON.stringify(derby));
+assert(derby.runs && derby.bots === 5 && derby.whole === 0, 'the computer fills the arena up to six');
+assert(derby.hurt > 0.1 && derby.hurt < 0.6 && !derby.mended, 'a hit hurts, and nobody mends a car in the derby');
+assert(derby.out, 'a broken car of the computer is out');
+assert(
+  derby.over && derby.place > 1 && derby.place < 7 && derby.coins > 0,
+  'whoever is out gets a place, and coins for everybody who was beaten',
+);
+assert(
+  derby.gone && !derby.after[0] && derby.after[1] === 0 && derby.after[2] === 0,
+  'afterwards the car is whole and nobody else is there',
+);
+
 // A chase from the menu: rings and garage are closed, it can be won, lost and given up, and nobody jumps out of it.
 const hunt = await page.evaluate(() => {
   const bench = window.bench,

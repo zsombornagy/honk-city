@@ -1,4 +1,3 @@
-import { appendFileSync } from 'node:fs';
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BotCars } from '../src/game/together/botCars';
@@ -73,11 +72,27 @@ function fight(cars: number, players = [0]) {
 }
 
 describe('cars of the computer in the arena', () => {
-  it.each([4, 6, 8])('fight until one of %i is left', (cars) => {
-    for (const players of [[0], [0, 1], [0, 1, 2]]) {
-      const { seconds, ends, outside, still } = fight(cars, players);
-      if (process.env.H) appendFileSync(process.env.OUT!, `H${process.env.H} cars ${cars - players.length}: ${Math.round(seconds)} s, still ${(still / seconds).toFixed(2)}, ends ${ends}\n`);
-      expect(outside).toEqual([]);
-    }
+  // With one, two or three people at the start, so that they begin at other places each time.
+  it.each([
+    [4, 1],
+    [4, 2],
+    [6, 1],
+    [6, 2],
+    [6, 3],
+    [8, 1],
+    [8, 2],
+    [8, 3],
+  ])('fight until one is left: %i cars, %i of them people', (cars, people) => {
+    const { seconds, ends, outside, still } = fight(
+      cars,
+      Array.from({ length: people }, (_, i) => i),
+    );
+    expect(outside).toEqual([]);
+    // Nobody is out at once, and nobody drives in a circle for ever.
+    expect(ends[0]).toBeGreaterThan(12);
+    expect(seconds).toBeGreaterThan(30);
+    expect(seconds).toBeLessThan(130);
+    // And nobody only stands at a wall.
+    expect(still / seconds).toBeLessThan(0.35);
   });
 });

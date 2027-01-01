@@ -159,8 +159,18 @@ describe('a driver of the computer in the derby', () => {
     const other = { ...rival(1, 30, 0), vz: 15 },
       me = { ...rival(100, 0, 0), yaw: Math.PI / 2 };
     expect(derbyMove(me, other, [me, other]).to.z).toBeGreaterThan(other.z + 8);
-    const hurt = { ...me, damage: 0.9 };
-    expect(derbyMove(hurt, other, [hurt, other]).to.x).toBeLessThan(hurt.x);
+    const hurt = { ...me, damage: 0.9 },
+      crowd = [hurt, other, rival(2, 40, 5), rival(3, 40, -5)];
+    expect(derbyMove(hurt, other, crowd).to.x).toBeLessThan(hurt.x);
+    // But the last two fight, or nobody would ever win.
+    expect(derbyMove(hurt, other, [hurt, other]).to.x).toBeGreaterThan(hurt.x);
+  });
+  it('breaks off when two drive around each other, and only one of them does', () => {
+    const a = { ...rival(100, 20, -6), vx: 12, yaw: Math.PI / 2 },
+      b = { ...rival(101, 20, 6), vx: -12, yaw: -Math.PI / 2 },
+      middle = { x: FIELD.x, z: FIELD.z };
+    expect(derbyMove(a, b, [a, b]).to).toEqual(middle);
+    expect(derbyMove(b, a, [a, b]).to).not.toEqual(middle);
   });
   it('never wants to go into a wall', () => {
     for (let i = 0; i < 400; i++) {

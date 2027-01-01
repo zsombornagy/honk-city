@@ -3,7 +3,7 @@ import { SMOKE, STEAM } from '../../effects/puffs';
 import { type BotsMessage, type PushMessage, short } from '../../link/messages';
 import { Track } from '../../link/track';
 import { type Move, shouldJump } from '../../rules/ballPlayer';
-import { derbyHarm, ROOF } from '../../rules/derbyDriver';
+import { derbyHarm, ROOF, SPARED } from '../../rules/derbyDriver';
 import type { CarId } from '../../vehicles/catalog';
 import { crashAt } from '../../vehicles/wreck';
 import type { MovingBody } from '../../world/motion';
@@ -50,6 +50,8 @@ interface Bot {
   /** Seconds until it may jump again. */
   rests: number;
   damage: number;
+  /** Seconds in which no hit counts. */
+  spared: number;
   /** Seconds for which it lies there broken, and until the next cloud of smoke. */
   lies: number;
   puff: number;
@@ -92,7 +94,7 @@ export class BotCars {
     this.crew = crew;
     for (const seat of seats) {
       const car = new RoadCar(seat.model, seat.paint),
-        bot = { seat, car, track: new Track(), pause: 0, rests: 0, damage: 0, lies: 0, puff: 0 };
+        bot = { seat, car, track: new Track(), pause: 0, rests: 0, damage: 0, spared: 0, lies: 0, puff: 0 };
       this.game.stage.scene.add(car.mesh.root);
       this.bots.push(bot);
       this.toTheStart(bot);
@@ -111,7 +113,7 @@ export class BotCars {
       { x, y, z, yaw } = seat.start;
     car.visible = true;
     car.place(x, z, yaw, y);
-    Object.assign(bot, { damage: 0, lies: 0, pause: 0 });
+    Object.assign(bot, { damage: 0, spared: 0, lies: 0, pause: 0 });
     car.mesh.root.position.set(x, y + 0.08, z);
     car.mesh.root.rotation.set(0, yaw, 0, 'YXZ');
   }
@@ -137,7 +139,10 @@ export class BotCars {
   update(dt: number, now: number, world: BotWorld): BotsMessage | undefined {
     if (!this.bots.length || dt <= 0) return undefined;
     this.fights = world.fights;
-    for (const bot of this.bots) this.smoke(bot, dt);
+    for (const bot of this.bots) {
+      bot.spared -= dt;
+      this.smoke(bot, dt);
+    }
     if (!world.leads) {
       this.follow(dt, now);
       return undefined;
@@ -187,6 +192,8 @@ export class BotCars {
     if (speed > 6) car.mesh.crash(crashAt(car.spec, car.yaw, { nx, nz }, speed * 0.5), 0, 0, this.player.around);
   }
   private harm(bot: Bot, harm: number) {
+    if (harm <= 0 || bot.spared > 0) return;
+    bot.spared = SPARED;
     const before = bot.damage;
     bot.damage = before + harm;
     if (before < 1 && bot.damage >= 1) this.breakDown(bot);

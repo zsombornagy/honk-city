@@ -12,6 +12,21 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.27.0',
+    date: '2027-01-02',
+    title: 'Last car standing',
+    news: [
+      {
+        icon: '💥',
+        text: 'Demolition derby in the stadium! Everybody against everybody, and the last car that still drives wins.',
+      },
+      { icon: '🎯', text: 'The nose of a car is strong and its side is soft. So hit the others from the side!' },
+      { icon: '🦘', text: 'The horn jumps in the stadium. Landing on a roof hurts the most.' },
+      { icon: '🔩', text: 'Rusty Nail, Big Dent and their friends fill the arena, so you can play alone as well.' },
+      { icon: '👥', text: 'With others: up to eight cars, and you choose whether the computer plays too.' },
+    ],
+  },
+  {
     version: '2.26.7',
     date: '2027-01-02',
     title: 'What shall we play?',

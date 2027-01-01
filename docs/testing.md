@@ -118,6 +118,8 @@ cannot reach, add it there first and see it fail.
 | `people.test.ts` | People go around a car on the pavement, and never through it |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
+| `derby.test.ts` | Who is out, who has won and what it pays; where eight cars stand; how much a hit breaks; whom a driver of the computer goes for, and that it never wants into a wall |
+| `derbyFight.test.ts` | The computer fights alone, with real physics and walls but without pictures: nobody leaves the field, nobody is out at once, and a derby ends in good time |
 | `togetherRoom.test.ts` | The real `Together` as the referee, without pictures: friends join, finish, leave, wish, get stuck, all in any order between two looks. Results are right, no coin is lost, no name stands for two. A game without a room, from its start to its end |
 | `menuWords.test.ts` | Distances keep their unit, and buttons of two devices with the same number say whose they are |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |

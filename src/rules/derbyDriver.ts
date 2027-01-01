@@ -6,8 +6,8 @@ import type { Move } from './ballPlayer';
 
 /** A hit at less than so many m/s hurts nobody. */
 const HARMLESS = 3.5;
-/** A share of what the same crash does in the street: there three good ones are enough. */
-export const DERBY_HARM = Number(process.env.H ?? 0.42);
+/** A share of what the same crash does in the street: there three good ones are enough. Measured with `tests/derbyFight.test.ts`: a round lasts about a minute. */
+export const DERBY_HARM = 0.6;
 /** Against a wall nearly nothing happens, or the walls would win. */
 export const WALL_HARM = 0.12;
 /** Somebody has landed on the roof: so fast, in m/s, the same crash would be. Nothing hurts more: two who meet in the middle at full speed would otherwise be out with the first hit. */
@@ -22,6 +22,9 @@ export function weakness(yaw: number, nx: number, nz: number): number {
 /** How much of a car a hit breaks, from 0 to 1. `damage` is how soft it is, see `crash` in the catalog. */
 export const derbyHarm = (speed: number, yaw: number, nx: number, nz: number, damage: number): number =>
   Math.max(0, Math.min(speed, ROOF) - HARMLESS) * damage * DERBY_HARM * weakness(yaw, nx, nz);
+
+/** Seconds after a hit in which the next one does not count: in a tangle the same two touch again and again. */
+export const SPARED = 0.6;
 
 /** Somebody in the arena. */
 export interface Rival extends Point {
@@ -69,6 +72,10 @@ export function derbyMove(me: Rival & { yaw: number }, rival: Rival | undefined,
   // Behind somebody who is as fast there is nothing to win, and two who do that to each other drive in a circle for ever. So both turn to the middle, and there they meet.
   const away = ((rival.x - me.x) * rival.vx + (rival.z - me.z) * rival.vz) / Math.max(1, far);
   if (away > FULL * 0.6 && metres(me, FIELD) > 8) return { to: { x: FIELD.x, z: FIELD.z }, speed: FULL };
+  // Two who drive around each other and come no nearer: one of them has to break off, and always the same one, or they would do it together and begin again.
+  const nearer = away - ((rival.x - me.x) * me.vx + (rival.z - me.z) * me.vz) / Math.max(1, far);
+  if (me.id < rival.id && far > 6 && far < 25 && Math.abs(nearer) < 4 && Math.hypot(rival.vx, rival.vz) > 5)
+    return { to: { x: FIELD.x, z: FIELD.z }, speed: FULL };
   // To where the other one is about to be: that hits the side and not the tail.
   const soon = Math.min(1.3, far / FULL),
     aim = onField({ x: rival.x + rival.vx * soon, z: rival.z + rival.vz * soon }, 3),

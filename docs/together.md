@@ -534,6 +534,17 @@ The stadium (`src/world/plan/island/stadium.ts`) lies between Tootopolis and the
 4. Teams are every other player in the order of their numbers at the start (`teams`), also when somebody leaves. When the one who asks wants it, the computer takes the free places, also that of somebody who has left (`botPlaces`). The leader drives those cars (`botCars.ts`), and what they want is in
    `src/rules/ballPlayer.ts`: whoever is nearer goes to the ball, gets behind it in a bend and then pushes it to the other goal, and the other one guards the own.
 
+## Demolition derby
+
+Everybody against everybody in the stadium (`src/rules/games/derby.ts`, `derbyGame.ts`). Whose car is broken is out, and the last one that still drives has won.
+
+1. Each computer knows the damage of its own car, and tells it as always. The leader knows that of the cars of the computer (`damage` in `bots`). Whoever hits one of those tells the leader how much that breaks (`harm` in `push`).
+2. How much a hit breaks is the same rule for all (`derbyHarm`): the nose is strong and the side is soft, a wall does nearly nothing, and somebody on the roof hurts the most. After a hit nothing counts for a moment (`SPARED`), or one tangle would
+   be the end of a car. One hit has an upper limit as well.
+3. `list` in the state is the order in which cars went out, the last one first. When only the computer still drives it is over, because nobody wants to watch that.
+4. Who is out is brought to the gate after a few seconds, with a whole car, and can drive wherever they want.
+5. The drivers of the computer (`derbyDriver.ts`) go for the nearest, and at most two for the same one. How long a derby lasts was not guessed but measured: `tests/derbyFight.test.ts` lets them fight without pictures.
+
 ## Tag, and hide and seek
 
 Both are only rules (`src/rules/games/tag.ts` and `hide.ts`), in the streets as they are. The referee sees who touches whom.
