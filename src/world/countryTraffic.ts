@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, wrapAngle } from '../core/math';
-import { ALONE, type Company, Driver, type Reckless, type TrafficContact } from './driver';
+import { ALONE, type Company, Driver, type Reckless, type TrafficContact, type Traveller } from './driver';
 import type { MovingBody } from './motion';
 import { atHonkCity, type Edge, land, NETWORK, type Node, type Point, type RoadKind, THIRD_LANE } from './plan';
 
@@ -24,12 +24,14 @@ const FAST: Partial<Record<RoadKind, number>> = {
 const PER_KILOMETRE = 5,
   PER_KILOMETRE_IN_TOWN = 11,
   /** All of them drive in the same direction, and the player passes them all. */
-  PER_KILOMETRE_OF_HIGHWAY = 36;
+  PER_KILOMETRE_OF_HIGHWAY = 18;
 /** Seconds between two looks for a place where a car may appear. On the highway the next kilometre is there in a moment. */
 const LOOKS = 1,
   LOOKS_WHEN_FAST = 0.3,
   /** m/s */
-  FAST_PLAYER = 38;
+  FAST_PLAYER = 38,
+  /** Metres behind such a player after which a car on the highway is gone. It is needed again in front. */
+  LEFT_BEHIND = 190;
 
 /** The end of the lane in front of a level crossing. `yaw` is where the drivers look who have to wait there. */
 export interface Barrier extends Point {
@@ -42,11 +44,12 @@ const PATIENT = 5;
 /** Nobody counts further than this. So two who wait for each other notice that there is no barrier. */
 const LONGEST_QUEUE = 8;
 
-/** The roads around one player. */
+/** The roads of one sort around one player. The highway is a sort of its own: it wants many cars, and the lane beside it does not. */
 interface Around {
   near: { edge: Edge; s: number }[];
-  /** How many cars belong on them. */
+  /** How many cars belong on them, and how many are there. */
   wanted: number;
+  there: number;
 }
 /** Which of them is the nearest one. */
 function nearest(all: readonly Point[], { x, z }: Point): number {
@@ -132,47 +135,67 @@ export class CountryTraffic {
       }
       if (row.length !== 12 || !edge?.road) return;
       // Whatever it was before, somewhere else
-      if (d.parked) d.mesh.repair();
+      if (d.parked) {
+        d.mesh.repair();
+        d.visit = {};
+      }
       if (!d.follow(row)) return;
       Object.assign(d, { edge, way: way < 0 ? -1 : 1, s: clamp(s, 0, edge.length), parked: false });
     });
   }
 
   /** Looks for places on roads where a car may appear. `yaw` is where the driver looks. */
-  private survey(p: Point, yaw: number, others: readonly Point[]) {
+  private survey(p: Traveller, yaw: number, others: readonly Traveller[]) {
     const everybody = [p, ...others],
-      around = everybody.map((): Around => ({ near: [], wanted: 0 }));
+      fresh = (): Around => ({ near: [], wanted: 0, there: 0 }),
+      around = everybody.map(() => ({ road: fresh(), highway: fresh() })),
+      /** Metres that a place on the highway is ahead of somebody who is faster than everybody there. They never see who comes from behind. */
+      ahead = (who: number, q: Point) => {
+        const { x, z, vx = 0, vz = 0 } = everybody[who],
+          v = Math.hypot(vx, vz);
+        return v > FAST_PLAYER ? ((q.x - x) * vx + (q.z - z) * vz) / v : undefined;
+      };
     for (const edge of NETWORK.edges) {
       if (!hasTraffic(edge)) continue;
-      const calm = edge.road!.kind !== 'street' && edge.road!.kind !== 'lane',
-        busy =
-          (edge.road!.kind === 'highway' ? PER_KILOMETRE_OF_HIGHWAY : calm ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) /
-          1000,
+      const { kind } = edge.road!,
+        highway = kind === 'highway',
+        calm = kind !== 'street' && kind !== 'lane',
+        busy = (highway ? PER_KILOMETRE_OF_HIGHWAY : calm ? PER_KILOMETRE : PER_KILOMETRE_IN_TOWN) / 1000,
         metres = edge.length / (edge.points.length - 1);
       for (const q of edge.points) {
         const who = nearest(everybody, q),
-          d = Math.hypot(q.x - everybody[who].x, q.z - everybody[who].z);
+          d = Math.hypot(q.x - everybody[who].x, q.z - everybody[who].z),
+          front = highway ? ahead(who, q) : undefined,
+          at = around[who][highway ? 'highway' : 'road'];
+        if (d >= APPEAR[1] || atHonkCity(q.x, q.z)) continue;
+        if (front === undefined ? d > APPEAR[0] : front > 0) at.wanted += metres * busy;
+        if (d <= APPEAR[0] || q.s <= 25 || q.s >= edge.length - 25) continue;
         // Whoever sits in the car sees half a circle, when they turn their head a little.
         const seen = (q.x - p.x) * Math.sin(yaw) + (q.z - p.z) * Math.cos(yaw) > 0;
-        if (d > APPEAR[0] && d < APPEAR[1] && q.s > 25 && q.s < edge.length - 25 && !atHonkCity(q.x, q.z)) {
-          // Where the others look is not known here, so for them a car always appears far away.
-          if (d > AHEAD || (!seen && who === 0)) around[who].near.push({ edge, s: q.s });
-          around[who].wanted += metres * busy;
-        }
+        // Where the others look is not known here, so for them a car always appears far away.
+        if (front === undefined ? d > AHEAD || (!seen && who === 0) : front > AHEAD - 60 && d > AHEAD)
+          at.near.push({ edge, s: q.s });
       }
     }
-    // Everybody has a number of cars of their own. With one number for all, a player with many roads around would get every
-    // car, and the friend in the hills none.
-    const there = around.map(() => 0);
-    for (const c of this.cars) there[nearest(everybody, c)]++;
-    let missing = 0;
+    for (const c of this.list) {
+      if (c.parked) continue;
+      const who = nearest(everybody, c),
+        highway = c.edge.road!.kind === 'highway';
+      // Whoever is behind somebody so fast is of no use to them any more.
+      if (!highway || (ahead(who, c) ?? 1) > 0) around[who][highway ? 'highway' : 'road'].there++;
+    }
+    // Everybody has a number of cars of their own. With one number for all, a player with many roads around would get every car, and the friend
+    // in the hills none. So it is the turn of whoever has the smallest part of what they should have.
+    let least = 1;
     this.near = [];
-    around.forEach(({ near, wanted }, who) => {
-      const lack = Math.max(1, Math.round(wanted)) - there[who];
-      if (!near.length || lack <= missing) return;
-      missing = lack;
-      this.near = near;
-    });
+    for (const { road, highway } of around)
+      for (const at of [road, highway]) {
+        const wanted = at === road ? Math.max(1, Math.round(at.wanted)) : Math.round(at.wanted),
+          part = at.there / wanted;
+        if (!at.near.length || at.there >= wanted || part >= least) continue;
+        least = part;
+        this.near = at.near;
+      }
   }
   private appear(d: CountryDriver) {
     const { edge, s } = this.near[Math.floor(Math.random() * this.near.length)];
@@ -181,13 +204,33 @@ export class CountryTraffic {
     d.s = s;
     const at = this.lane(d, 0);
     if (this.list.some((o) => o !== d && !o.parked && Math.hypot(o.x - at.x, o.z - at.z) < 25)) return;
-    Object.assign(d, { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(at.dx, at.dz), speed: 8, dizzy: 0, waiting: 0 });
+    Object.assign(d, {
+      x: at.x,
+      y: at.y,
+      z: at.z,
+      yaw: Math.atan2(at.dx, at.dz),
+      speed: edge.road!.kind === 'highway' ? 24 : 8,
+      dizzy: 0,
+      waiting: 0,
+    });
     d.mesh.repair();
     d.parked = false;
+    d.visit = {};
   }
   private park(d: CountryDriver) {
     d.parked = true;
     d.mesh.root.visible = false;
+  }
+  /** So far away, or so far behind somebody who is much faster, that it is not missed. */
+  private leaves(d: CountryDriver, { x, z, vx = 0, vz = 0 }: Traveller) {
+    const far = Math.hypot(x - d.x, z - d.z);
+    if (far > GONE) return true;
+    return (
+      far > LEFT_BEHIND &&
+      d.edge.road!.kind === 'highway' &&
+      Math.hypot(vx, vz) > FAST_PLAYER &&
+      (d.x - x) * vx + (d.z - z) * vz < 0
+    );
   }
   /** A point in the right lane, `ahead` metres further on. */
   private lane(d: CountryDriver, ahead: number) {
@@ -229,7 +272,8 @@ export class CountryTraffic {
   ): TrafficContact | undefined {
     this.pause -= dt;
     if (this.pause < 0 && leads) {
-      this.pause = Math.hypot(car.vx, car.vz) > FAST_PLAYER ? LOOKS_WHEN_FAST : LOOKS;
+      const fast = [car, ...around].some(({ vx = 0, vz = 0 }) => Math.hypot(vx, vz) > FAST_PLAYER);
+      this.pause = fast ? LOOKS_WHEN_FAST : LOOKS;
       this.survey(car, yaw, around);
       const idle = this.list.find((d) => d.parked);
       if (idle && this.near.length) this.appear(idle);
@@ -238,7 +282,7 @@ export class CountryTraffic {
     for (const d of this.list) {
       if (d.parked) continue;
       const dist = Math.hypot(car.x - d.x, car.z - d.z);
-      if (leads && dist > GONE && around.every((o) => Math.hypot(o.x - d.x, o.z - d.z) > GONE)) {
+      if (leads && [car, ...around].every((o) => this.leaves(d, o))) {
         this.park(d);
         continue;
       }

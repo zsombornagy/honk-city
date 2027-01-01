@@ -89,6 +89,78 @@ describe('a line in front of a barrier', () => {
   });
 });
 
+describe('the number of cars', () => {
+  type Seen = Driver & { edge: (typeof NETWORK.edges)[0]; parked: boolean };
+  const highway = NETWORK.edges.find((e) => e.road?.kind === 'highway' && e.length > 4000)!,
+    onHighway = (d: Seen) => d.edge.road?.kind === 'highway';
+  /** Lets somebody drive along the highway for some seconds. Calls `look` in every step. */
+  const along = (
+    traffic: CountryTraffic,
+    v: number,
+    seconds: number,
+    look: (cars: Seen[], ahead: (d: Seen) => number, t: number) => void,
+    lead?: { x: number; y: number; z: number; vx: number; vz: number; r: number },
+  ) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      const { x, y, z, dx, dz } = NETWORK.along(highway, 900 + v * t),
+        me = { x, y, z, vx: dx * v, vz: dz * v, r: 1 };
+      if (lead) traffic.update(0.05, t, lead, [], 0, [], { others: [], around: [me], leads: true });
+      else traffic.update(0.05, t, me);
+      look(traffic.cars as Seen[], (d) => (d.x - x) * dx + (d.z - z) * dz, t);
+    }
+  };
+  it('on the highway is right for somebody very fast: they meet one every second or two', () => {
+    for (const lead of [undefined, { x: -240, y: 15, z: -540, vx: 0, vz: 0, r: 1 }]) {
+      const before = new Map<object, number>();
+      let passed = 0;
+      along(
+        new CountryTraffic(18),
+        72,
+        40,
+        (cars, ahead, t) => {
+          for (const d of cars) {
+            const now = ahead(d);
+            if (t > 8 && (before.get(d.visit) ?? -1) > 0 && now <= 0) passed++;
+            before.set(d.visit, now);
+          }
+        },
+        lead,
+      );
+      expect(passed, lead ? 'a friend of the one who leads' : 'alone').toBeGreaterThan(14);
+      expect(passed).toBeLessThan(50);
+    }
+  });
+  it('on other roads near the highway does not grow because of it', () => {
+    const traffic = new CountryTraffic(18),
+      at = onWay('Seagull Road', 0.5),
+      player = { ...at, vx: 0, vz: 0, r: 1 };
+    let most = 0;
+    for (let t = 0; t < 60; t += 0.05) {
+      traffic.update(0.05, t, player);
+      most = Math.max(most, (traffic.cars as Seen[]).filter((d) => !onHighway(d)).length);
+    }
+    expect(most).toBeLessThan(12);
+  });
+  it('leaves somebody on a quiet road their own cars, while a friend is on the highway', () => {
+    const traffic = new CountryTraffic(18),
+      quiet = onWay('Pine Road', 0.5);
+    let near = 0,
+      steps = 0;
+    for (let t = 0; t < 60; t += 0.05) {
+      const { x, y, z, dx, dz } = NETWORK.along(highway, 300 + 60 * t);
+      traffic.update(0.05, t, { x, y, z, vx: dx * 60, vz: dz * 60, r: 1 }, [], 0, [], {
+        others: [],
+        around: [{ ...quiet }],
+        leads: true,
+      });
+      if (t < 20) continue;
+      steps++;
+      if (traffic.cars.some((d) => Math.hypot(d.x - quiet.x, d.z - quiet.z) < 400)) near++;
+    }
+    expect(near / steps).toBeGreaterThan(0.5);
+  });
+});
+
 describe('two on a winding road', () => {
   it('do not brake for each other in a bend, because their lanes never meet', () => {
     const a = new Driver(0),

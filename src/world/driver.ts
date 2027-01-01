@@ -40,12 +40,16 @@ export interface TrafficContact extends Contact {
   yaw: number;
 }
 
+export interface Traveller extends Point {
+  vx?: number;
+  vz?: number;
+}
 /** Who else is on the road, when several computers play together. */
 export interface Company {
   /** The cars of the others. Traffic brakes for them, but only their own computers know when they bump into it. */
   others: readonly MovingBody[];
-  /** Where everybody else is, also in a train or in a plane. There has to be some traffic around them. */
-  around: readonly Point[];
+  /** Where everybody else is, also in a train or in a plane, and how fast. There has to be some traffic around them. */
+  around: readonly Traveller[];
   /** False when the traffic is driven by another computer. Then it goes on here only until the next news. */
   leads: boolean;
 }
@@ -68,6 +72,8 @@ export class Driver {
   pitch = 0;
   speed = 5;
   waiting = 0;
+  /** A new one every time the car appears somewhere: the same car at another place is somebody else for whoever meets it. */
+  visit: object = {};
   /** Seconds of sliding away after a bump, and how it slides. */
   dizzy = 0;
   private px = 0;

@@ -66,6 +66,8 @@ export class PlayerCar {
   squash = 0;
   /** Every bump: how fast, and whether the car is broken now. */
   readonly bumped = new Signal<[speed: number, broken: boolean]>();
+  /** Every dent, also from a tree, about which nobody else hears. */
+  readonly dented = new Signal();
   private repairTime = 0;
   private smokePause = 0;
   private bumpPause = 0;
@@ -496,6 +498,7 @@ export class PlayerCar {
   private crash({ speed, nx, nz, end, harm = 1, most = 1 }: Hit) {
     const force = (speed - HARMLESS) * harm;
     if (force <= 0 || this.repairing) return;
+    this.dented.emit();
     const { effects, hud, sound } = this.game,
       c = this.physics,
       before = this.damage,

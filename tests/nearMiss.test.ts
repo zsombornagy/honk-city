@@ -11,6 +11,7 @@ function pass(
     other = 25,
     who = {},
     oncoming = false,
+    ...more
   }: Partial<Passed> & { other?: number; oncoming?: boolean } = {},
 ) {
   const closing = speed + (oncoming ? other : -other);
@@ -19,7 +20,7 @@ function pass(
     // Beside each other for a car length, otherwise the way from nose to tail
     const air = Math.hypot(gap, Math.max(0, Math.abs(ahead) - 4.5));
     for (const n of m.update(DT, speed, [
-      { who, gap: Math.abs(ahead) < 4.5 ? gap : air, ahead, speed: other, closing },
+      { who, gap: Math.abs(ahead) < 4.5 ? gap : air, ahead, speed: other, closing, reach: 4.5, ...more },
     ]))
       coins += n.coins;
   }
@@ -66,11 +67,22 @@ describe('a near miss', () => {
     m.update(30, 50, []);
     expect(pass(m, { who })).toBeGreaterThan(0);
   });
-  it('pays nothing for a car that was touched, also when that was before the closest moment was over', () => {
-    const m = new NearMisses(),
-      who = {};
-    m.update(DT, 50, [{ who, gap: 0.4, ahead: 1, speed: 25, closing: 25 }]);
-    m.crash();
-    expect(m.update(DT, 50, [{ who, gap: 0.4, ahead: -0.5, speed: 25, closing: 25 }])).toEqual([]);
+  it('pays nothing for a car that is touched, also at the very end, and however gently', () => {
+    const beside = { gap: 0.4, speed: 25, closing: 25, reach: 4.5 };
+    for (const touch of [(m: NearMisses) => m.crash(), (m: NearMisses, who: object) => m.touched(who)]) {
+      const m = new NearMisses(),
+        who = {};
+      // The middles are level, and there is no money yet: the tail of the player is still beside the nose of the other one.
+      expect(m.update(DT, 50, [{ who, ahead: 1, ...beside }])).toEqual([]);
+      expect(m.update(DT, 50, [{ who, ahead: -2, ...beside }])).toEqual([]);
+      touch(m, who);
+      expect(m.update(DT, 50, [{ who, ahead: -5, ...beside }])).toEqual([]);
+    }
+  });
+  it('is none for who stays in their own lane on a narrow road', () => {
+    // So much air is usual there.
+    const m = () => new NearMisses();
+    expect(pass(m(), { gap: 1.55, oncoming: true, usual: 1.57 })).toBe(0);
+    expect(pass(m(), { gap: 0.7, oncoming: true, usual: 1.57 })).toBeGreaterThan(0);
   });
 });

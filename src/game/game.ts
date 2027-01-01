@@ -855,7 +855,10 @@ export class Game implements GameContext {
       this.traffic.update(dt, this.time, body, reckless, company),
       this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw, closed, company),
     ])
-      if (contact) player.hitTraffic(contact);
+      if (contact) {
+        player.hitTraffic(contact);
+        this.nearMisses.touch(contact.mesh);
+      }
     const { playing: match } = together.match;
     police.update(dt);
     jobs.closed = !!(police.police.active || ride || match);

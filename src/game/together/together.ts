@@ -165,7 +165,7 @@ export class Together implements TogetherView {
     if (!players.count) return ALONE;
     return {
       others: players.driving.map(([, o]) => o.outline),
-      around: players.here.map(([, o]) => o),
+      around: players.here.map(([, o]) => o.outline),
       leads: this.world.leads,
     };
   }

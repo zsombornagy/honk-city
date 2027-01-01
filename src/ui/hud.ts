@@ -190,10 +190,26 @@ export class Hud {
   toast(text: string, small = '', big = false, seconds = 3.2) {
     const t = h('div', { class: `chip toast ${big ? 'big' : ''}` }, text, small && h('small', {}, small));
     this.toasts.append(t);
-    while (this.toasts.children.length > 3) this.toasts.firstChild!.remove();
+    const others = [...this.toasts.children].filter((e) => e !== this.row);
+    for (const e of others.slice(0, -3)) e.remove();
     setTimeout(() => t.classList.add('out'), seconds * 1000);
     setTimeout(() => t.remove(), seconds * 1000 + 350);
   }
+
+  /** One message that changes, for what happens again and again. It pushes no other one away. */
+  streak(text: string, small: string, seconds = 1.8) {
+    clearTimeout(this.rowEnds);
+    this.row?.remove();
+    const t = h('div', { class: 'chip toast' }, text, h('small', {}, small));
+    this.row = t;
+    this.toasts.append(t);
+    this.rowEnds = setTimeout(() => {
+      t.remove();
+      this.row = undefined;
+    }, seconds * 1000);
+  }
+  private row?: HTMLElement;
+  private rowEnds?: ReturnType<typeof setTimeout>;
 
   /** `follow` is asked in every frame: whoever talks moves, and the player may change to another view. */
   say(text: string, at: THREE.Vector3, seconds = 2.6, follow: () => Speaker = () => ({ at })) {
