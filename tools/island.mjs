@@ -2,7 +2,7 @@
  * Plays on the big island: a robot drives the races and the jobs, finds places, jumps from the map, falls into the
  * water and annoys the police. Time passes faster than on the clock.
  */
-import { open, serve } from './browser.mjs';
+import { open, serve, takeTurns } from './browser.mjs';
 
 const server = process.env.GAME_URL ? undefined : await serve();
 if (server) process.env.GAME_URL = server.url;
@@ -93,7 +93,10 @@ const explore = async (page) => {
   });
   await page.getByRole('button', { name: '🗺️ Map' }).click();
   await page.locator('.task', { hasText: 'Muffin Top' }).getByRole('button', { name: 'Jump' }).click();
-  await page.waitForTimeout(1200);
+  // However long a picture takes
+  await page.waitForFunction(
+    () => bench.playing && !bench.rescuing && Math.hypot(bench.car.x - 870, bench.car.z + 86.6) > 20,
+  );
   const jumped = await page.evaluate(() => [bench.car.x, bench.car.y, bench.car.z, bench.playing]);
   const top = await page.evaluate(() => plan.PLACES.find((p) => p.id === 'summit').arrive);
   check('the map jumps to a place', Math.hypot(jumped[0] - top.x, jumped[2] - top.z) < 5 && jumped[3], jumped);
@@ -110,7 +113,14 @@ const trouble = async (page) => {
       },
       [x, z],
     );
-    await page.waitForTimeout(900);
+    // However long a picture takes. If nobody comes to help, the check below says so.
+    await page
+      .waitForFunction(
+        () => !bench.rescuing && ground.surface(bench.car.x, bench.car.z, bench.car.y + 1) !== 'water',
+        undefined,
+        { timeout: 30_000 },
+      )
+      .catch(() => {});
     const r = await page.evaluate(() => {
       const { x, y, z } = bench.car;
       return [x, y, z, ground.surface(x, z, y + 1)];
@@ -154,14 +164,15 @@ const trouble = async (page) => {
   check('the horn echoes in the tunnel', echo === 1, echo);
 };
 
-// Three browsers at the same time: none of them measures how fast the game is.
-await Promise.all([
-  play(drive(['race:climb', 'race:rally', 'race:speedway', 'hikers'])),
-  play(drive(['race:island', 'post', 'eggs'])),
-  play(async (page) => {
-    await explore(page);
-    await trouble(page);
-  }),
+// None of them needs another one.
+await takeTurns([
+  () => play(drive(['race:climb', 'race:rally', 'race:speedway', 'hikers'])),
+  () => play(drive(['race:island', 'post', 'eggs'])),
+  () =>
+    play(async (page) => {
+      await explore(page);
+      await trouble(page);
+    }),
 ]);
 console.log(failed ? 'Something is wrong' : 'All good');
 server?.close?.();

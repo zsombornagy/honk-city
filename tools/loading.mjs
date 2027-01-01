@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { DRAWS_WITH, PATIENCE, takeTurns } from './browser.mjs';
 
 const out = process.argv[2];
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }),
@@ -20,7 +21,7 @@ const watch = () => {
   requestAnimationFrame(look);
 };
 const run = async (name, { noWebgl = false, slow = false } = {}) => {
-  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.addInitScript(watch);
   if (noWebgl)
@@ -57,7 +58,7 @@ const run = async (name, { noWebgl = false, slow = false } = {}) => {
       );
       await page.screenshot({ path: `${out}/load-middle.png` });
     }
-    await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 40000 });
+    await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 40000 * PATIENCE });
     await page.getByText('Drive!').click();
     const seen = await page.evaluate(() => window.seen),
       gaps = seen.slice(1).map((s, i) => s[1] - seen[i][1]);
@@ -75,28 +76,28 @@ const run = async (name, { noWebgl = false, slow = false } = {}) => {
 };
 // The timing run goes alone, the other two may share the computer.
 await run('fast');
-await Promise.all([run('slow connection', { slow: true }), run('no 3D', { noWebgl: true })]);
+await takeTurns([() => run('slow connection', { slow: true }), () => run('no 3D', { noWebgl: true })]);
 /** Files that get lost on the way: the page has to say so, and one click has to help. */
 const lost = async (name, pattern, says) => {
-  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage();
   await page.route(pattern, (route) => route.abort());
   await page.goto(url, { waitUntil: 'commit' });
   await page.getByText(says).waitFor({ timeout: 10000 });
   await page.unroute(pattern);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.getByText('Drive!').waitFor({ timeout: 40000 });
+  await page.getByText('Drive!').waitFor({ timeout: 40000 * PATIENCE });
   await page.locator('#loading').waitFor({ state: 'detached' });
   console.log(name, 'is told, and trying again helps');
   await browser.close();
 };
-await Promise.all([
-  lost('a lost first script', '**/assets/index-*.js', 'The game did not arrive'),
-  lost('a lost second script', '**/assets/start-*.js', 'A part of the game did not arrive'),
+await takeTurns([
+  () => lost('a lost first script', '**/assets/index-*.js', 'The game did not arrive'),
+  () => lost('a lost second script', '**/assets/start-*.js', 'A part of the game did not arrive'),
 ]);
 /** A file that neither comes nor fails. The clock of the page runs faster here. */
 {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: DRAWS_WITH });
   const page = await browser.newPage();
   await page.clock.install();
   await page.route('**/assets/index-*.js', () => {});

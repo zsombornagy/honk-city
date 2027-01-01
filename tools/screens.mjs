@@ -41,7 +41,7 @@ const [sizes, worker] = first.split(':'),
   wrong = [];
 if (!mine.length) process.exit(0);
 
-const { page, errors, close } = await open({ ...options, init: newGame });
+const { page, errors, close } = await open({ ...options, sharp, init: newGame });
 await page.addInitScript(() => {
   window.pads = [];
   navigator.getGamepads = () => window.pads;

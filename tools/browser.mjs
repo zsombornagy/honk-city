@@ -10,11 +10,24 @@ export async function serve() {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 /**
+ * `GRAPHICS=processor` draws without the graphics card. Nothing can freeze then, but loading takes 40 seconds and a picture up to three, so it is for tools
+ * that hardly draw, and not for photos or for measuring.
+ */
+const CAREFUL = process.env.GRAPHICS === 'processor';
+/**
  * Only one browser draws at a time, and only one tool runs at a time. Each browser draws the whole city, and in a virtual machine on a Mac the graphics
  * driver sometimes stops for good under that load: the screen freezes while everything else goes on. It happened with eight browsers, with two, and after
  * many minutes with one.
  */
-const MOST_BROWSERS = 1;
+const MOST_BROWSERS = CAREFUL ? 2 : 1;
+/** Starts all of them, side by side only where the graphics card has nothing to do with it. */
+export async function takeTurns(tasks) {
+  const waiting = [...tasks];
+  const worker = async () => {
+    while (waiting.length) await waiting.shift()();
+  };
+  await Promise.all(Array.from({ length: MOST_BROWSERS }, worker));
+}
 
 /**
  * Runs parts of a tool in processes of their own, with one server for all of them: several servers that
@@ -51,17 +64,18 @@ export function newGame() {
   };
 }
 
-/**
- * `GRAPHICS=processor` draws without the graphics card. Nothing can freeze then, but loading takes 40 seconds and a picture up to three, so it is for tools
- * that hardly draw, and not for photos or for measuring.
- */
-const CAREFUL = process.env.GRAPHICS === 'processor',
-  DRAWS_WITH = CAREFUL
-    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
-    : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
+/** So many times longer may loading take. */
+export const PATIENCE = CAREFUL ? 4 : 1;
+/** For every browser that a tool starts. */
+export const DRAWS_WITH = CAREFUL
+  ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
+  : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
 
-/** `sharp` is how many pixels of the picture are one of the page: 2 on most phones. */
-export async function open({ width = 1280, height = 720, init, phone = false, sharp = 1 } = {}) {
+/**
+ * `sharp` is how many pixels of the picture are one of the page: 2 on most phones. The processor draws fewer of them, because most tools only look at what happens.
+ * Whoever takes photos says how sharp they have to be.
+ */
+export async function open({ width = 1280, height = 720, init, phone = false, sharp = CAREFUL ? 0.5 : 1 } = {}) {
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
   const browser = await chromium.launch({ args: DRAWS_WITH });
   const context = await browser.newContext({

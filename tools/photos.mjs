@@ -62,6 +62,7 @@ if (!scenes.length) process.exit(0);
 const { page, errors, close } = await open({
   // Every scene starts like a new game.
   init: newGame,
+  sharp: 1,
 });
 for (const [n, { scene, group, i }] of scenes.entries()) {
   if (n) {

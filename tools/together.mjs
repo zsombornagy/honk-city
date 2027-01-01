@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
-import { runParts, serve } from './browser.mjs';
+import { DRAWS_WITH, runParts, serve } from './browser.mjs';
 
 const PARTS = ['meet', 'share', 'games', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
@@ -39,7 +39,7 @@ const cutOff = () => {
 };
 const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
 const browser = await chromium.launch({
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+  args: DRAWS_WITH,
 });
 const errors = [];
 
