@@ -178,13 +178,13 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] All browser tests.
 - [x] Release.
 
-## 2.26.2 · Dogs and photographers
+## 2.26.2 · Dogs and photographers (released)
 
 - [x] Dogs on a leash, who sit down when their owner stops.
 - [x] People sit on the benches.
 - [x] People stop and take a picture of a funny car.
-- [~] Code review, all browser tests.
-- [ ] Release.
+- [x] Code review: 5 findings, all fixed. All browser tests.
+- [x] Release.
 
 ## 2.26.3 · A better game with the ball
 
