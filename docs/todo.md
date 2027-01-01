@@ -96,7 +96,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The car can only be fixed when it is slower than 30 km/h, and while it is being fixed it brakes as with the handbrake.
 - [x] Code review, checks, release.
 
-## 2.23.0 · Planes that are fun
+## 2.23.0 · Loops and paint (released)
 
 Why the one there is now is not: it is slower than the fast cars (115 to 215 km/h), gas always means up and brake always means down, and it does everything that is exciting by itself.
 
@@ -111,8 +111,8 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 - [x] Code review: 13 findings.
 - [x] All 13 fixed.
 - [x] A last look of the review at the fixes: 4 more, fixed as well.
-- [~] Browser tests for them, and new pictures of the planes and the menus.
-- [ ] Release.
+- [x] Browser tests for them, and new pictures of the planes and the menus.
+- [x] Release.
 
 ## 2.24.0 · Ball, tag and hide and seek
 

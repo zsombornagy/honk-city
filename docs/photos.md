@@ -2279,19 +2279,61 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | [![Along the runway](photos/fly_runway_dawn.webp)](photos/fly_runway_dawn.webp) | [![Along the runway](photos/fly_runway_day.webp)](photos/fly_runway_day.webp) | [![Along the runway](photos/fly_runway_evening.webp)](photos/fly_runway_evening.webp) | [![Along the runway](photos/fly_runway_night.webp)](photos/fly_runway_night.webp) |
 | `fly_runway_dawn` | `fly_runway_day` | `fly_runway_evening` | `fly_runway_night` |
 
-### In the air
+### Three planes wait for their pilots
 
 | Dawn | Day | Evening | Night |
 | --- | --- | --- | --- |
-| [![In the air](photos/fly_behind_dawn.webp)](photos/fly_behind_dawn.webp) | [![In the air](photos/fly_behind_day.webp)](photos/fly_behind_day.webp) | [![In the air](photos/fly_behind_evening.webp)](photos/fly_behind_evening.webp) | [![In the air](photos/fly_behind_night.webp)](photos/fly_behind_night.webp) |
+| [![Three planes wait for their pilots](photos/fly_planes_dawn.webp)](photos/fly_planes_dawn.webp) | [![Three planes wait for their pilots](photos/fly_planes_day.webp)](photos/fly_planes_day.webp) | [![Three planes wait for their pilots](photos/fly_planes_evening.webp)](photos/fly_planes_evening.webp) | [![Three planes wait for their pilots](photos/fly_planes_night.webp)](photos/fly_planes_night.webp) |
+| `fly_planes_dawn` | `fly_planes_day` | `fly_planes_evening` | `fly_planes_night` |
+
+### The stunt plane in the air
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The stunt plane in the air](photos/fly_behind_dawn.webp)](photos/fly_behind_dawn.webp) | [![The stunt plane in the air](photos/fly_behind_day.webp)](photos/fly_behind_day.webp) | [![The stunt plane in the air](photos/fly_behind_evening.webp)](photos/fly_behind_evening.webp) | [![The stunt plane in the air](photos/fly_behind_night.webp)](photos/fly_behind_night.webp) |
 | `fly_behind_dawn` | `fly_behind_day` | `fly_behind_evening` | `fly_behind_night` |
 
-### The plane
+### The stunt plane
 
 | Dawn | Day | Evening | Night |
 | --- | --- | --- | --- |
-| [![The plane](photos/fly_beside_dawn.webp)](photos/fly_beside_dawn.webp) | [![The plane](photos/fly_beside_day.webp)](photos/fly_beside_day.webp) | [![The plane](photos/fly_beside_evening.webp)](photos/fly_beside_evening.webp) | [![The plane](photos/fly_beside_night.webp)](photos/fly_beside_night.webp) |
+| [![The stunt plane](photos/fly_beside_dawn.webp)](photos/fly_beside_dawn.webp) | [![The stunt plane](photos/fly_beside_day.webp)](photos/fly_beside_day.webp) | [![The stunt plane](photos/fly_beside_evening.webp)](photos/fly_beside_evening.webp) | [![The stunt plane](photos/fly_beside_night.webp)](photos/fly_beside_night.webp) |
 | `fly_beside_dawn` | `fly_beside_day` | `fly_beside_evening` | `fly_beside_night` |
+
+### The jet in the air
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The jet in the air](photos/fly_jet_behind_dawn.webp)](photos/fly_jet_behind_dawn.webp) | [![The jet in the air](photos/fly_jet_behind_day.webp)](photos/fly_jet_behind_day.webp) | [![The jet in the air](photos/fly_jet_behind_evening.webp)](photos/fly_jet_behind_evening.webp) | [![The jet in the air](photos/fly_jet_behind_night.webp)](photos/fly_jet_behind_night.webp) |
+| `fly_jet_behind_dawn` | `fly_jet_behind_day` | `fly_jet_behind_evening` | `fly_jet_behind_night` |
+
+### The jet
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The jet](photos/fly_jet_beside_dawn.webp)](photos/fly_jet_beside_dawn.webp) | [![The jet](photos/fly_jet_beside_day.webp)](photos/fly_jet_beside_day.webp) | [![The jet](photos/fly_jet_beside_evening.webp)](photos/fly_jet_beside_evening.webp) | [![The jet](photos/fly_jet_beside_night.webp)](photos/fly_jet_beside_night.webp) |
+| `fly_jet_beside_dawn` | `fly_jet_beside_day` | `fly_jet_beside_evening` | `fly_jet_beside_night` |
+
+### The seaplane in the air
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The seaplane in the air](photos/fly_sea_behind_dawn.webp)](photos/fly_sea_behind_dawn.webp) | [![The seaplane in the air](photos/fly_sea_behind_day.webp)](photos/fly_sea_behind_day.webp) | [![The seaplane in the air](photos/fly_sea_behind_evening.webp)](photos/fly_sea_behind_evening.webp) | [![The seaplane in the air](photos/fly_sea_behind_night.webp)](photos/fly_sea_behind_night.webp) |
+| `fly_sea_behind_dawn` | `fly_sea_behind_day` | `fly_sea_behind_evening` | `fly_sea_behind_night` |
+
+### The seaplane
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The seaplane](photos/fly_sea_beside_dawn.webp)](photos/fly_sea_beside_dawn.webp) | [![The seaplane](photos/fly_sea_beside_day.webp)](photos/fly_sea_beside_day.webp) | [![The seaplane](photos/fly_sea_beside_evening.webp)](photos/fly_sea_beside_evening.webp) | [![The seaplane](photos/fly_sea_beside_night.webp)](photos/fly_sea_beside_night.webp) |
+| `fly_sea_beside_dawn` | `fly_sea_beside_day` | `fly_sea_beside_evening` | `fly_sea_beside_night` |
+
+### At the top of a loop
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![At the top of a loop](photos/fly_loop_dawn.webp)](photos/fly_loop_dawn.webp) | [![At the top of a loop](photos/fly_loop_day.webp)](photos/fly_loop_day.webp) | [![At the top of a loop](photos/fly_loop_evening.webp)](photos/fly_loop_evening.webp) | [![At the top of a loop](photos/fly_loop_night.webp)](photos/fly_loop_night.webp) |
+| `fly_loop_dawn` | `fly_loop_day` | `fly_loop_evening` | `fly_loop_night` |
 
 ### From the seat of the pilot
 

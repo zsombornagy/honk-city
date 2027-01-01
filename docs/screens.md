@@ -285,6 +285,13 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/together_rules_computer.webp"><img src="screens/together_rules_computer.webp" alt="Cops and robbers: how it goes" width="520"></a> | <a href="screens/together_rules_phone.webp"><img src="screens/together_rules_phone.webp" alt="Cops and robbers: how it goes" width="400"></a> | <a href="screens/together_rules_upright.webp"><img src="screens/together_rules_upright.webp" alt="Cops and robbers: how it goes" width="150"></a> |
 | `together_rules_computer` | `together_rules_phone` | `together_rules_upright` |
 
+### Paint in the sky: how it goes
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/together_paint_computer.webp"><img src="screens/together_paint_computer.webp" alt="Paint in the sky: how it goes" width="520"></a> | <a href="screens/together_paint_phone.webp"><img src="screens/together_paint_phone.webp" alt="Paint in the sky: how it goes" width="400"></a> | <a href="screens/together_paint_upright.webp"><img src="screens/together_paint_upright.webp" alt="Paint in the sky: how it goes" width="150"></a> |
+| `together_paint_computer` | `together_paint_phone` | `together_paint_upright` |
+
 ### Somebody asks whether one plays
 
 | Computer | Phone | Phone, held upright |
@@ -443,6 +450,13 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 
 ## In the plane and in the train
 
+### Which plane?
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/ride_planes_computer.webp"><img src="screens/ride_planes_computer.webp" alt="Which plane?" width="520"></a> | <a href="screens/ride_planes_phone.webp"><img src="screens/ride_planes_phone.webp" alt="Which plane?" width="400"></a> | <a href="screens/ride_planes_upright.webp"><img src="screens/ride_planes_upright.webp" alt="Which plane?" width="150"></a> |
+| `ride_planes_computer` | `ride_planes_phone` | `ride_planes_upright` |
+
 ### Just got into the plane
 
 | Computer | Phone | Phone, held upright |
@@ -456,6 +470,13 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | --- | --- | --- |
 | <a href="screens/ride_plane_computer.webp"><img src="screens/ride_plane_computer.webp" alt="In the air, with the next ring in front" width="520"></a> | <a href="screens/ride_plane_phone.webp"><img src="screens/ride_plane_phone.webp" alt="In the air, with the next ring in front" width="400"></a> | <a href="screens/ride_plane_upright.webp"><img src="screens/ride_plane_upright.webp" alt="In the air, with the next ring in front" width="150"></a> |
 | `ride_plane_computer` | `ride_plane_phone` | `ride_plane_upright` |
+
+### Shooting balloons with paint
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/ride_plane_paint_computer.webp"><img src="screens/ride_plane_paint_computer.webp" alt="Shooting balloons with paint" width="520"></a> | <a href="screens/ride_plane_paint_phone.webp"><img src="screens/ride_plane_paint_phone.webp" alt="Shooting balloons with paint" width="400"></a> | <a href="screens/ride_plane_paint_upright.webp"><img src="screens/ride_plane_paint_upright.webp" alt="Shooting balloons with paint" width="150"></a> |
+| `ride_plane_paint_computer` | `ride_plane_paint_phone` | `ride_plane_paint_upright` |
 
 ### On the rails
 
