@@ -272,6 +272,9 @@ const CARS: Record<CarId, true> = {
   baron: true,
   coupe: true,
   wedge: true,
+  streak: true,
+  booster: true,
+  needle: true,
 };
 export const CAR_COUNT = Object.keys(CARS).length;
 const GEARS: Record<GearMode, true> = { auto: true, stick: true, clutch: true };

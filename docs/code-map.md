@@ -128,7 +128,10 @@ One file for each car: numbers for driving, for the shop, and for the shape.
 | `bus.ts` | The school bus |
 | `camper.ts` | The camper with its surfboards |
 | `colors.ts` | Colours of parts that every car has |
-| `comet.ts` | The racing car, the fastest and dearest |
+| `comet.ts` | The racing car |
+| `streak.ts` | For the highway: a drop with a long tail |
+| `booster.ts` | A car around a jet engine |
+| `needle.ts` | The fastest and dearest: 300 km/h, if the road is long enough |
 | `coupe.ts` | The sporty car with a long bonnet |
 | `duck.ts` | A rubber duck on wheels |
 | `estate.ts` | The fast family car |

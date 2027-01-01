@@ -26,6 +26,10 @@ const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
 };
 /** A river holds back all cars, also those for rough ground, and more the faster they are: so much for the square of the speed. */
 const WADES = 0.035;
+/** What the air takes, for the square of the speed. */
+const AIR = 0.0015;
+/** From this speed on, in m/s, the same turn of the wheel does less and less. At 300 km/h it would throw the car across all lanes otherwise. */
+const CALM = 42;
 /** Part of its weight that pulls a car downhill, in m/s². Less than in reality: hills are for fun. */
 const DOWNHILL = 8;
 /** How much faster than the ground a car has to rise until it leaves it, in m/s. */
@@ -139,7 +143,7 @@ export class CarPhysics {
       }
 
       forward += drive.accel * dt;
-      const drag = 0.25 + under.drag + (this.wading ? WADES : 0.0015) * forward * forward;
+      const drag = 0.25 + under.drag + (this.wading ? WADES : AIR * (spec.air ?? 1)) * forward * forward;
       const stop =
         drive.brake * 13 +
         (input.handbrake ? 5 : 0) +
@@ -151,7 +155,8 @@ export class CarPhysics {
       side -= clamp(side * Math.min(1, 14 * dt), -sideGrip * dt, sideGrip * dt);
       this.slip = Math.abs(side) + (drive.brake > 0.8 && Math.abs(forward) > 8 ? 2 : 0);
 
-      const maxAngle = lerp(0.62, 0.1, clamp(Math.abs(forward) / 42, 0, 1));
+      const maxAngle =
+        lerp(0.62, 0.1, clamp(Math.abs(forward) / CALM, 0, 1)) * Math.min(1, (CALM / Math.abs(forward)) ** 2);
       const turn = (-forward * Math.tan(this.steer * maxAngle)) / (spec.length * 0.62);
       const limit = ((input.handbrake ? 1.7 : 1) * grip) / Math.max(3, Math.abs(forward));
       this.yawRate = damp(this.yawRate, clamp(turn, -limit, limit), 11, dt);

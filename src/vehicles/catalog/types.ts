@@ -24,7 +24,10 @@ export type CarId =
   | 'boxy'
   | 'baron'
   | 'coupe'
-  | 'wedge';
+  | 'wedge'
+  | 'streak'
+  | 'booster'
+  | 'needle';
 
 /** How a car drives and behaves in the game: plain numbers, no geometry. */
 export interface CarSpec {
@@ -38,6 +41,8 @@ export interface CarSpec {
   /** Strongest acceleration in first gear, m/s². */
   power: number;
   grip: number;
+  /** How much the air holds it back: 1 is like any car, half of it is a shape that slips through. Only matters when it is really fast. */
+  air?: number;
   length: number;
   width: number;
   wheelRadius: number;

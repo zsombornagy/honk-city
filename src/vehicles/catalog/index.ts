@@ -1,5 +1,6 @@
 import { baron } from './baron';
 import { bean } from './bean';
+import { booster } from './booster';
 import { boxy } from './boxy';
 import { bus } from './bus';
 import { camper } from './camper';
@@ -15,8 +16,10 @@ import { icecream } from './icecream';
 import { limo } from './limo';
 import { monster } from './monster';
 import { muscle } from './muscle';
+import { needle } from './needle';
 import { pickup } from './pickup';
 import { rocket } from './rocket';
+import { streak } from './streak';
 import { taxi } from './taxi';
 import type { CarDefinition, CarId, CarSpec } from './types';
 import { wagon } from './wagon';
@@ -46,6 +49,9 @@ export const CAR_CATALOG: Record<CarId, CarDefinition> = {
   coupe,
   wedge,
   comet,
+  streak,
+  booster,
+  needle,
 };
 export const CAR_SPECS: CarSpec[] = Object.values(CAR_CATALOG).map((c) => c.spec);
 /** Falls back to the first car, so a save from another version never breaks the game. */

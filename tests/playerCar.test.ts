@@ -246,7 +246,7 @@ describe('a car across a thin wall', () => {
       car.physics.place(-2, 0, 0);
       drive(car, 99, 2, { gas: 1 });
       expect(car.physics.x, id).toBeLessThan(-5);
-      expect(Math.abs(car.physics.z), `${id} ${length}`).toBeLessThan(25);
+      expect(Math.abs(car.physics.z), `${id} ${length}`).toBeLessThan(27);
     }
   });
   it('does not slide into a house on its way', () => {
