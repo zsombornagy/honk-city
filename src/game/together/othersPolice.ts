@@ -110,7 +110,14 @@ export class OthersPolice {
         this.player.hitChaser(hit, 0.35, false);
         if (c.car.dizzy <= 0 || c.pause > 0) return;
         c.pause = PAUSE;
-        pushes.push({ kind: 'push', to: from, what: 'police', number: i, slide: c.car.slide.map((v) => short(v)) });
+        pushes.push({
+          kind: 'push',
+          to: from,
+          what: 'police',
+          number: i,
+          slide: c.car.slide.map((v) => short(v)),
+          harm: 0,
+        });
       });
     return pushes;
   }

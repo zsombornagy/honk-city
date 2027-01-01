@@ -121,7 +121,8 @@ export class SharedWorld {
     for (const [what, cars] of this.owned)
       cars.forEach((car, number) => {
         const slide = car.takePush()?.map((v) => short(v));
-        if (slide && !this.leads && leader !== undefined) news.push({ kind: 'push', to: leader, what, number, slide });
+        if (slide && !this.leads && leader !== undefined)
+          news.push({ kind: 'push', to: leader, what, number, slide, harm: 0 });
       });
     return news;
   }

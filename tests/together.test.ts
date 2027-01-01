@@ -71,6 +71,7 @@ const somebody = (
   swims: 0,
   gates: 0,
   ahead: 100,
+  damage: 0,
   grabbed: 0,
   hits: 0,
   ...more,
@@ -1303,7 +1304,7 @@ describe('traffic that somebody else hits', () => {
   });
   it('does not mind a number that no car has', () => {
     const { world } = crash();
-    expect(() => world.pushed({ kind: 'push', to: 0, what: 'country', number: 900, slide: [] })).not.toThrow();
+    expect(() => world.pushed({ kind: 'push', to: 0, what: 'country', number: 900, slide: [], harm: 0 })).not.toThrow();
   });
 });
 

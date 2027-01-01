@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SMOKE, STEAM } from '../../effects/puffs';
 import { type BotsMessage, type PushMessage, short } from '../../link/messages';
 import { Track } from '../../link/track';
 import { type Move, shouldJump } from '../../rules/ballPlayer';
@@ -214,7 +215,7 @@ export class BotCars {
       car.y + 1,
       car.z + Math.cos(car.yaw) * car.spec.length * 0.35,
     );
-    puffs.add(AT.x, AT.y, AT.z, 0.8 + damage, damage > 0.75 ? 0x33363d : 0xb9bec7, 1.2 + damage);
+    puffs.add(AT.x, AT.y, AT.z, 0.8 + damage, damage > 0.75 ? SMOKE : STEAM, 1.2 + damage);
   }
 
   // ---- On the other computers -------------------------------------------------------------------

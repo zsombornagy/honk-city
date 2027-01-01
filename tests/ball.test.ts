@@ -293,6 +293,7 @@ describe('the game with the ball', () => {
     swims: 0,
     gates: 0,
     ahead: 0,
+    damage: 0,
     grabbed: 0,
     hits: 0,
   });
@@ -302,7 +303,7 @@ describe('the game with the ball', () => {
       goals = [4, 7],
       there = new Set(players),
       look = (seconds: number) => {
-        for (let t = 0; t < seconds; t += 0.1) match.update(0.1, [...there].map(somebody), goals);
+        for (let t = 0; t < seconds; t += 0.1) match.update(0.1, [...there].map(somebody), { goals });
       };
     look(READY + 0.2);
     return { match, goals, there, look };

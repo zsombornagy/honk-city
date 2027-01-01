@@ -96,7 +96,7 @@ export class PlayerCar {
 
   /** What is driven instead of the car: then `physics` only says where that is. */
   ride?: Ride;
-  private readonly around: Surroundings;
+  readonly around: Surroundings;
 
   constructor(private readonly game: GameContext) {
     this.around = {
@@ -177,6 +177,12 @@ export class PlayerCar {
     this.game.sound.boing();
     this.game.input.rumble(0.35, 0.3, 0.1);
     return true;
+  }
+  /** It has landed on somebody's roof in the derby. */
+  bounceOff() {
+    this.physics.vy = 5.5;
+    this.game.sound.boing();
+    this.game.input.rumble(0.6, 0.5, 0.15);
   }
   /** From where one sees the car now. Under water there is nothing to see, so whoever sits there looks on from behind until their eyes are out of it again. */
   get view(): View {
