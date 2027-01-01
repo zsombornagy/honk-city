@@ -3,7 +3,7 @@
 export { BLOCK_KINDS } from './blocks';
 export { cityRoute, inCity, nearestCrossing, onRoad } from './cityRoads';
 export { paintAt } from './crossings';
-export { type DoorPath, doorPath, doorPaths, halfAt, trodden } from './doorPaths';
+export { type DoorPath, doorPath, doorPaths, halfAt, trodden, waterWays } from './doorPaths';
 export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens } from './gardens';
 export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';
@@ -58,6 +58,7 @@ export type { Road, RoadPoint } from './island/roadNet';
 export { riverPoints, SEA } from './island/shape';
 export { type Country, TOWN_WALL } from './island/towns';
 export { alongTrack, type TrackCrossing } from './island/track';
+export { atWaterside, BAR, BEACH, BOATS, type Boat, FISHING } from './island/waterside';
 export { blockAt } from './map';
 export {
   atHonkCity,

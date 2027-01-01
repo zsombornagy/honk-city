@@ -10,6 +10,7 @@ import type { Plant } from './plants';
 import { RAILWAY } from './railway';
 import type { Road } from './roadNet';
 import { coast, inRegion, toLake, townAt } from './shape';
+import { BAR, watersideProps } from './waterside';
 
 /** The wall around the old town: a ring with gaps for the gates. */
 export const TOWN_WALL = { x: 930, z: -760, radius: 132, thick: 0.9, height: 5.2 };
@@ -349,6 +350,16 @@ const inside = (q: Point[], x: number, z: number) => {
   return true;
 };
 
+/** On River Road, in the lane beside the bar. */
+function barStop(p: Planner) {
+  const road = p.road('River Road'),
+    near = road.points.reduce((a, q) =>
+      Math.hypot(q.x - BAR.x, q.z - BAR.z) < Math.hypot(a.x - BAR.x, a.z - BAR.z) ? q : a,
+    ),
+    { x, z } = p.beside(road, near.s, 1, road.half * 0.48);
+  return { x, z, label: 'The Damp Duck' };
+}
+
 function makeCountry(): Country & { statue: Point } {
   const p = new Planner(makeRng(77));
   const statue = newCity(p),
@@ -470,6 +481,23 @@ function makeCountry(): Country & { statue: Point } {
       house.yaw,
       { x: ring.x, z: ring.z, label: `${name} Station` },
     );
+  p.build(
+    {
+      kind: 'bar',
+      w: 6,
+      d: 3.4,
+      h: 2.7,
+      color: 0xd9c19a,
+      accent: 0x8a2f3c,
+      sign: 'THE DAMP DUCK',
+      label: 'The Damp Duck',
+    },
+    BAR.x,
+    BAR.z,
+    BAR.yaw,
+    barStop(p),
+  );
+  p.props.push(...watersideProps());
   const crops = p.fields.map((f) => corners(f.x, f.z, f.w + 3, f.d + 3, f.yaw));
   return {
     buildings: p.buildings,

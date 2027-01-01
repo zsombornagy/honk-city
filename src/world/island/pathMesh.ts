@@ -10,8 +10,8 @@ const OVER = 0.045;
 const STEP = 0.5;
 const GRAVEL = 0xd3c09a;
 
-/** Worn ways from the doors to the road. They follow the ground, so they have corners every half metre. */
-export function pathMesh(paths: readonly DoorPath[]): THREE.Mesh | undefined {
+/** Worn ways from the doors to the road. They follow the ground, so they have corners every half metre. On `flat` ground the height is known. */
+export function pathMesh(paths: readonly DoorPath[], flat?: number): THREE.Mesh | undefined {
   if (!paths.length) return;
   const position: number[] = [],
     uv: number[] = [],
@@ -29,7 +29,7 @@ export function pathMesh(paths: readonly DoorPath[]): THREE.Mesh | undefined {
       for (const side of [-1, 0, 1]) {
         const x = from.x + dx * part * long - dz * half * side,
           z = from.z + dz * part * long + dx * half * side;
-        position.push(x, land.drawn(x, z) + DRAWN + OVER, z);
+        position.push(x, (flat ?? land.drawn(x, z) + DRAWN) + OVER, z);
         uv.push(x / TILE, z / TILE);
       }
       if (!i) continue;

@@ -10,7 +10,8 @@ const farm = () => planCountry().buildings.find((b) => b.sign === 'EGGS & LEGS')
 /** Whoever cooks or sells, but not the hens themselves. */
 const kitchens = () =>
   planCountry().buildings.filter(
-    (b) => b !== farm() && b.kind !== 'station' && (b.kind === 'shop' || b.kind === 'diner' || !!b.sign),
+    (b) =>
+      b !== farm() && b.kind !== 'station' && b.kind !== 'bar' && (b.kind === 'shop' || b.kind === 'diner' || !!b.sign),
   );
 
 /** Nothing breaks as easily as an egg. */

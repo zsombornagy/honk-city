@@ -1,5 +1,6 @@
 import type { BuildingKind } from '../plan';
 import type { DrawBuilding } from './architect';
+import { bar } from './bar';
 import { church, townHall } from './church';
 import { barn, windmill } from './farm';
 import { fireStation } from './fireStation';
@@ -40,4 +41,5 @@ export const BUILDINGS: Record<BuildingKind, DrawBuilding> = {
   statue,
   shed,
   station,
+  bar,
 };

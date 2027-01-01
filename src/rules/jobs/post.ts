@@ -11,7 +11,7 @@ const LINES: RideLines = {
   late: ['This was for my last birthday.', 'I moved here to wait for it.'],
   shaken: ['It was a vase. Now it is a puzzle.', 'It rattles. It did not rattle before.'],
 };
-const NOBODY_LIVES: Building['kind'][] = ['barn', 'windmill', 'station'];
+const NOBODY_LIVES: Building['kind'][] = ['barn', 'windmill', 'station', 'bar'];
 /** Everybody who lives outside of the big towns. */
 const villagers = () =>
   planCountry().buildings.filter((b) => {

@@ -26,6 +26,7 @@ export type BuildingKind =
   | 'policeStation'
   // Only on the big island
   | 'station'
+  | 'bar'
   | 'timber'
   | 'church'
   | 'townHall'
@@ -38,7 +39,22 @@ export type BuildingKind =
   | 'statue'
   // Only on maps of real places
   | 'shed';
-export type PropKind = 'cone' | 'bin' | 'hydrant' | 'lamp' | 'mailbox' | 'bench' | 'crate' | 'duck' | 'pin';
+export type PropKind =
+  | 'cone'
+  | 'bin'
+  | 'hydrant'
+  | 'lamp'
+  | 'mailbox'
+  | 'bench'
+  | 'crate'
+  | 'duck'
+  | 'pin'
+  // At the water
+  | 'parasol'
+  | 'chair'
+  | 'table'
+  | 'bucket'
+  | 'angler';
 
 /** x and z are the middle; column and row count blocks from the north-west corner. */
 export interface Block {

@@ -19,6 +19,9 @@ export interface PropDefinition {
   draw(b: Batch): void;
 }
 
+/** The same colour in the shade: the lower side of a thin cloth. */
+const mixed = (hex: number) => new THREE.Color(hex).multiplyScalar(0.72).getHex();
+
 /** Everything that stands in the street and can be knocked over. */
 export const PROPS: Record<PropKind, PropDefinition> = {
   cone: {
@@ -281,5 +284,75 @@ export const PROPS: Record<PropKind, PropDefinition> = {
         .add(new THREE.ConeGeometry(0.11, 0.26, 8), 0xff8a2b, 0, 0.78, 0.62, Math.PI / 2)
         .ball(0x222222, 0.045, 0.12, 0.9, 0.51, 6)
         .ball(0x222222, 0.045, -0.12, 0.9, 0.51, 6),
+  },
+  parasol: {
+    radius: 0.3,
+    slows: 0.01,
+    sound: 'wood',
+    lift: 1.3,
+    draw: (b) => {
+      b.cylinder(0xf2ead8, 0.025, 0.03, 2.3, 0, 0, 0, 8);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2,
+          e = ((i + 1) / 10) * Math.PI * 2,
+          color = i % 2 ? 0xfdf6e6 : 0xe0604f,
+          rim = (t: number): [number, number, number] => [Math.sin(t) * 1.35, 1.92, Math.cos(t) * 1.35];
+        b.poly(color, [rim(a), rim(e), [0, 2.36, 0]]).poly(mixed(color), [rim(e), rim(a), [0, 2.32, 0]]);
+      }
+      b.bead(0xe0604f, 0.06, 0, 2.38, 0);
+    },
+  },
+  chair: {
+    radius: 0.35,
+    slows: 0.01,
+    sound: 'wood',
+    draw: (b) => {
+      for (const x of [-0.24, 0.24]) {
+        b.add(new THREE.BoxGeometry(0.04, 0.95, 0.05), 0xb98a5a, x, 0.45, -0.18, -0.2);
+        b.add(new THREE.BoxGeometry(0.04, 0.55, 0.05), 0xb98a5a, x, 0.24, 0.1, 0.5);
+      }
+      for (let i = 0; i < 4; i++) b.box(0xd9b98a, 0.5, 0.025, 0.08, 0, 0.43, -0.12 + i * 0.1);
+      for (let i = 0; i < 3; i++)
+        b.add(new THREE.BoxGeometry(0.5, 0.08, 0.025), 0xd9b98a, 0, 0.64 + i * 0.11, -0.22 - i * 0.022, -0.2);
+    },
+  },
+  table: {
+    radius: 0.5,
+    slows: 0.02,
+    sound: 'wood',
+    draw: (b) =>
+      b
+        .cylinder(0xd9b98a, 0.5, 0.5, 0.045, 0, 0.72, 0, 20)
+        .cylinder(0x7a5a40, 0.05, 0.05, 0.72, 0, 0, 0, 10)
+        .cylinder(0x7a5a40, 0.26, 0.3, 0.05, 0, 0, 0, 14)
+        .cylinder(0xfdfdf8, 0.05, 0.045, 0.11, 0.18, 0.765, 0.1, 10)
+        .cylinder(0xe9a13a, 0.045, 0.045, 0.16, -0.14, 0.765, -0.12, 10),
+  },
+  bucket: {
+    radius: 0.2,
+    slows: 0,
+    sound: 'metal',
+    lift: 1.5,
+    draw: (b) =>
+      b
+        .cylinder(0xff8a2b, 0.17, 0.13, 0.3, 0, 0, 0, 14)
+        .cylinder(0xfdf6e6, 0.165, 0.152, 0.07, 0, 0.16, 0, 14)
+        .cylinder(0x3a7fa0, 0.145, 0.145, 0.01, 0, 0.285, 0, 14)
+        .add(new THREE.TorusGeometry(0.16, 0.012, 6, 16, Math.PI), 0x9aa1a8, 0, 0.28, 0, -0.9),
+  },
+  /** A wooden seat with a rod in its holder, and on the seat a box with cake from the village. */
+  angler: {
+    radius: 0.55,
+    slows: 0.03,
+    sound: 'wood',
+    draw: (b) => {
+      b.box(0xa9794c, 1.3, 0.07, 0.42, 0, 0.44, 0);
+      for (const x of [-0.5, 0.5]) b.box(0x7a5a40, 0.09, 0.44, 0.36, x, 0, 0);
+      b.box(0xf6d5dc, 0.34, 0.16, 0.3, -0.38, 0.51, 0).box(0xe0604f, 0.35, 0.165, 0.05, -0.38, 0.51, 0);
+      // The rod leans out over the water.
+      b.add(new THREE.CylinderGeometry(0.012, 0.03, 3.8, 6), 0x5a3a26, 0.72, 1.35, 1.35, 0.95)
+        .add(new THREE.CylinderGeometry(0.004, 0.004, 2, 3), 0xf4f4f4, 0.72, 1.45, 2.9)
+        .ball(0xff4a35, 0.06, 0.72, 0.42, 2.9, 8);
+    },
   },
 };

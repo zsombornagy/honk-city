@@ -1,10 +1,11 @@
 import { doorOffset } from './gardens';
-import type { Point } from './grid';
+import { CITY_HALF, type Point, ROAD_HALF, roadAt } from './grid';
 import { nearestOn } from './island/curve';
 import { land } from './island/land';
 import { chance } from './island/noise';
 import { townAt } from './island/shape';
 import type { Country } from './island/towns';
+import { BEACH, FISHING } from './island/waterside';
 import { HONK_CITY } from './nature';
 import { planCountry } from './sights';
 import type { Building, BuildingKind } from './types';
@@ -27,6 +28,7 @@ const DOORS: Partial<Record<BuildingKind, (b: Building) => { along: number; step
     return { along: -b.w / 2 + ((Math.floor(n / 2) + 0.5) * b.w) / n, steps: 0.2, wide: 3 };
   },
   church: () => ({ along: 0, steps: 1.5, wide: 2.4 }),
+  bar: () => ({ along: 0, steps: 0.3, wide: 1.8 }),
   barn: () => ({ along: 0, steps: 0, wide: 2.6 }),
 };
 /** Directions in which a way may leave the house, when something stands straight ahead. */
@@ -54,8 +56,8 @@ export function doorPath(b: Building, { squares, props }: Pick<Country, 'squares
   }
   return;
 }
-function roadAhead({ x, z }: Point, yaw: number): Point | undefined {
-  for (let out = 0; out < LONGEST; out += 0.25) {
+function roadAhead({ x, z }: Point, yaw: number, longest = LONGEST): Point | undefined {
+  for (let out = 0; out < longest; out += 0.25) {
     const p = { x: x + Math.sin(yaw) * out, z: z + Math.cos(yaw) * out };
     // Right at the road there is nothing to walk on.
     if (land.roads.near(p.x, p.z)) return out < 0.8 ? undefined : p;
@@ -74,12 +76,32 @@ export const trodden = (paths: readonly DoorPath[], x: number, z: number) =>
 export const halfAt = ({ wide }: DoorPath, part: number, metresLeft: number) =>
   (wide / 2) * (1 + 0.9 * Math.max(0, 1 - metresLeft / 2) ** 2) * (0.94 + 0.06 * Math.cos(part * 9));
 
+/** Ways to the water that begin at no door. `flat` is the height of the ground where that is the one of Honk City. */
+export function waterWays(): { path: DoorPath; flat?: number }[] {
+  if (!HONK_CITY) return [];
+  const bank = roadAhead(FISHING, 0.12, 40);
+  return [
+    ...(bank ? [{ path: { from: { x: FISHING.x, z: FISHING.z }, to: bank, wide: 0.9 } }] : []),
+    {
+      path: {
+        from: { x: BEACH.x - 2, z: BEACH.z - 3.4 },
+        to: { x: roadAt(4) + 1, z: CITY_HALF + ROAD_HALF },
+        wide: 1.5,
+      },
+      flat: 0.06,
+    },
+  ];
+}
+
 let all: readonly DoorPath[] | undefined;
 /** All of them on the island. */
 export function doorPaths(): readonly DoorPath[] {
   if (!all) {
     const country = planCountry();
-    all = country.buildings.map((b) => doorPath(b, country)).filter((p) => !!p);
+    all = [
+      ...country.buildings.map((b) => doorPath(b, country)).filter((p) => !!p),
+      ...waterWays().flatMap(({ path, flat }) => (flat === undefined ? [path] : [])),
+    ];
   }
   return all;
 }

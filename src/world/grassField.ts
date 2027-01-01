@@ -16,6 +16,7 @@ import {
   type Point,
   pondLine,
   ROAD_HALF,
+  waterWays,
 } from './plan';
 
 /** Side of the square of grass that travels with the camera, and how many tufts stand in it. */
@@ -80,6 +81,12 @@ export function grassMap(layout: Layout, { paths }: Gardens) {
   for (const road of land.roads.roads)
     if (road.from.startsWith('city'))
       for (const p of road.points) if (p.s < 60) disc('#000', p.x, p.z, road.half + 0.8);
+  for (const { path, flat } of waterWays())
+    if (flat !== undefined) {
+      const { from, to, wide } = path;
+      for (let t = 0; t <= 1; t += 0.01)
+        disc('#000', from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t, wide / 2 + 0.3);
+    }
   for (const p of paths) rect('#000', p.x, p.z, p.w + 0.6, p.d + 0.6);
   for (const r of layout.ramps) rect('#000', r.x, r.z, r.facing % 2 ? r.l : r.w, r.facing % 2 ? r.w : r.l);
   const t = new THREE.CanvasTexture(canvas);

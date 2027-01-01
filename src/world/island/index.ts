@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
 import type { Owner } from '../looseThings';
-import { HONK_CITY, inHideout, Plants, planCountry } from '../plan';
+import { atWaterside, HONK_CITY, inHideout, Plants, planCountry } from '../plan';
 import { Airport, airportWalls } from './airport';
 import { bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
@@ -17,12 +17,16 @@ import { Terrain } from './terrain';
 import { makeTracks } from './tracks';
 import { findTunnels, makeTunnels, tunnelMouths, tunnelWalls } from './tunnel';
 import { makeWaters } from './waters';
+import { makeWaterside, watersideWalls } from './waterside';
 
 /** After a jump to another place the houses this close have to be there at once. */
 const AT_ONCE = 110;
 
 /** What grows where. Planned once, for the eyes and for the wheels. */
-export const plants = new Plants((x, z) => inHideout(x, z) || planCountry().taken(x, z), planCountry().trees);
+export const plants = new Plants(
+  (x, z) => inHideout(x, z) || atWaterside(x, z) || planCountry().taken(x, z),
+  planCountry().trees,
+);
 
 /** Everything that one sees of the big island. */
 export class Island {
@@ -54,7 +58,7 @@ export class Island {
     if (this.rails) this.group.add(this.rails.mesh);
     if (HONK_CITY) {
       this.airport = new Airport();
-      this.group.add(this.airport.group, ...makeTracks(), ...makeStations(), this.crossings!.group);
+      this.group.add(this.airport.group, ...makeTracks(), ...makeStations(), ...makeWaterside(), this.crossings!.group);
     }
     // The graphics card only knows one tunnel at a time.
     const [tunnel] = findTunnels();
@@ -93,7 +97,7 @@ export function addIslandColliders(all: Colliders) {
   for (const c of [
     ...bridgeWalls(),
     ...tunnelWalls(),
-    ...(HONK_CITY ? [...railWalls(), ...airportWalls(), ...stationWalls()] : []),
+    ...(HONK_CITY ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...watersideWalls()] : []),
     ...plantColliders(plants),
     ...settlementColliders(),
   ])
