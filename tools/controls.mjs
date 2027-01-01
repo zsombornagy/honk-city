@@ -19,7 +19,14 @@ const check = async (name, test) => {
     console.log(`good    ${name}`);
   } catch (e) {
     failed.push(name);
-    console.log(`WRONG   ${name}: ${e.message.split('\n').slice(0, 4).join(' ')}`);
+    console.log(
+      `WRONG   ${name}: ${e.message
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .slice(0, 14)
+        .join(' ')}`,
+    );
   }
 };
 const press = async (key) => {
@@ -430,6 +437,11 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
     await page.evaluate(() => window.bench.game.screens.tuning());
   }
   assert.equal(await page.evaluate(() => window.learned), 0);
+  // What was earned on the way, such as for the first flight, is not the question here.
+  await page.evaluate(() => {
+    window.bench.save.money = 130;
+    window.bench.game.screens.tuning();
+  });
   await choose('Lightning Box', 'Buy it');
   const bought = await now();
   assert.deepEqual([bought.money, bought.setup], [10, 'electric']);
