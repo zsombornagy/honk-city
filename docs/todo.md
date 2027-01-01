@@ -86,35 +86,42 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The red frame around a button is equally wide on all sides.
 - [x] Code review, checks, release.
 
-## 2.22.5 · Through the shallows, and a target by stick
+## 2.22.5 · Wet wheels (released)
 
-- [~] One can drive slowly through all water near a shore: lake, sea and ponds. Only far out it is deep and the car is brought back. Under a bridge with enough room too.
-- [~] With a game controller one chooses a target on the map directly with the stick.
-- [~] White arrows painted on the four lanes of the Whoosh Ring say that it is one way.
-- [~] A new README: what it is, why it is interesting, how it was built with AI, and a short film. How to play has a page of its own.
-- [~] The red arrows on the road that show the way are a choice in the settings, and off at first. The map and the arrow at the top still show the way.
+- [x] One can drive slowly through all water near a shore: lake, sea and ponds. Only far out it is deep and the car is brought back. Under a bridge with enough room too.
+- [x] With a game controller one chooses a target on the map directly with the stick.
+- [x] White arrows painted on the four lanes of the Whoosh Ring say that it is one way.
+- [x] A new README: what it is, why it is interesting, how it was built with AI, and a short film. How to play has a page of its own.
+- [x] The red arrows on the road that show the way are a choice in the settings, and off at first. The round map still shows the way.
+- [x] The car can only be fixed when it is slower than 30 km/h, and while it is being fixed it brakes as with the handbrake.
+- [x] Code review, checks, release.
+
+## 2.23.0 · Planes that are fun
+
+Why the one there is now is not: it is slower than the fast cars (115 to 215 km/h), gas always means up and brake always means down, and it does everything that is exciting by itself.
+
+- [ ] Flying feels like flying: up and down with the stick, the gas only for the speed. Diving makes fast, climbing costs speed, loops and rolls are possible. No easy mode: this is the only way to fly.
+- [ ] With a steering wheel: the wheel leans the plane, the gas pedal lifts the nose, the brake pushes it down, the gear stick is the lever for the power (1 slow, 6 full), paddles do the same without a stick. The horn button shoots, the handbrake button rolls. Which pedal is up, and where the power is, stays easy to swap, because only a real wheel shows whether it feels right.
+- [ ] With a controller: the left stick leans and lifts, the triggers are the power, one button shoots. With keys: arrows, W and S for the power, Space shoots.
+- [ ] Different planes that one chooses at the airport, for example a stunt plane, a fast jet, and a seaplane that lands on water.
+- [ ] A paint gun on the planes: whoever is hit gets blots of paint in the colour of the other player, and everybody in the room sees them. Nobody crashes from it. It paints cars on the ground as well, those of other players, the traffic and the police; a hit on a player counts the same in a car as in a plane. Cars cannot shoot back at first.
+- [ ] A game for it when playing together: the first one who has hit others ten times wins. It counts hits that one lands and not those one takes, so it works for two, three and four, and nobody is out and has to watch. Everybody sees the score all the time. Alone there are balloons to hit.
+- [ ] After a hit that plane cannot be hit for two seconds, or one unlucky player would be everybody's ten points.
+- [ ] Paint comes off again: by flying through a cloud or the water of the seaplane, or with the button that mends the car.
+- [ ] More to do up there: races through rings, dropping parcels, putting out fires from the air.
 - [ ] Code review, checks, release.
 
-## 2.23.0 · Shops worth looking into
+## 2.24.0 · Shops worth looking into
 
 - [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
   the towers, and Pizza Boing. Shelves with depth, goods that one recognizes, light.
 - [ ] Every kind of shop has its own goods: books, bread, socks, fishing things. Towers have a lobby behind the glass, and Pizza Boing an oven and a counter.
 - [ ] Code review, checks, release.
 
-## 2.23.1 · Beautiful or fast
+## 2.24.1 · Beautiful or fast
 
 - [ ] The picture gets better again after a slow moment.
 - [ ] A choice “beautiful / fast” in the menu.
-- [ ] Code review, checks, release.
-
-## 2.24.0 · Planes that are fun
-
-Why the one there is now is not: it is slower than the fast cars (115 to 215 km/h), gas always means up and brake always means down, and it does everything that is exciting by itself.
-
-- [ ] Flying feels like flying: up and down with the stick, the gas only for the speed. Diving makes fast, climbing costs speed, loops and rolls are possible. "Easy" stays as a choice.
-- [ ] Different planes that one chooses at the airport, for example a stunt plane, a fast jet, and a seaplane that lands on water.
-- [ ] Something to do up there.
 - [ ] Code review, checks, release.
 
 ## 2.25.0 · The goods train
