@@ -4,8 +4,10 @@ import { Friend } from '../src/dev/friends';
 import type { Question } from '../src/game/together/matchPlay';
 import { Together } from '../src/game/together/together';
 import type { CarState } from '../src/link/messages';
+import { BEATEN_COINS, READY } from '../src/rules/games/game';
+import { FINISHED } from '../src/rules/games/race';
 import { COURSES } from '../src/rules/jobs';
-import { ASKED, BEATEN_COINS, FINISHED, READY } from '../src/rules/together';
+import { ASKED } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 
 /**

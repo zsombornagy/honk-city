@@ -18,12 +18,6 @@ const HELP_ANGLE = 0.13,
   HELP_REACH = 340;
 /** Seconds after a hit in which another one brings no point, or one unlucky player would be everybody's ten points. */
 export const PROTECTED = 2;
-/** Hits that win the game: the first is what most will want. */
-export const GOALS_OF_PAINT = [10, 5, 20] as const;
-/** What another computer has asked for, if that is one of the choices. */
-export const goalOf = ([goal]: readonly number[]): number =>
-  (GOALS_OF_PAINT as readonly number[]).includes(goal) ? goal : GOALS_OF_PAINT[0];
-
 interface Spot3 {
   x: number;
   y: number;

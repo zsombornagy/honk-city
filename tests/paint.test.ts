@@ -3,8 +3,10 @@ import { startPlace } from '../src/game/together/games';
 import { MatchPlay } from '../src/game/together/matchPlay';
 import { readMessage } from '../src/link/messages';
 import { BALLOON_RADIUS, balloons } from '../src/rules/balloons';
-import { aimAt, Blobs, goalOf, meets, Protection, type Target } from '../src/rules/paint';
-import { type Contender, LONGEST_PAINT, Match, paintPlace, paintWinner, prize, READY } from '../src/rules/together';
+import { type Contender, READY } from '../src/rules/games/game';
+import { goalOf, LONGEST_PAINT, paintPlace, paintWinner } from '../src/rules/games/paint';
+import { aimAt, Blobs, meets, Protection, type Target } from '../src/rules/paint';
+import { Match, prize } from '../src/rules/together';
 import { land } from '../src/world/plan';
 
 const AHEAD = { x: 0, y: 0, z: 1 },
@@ -97,7 +99,7 @@ const contender = (id: number, hits: number): Contender => ({
 });
 /** A game in which everybody has hit somebody before it began. */
 function game(players: number[], goal = 10) {
-  const match = new Match(1, 'paint', players, () => 0, '', [], { goal }),
+  const match = new Match(1, 'paint', players, () => 0, '', [], { rules: [goal] }),
     hits = new Map(players.map((id) => [id, 7 + id])),
     look = (dt = 0.1) =>
       match.update(

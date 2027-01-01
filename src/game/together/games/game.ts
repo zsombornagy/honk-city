@@ -1,5 +1,5 @@
 import type { CarState, MatchState } from '../../../link/messages';
-import type { Contender } from '../../../rules/together';
+import type { Contender } from '../../../rules/games/game';
 import type { Point, Stand } from '../../../world/plan';
 import type { GameContext } from '../../context';
 import type { JobDirector } from '../../jobDirector';

@@ -1,6 +1,6 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
-import { AREA, HONK_EVERY, hiding, SEEK, seeks } from '../../../rules/tag';
+import { AREA, HONK_EVERY, hiding, SEEK, seeks } from '../../../rules/games/hide';
 import { NETWORK, type Point } from '../../../world/plan';
 import { behindTheOthers } from '../startPlaces';
 import { GameView } from './game';

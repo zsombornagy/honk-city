@@ -1,5 +1,6 @@
 import type { MatchState } from '../../../link/messages';
-import { ballGoal, ballWinner, TEAMS, teamOf } from '../../../rules/ball';
+import { TEAMS, teamOf } from '../../../rules/ball';
+import { ballGoal, ballWinner } from '../../../rules/games/ball';
 import { kickOff } from '../../../world/plan';
 import { GameView } from './game';
 

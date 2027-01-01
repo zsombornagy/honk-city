@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { startPlace } from '../src/game/together/games';
-import { hideSeconds, hiding, SAFE, SEEK, seeks, tagMinutes } from '../src/rules/tag';
-import { type Contender, Match, prize, READY } from '../src/rules/together';
+import { type Contender, READY } from '../src/rules/games/game';
+import { hideSeconds, hiding, SEEK, seeks } from '../src/rules/games/hide';
+import { SAFE, tagMinutes } from '../src/rules/games/tag';
+import { Match, prize } from '../src/rules/together';
 import { NETWORK } from '../src/world/plan';
 
 type Who = { id: number; x: number; y?: number; paused?: boolean };
@@ -21,7 +23,7 @@ const contender = ({ id, x, y = 0, paused = false }: Who): Contender => ({
 /** Everybody far from each other at first. */
 function game(kind: 'tag' | 'hide', players: number[], goal: number) {
   const who = new Map<number, Who>(players.map((id) => [id, { id, x: id * 400 }])),
-    match = new Match(1, kind, players, () => 20, '', [], { goal }),
+    match = new Match(1, kind, players, () => 20, '', [], { rules: [goal] }),
     look = (seconds: number) => {
       for (let t = 0; t < seconds - 1e-6; t += 0.1) match.update(0.1, [...who.values()].map(contender));
     };

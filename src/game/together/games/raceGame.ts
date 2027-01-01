@@ -1,7 +1,8 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
+import { placeOf, placeText } from '../../../rules/games/places';
+import { FINISHED, racers, standings } from '../../../rules/games/race';
 import { COURSES, type Job, jobById } from '../../../rules/jobs';
-import { FINISHED, placeOf, placeText, racers, standings } from '../../../rules/together';
 import { onTheCourse } from '../startPlaces';
 import { GameView } from './game';
 import { ranking } from './ranking';

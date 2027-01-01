@@ -1,7 +1,7 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
-import { HEAD_START } from '../../../rules/tag';
-import { placeOf } from '../../../rules/together';
+import { placeOf } from '../../../rules/games/places';
+import { HEAD_START } from '../../../rules/games/tag';
 import { behindTheOthers } from '../startPlaces';
 import { GameView } from './game';
 import { ranking } from './ranking';

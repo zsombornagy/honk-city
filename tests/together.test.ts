@@ -11,29 +11,21 @@ import { Players } from '../src/game/together/players';
 import { SharedWorld } from '../src/game/together/sharedWorld';
 import { pickStreet } from '../src/game/together/startPlaces';
 import { type CarState, type MatchState, readMessage } from '../src/link/messages';
+import {
+  AWAY_COINS,
+  CAUGHT_COINS,
+  type CopsRules,
+  GET_AWAY,
+  packRules,
+  readRules,
+  USUAL,
+} from '../src/rules/games/cops';
+import { BEATEN_COINS, type Contender, READY, SHOWN } from '../src/rules/games/game';
+import { placeOf, placeText } from '../src/rules/games/places';
+import { FINISHED, LAST_CHANCE, racers, standings } from '../src/rules/games/race';
 import { COURSES } from '../src/rules/jobs';
 import { Referee } from '../src/rules/referee';
-import {
-  ASKED,
-  AWAY_COINS,
-  BEATEN_COINS,
-  CAUGHT_COINS,
-  type Contender,
-  type CopsRules,
-  FINISHED,
-  GET_AWAY,
-  LAST_CHANCE,
-  Match,
-  placeOf,
-  placeText,
-  prize,
-  READY,
-  racers,
-  readRules,
-  SHOWN,
-  standings,
-  USUAL,
-} from '../src/rules/together';
+import { ASKED, Match, prize } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { TrainPhysics } from '../src/vehicles/trainPhysics';
 import { makeColliders } from '../src/world/colliders';
@@ -130,7 +122,7 @@ describe('cops and robbers', () => {
   it('goes by the rules that were chosen', () => {
     const heldFor = (rules: Partial<CopsRules>, grabbed = 0, x = 5) => {
       const all = [somebody(0, { x: 0, grabbed }), somebody(1, { x })],
-        match = new Match(1, 'cops', [0, 1], () => 7, '', [], { rules: { ...USUAL, ...rules } });
+        match = new Match(1, 'cops', [0, 1], () => 7, '', [], { rules: packRules({ ...USUAL, ...rules }) });
       play(match, () => all, running);
       return play(match, () => all, over, 60);
     };

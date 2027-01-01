@@ -1,6 +1,6 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
-import { readRules } from '../../../rules/together';
+import { readRules } from '../../../rules/games/cops';
 import { warn } from '../../danger';
 import type { Destination } from '../../jobDirector';
 import { behindTheRobber } from '../startPlaces';

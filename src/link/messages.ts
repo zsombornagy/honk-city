@@ -111,7 +111,7 @@ export interface MatchState {
   /** Who has started it, and who has said yes, the asker first. */
   asker: number;
   yes: number[];
-  /** What the asker has chosen, see `packRules` in `rules/together.ts`. */
+  /** What the asker has chosen, see `read` of each game in `rules/games`. */
   rules: number[];
   /** Rounds of cops and robbers, from 0. */
   round: number;

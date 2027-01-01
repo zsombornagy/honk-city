@@ -2,9 +2,10 @@ import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/messages';
 import { GOALS_TO_WIN } from '../rules/ball';
 import { GAME_KINDS, GAMES, type GameKind } from '../rules/games';
-import { GOALS_OF_PAINT } from '../rules/paint';
-import { HIDE_SECONDS, TAG_MINUTES } from '../rules/tag';
-import { COPS_CHOICES, type CopsRules } from '../rules/together';
+import { COPS_CHOICES, type CopsRules } from '../rules/games/cops';
+import { HIDE_SECONDS } from '../rules/games/hide';
+import { GOALS_OF_PAINT } from '../rules/games/paint';
+import { TAG_MINUTES } from '../rules/games/tag';
 import { button, choice, h, setting, tile, waitingTile } from './dom';
 
 /** What the menu knows about playing together. */

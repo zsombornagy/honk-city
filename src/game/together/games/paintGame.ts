@@ -1,6 +1,5 @@
 import type { MatchState } from '../../../link/messages';
-import { goalOf } from '../../../rules/paint';
-import { paintPlace, paintWinner } from '../../../rules/together';
+import { goalOf, paintPlace, paintWinner } from '../../../rules/games/paint';
 import { inTheSky } from '../startPlaces';
 import { GameView } from './game';
 

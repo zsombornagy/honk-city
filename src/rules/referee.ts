@@ -1,9 +1,8 @@
 import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
+import type { Contender } from './games/game';
 import { COURSES } from './jobs';
-import { goalOf } from './paint';
-import { hideSeconds, tagMinutes } from './tag';
-import { ballGoal, type Contender, Match, readRules } from './together';
+import { Match } from './together';
 
 /** Seconds between two messages about a match that goes on. */
 const EVERY = 0.2;
@@ -65,16 +64,7 @@ export class Referee {
     const cars = everybody.map(({ id, car, paint }): [number, string, number] => [id, car, paint]);
     this.match = new Match(++this.count, game, players, this.place, course, cars, {
       asker,
-      rules: readRules(rules),
-      goal: {
-        ball: ballGoal,
-        paint: goalOf,
-        tag: tagMinutes,
-        hide: hideSeconds,
-        cops: () => 0,
-        race: ([plain]: readonly number[]) => Number(plain === 1),
-      }[game](rules),
-      fill: game === 'ball' && rules[1] === 1,
+      rules,
     });
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */

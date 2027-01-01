@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BALL_RADIUS, Ball, type Kicker, teamOf } from '../src/rules/ball';
 import { ballMove, type Move, shouldJump } from '../src/rules/ballPlayer';
-import { botPlaces, type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
+import { botPlaces, LONGEST_BALL } from '../src/rules/games/ball';
+import { type Contender, READY } from '../src/rules/games/game';
+import { Match, prize } from '../src/rules/together';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { makeColliders } from '../src/world/colliders';
@@ -296,7 +298,7 @@ describe('the game with the ball', () => {
   });
   /** Somebody has played with the ball before: those goals do not count. */
   function game(players: number[], goal = 3) {
-    const match = new Match(1, 'ball', players, () => 0, '', [], { goal }),
+    const match = new Match(1, 'ball', players, () => 0, '', [], { rules: [goal] }),
       goals = [4, 7],
       there = new Set(players),
       look = (seconds: number) => {
