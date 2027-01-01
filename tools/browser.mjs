@@ -16,7 +16,7 @@ export async function serve() {
  * `GRAPHICS=processor` draws without the graphics card. Nothing can freeze then, but loading takes 40 seconds and a picture up to three, so it is for tools
  * that hardly draw, and not for photos or for measuring.
  */
-const CAREFUL = process.env.GRAPHICS === 'processor';
+export const CAREFUL = process.env.GRAPHICS === 'processor';
 /**
  * Only one browser draws at a time, and only one tool runs at a time. Each browser draws the whole city, and in a virtual machine on a Mac the graphics
  * driver sometimes stops for good under that load: the screen freezes while everything else goes on. It happened with eight browsers, with two, and after
@@ -36,7 +36,11 @@ export async function takeTurns(tasks) {
  * Runs parts of a tool in processes of their own, with one server for all of them: several servers that
  * start together would rebuild the same cache at the same time. Returns true when every part went well.
  */
-export async function runParts(script, parts, { atOnce = MOST_BROWSERS, args = (part) => [part] } = {}) {
+export async function runParts(
+  script,
+  parts,
+  { atOnce = MOST_BROWSERS, most = MOST_BROWSERS, args = (part) => [part] } = {},
+) {
   // Whoever has started a server already shares it.
   const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve(),
     waiting = [...parts],
@@ -54,7 +58,7 @@ export async function runParts(script, parts, { atOnce = MOST_BROWSERS, args = (
       process.stdout.write(text);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(atOnce, MOST_BROWSERS) }, worker));
+  await Promise.all(Array.from({ length: Math.min(atOnce, most) }, worker));
   await server.close();
   return codes.every((code) => code === 0);
 }

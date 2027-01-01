@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.1',
+    date: '2027-01-01',
+    title: 'Somebody with something to do',
+    news: [
+      {
+        icon: '🔶',
+        text: 'Cars blink before they turn. And some drivers are in a hurry, while others take their time.',
+      },
+      { icon: '💬', text: 'People walk in pairs, stop to talk, look into windows and at their phones.' },
+      { icon: '🧑‍✈️', text: 'Whoever sits in a car looks like the people outside, with both hands on the wheel.' },
+      { icon: '🏟️', text: 'The stadium is lit at night, and the fans jump when their team shoots a goal.' },
+    ],
+  },
+  {
     version: '2.26.0',
     date: '2027-01-01',
     title: 'A city that seems alive',

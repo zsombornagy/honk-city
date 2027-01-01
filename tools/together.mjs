@@ -5,11 +5,14 @@
 import assert from 'node:assert/strict';
 import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
-import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
+import { CAREFUL, DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
 const PARTS = ['meet', 'share', 'games', 'paint', 'ball', 'tag', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
-if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
+/** They paint nothing, and time passes in them as on the clock: with more at once the processor is too slow for that. */
+const AT_ONCE = Number(process.env.PARTS ?? 3);
+if (!part)
+  process.exit((await runParts(process.argv[1], PARTS, { atOnce: AT_ONCE, most: CAREFUL ? AT_ONCE : 1 })) ? 0 : 1);
 
 const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 const failed = [];

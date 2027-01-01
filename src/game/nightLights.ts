@@ -6,10 +6,12 @@ import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { Ride } from '../vehicles/ride';
 import type { CountryTraffic } from '../world/countryTraffic';
+import { MAST } from '../world/island/stadium';
 import {
   BAR,
   type Building,
   directionOf,
+  FIELD,
   HONK_CITY,
   ISLAND_HALF,
   land,
@@ -55,6 +57,9 @@ const TURN = new THREE.Quaternion(),
   AT = new THREE.Vector3();
 const FIREFLIES = 90;
 /** Lamps on a platform throw light on it only when somebody is so near. */
+/** White and strong, and from so far away the field is lit, in metres. */
+const FLOODLIGHT: Rgb = [1, 0.97, 0.88],
+  STADIUM_LIT = 420;
 const PLATFORM_LIT = 170,
   PLATFORM_LAMP: Rgb = [6, 4.1, 2.1];
 /** From further away one does not see a street lamp any more. */
@@ -160,6 +165,26 @@ export class NightLights {
       }
     }
   }
+  /** The four masts of the stadium. Their light falls onto all of the field: as if there were lamps over it, because one from the corner would only make a bright corner. */
+  private lightStadium(from: { x: number; z: number }, lamps: Lamp[], glows: Glow[]) {
+    const { x, y, z, length, width } = FIELD,
+      far = Math.hypot(x - from.x, z - from.z);
+    if (far > GLOW_REACH) return;
+    for (const s of [-1, 1])
+      for (const e of [-1, 1])
+        glows.push({ x: x + s * MAST.x, y: y + MAST.high, z: z + e * (MAST.z - 0.4), color: FLOODLIGHT, size: 9 });
+    if (far > STADIUM_LIT) return;
+    for (const s of [-0.72, 0, 0.72])
+      for (const e of [-0.55, 0.55])
+        lamps.push({
+          x: x + s * length,
+          y: y + 15,
+          z: z + e * width,
+          above: 15,
+          color: times(FLOODLIGHT, 5),
+          reach: 36,
+        });
+  }
   update() {
     const { stage, time, effects } = this.game,
       { light, lamplight } = stage,
@@ -241,7 +266,10 @@ export class NightLights {
     };
     const own = player.physics,
       train = this.others.rides?.train.train;
-    if (!byDay) this.lightStations(own, lamps, glows);
+    if (!byDay) {
+      this.lightStations(own, lamps, glows);
+      if (HONK_CITY) this.lightStadium(own, lamps, glows);
+    }
     /** By day nobody else has lights either, unless it is in the tunnel. */
     const dark = ({ x, y, z, yaw }: { x: number; y: number; z: number; yaw: number }) =>
       !byDay || underground(x, y, z, yaw);

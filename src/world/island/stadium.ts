@@ -5,6 +5,7 @@ import { signMesh } from '../buildings/sign';
 import type { Collider } from '../colliders';
 import { lampGlass, metal, plain } from '../materials';
 import { FIELD, GOAL, STADIUM, WALL } from '../plan';
+import { STEPS, stepAt } from './audience';
 
 const { x: X, z: Z, y: FLOOR, length: LONG, width: WIDE } = FIELD;
 /** The turf lies over the drawn ground, and the paint over the turf. */
@@ -12,8 +13,7 @@ const TOP = FLOOR + 0.1;
 const WHITE = 0xf4f1e8,
   CONCRETE = 0xb9b5aa,
   /** The western team and the eastern one. */
-  SIDES = [0xf2553d, 0x2f8fd0] as const,
-  CROWD = [0xf2553d, 0x2f8fd0, 0xffc93c, 0x7ed957, 0xf4f1e8, 0xc77dff, 0xff8ad8];
+  SIDES = [0xf2553d, 0x2f8fd0] as const;
 
 const flat = (material: THREE.MeshStandardMaterial, layer: number) => {
   material.polygonOffset = true;
@@ -104,22 +104,16 @@ function buildings(): THREE.Object3D[] {
         Z,
       );
   }
-  // Steps with an audience behind the long wall in the north, and beside both goals
-  const people = (x: number, y: number, z: number, k: number) => {
-    const color = CROWD[((k * 7 + Math.floor(x + z)) % CROWD.length) & 7] ?? CROWD[0];
-    solid.ball(color, 0.38, x, y + 0.45, z, 7).ball(0xe8b48c, 0.26, x, y + 1.05, z, 7);
-  };
-  for (let row = 0; row < 5; row++) {
-    const y = FLOOR + WALL.high + row * 0.85,
-      z = Z - WIDE - 2.2 - row * 1.7;
-    solid.wall(row % 2 ? 0xa8a49a : CONCRETE, LONG * 2, y - FLOOR + 1, 1.7, X, FLOOR - 1, z);
-    for (let k = 0; k < 44; k++) if ((k * 13 + row * 7) % 5) people(X - LONG + 1.4 + k * 2.15, y, z, k + row);
+  // Steps for the audience, behind the long wall in the north
+  for (let row = 0; row < STEPS.rows; row++) {
+    const { y, z } = stepAt(row);
+    solid.wall(row % 2 ? 0xa8a49a : CONCRETE, LONG * 2, y - FLOOR + 1, STEPS.deep, X, FLOOR - 1, z);
   }
   for (const s of [-1, 1])
     for (const e of [-1, 1]) {
       // Lamps on high masts at the four corners
-      const mx = X + s * (LONG + 6),
-        mz = Z + e * (WIDE + 5);
+      const mx = X + s * MAST.x,
+        mz = Z + e * MAST.z;
       steel.cylinder(GREY, 0.18, 0.34, 17, mx, FLOOR, mz, 10);
       solid.box(DARK, 3.6, 1.8, 0.5, mx, FLOOR + 16.4, mz, e > 0 ? Math.PI : 0);
       for (const a of [-1, 0, 1])
@@ -131,6 +125,8 @@ function buildings(): THREE.Object3D[] {
   solid.box(0xd23a2c, WALL.gate * 2 + 2, 0.5, 0.8, X, FLOOR + 5, Z + WIDE + 0.8);
   return [solid.mesh(plain)!, steel.mesh(metal)!, light.mesh(lampGlass)!, sign];
 }
+/** Where the masts are, from the middle of the field, and how high their lamps hang. */
+export const MAST = { x: LONG + 6, z: WIDE + 5, high: 17.3 };
 const GREY = 0x8d949b,
   DARK = 0x2a2e36;
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { type BallMessage, short } from '../link/messages';
 import { BALL_RADIUS, Ball, type Kicker, TEAMS } from '../rules/ball';
+import type { Audience } from '../world/island/audience';
 import { FIELD, HONK_CITY } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
@@ -72,6 +73,7 @@ export class StadiumBall {
     private readonly game: GameContext,
     private readonly player: PlayerCar,
     private readonly world: BallWorld,
+    private readonly audience?: Audience,
   ) {
     this.mesh = new THREE.Mesh(
       new THREE.SphereGeometry(BALL_RADIUS, 32, 22),
@@ -93,6 +95,7 @@ export class StadiumBall {
   }
 
   update(dt: number, now: number) {
+    this.audience?.update(dt, this.game.stage.camera.position);
     const { player, world, ball } = this,
       others = world.cars().filter((c) => this.near(c)),
       own = this.watched && !player.ride ? { ...player.outline, mass: player.spec.mass } : undefined;
@@ -161,6 +164,7 @@ export class StadiumBall {
   private goal(team: 0 | 1) {
     const { save, sound, hud } = this.game;
     if (!this.watched) return;
+    this.audience?.cheer(team);
     sound.fanfare();
     sound.cheer();
     hud.toast(`⚽ GOAL for ${TEAMS[team].name}! ${TEAMS[team].icon}`, this.score, true, 2.5);

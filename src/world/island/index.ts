@@ -4,6 +4,7 @@ import type { Colliders } from '../colliders';
 import type { Owner } from '../looseThings';
 import { atWaterside, HONK_CITY, inHideout, Plants, planCountry } from '../plan';
 import { Airport, airportWalls } from './airport';
+import { Audience } from './audience';
 import { bridgePiers, bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
@@ -41,6 +42,8 @@ export class Island {
   private readonly rails = HONK_CITY ? new Rails() : undefined;
   /** Only where there is a railway. */
   readonly crossings = HONK_CITY ? new LevelCrossings() : undefined;
+  /** The people in the stadium. */
+  readonly audience = HONK_CITY ? new Audience() : undefined;
   /** Whoever draws what a car can knock away. */
   readonly loose: Owner[] = this.rails ? [this.forest, this.rails] : [this.forest];
   /** Where the ground was laid last. */
@@ -65,6 +68,7 @@ export class Island {
         ...makeStations(),
         ...makeWaterside(),
         ...makeStadium(),
+        this.audience!.group,
         this.crossings!.group,
       );
     }

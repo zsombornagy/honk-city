@@ -216,17 +216,22 @@ export class Game implements GameContext {
       tell: (message) => this.together.tell(message),
       counts: (who) => this.together.match.paintCounts(who),
     });
-    this.ball = new StadiumBall(this, this.player, {
-      cars: () => this.together.kickers,
-      leads: () => this.together.leads,
-      match: () => {
-        const { state } = this.together.match;
-        if (state?.game !== 'ball') return undefined;
-        return { id: state.id, counts: state.phase === 'ready' || state.phase === 'run' };
+    this.ball = new StadiumBall(
+      this,
+      this.player,
+      {
+        cars: () => this.together.kickers,
+        leads: () => this.together.leads,
+        match: () => {
+          const { state } = this.together.match;
+          if (state?.game !== 'ball') return undefined;
+          return { id: state.id, counts: state.phase === 'ready' || state.phase === 'run' };
+        },
+        waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
+        tell: (message) => this.together.tell(message),
       },
-      waits: () => this.together.match.state?.game === 'ball' && this.together.match.state.phase === 'ready',
-      tell: (message) => this.together.tell(message),
-    });
+      city.island.audience,
+    );
     this.player.paintwork = { spots: () => this.paint.spots, clean: () => this.paint.clean() };
     this.together = new Together(this, this.togetherParts());
     this.screens = new Screens(ui, makeScreenHost(this));

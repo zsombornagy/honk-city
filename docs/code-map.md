@@ -232,6 +232,7 @@ Draws the big island. See [island.md](island.md).
 
 | File | What for |
 |---|---|
+| `audience.ts` | The people in the stadium, who jump at a goal |
 | `airport.ts` | The airport: runway, houses, lamps, windsock |
 | `stadium.ts` | The stadium: field, goals, gate, and where cars stand at the kick-off |
 | `bridges.ts` | Bridges, their railings, and what they stand on: never on a road below |
