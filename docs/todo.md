@@ -167,21 +167,21 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] All browser tests once more.
 - [x] Release.
 
-## 2.26.1 · Somebody with something to do
+## 2.26.1 · Somebody with something to do (released)
 
 - [x] Cars: indicators before a turn. Everybody decides where to go before the junction, and on every computer the same.
 - [x] The drivers in the cars look like the people on the pavement.
 - [x] Every driver a little different: one in a hurry, one who is careful, one who honks.
 - [x] People with something to do: two who walk together and stop to talk, looking into shop windows, and at a phone.
 - [x] The big lamps of the stadium light up the field at night, and the audience jumps when there is a goal.
-- [x] Code review: 6 findings, all fixed.
-- [~] The last browser tests.
-- [ ] Release.
+- [x] Code review: 11 findings in two rounds, all fixed.
+- [x] All browser tests.
+- [x] Release.
 
 ## 2.26.2 · Dogs, benches and bus stops
 
 - [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
-- [ ] More people with something to do: waiting for the bus, sitting down, walking a dog, crossing at the zebra and looking first.
+- [~] More people with something to do: waiting for the bus, sitting down, walking a dog, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
 - [ ] Code review, checks, release.
 
