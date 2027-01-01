@@ -176,13 +176,15 @@ const GAME = {
   players: [0, 1, 2, 3],
   robber: 0,
   held: 0,
+  found: [],
+  score: [],
   result: '',
   place: 20,
   course: 'block',
   cars: [],
   list: [],
 };
-const match = async (bench, game, more, phase = 'run') => {
+const match = async (bench, game, { runs = 74, ...more }, phase = 'run') => {
   const state = {
     ...GAME,
     game,
@@ -194,7 +196,7 @@ const match = async (bench, game, more, phase = 'run') => {
   // The others need a moment to say where they are now.
   await new Promise((done) => setTimeout(done, 600));
   if (phase !== 'ready') {
-    match.receive({ ...state, phase: 'run', clock: 74 });
+    match.receive({ ...state, phase: 'run', clock: runs });
     bench.run(1.5, () => ({ gas: 0.5 }), false);
   }
   if (phase === 'over') {
@@ -458,12 +460,69 @@ export const SCREENS = [
           pause(bench, 'Play together');
         },
       },
+      together_games: {
+        title: 'All games for a room',
+        set: (bench) => {
+          number(bench);
+          room(bench);
+          pause(bench, 'Play together', 'Play a game');
+        },
+      },
+      together_ball: {
+        title: 'Ball in the stadium: how it goes',
+        set: (bench) => {
+          number(bench);
+          room(bench);
+          pause(bench, 'Play together', 'Play a game', 'Ball in the stadium');
+        },
+      },
+      together_field: {
+        title: 'Ball in the stadium: two against two',
+        set: async (bench) => {
+          room(bench);
+          await match(bench, 'ball', { rules: [5, 1, 0, 0], score: [2, 1], round: 3 });
+          bench.place(790, -301, Math.PI / 2, 6);
+          friends(bench, [
+            [9, 5],
+            [34, -3],
+            [27, 8],
+          ]);
+          Object.assign(bench.game.ball.state, { x: 804, y: 11.4, z: -299, vx: 4, vy: 2, vz: 1 });
+          bench.run(0.25, () => ({ gas: 0.5 }), false);
+          now(bench);
+        },
+      },
+      together_tag: {
+        title: 'Tag: this player is "it"',
+        set: async (bench) => {
+          room(bench, [
+            [14, 0],
+            [22, 3],
+            [-14, 2],
+          ]);
+          await match(bench, 'tag', {
+            ...{ rules: [3, 0, 0, 0], total: 180, runs: 97 },
+            list: [
+              [2, 0],
+              [1, 21],
+              [0, 62],
+            ],
+          });
+        },
+      },
+      together_hide: {
+        title: 'Hide and seek: the others hide, and one sees nothing',
+        set: async (bench) => {
+          room(bench);
+          await match(bench, 'hide', { rules: [45, 0, 0, 0], total: 255, runs: 233 });
+        },
+      },
       together_rules: {
         title: 'Cops and robbers: how it goes',
         set: (bench) => {
           number(bench);
           room(bench);
-          pause(bench, 'Play together', 'Cops and robbers');
+          pause(bench, 'Play together', 'Play a game', 'Cops and robbers');
         },
       },
       together_paint: {
@@ -471,7 +530,7 @@ export const SCREENS = [
         set: (bench) => {
           number(bench);
           room(bench);
-          pause(bench, 'Play together', 'Paint in the sky');
+          pause(bench, 'Play together', 'Play a game', 'Paint in the sky');
         },
       },
       together_question: {
@@ -504,7 +563,7 @@ export const SCREENS = [
         set: (bench) => {
           number(bench);
           room(bench);
-          pause(bench, 'Play together', 'Race');
+          pause(bench, 'Play together', 'Play a game', 'Race');
         },
       },
       together_drive: {

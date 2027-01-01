@@ -1218,7 +1218,7 @@ const tests = {
           bench.play();
           bench.pause();
           tileOf('Play together').click();
-          for (const name of ['Drive around', 'Cops and robbers', 'Race', 'Close the room']) {
+          for (const name of ['Drive around', 'Play a game', 'Close the room']) {
             tileOf(name).focus();
             tileOf(name).scrollIntoView({ block: 'nearest' });
             const look = (when) => {
@@ -1234,7 +1234,7 @@ const tests = {
             await pause();
             look('while somebody comes in');
             // It waits, so pressing it does nothing.
-            if (name === 'Race') tileOf(name).click();
+            if (name === 'Play a game') tileOf(name).click();
             look('after a press');
             next.show({ x: 50, z: 0 });
             await pause();

@@ -447,7 +447,8 @@ export class Together implements TogetherView {
         ball: parts.ball.state,
         people: state.players.flatMap((id) => {
           const o = at(id);
-          return o ? [{ x: o.x, z: o.z, team: teamOf(state.players, id)! }] : [];
+          const speed = id === players.me ? parts.player.velocity : (players.get(id)?.speed ?? 0);
+          return o ? [{ x: o.x, z: o.z, speed, team: teamOf(state.players, id)! }] : [];
         }),
         others: players.driving.map(([, o]) => o.outline),
       });

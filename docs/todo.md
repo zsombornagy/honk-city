@@ -124,8 +124,9 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] Tag: whoever is "it" has to touch somebody, and then that one is. The longest time without being "it" wins. For a moment after a touch nobody can be tagged back.
 - [x] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
 - [x] The menu of the room gets a page for games, because there are more than fit beside each other.
-- [~] Documents, news and pictures.
-- [ ] Code review, all browser tests, release.
+- [x] Documents and news.
+- [~] Code review, all browser tests, pictures.
+- [ ] Release.
 
 ## 2.25.0 · The tuning shop
 

@@ -30,7 +30,7 @@ export interface BotWorld {
   waits: boolean;
   ball: BallState;
   /** Where the people are, by their team. */
-  people: readonly (Point & { team: 0 | 1 })[];
+  people: readonly (Point & { team: 0 | 1; speed: number })[];
   /** Cars of people on other computers: nobody drives through them. */
   others: readonly MovingBody[];
 }
@@ -90,6 +90,7 @@ export class BotCars {
       this.follow(dt, now);
       return undefined;
     }
+    const { ground, obstacles, time } = this.game;
     for (const bot of this.bots) {
       const { car, team } = bot;
       if (world.waits) {
@@ -97,11 +98,13 @@ export class BotCars {
         continue;
       }
       const mates = [
-          ...world.people.filter((p) => p.team === team),
+          // Whoever stands still and looks on does not want the ball.
+          ...world.people.filter((p) => p.team === team && p.speed > 1.5),
           ...this.bots.filter((b) => b !== bot && b.team === team).map((b) => b.car),
         ],
         { to, speed } = ballMove(car, world.ball, team, mates);
-      car.drive(to, speed, dt, this.game, this.game.time);
+      // Not the whole game: its `traffic` is something else than what a driver has to mind.
+      car.drive(to, speed, dt, { ground, obstacles }, time);
       car.giveWay(world.others);
     }
     for (const [i, a] of this.bots.entries()) for (const b of this.bots.slice(i + 1)) a.car.part(b.car);

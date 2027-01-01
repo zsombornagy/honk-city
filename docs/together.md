@@ -38,7 +38,8 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
 | **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
-| **Match** | One game of cops and robbers, one race, or one game with paint |
+| **Match** | One game: cops and robbers, a race, paint, ball, tag, or hide and seek |
+| **Bot** | A car in the stadium that the computer drives, because there are not four people |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
 has time to calculate*, and changes with every break.
@@ -164,6 +165,8 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
 | `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
 | `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
+| `ball` | Leader → all | May get lost | 30 times a second while it moves | Place and speed of the ball in the stadium, and all goals since the room is open |
+| `bots` | Leader → all | May get lost | 30 times a second | Cars of the computer in the stadium |
 | `shots` | Whoever shoots → all | Safe | With every blob | Where blobs of paint begin, and how they fly |
 | `splat` | Whoever shoots → all | Safe | At a hit | Who was hit, where on the plane or car, in which colour, and whether it counts |
 | `wish` | Guest → referee | Safe | When pressed | Start or stop a game, yes or no to the question of somebody else |
@@ -507,3 +510,22 @@ Everybody is in a plane with a paint gun. The first one with ten hits has won; f
 A hit counts only when the last one is two seconds old (`Protection`). Everybody hears of every hit, so all agree on that, except for two hits in the same moment: then both count. Whoever has a menu open cannot be hit.
 
 A plane is sent with the two arrows of [driving.md](driving.md#the-plane) (`axes`) and not with angles, and `OtherCar.fly` turns it softly from one message to the next.
+
+## Ball
+
+The stadium (`src/world/plan/island/stadium.ts`) lies between Tootopolis and the railway. The ball (`src/rules/ball.ts`, `src/game/stadiumBall.ts`) is always there, also for somebody who plays alone.
+
+1. The leader says where the ball is, as with the traffic, and not the referee: the referee may have a menu open. Everybody lets the ball roll by the same rules in between, so one sees the own kick at once. The difference
+   goes away softly (`receive`). In tests the two screens were never more than 70 cm apart.
+2. Only the leader counts goals. `goals` counts up since the room is open, and the referee compares it with the beginning of the game. So no goal is lost with a lost message, and none counts twice.
+3. After a goal everybody cheers for two seconds (`CHEERS`), and then comes the next round: `ready` brings all to the kick-off.
+4. Teams are every other player in the order of their numbers (`teamOf`). When the one who asks wants it, the computer fills up to two against two (`botsIn`). The leader drives those cars (`botCars.ts`), and what they want is in
+   `src/rules/ballPlayer.ts`: whoever is nearer goes to the ball, gets behind it in a bend and then pushes it to the other goal, and the other one guards the own.
+
+## Tag, and hide and seek
+
+Both are only rules (`src/rules/tag.ts`, `Match.tag` and `Match.hide`), in the streets as they are. The referee sees who touches whom.
+
+- **Tag:** `robber` is whoever is "it". After a touch nobody can be touched for three seconds (`SAFE`), or the same two would do it to and fro. The list says how long everybody was it, and the shortest time wins.
+- **Hide and seek:** while there is time to hide, the seeker stands still and sees a dark screen with the seconds (`Hud.curtain`). Then seekers see no pins of those who hide (`MatchPlay.hides`), only "cold", "warm" and "hot", and every 25
+  seconds all hidden cars honk. Whoever hides more than 230 m away (`AREA`) is on the map after all. Somebody is found by a car that stays near for half a second (`LOOK`), and seeks as well from then on. Everybody seeks once.

@@ -50,8 +50,9 @@ end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lis
 - **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
   [How it works](maps.md).
+- **The Rumble Bowl** is a stadium north of Tootopolis, with two goals and a ball as large as a car. It is always open, also for one alone.
 - **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
-  bump into each other, play cops and robbers, race, or paint each other's planes in the sky. [How it works](together.md).
+  bump into each other, or choose a game: ball in the stadium (the computer fills up the teams), hide and seek, tag, cops and robbers, a race, or paint in the sky. [How it works](together.md).
 - **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
   in, and nobody comes unless you ask. Two or three at your bumper stop you.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.

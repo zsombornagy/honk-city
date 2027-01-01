@@ -12,6 +12,23 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.24.0',
+    date: '2027-01-01',
+    title: 'The Rumble Bowl',
+    news: [
+      {
+        icon: '🏟️',
+        text: 'A stadium near Tootopolis, with a ball as large as a car and two goals. Drive in and push.',
+      },
+      {
+        icon: '⚽',
+        text: 'Playing together: two teams with the ball. The computer plays too when you are not four.',
+      },
+      { icon: '🙈', text: 'Hide and seek: who is found helps to seek. Be quiet, but your car will honk now and then.' },
+      { icon: '😈', text: 'Tag: whoever is "it" has to touch somebody.' },
+    ],
+  },
+  {
     version: '2.23.0',
     date: '2027-01-01',
     title: 'Loops and paint',

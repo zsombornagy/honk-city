@@ -478,3 +478,17 @@ one did not expect.
 have to watch. After a hit two seconds bring no more points, or all would hunt the same player.
 **Instead of** teams, lives or health.
 **Costs.** A changed browser could claim hits. The room is one home, so that is a matter for the living room.
+
+## 56. A stadium instead of games anywhere
+
+The ball has a field of its own with walls, and the field is a place on the island that everybody can find.
+**Why.** A ball in the streets would roll into the sea or behind a house, and nobody would have seen whether it was a goal. With walls one never has to fetch it. And a stadium that stands there makes one curious, also alone.
+**The leader has the ball, not the referee.** One computer has to decide, and the leader is always one that is awake.
+**Instead of** everybody having the ball while they touch it. That feels the quickest, but when two touch it at the same time both are right.
+**Costs.** Whoever is not the leader sees their own kick corrected a little after a few hundredths of a second.
+
+## 57. Hide and seek helps the seekers
+
+"Hot" and "cold", a horn every 25 seconds, and a border.
+**Why.** The island is ten square kilometres. Without help the seekers would look for three minutes and find nobody, and the one in the cabbage field would be just as bored.
+**Instead of** a smaller map, or a fence around it.
