@@ -126,6 +126,8 @@ export function settingsScreen(host: ScreenHost, back: () => void, { news, said,
         {},
         'Coins, cars, stars and goals are only kept in this browser. Save them to a file before the computer gets a new system, or to go on playing on another one.',
       ),
+      // Above the buttons: below them it would be out of sight on a small screen.
+      !!said && h('p', { role: 'status' }, said),
       h(
         'div',
         { class: 'row' },
@@ -133,7 +135,6 @@ export function settingsScreen(host: ScreenHost, back: () => void, { news, said,
         button('📂 Load from a file', () => file.click()),
         file,
       ),
-      !!said && h('p', { role: 'status' }, said),
     ),
     h('div', { class: 'row' }, button('🎁 What’s new', news), h('small', {}, `Version ${VERSION}`)),
   );
