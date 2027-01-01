@@ -54,11 +54,6 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The album: “first delivery” shows the last one; three photos cut something off; two are older than the clocks.
 - [x] Code review, checks, release.
 
-## 2.20.3 · Sound in Safari (waits for an answer from the Mac)
-
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
-  with the same browser engine; waits for an answer from the Mac.)
-
 ## 2.21.0 · Front doors (released)
 
 - [x] Doors and garages are connected to the road: an apron at the garage and the fire station, a worn path at every door of a village.
@@ -84,7 +79,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Forests in groups with gaps, and layers in the rocks.
 - [x] Code review, checks, release.
 
-## 2.22.2 · Over the engine (from the review)
+## 2.22.2 · Over the engine (released)
 
 - [x] From inside Flaming Fred and the muscle car one sees the road over the engine. Measured in all cars, and a test holds it.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
