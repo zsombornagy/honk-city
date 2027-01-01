@@ -524,3 +524,11 @@ and `people.ts` lends them to whoever is near.
 somebody is a little faster or smaller.
 **Instead of** people that somebody else has made, with recorded movements. They are large, all of them look the same after a while, and they would not fit to cars and houses that are made here.
 **Costs.** Measured on the busiest square: 1.6 % of all triangles, and 0.035 milliseconds for each picture.
+
+## 61. A shop to look at, not to read
+
+In the tuning shop the own car wears a part as soon as somebody comes to it, with the mouse or with the keys.
+**Why.** The first shop had thirty buttons with two sentences each, and one had to open every one of them to see it. Players said that this is a lot of text, and hard to figure out.
+**How.** The car stays large beside the shelves, with the four things that change the most. The buttons are small pictures of the own car. Each is painted only when somebody has it in sight, and what one looks at comes first (`Portraits`).
+**A mouse that only lies there says nothing,** or the large car would show another part than the one that is chosen with the keys.
+**On a phone** there is no place for a large car. There the buttons say what is good and bad, and a tap opens the page of the part.

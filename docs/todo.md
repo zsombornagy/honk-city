@@ -208,21 +208,21 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 - [x] Code review: 12 findings in two rounds, all fixed, with tests on every car. All browser tests.
 - [x] Release.
 
-## 2.26.5 · A shop to look at
+## 2.26.5 · A shop to look at (released)
 
 Said by a player: the shop is a lot of text on many buttons, and one has to open each of them to see what it looks like and what it does.
 
 - [x] The car stays large on one side, and wears each part as soon as one comes to it, with what gets better and worse beside it. Nothing has to be opened.
 - [x] Small pictures of the own car with every part instead of sentences, only with a name and a price.
 - [x] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
-- [~] Code review, all browser tests.
-- [ ] Release.
+- [x] Code review: 6 findings, all fixed. All browser tests.
+- [x] Release.
 
 ## 2.26.6 · Into the deep
 
 Said by players: one should get much further through water, and much slower where it is deep.
 
-- [ ] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
+- [~] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
 - [ ] One sees and hears it: a bow wave, the engine gurgles, bubbles. Cars for rough ground get further.
 - [ ] The same in the sea, in the lake and in the river, and for police and friends.
 - [ ] Code review, checks, release.
@@ -231,6 +231,7 @@ Said by players: one should get much further through water, and much slower wher
 
 Said by a player: games should also be there for one alone against the computer, and with four people perhaps only two want to play ball. It should be easier to choose.
 
+- [ ] First in the code: each game is a thing of its own with the same few questions, instead of many places that ask which game it is. Then the menu and the derby are easier.
 - [ ] One list of games with pictures: first the game, then who plays, then start. The chase by the police is in it as well.
 - [ ] Ball alone against the computer.
 - [ ] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.

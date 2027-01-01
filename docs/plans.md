@@ -3,13 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## A shop to look at (2.26.5)
-
-**Said:** "just a lot of text on all these buttons … you need to select each option one by one to see how it looks like and what exactly it does."
-**Decided:** the own car stays large on one side and wears a part as soon as one comes to it, with the mouse or the keys. Beside it only what gets better and worse. Buttons have a small picture of the own car with the part, a name and a price.
-**How:** `tuningScreen` in `src/ui/tuningScreens.ts`. Pictures are painted one after the other by `Portraits`; what one looks at comes first, and small ones only when they are in sight, because each is a whole car.
-**Open:** on a phone one taps, so there the page of the part stays. Perhaps one could buy directly beside the large picture.
-
 ## Into the deep (2.26.6)
 
 **Said:** "you should go through water much farther than now but it should be much slower when you are deep in the water."
@@ -50,7 +43,7 @@ Hitting with the front costs less than being hit. To jump onto somebody's roof h
 - `src/vehicles/extras.ts` has grown from stripes to engines, iron, tape and tyres. Better: one file for each kind of part, and one that puts them onto a car and cuts them up for a wreck.
 - `src/game/game.ts` is more than a thousand lines: test drive, stadium and garage could be systems of their own.
 - Three kinds of drivers: the traffic (`Driver`), police and bots (`RoadCar`) and the robots of the tests. The first two have a physics, pedals and a steering wheel each.
-- `src/game/together/matchPlay.ts` asks in many places which game it is. Each game could be a thing of its own with the same few questions: that also makes the games menu and the derby easier, so perhaps this comes **before** them.
+- `src/game/together/matchPlay.ts` asks in many places which game it is. Each game could be a thing of its own with the same few questions: that also makes the games menu and the derby easier, so this comes **before** them, with 2.26.7.
 - The tools measure time in different ways; `together.mjs` waits in the time of the game, others by the clock.
 
 **How:** small steps, each with all tests, no changes for players. First a review of the whole, then a list, then the work.
