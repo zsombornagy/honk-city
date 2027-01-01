@@ -12,6 +12,26 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.0',
+    date: '2027-01-01',
+    title: 'A city that seems alive',
+    news: [
+      {
+        icon: '🚗',
+        text: 'The other cars now drive like yours: they have weight, brake before a bend, lean in it, and keep their distance.',
+      },
+      {
+        icon: '🚶',
+        text: 'New people: with knees and elbows, faces, hair and clothes, tall and small, old and young.',
+      },
+      {
+        icon: '👀',
+        text: 'They look at you when you drive past. And some of them have an opinion about your driving.',
+      },
+      { icon: '🅿️', text: 'Nobody walks through a parked car any more. People go around it.' },
+    ],
+  },
+  {
     version: '2.25.0',
     date: '2027-01-01',
     title: 'The tuning shop',

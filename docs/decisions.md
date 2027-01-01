@@ -513,3 +513,14 @@ The calm cars of the traffic are driven with two pedals and a steering wheel, as
 In the city a bend is a curve from one lane into the other, and people agree who drives first before they are on a crossing (`agree` in `src/world/traffic.ts`): with real steering, two who turn left would otherwise stand nose to nose in the middle.
 **Instead of** real physics only for the nearest cars. It was measured: all cars of the city together take 0.04 milliseconds for each picture, so there is nothing to save, and no moment in which a car changes how it drives.
 **Costs.** A car can now be somewhere where it did not want to be. So it always steers to a place ahead of it on its way, and never assumes that it is there.
+
+## 60. People have bones, and only near by
+
+Somebody nearer than 40 metres is a skin over thirteen bones. Everybody else is one stiff shape, simpler than the one that all of them had before.
+**Why.** A stiff shape can hop and sway, but it cannot walk. And at 40 metres nobody sees a knee.
+**How.** `personShape.ts` makes a body with its clothes as one shape, once with all details and once with few. `pose.ts` says where the joints are, as plain numbers, so a test can ask it. `body.ts` puts the bones there. There are 24 bodies with bones,
+and `people.ts` lends them to whoever is near.
+**Walking is worked out backwards:** first where the foot is, then the knee and the hip that fit. A foot on the ground goes back as fast as the body goes forward, and so it stays in its place. Animations that are drawn by hand slide as soon as
+somebody is a little faster or smaller.
+**Instead of** people that somebody else has made, with recorded movements. They are large, all of them look the same after a while, and they would not fit to cars and houses that are made here.
+**Costs.** Measured on the busiest square: 1.6 % of all triangles, and 0.035 milliseconds for each picture.
