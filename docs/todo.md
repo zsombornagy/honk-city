@@ -282,6 +282,15 @@ Weather that changes how a car drives, for whoever finds the sun too easy.
 - [ ] Everybody in a room has the same weather, and the other cars drive more carefully as well.
 - [ ] Code review, checks, release.
 
+## 2.29.2 · More life in the city
+
+- [ ] Bus stops with a shelter, and people who wait there. Somebody who drives the bus can pick them up.
+- [ ] Zebras that people cross: they look first, and cars wait for them. Whoever drives on makes them leap back.
+- [ ] Cars go around somebody who stands in the way, instead of waiting for ever.
+- [ ] Places to park along the streets: a car stops there, somebody gets out and walks away, and another one gets in.
+- [ ] People run from a car that slides, and help each other up.
+- [ ] Code review, checks, release.
+
 ## 2.30.0 · Shops worth looking into
 
 - [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
@@ -299,12 +308,6 @@ Weather that changes how a car drives, for whoever finds the sun too easy.
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
-
-## Later: more life in the city
-
-- [ ] Bus stops, and people who wait there. Zebras that people cross, and cars that wait for them.
-- [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
-- [ ] People run from a car that slides, and help each other up.
 
 ## Pictures of everything, when the rest is done
 
