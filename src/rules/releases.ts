@@ -12,6 +12,16 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.2',
+    date: '2027-01-01',
+    title: 'Dogs and photographers',
+    news: [
+      { icon: '🐕', text: 'Some people walk their dog. It sits down when they stop.' },
+      { icon: '🪑', text: 'Somebody sits on the benches in the parks and towns.' },
+      { icon: '📸', text: 'Drive past slowly with a really funny car, and people take a picture of it.' },
+    ],
+  },
+  {
     version: '2.26.1',
     date: '2027-01-01',
     title: 'Somebody with something to do',

@@ -178,13 +178,13 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] All browser tests.
 - [x] Release.
 
-## 2.26.2 · Dogs, benches and bus stops
+## 2.26.2 · Dogs and photographers
 
-- [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
 - [x] Dogs on a leash, who sit down when their owner stops.
-- [~] More people with something to do: waiting for the bus, sitting on a bench, crossing at the zebra and looking first.
-- [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
-- [ ] Code review, checks, release.
+- [x] People sit on the benches.
+- [x] People stop and take a picture of a funny car.
+- [~] Code review, all browser tests.
+- [ ] Release.
 
 ## 2.27.0 · Demolition derby
 
@@ -225,6 +225,12 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
+
+## Later: more life in the city
+
+- [ ] Bus stops, and people who wait there. Zebras that people cross, and cars that wait for them.
+- [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
+- [ ] People run from a car that slides, and help each other up.
 
 ## Pictures of everything, when the rest is done
 
