@@ -71,22 +71,29 @@ async function openStudio() {
     }
     const { page, errors } = game;
     const loading = Date.now() - begin;
-    const said = await page.evaluate(async (script) => {
-      window.paints = true;
-      try {
-        return JSON.stringify(await new (async () => {}).constructor(script)());
-      } finally {
-        window.bench.draw();
-      }
-    }, script);
-    await page.screenshot({ path: out });
-    await page.evaluate(() => {
-      window.paints = false;
-    });
-    const seconds = (ms) => (ms / 1000).toFixed(1),
-      // Also those from loading, and each only once
-      wrong = errors.splice(0);
-    return `${said ?? ''}\n${seconds(Date.now() - begin)} s${again ? `, ${seconds(loading)} s of it to load the new code` : ''}${wrong.length ? `\nWRONG ${wrong.join('\n')}` : ''}`;
+    const seconds = (ms) => (ms / 1000).toFixed(1);
+    let said;
+    try {
+      said = await page.evaluate(async (script) => {
+        window.paints = true;
+        try {
+          return JSON.stringify(await new (async () => {}).constructor(script)());
+        } finally {
+          window.bench.draw();
+        }
+      }, script);
+      await page.screenshot({ path: out });
+    } catch (e) {
+      errors.push(e.message.split('\n')[0]);
+    } finally {
+      await page.evaluate(() => {
+        window.paints = false;
+      });
+    }
+    // Also those from loading, and each belongs to one look only
+    const wrong = errors.splice(0),
+      time = `${seconds(Date.now() - begin)} s${again ? `, ${seconds(loading)} s of it to load the new code` : ''}`;
+    return wrong.length ? `WRONG ${wrong.join('\nWRONG ')}\n${time}` : `${said ?? ''}\n${time}`;
   };
   let waiting = Promise.resolve(),
     clock;

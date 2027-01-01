@@ -8,6 +8,8 @@ const DT = 1 / 60,
     dog.group.updateMatrixWorld(true);
     return new THREE.Box3().setFromObject(dog.group, true).min.y;
   };
+const paws = (dog: Dog) =>
+  (dog as unknown as { legs: THREE.Mesh[] }).legs.map((leg) => new THREE.Box3().setFromObject(leg, true).min.y);
 describe('a dog', () => {
   const dogs = Array.from({ length: 12 }, (_, i) => new Dog(makeRng(i), new THREE.MeshBasicMaterial()));
   it('has its paws on the ground, when it trots and when it sits', () => {
@@ -18,6 +20,8 @@ describe('a dog', () => {
       }
       for (let t = 0; t < 2; t += DT) dog.move(0, DT, t);
       expect(Math.abs(lowest(dog))).toBeLessThan(0.07);
+      // All four of them
+      for (const paw of paws(dog)) expect(Math.abs(paw)).toBeLessThan(0.035);
     }
   });
   it('reaches no higher than the knee or the hip of somebody', () => {

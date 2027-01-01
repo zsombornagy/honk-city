@@ -16,9 +16,9 @@ export const stepAt = (row: number) => ({
 /** Seconds in which people jump after a goal, and how high the happy ones get, in metres. */
 const CHEERS = 5,
   HIGH = 0.55;
-/** Between these distances they fade away, and further away they are not there at all, in metres. */
+/** Between these distances they fade away, and further away they are not there at all, in metres. The second is measured from the middle of the field, and the steps are long. */
 export const FADES = [330, 430] as const,
-  SIGHT = 440;
+  SIGHT = 500;
 
 /** Shirts of the western fans, of the eastern ones, and of those who only came for the noise. */
 const SHIRTS = [

@@ -1403,6 +1403,9 @@ const tests = {
         bench.play();
         // The city itself is shown and put away as one drives. Here nothing moves but the friends.
         bench.place(-219.4, 0, 0);
+        // Somebody who walks or drives by has a face or a car that was not seen before.
+        const { people, traffic, countryTraffic } = bench.game;
+        for (const { group } of [people, traffic, countryTraffic]) group.visible = false;
         for (let i = 0; i < 26; i++) {
           const friend = bench.friend(),
             at = { x: bench.car.x, y: bench.car.y, z: bench.car.z + 14 };
@@ -1424,6 +1427,7 @@ const tests = {
           bench.run(0.1, undefined, true, 30);
           if (i % 2) counts.push(bench.render.geometries);
         }
+        for (const { group } of [people, traffic, countryTraffic]) group.visible = true;
         return counts;
       });
       // What friends leave behind adds up with each of them. Something of the city that comes into sight for the first time does so once.

@@ -552,8 +552,10 @@ export class People {
     // Nobody sees what people do far away, and two stop together.
     if (p.next > 0 || !p.body || !p.leads || p.free < 1) return false;
     // Not in the middle of the road, after a leap
-    const at = this.way(p);
-    if (Math.hypot(at.x - p.x, at.z - p.z) > 0.5) return false;
+    for (const q of friend ? [p, friend] : [p]) {
+      const at = this.way(q);
+      if (Math.hypot(at.x - q.x, at.z - q.z) > 0.5) return false;
+    }
     const left = this.between(RESTS);
     if (friend) {
       if (friend.state !== 'walk' || Math.hypot(friend.x - p.x, friend.z - p.z) > 2) return false;

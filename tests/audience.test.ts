@@ -44,7 +44,9 @@ describe('the audience of the stadium', () => {
     expect(a.group.visible).toBe(false);
   });
   it('fades away before it is hidden', () => {
-    expect(FADES[1]).toBeLessThan(SIGHT);
+    // Measured from each of them, and hidden by the distance from the middle of the field
+    const furthest = Math.max(...all.map((s) => Math.hypot(s.x - FIELD.x, s.z - FIELD.z)));
+    expect(SIGHT).toBeGreaterThan(FADES[1] + furthest);
     const [mesh] = new Audience().group.children as Mesh[];
     expect((mesh.material as Material).customProgramCacheKey()).toContain(String(FADES[1]));
   });

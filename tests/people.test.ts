@@ -164,6 +164,22 @@ describe('people with something to do', () => {
     pass(0.5);
     expect(friend.rest).toBeUndefined();
   });
+  it('wait with a talk until both are back on the pavement', () => {
+    const people = makePeople(),
+      inside = people as unknown as { list: Resting[]; way(p: Resting): { x: number; z: number } },
+      first = inside.list.find((p) => p.friend)!,
+      friend = first.friend as Resting,
+      here = { ...nobody, x: first.x + 12, z: first.z + 12 };
+    for (let t = 0; t < 2; t += DT) people.update(DT, t, here);
+    const away = Math.atan2(friend.x - first.x, friend.z - first.z);
+    friend.x += Math.sin(away) * 0.9;
+    friend.z += Math.cos(away) * 0.9;
+    first.next = 0;
+    for (let t = 2; t < 6 && !friend.rest; t += DT) people.update(DT, t, here);
+    const at = inside.way(friend);
+    expect(friend.rest).toBeDefined();
+    expect(Math.hypot(friend.x - at.x, friend.z - at.z)).toBeLessThan(0.55);
+  });
   it('do not stop on the road, but only when they are back on their way', () => {
     const people = makePeople(),
       list = (people as unknown as { list: Resting[] }).list,

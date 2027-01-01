@@ -104,13 +104,13 @@ export class Dog {
     const { sits, body, head, tail, legs } = this,
       turn = this.stride * Math.PI * 2;
     // Sitting, the back end is on the ground and the front legs still stand.
-    body.position.set(0, HIP - sits * 0.065, 0);
+    body.position.set(0, HIP - sits * 0.093, 0);
     body.rotation.x = -sits * 0.62;
     legs.forEach((leg, i) => {
       const front = i < 2,
         across = (i === 0 || i === 3 ? 0 : Math.PI) + turn,
         swing = Math.sin(across) * 0.48 * (1 - sits);
-      leg.rotation.x = swing + sits * (front ? 0.62 : -0.95);
+      leg.rotation.x = swing + sits * (front ? 0.62 : -0.38);
       // A leg that comes forward is a little shorter, as if it had a knee.
       leg.scale.y = 1 - Math.max(0, -Math.cos(across)) * 0.16 * (1 - sits) - (front ? 0 : sits * 0.3);
     });

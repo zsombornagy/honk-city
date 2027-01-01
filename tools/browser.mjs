@@ -152,14 +152,21 @@ export async function open({
   if (!paints) await page.addInitScript(paintNothing);
   // As a function, or as text that is already finished
   if (init) await page.addInitScript(typeof init === 'string' ? { content: init } : init);
-  await page.goto(server.url);
-  await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  const close = async () => {
+    await browser.close();
+    await server.close();
+  };
+  try {
+    await page.goto(server.url);
+    await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+  } catch (e) {
+    // Nobody else could close them any more.
+    await close();
+    throw new Error(`The game does not load: ${[e.message.split('\n')[0], ...errors].join(' | ')}`);
+  }
   return {
     page,
     errors,
-    close: async () => {
-      await browser.close();
-      await server.close();
-    },
+    close,
   };
 }
