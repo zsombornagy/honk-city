@@ -231,7 +231,7 @@ export class Settlements {
     // Putting all their parts together is the work of one more picture.
     g.built = new THREE.Group();
     for (const m of work.architect.meshes()) g.built.add(m);
-    const ways = pathMesh(g.houses.map((h) => doorPath(h, planCountry().squares)).filter((p) => !!p));
+    const ways = pathMesh(g.houses.map((h) => doorPath(h, planCountry())).filter((p) => !!p));
     if (ways) g.built.add(ways);
     g.work = undefined;
     this.group.add(g.built);

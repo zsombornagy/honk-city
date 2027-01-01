@@ -59,11 +59,11 @@ tells about itself in the news, and its group goes away here some versions later
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
 
-## 2.21.0 · Front doors (from the review)
+## 2.21.0 · Front doors (released)
 
 - [x] Doors and garages are connected to the road: an apron at the garage and the fire station, a worn path at every door of a village.
 - [x] Zebras and arrows fit the crossing: none into the grass, a bridge counts as a road.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.21.1 · Walls with a story (from the review)
 

@@ -114,7 +114,7 @@ banks cut them to size.
 
 In a village a worn way goes from every door straight to the road (`doorPaths.ts` in the plan): about a metre wide at a house, three at a shop, and open at the
 road, because people come from both sides. It is not planned together with the houses but found afterwards, so no house, tree or cat has moved for
-it. There is none where the road is not straight ahead within 22 m, and none on the pavement of the two towns. `pathMesh.ts` lays it over the triangles of
+it. Where a lamp stands straight ahead, the way leaves the house at a slant. There is none where no road is ahead within 22 m, and none on the pavement of the two towns. `pathMesh.ts` lays it over the triangles of
 the ground. It comes and goes with its houses. The grass stays away from it, and a little beside it too: the map of the meadow has a corner only every 4 m.
 
 ### The highway

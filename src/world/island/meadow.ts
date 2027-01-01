@@ -14,8 +14,8 @@ import {
   SEA,
   SHELL,
   SNOW_LINE,
+  trodden,
 } from '../plan';
-import { nearestOn } from '../plan/island/curve';
 import { DRAWN } from './terrain';
 
 /** Corners of the map of the ground around the camera, on each side. */
@@ -71,10 +71,7 @@ export class Meadow {
         ({ from }) =>
           Math.abs(from.x / GRID - i0 - CORNERS / 2) * GRID < side &&
           Math.abs(from.z / GRID - j0 - CORNERS / 2) * GRID < side,
-      ),
-      // The corners of this map are further apart than a way is wide, so the grass is short a little beside it, too.
-      trodden = (x: number, z: number) =>
-        paths.some(({ from, to, wide }) => nearestOn(from.x, from.z, to.x, to.z, x, z).d < wide / 2 + 1.4);
+      );
     for (let j = 0; j < CORNERS; j++)
       for (let i = 0; i < CORNERS; i++) {
         const y = land.corner(i0 + i, j0 + j),
@@ -90,7 +87,7 @@ export class Meadow {
           !land.roads.near(x, z, 2.2) &&
           !this.underRoof(x, z, y) &&
           !this.paved(x, z) &&
-          !trodden(x, z) &&
+          !trodden(paths, x, z) &&
           !(HONK_CITY && onTarmac(x, z, 2)) &&
           !inYard(x, z) &&
           freshWater(x, z) === undefined;

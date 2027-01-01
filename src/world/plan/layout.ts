@@ -128,10 +128,11 @@ export function honkCityLayout(): Layout {
       stop: (facing, label) => stopFor(x, z, facing, block, label),
       shopName: () => shopNames.splice(Math.floor(rng() * shopNames.length), 1)[0] ?? 'SHOP',
     });
-    // One street light per side of the block, standing on the kerb away from the corners.
+    // One street light per side of the block, standing on the kerb away from the corners. It does not stand in a driveway.
+    const beside = block.kind === 'garage' || block.kind === 'fireStation' ? 14 : 12;
     for (const [ox, oz, yaw] of [
-      [12, -BLOCK_HALF + 0.9, Math.PI],
-      [-12, BLOCK_HALF - 0.9, 0],
+      [beside, -BLOCK_HALF + 0.9, Math.PI],
+      [-beside, BLOCK_HALF - 0.9, 0],
       [BLOCK_HALF - 0.9, 12, Math.PI / 2],
       [-BLOCK_HALF + 0.9, -12, -Math.PI / 2],
     ]) {

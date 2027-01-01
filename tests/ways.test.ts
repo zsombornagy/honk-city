@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCKS, doorPath, doorPaths, HONK_CITY, halfAt, land, paintAt, planCountry } from '../src/world/plan';
+import {
+  BLOCKS,
+  doorPath,
+  doorPaths,
+  HONK_CITY,
+  halfAt,
+  land,
+  makeLayout,
+  paintAt,
+  planCountry,
+  townAt,
+  trodden,
+} from '../src/world/plan';
+import { nearestOn } from '../src/world/plan/island/curve';
+import { GRID } from '../src/world/plan/island/land';
 
-const { buildings, squares } = planCountry();
+const { buildings, squares, props } = planCountry();
 
 describe('the way from a door to the road', () => {
   it('begins in front of the house and ends right at a road', () => {
@@ -30,6 +44,33 @@ describe('the way from a door to the road', () => {
         }
       }
   });
+  it('has no lamp and nothing else standing in it', () => {
+    for (const { from, to, wide } of doorPaths())
+      for (const p of props)
+        expect(
+          nearestOn(from.x, from.z, to.x, to.z, p.x, p.z).d,
+          `${p.kind} at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`,
+        ).toBeGreaterThan(wide / 2);
+  });
+  it('is not in the two towns, where there is pavement', () => {
+    for (const { from } of doorPaths()) expect(['oldTown', 'newCity']).not.toContain(townAt(from.x, from.z)?.id);
+  });
+  it('has no tall grass in it, although the map of the meadow is coarse', () => {
+    const all = doorPaths();
+    for (const { from, to } of all)
+      for (let t = 0.1; t < 1; t += 0.1) {
+        const u = (from.x + (to.x - from.x) * t) / GRID,
+          v = (from.z + (to.z - from.z) * t) / GRID,
+          i = Math.floor(u),
+          j = Math.floor(v),
+          grows = (a: number, b: number) => (trodden(all, a * GRID, b * GRID) ? 0 : 1),
+          [a, b] = [u - i, v - j],
+          grass =
+            (grows(i, j) * (1 - a) + grows(i + 1, j) * a) * (1 - b) +
+            (grows(i, j + 1) * (1 - a) + grows(i + 1, j + 1) * a) * b;
+        expect(grass, `${from.x.toFixed(0)}, ${from.z.toFixed(0)}`).toBeLessThan(0.3);
+      }
+  });
   it('is there for every village shop, and wider there than at a house', () => {
     const signs = [
       'EGGS & LEGS',
@@ -40,7 +81,7 @@ describe('the way from a door to the road', () => {
       'DUSTY SPOON',
       'YODEL HUT',
     ];
-    const wide = (sign: string) => doorPath(buildings.find((b) => b.sign === sign)!, squares)?.wide ?? 0;
+    const wide = (sign: string) => doorPath(buildings.find((b) => b.sign === sign)!, { squares, props })?.wide ?? 0;
     for (const sign of signs) expect(wide(sign), sign).toBeGreaterThan(1);
     expect(wide('EGGS & LEGS')).toBeGreaterThan(2);
   });
@@ -69,5 +110,19 @@ describe('paint on the streets of Honk City', () => {
         expect(paintAt(ns, BLOCKS, 2, end).zebra).toBe(false);
         expect(paintAt(ns, 1, 0, end).zebra).toBe(true);
       }
+  });
+});
+
+describe('the driveways of the garage and the fire station', () => {
+  it('have no lamp in front of a door', () => {
+    const layout = makeLayout();
+    for (const kind of ['garage', 'fireStation'] as const) {
+      const b = layout[kind],
+        out = b.facing === 0 ? 1 : -1;
+      const lamps = layout.props.filter(
+        (p) => p.kind === 'lamp' && Math.abs(p.x - b.x) < 12.8 && (p.z - b.z) * out > 0 && Math.abs(p.z - b.z) < 15,
+      );
+      expect(lamps, kind).toEqual([]);
+    }
   });
 });
