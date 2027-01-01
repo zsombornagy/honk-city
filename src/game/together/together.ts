@@ -517,8 +517,8 @@ export class Together implements TogetherView, GamesView {
     if (!this.active) return;
     this.lead();
     if (players.resting && this.rhythm.resting.due(now)) this.sendCar(now, false);
-    // With nobody else here a menu stops the world, and then the clock of a game has to wait as well.
-    if (this.inCompany || !players.resting) this.judge(dt);
+    // With nobody else here a menu stops the world, and then the clock of a game has to wait as well. But whoever stops the game there wants to see that.
+    this.judge(this.inCompany || !players.resting ? dt : 0);
     // Another name, a break, somebody who is here now: the menu is only drawn again when it would look different.
     const shown = JSON.stringify(this.view());
     if (shown !== this.shown) this.onChange();
@@ -617,6 +617,8 @@ export class Together implements TogetherView, GamesView {
   }
   get busy(): string | undefined {
     const phase = this.match.state?.phase;
+    // A game would be a way out of it.
+    if (this.parts.police.police.active && !this.match.playing) return 'First the chase has to end.';
     if (this.players.coming) return 'Somebody is just coming in …';
     if (phase === 'ask') return 'Wait until all have answered.';
     return phase && phase !== 'ended' ? 'There is a game already. The next one can begin after it.' : undefined;
@@ -626,8 +628,12 @@ export class Together implements TogetherView, GamesView {
     const { choices } = GAMES[game],
       alone = this.others.every(({ id }) => without.includes(id)),
       rules = this.chosen[game].map((v, i) => (alone && choices[i]?.onlyTogether ? choices[i].usual : v));
-    // Without a room there is nobody who could decide what happens, so that is done here.
-    if (!this.active) this.referee = new Referee(() => pickStreet());
+    if (this.busy) return;
+    if (!this.active) {
+      // Without a room there is nobody who could decide what happens, so that is done here. Every referee counts its games from the beginning, and the ball must not take this one for the last.
+      this.referee = new Referee(() => pickStreet());
+      this.parts.ball.meet();
+    }
     this.wish({ kind: 'wish', wish: game, course, rules, without, about: 0 });
   }
   stop() {

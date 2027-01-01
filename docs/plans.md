@@ -3,20 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## One place for all games (2.26.7)
-
-**Said:** games with others should also be there for one alone against the computer, so they do not belong in a menu that is called multiplayer. The chase by the police is the same kind of thing. With four people perhaps only two want to play football. "We need a better UI/UX for choosing these."
-**Idea:** not "alone" and "together" as two places, but one list of games. First the game, then who plays:
-
-1. **What?** Large pictures: ball, derby, race, chase, tag, hide and seek, paint. Each says for how many it is, and whether it works alone.
-2. **Who?** Everybody in the room has a tile. Those who want to play are in, the others go on driving around as before. Empty places can be filled by the computer.
-3. **How?** Only what is special about this game, such as goals or lives. The usual values are chosen already, so the start is one press away.
-
-**Alone:** ball and derby with cars of the computer, the chase as today. Race against cars of the computer would need drivers who know the courses; tag and hide and seek need some that run away and hide. They come later, and until then the list says "from two players".
-**Some of them:** the question with yes and no exists already, and whoever says no does not play. What is missing: choosing before, two games at the same time in one room (today there is one referee with one state), and that those who do not play are not in the way in the stadium.
-**How:** the referee (`src/rules/together.ts`) already runs on one computer. For one alone it has to run without a room. Ways in: the menu, and a ring in front of the stadium.
-**Open:** may two games run at once, for example two play ball and two race? That is more work than all the rest. First step: one game, and everybody who does not play is free.
-
 ## Demolition derby (2.27.0)
 
 **Decided:** up to eight cars, and the computer fills the empty places. Everybody against everybody in the stadium. Who breaks down is out, the last one who still drives has won. No repairs. After four minutes the best car wins. When only the computer is left it is over at once.
@@ -35,7 +21,6 @@ Hitting with the front costs less than being hit. To jump onto somebody's roof h
 - `src/vehicles/extras.ts` has grown from stripes to engines, iron, tape and tyres. Better: one file for each kind of part, and one that puts them onto a car and cuts them up for a wreck.
 - `src/game/game.ts` is more than a thousand lines: test drive, stadium and garage could be systems of their own.
 - Three kinds of drivers: the traffic (`Driver`), police and bots (`RoadCar`) and the robots of the tests. The first two have a physics, pedals and a steering wheel each.
-- `src/game/together/matchPlay.ts` asks in many places which game it is. Each game could be a thing of its own with the same few questions: that also makes the games menu and the derby easier, so this comes **before** them, with 2.26.7.
 - The tools measure time in different ways; `together.mjs` waits in the time of the game, others by the clock.
 
 **How:** small steps, each with all tests, no changes for players. First a review of the whole, then a list, then the work.

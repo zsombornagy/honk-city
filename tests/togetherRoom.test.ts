@@ -67,6 +67,13 @@ function computer() {
     },
     physics = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0, yawRate: 0, steer: 0 },
     gathered = vi.fn(),
+    met = vi.fn(),
+    police = {
+      cars: [],
+      active: false,
+      help: (cars: number) => helped.push(cars),
+      sendHome: () => helped.push(0),
+    },
     /** Police cars that were called, one entry for each change. */
     helped: number[] = [],
     together = new Together(
@@ -84,12 +91,12 @@ function computer() {
       {
         player: { physics, spec: CAR_SPECS[0], velocity: 0, damage: 0, paint: 0xf2553d, setup: {} },
         jobs,
-        police: { police: { cars: [], help: (cars: number) => helped.push(cars), sendHome: () => helped.push(0) } },
+        police: { police },
         traffic: none,
         countryTraffic: none,
         running: true,
         paint: { hits: 0, washes: 0, seeShots: nothing, seeSplat: nothing },
-        ball: { goals: [0, 0], receive: nothing, meet: nothing, state: {} },
+        ball: { goals: [0, 0], receive: nothing, meet: met, state: {} },
         gather: gathered,
         ask: (q?: Question) => {
           question = q;
@@ -104,6 +111,10 @@ function computer() {
     told,
     shown,
     gathered,
+    met,
+    chase(on: boolean) {
+      police.active = on;
+    },
     helped,
     get question() {
       return question;
@@ -430,5 +441,44 @@ describe('a game without a room', () => {
     pass(1);
     expect(host.match).toBeUndefined();
     expect(host.together.view().players).toHaveLength(2);
+  });
+  it('stops at once behind a menu, also in a room where nobody else is', () => {
+    const host = computer();
+    host.together.host();
+    host.together.start('race', COURSES[0].id);
+    for (let t = 0; t < 1; t += LOOK) {
+      host.together.before(LOOK);
+      pass(LOOK);
+    }
+    expect(host.match).toMatchObject({ phase: 'ready' });
+    // The menu is open: no picture any more
+    pass(3);
+    const { clock } = host.match!;
+    pass(3);
+    expect(host.match!.clock).toBe(clock);
+    host.together.stop();
+    pass(1);
+    expect(host.match).toBeUndefined();
+    expect(host.together.busy).toBeUndefined();
+  });
+  it('is no way out of a chase', () => {
+    const host = computer();
+    host.chase(true);
+    expect(host.together.busy).toMatch(/chase/);
+    host.together.start('race', COURSES[0].id);
+    drive(host, 1);
+    expect(host.match).toBeUndefined();
+    host.chase(false);
+    expect(host.together.busy).toBeUndefined();
+  });
+  it('begins with a new score, also when its number was there before', () => {
+    const host = computer();
+    for (const game of [1, 2]) {
+      host.together.start('race', COURSES[0].id);
+      drive(host, 1);
+      expect(host.met).toHaveBeenCalledTimes(game);
+      host.together.stop();
+      drive(host, 1);
+    }
   });
 });
