@@ -58,7 +58,7 @@ cannot reach, add it there first and see it fail.
 | `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, never point two ways, and fade without changing their size |
 | `rooms.test.ts` | A room behind a window is as high as the window, and an office is not a shop |
 | `standStill.test.ts` | Houses stay where they were built, windmills turn, and what is built later stands in its place |
-| `batch.test.ts` | Shapes that are melted into one share their corners, look the same as before, and leave the shape alone that they were made from |
+| `batch.test.ts` | Shapes that are melted into one share their corners, look the same as before, and leave the shape alone that they were made from; walls know where their foot and top are |
 | `lampSpots.test.ts` | The glow of every car sits in the middle of its lamps |
 | `clockHands.test.ts` | Every corner of a hand knows the middle of its clock, or the hand would be torn apart when it turns |
 | `ways.test.ts` | Ways from doors reach the road and cross no house; arrows and stripes in the city lead somewhere |

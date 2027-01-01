@@ -79,7 +79,7 @@ export const BLOCK_KINDS: Record<BlockKind, BlockDefinition> = {
       for (const facing of [0, 2] as Facing[])
         for (const x of [-18.5, 0, 18.5]) {
           const name = shopName();
-          build(
+          const shop = build(
             'shop',
             x,
             facing === 0 ? 17 : -17,
@@ -91,6 +91,7 @@ export const BLOCK_KINDS: Record<BlockKind, BlockDefinition> = {
             pick(ROOF_COLORS, rng),
             name,
           );
+          if (x) shop.corner = x > 0 === (facing === 0) ? 1 : 3;
         }
       for (let i = 0; i < 7; i++) prop('crate', -20 + rng() * 40, -5 + rng() * 10);
       prop('bin', -9.3, 25);

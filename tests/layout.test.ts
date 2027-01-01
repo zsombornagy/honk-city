@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeColliders } from '../src/world/colliders';
 import {
+  BLOCK_HALF,
   BLOCKS,
   makeGround,
   makeLayout,
@@ -79,6 +80,23 @@ describe('the way there', () => {
         expect(pathLength(path)).toBeLessThan(1100);
         for (const p of path.slice(1)) expect(onRoad(p.x, p.z)).toBe(true);
       }
+    }
+  });
+});
+
+describe('a shop at a corner', () => {
+  it('looks at the street beside it as well, and no other shop does', () => {
+    const shops = layout.buildings.filter((b) => b.kind === 'shop');
+    expect(shops.some((b) => b.corner)).toBe(true);
+    for (const b of shops) {
+      const yaw = (b.facing * Math.PI) / 2 + ((b.corner ?? 1) * Math.PI) / 2,
+        block = layout.blocks.find((o) => Math.hypot(o.x - b.x, o.z - b.z) < BLOCK_HALF * 1.4)!,
+        // Out of the side wall and over the pavement
+        x = b.x + Math.sin(yaw) * (b.w / 2 + 4),
+        z = b.z + Math.cos(yaw) * (b.w / 2 + 4),
+        street = Math.max(Math.abs(x - block.x), Math.abs(z - block.z)) > BLOCK_HALF;
+      if (b.corner) expect(street, b.sign).toBe(true);
+      else if (block.kind === 'shops') expect(Math.abs(b.x - block.x), b.sign).toBeLessThan(1);
     }
   });
 });

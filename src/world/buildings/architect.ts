@@ -197,10 +197,10 @@ export class Architect {
       .add(clockHand('hours', r * 0.55, r * 0.11), DARK, 0, y, z)
       .add(clockHand('minutes', r * 0.82, r * 0.075), DARK, 0, y, z + 0.02);
   }
-  /** Big windows between pillars, with a door in the middle. */
-  storefront(w: number, h: number, frame: number, doorColor: number, inside: Inside = 'shop') {
+  /** Big windows between pillars, with a door in the middle if it has a colour. */
+  storefront(w: number, h: number, frame: number, doorColor?: number, inside: Inside = 'shop') {
     const p = this.plain,
-      n = Math.max(3, Math.round(w / 3.2)) | 1,
+      n = doorColor === undefined ? Math.max(2, Math.round(w / 3.2)) : Math.max(3, Math.round(w / 3.2)) | 1,
       bay = w / n;
     p.box(frame, w, 0.4, 0.3, 0, h - 0.4, 0.1);
     for (let i = 0; i <= n; i++)
@@ -215,7 +215,7 @@ export class Architect {
       );
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + (i + 0.5) * bay;
-      if (i === (n - 1) / 2) {
+      if (doorColor !== undefined && i === (n - 1) / 2) {
         this.glass.box(0x1c2a34, bay - 0.4, h - 0.4, 0.04, x, 0, 0.0);
         this.door(x, doorColor, 1.25, 2.35);
         continue;
@@ -227,6 +227,31 @@ export class Architect {
         .box(frame, 0.06, h - 1, 0.1, x, 0.6, 0.06)
         .box(frame, bay - 0.34, 0.06, 0.1, x, h - 1.15, 0.06);
     }
+  }
+  /** The way into a tall house: a frame that stands out, two glass doors, light from above, and a plant on each side. */
+  lobby(w: number, h: number, trim: number, glow = 0xffe2b0) {
+    const p = this.plain,
+      dark = mix(trim, 0, 0.62),
+      door = 1.15;
+    p.box(dark, w, h, 0.34, 0, 0, 0.12);
+    for (const s of [-1, 1]) p.box(trim, 0.3, h + 0.16, 0.62, s * (w / 2), 0, 0.22);
+    p.box(trim, w + 0.3, 0.34, 0.62, 0, h - 0.1, 0.22).box(glow, w - 0.7, 0.07, 0.16, 0, h - 0.18, 0.38);
+    this.glass.box(0x16222c, w - 0.5, h - 0.35, 0.05, 0, 0.08, 0.31);
+    for (const s of [-1, 1]) {
+      p.box(0x2c3a46, door - 0.06, 2.5, 0.06, (s * door) / 2, 0.08, 0.35);
+      this.glass.box(0x55788c, door - 0.3, 2.1, 0.03, (s * door) / 2, 0.24, 0.395);
+      this.metal.box(0xd8c08a, 0.05, 0.9, 0.06, s * 0.16, 0.85, 0.43);
+      p.box(0x3f474f, 0.62, 0.55, 0.5, s * (w / 2 - 0.62), 0, 0.68);
+      for (let i = 0; i < 5; i++)
+        p.bead(
+          i % 2 ? 0x3f8a3e : 0x57a04a,
+          0.26 - i * 0.02,
+          s * (w / 2 - 0.62) + (i % 2 ? 0.1 : -0.1),
+          0.66 + i * 0.2,
+          0.68,
+        );
+    }
+    p.box(mix(trim, 0, 0.45), door * 2 + 0.5, 0.03, 1.1, 0, 0, 0.95);
   }
   /**
    * What sticks out of a painted wall with windows, for the lowest floors: ledges, flowers, air conditioners.

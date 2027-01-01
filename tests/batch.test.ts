@@ -45,6 +45,20 @@ describe('shapes that become one', () => {
       for (let k = 0; k < 3; k++) expect(box[i][k]).toBeCloseTo(p[k], 4);
     for (const name of NAMES) expect(triangles(g, name).flat().every(Number.isFinite), name).toBe(true);
   });
+  it('know of every wall where its foot and its top are, and of nothing else', () => {
+    // The wall of a second floor, and a box in front of it
+    const g = new Batch().origin(100, 50, 0, 1).box(0xffffff, 1, 1, 1).wall(0xffffff, 8, 3, 6, 0, 4).geometry()!;
+    const ends = g.attributes.ends;
+    for (let i = 0; i < 24; i++) expect([ends.getX(i), ends.getY(i)]).toEqual([0, 0]);
+    for (let i = 24; i < 48; i++) {
+      const high = g.attributes.position.getY(i) - 50;
+      // Counted from 1, and from the ground of the house and not from the sea
+      expect(ends.getX(i)).toBeCloseTo(high + 1, 4);
+      expect(ends.getY(i)).toBeCloseTo(7 - high + 1, 4);
+    }
+    // A slab of pavement is no wall.
+    expect(new Batch().wall(0xffffff, 8, 0.2, 6).geometry()!.attributes.ends).toBeUndefined();
+  });
   it('do not change the shape that they were made from', () => {
     const shape = new THREE.BoxGeometry(1, 1, 1);
     const g = new Batch().add(shape, 0xffffff, 10).add(shape, 0xffffff, 20).geometry()!;

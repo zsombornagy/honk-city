@@ -49,12 +49,15 @@ export function paint(geo: THREE.BufferGeometry, hex: number, own = false): THRE
   return g;
 }
 
-/** Melts shapes with the same attributes into one. */
+/** Less high than this, it is a slab on the ground and no wall. */
+const LOW = 1;
+
+/** Melts shapes with the same attributes into one. Only walls have `ends`, counted from 1: 0 says that this is none. */
 function melt(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry(),
     cornersOf = (g: THREE.BufferGeometry) => g.attributes.position.count,
     corners = parts.reduce((sum, g) => sum + cornersOf(g), 0),
-    names = Object.keys(parts[0].attributes),
+    names = Object.keys(parts[0].attributes).filter((name) => name !== 'ends'),
     index = new (corners > 65535 ? Uint32Array : Uint16Array)(
       parts.reduce((sum, g) => sum + (g.index?.count ?? cornersOf(g)), 0),
     );
@@ -69,6 +72,15 @@ function melt(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
       at += a.array.length;
     }
     out.setAttribute(name, new THREE.BufferAttribute(all, itemSize));
+  }
+  if (parts.some((g) => g.attributes.ends)) {
+    const all = new Float32Array(corners * 2);
+    let at = 0;
+    for (const g of parts) {
+      if (g.attributes.ends) all.set(g.attributes.ends.array, at);
+      at += cornersOf(g) * 2;
+    }
+    out.setAttribute('ends', new THREE.BufferAttribute(all, 2));
   }
   let at = 0,
     first = 0;
@@ -155,7 +167,15 @@ export class Batch {
         flat = Math.abs(n.getY(i)) > 0.5;
       uv.setXY(i, uv.getX(i) * count(side ? d : w), uv.getY(i) * (flat ? count(d) : count(h)));
     }
+    if (h > LOW) this.measure(g, h, y);
     return this.add(g, hex, x, y + h / 2, z);
+  }
+  /** Tells every corner of a wall how high it is over the ground, and how far under the top of the wall: rain and dirt go by that. */
+  private measure(g: THREE.BufferGeometry, h: number, from: number) {
+    const at = g.attributes.position,
+      ends = new Float32Array(at.count * 2);
+    for (let i = 0; i < at.count; i++) ends.set([at.getY(i) + h / 2 + from + 1, h / 2 - at.getY(i) + 1], i * 2);
+    g.setAttribute('ends', new THREE.BufferAttribute(ends, 2));
   }
   /** Lies on the ground: the picture is laid over it from above. */
   ground(hex: number, geo: THREE.BufferGeometry, x = 0, y = 0, z = 0, cell = TILE) {

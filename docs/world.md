@@ -90,6 +90,14 @@ the big mesh of their block, so nothing can turn them one by one. Each corner of
 Railings and gutters are thinner than a pixel from far away. They are in a mesh of their own (`userData.fine`), which
 dissolves from 120 to 165 m.
 
+**Walls have a story.** `Batch.wall` tells every corner how far the foot and the top of its wall are away (`ends`), and the shader of all walls goes by that
+(`WALL` in `src/graphics/textures.ts`): a darker foot where the street splashes, a shade under whatever sticks out at the top, and here and there a few
+stripes where rain runs down. It costs no extra parts. Before, the foot was measured from the sea, so no village on a hill had one. A house
+needs nothing for it, as long as its `y` counts from its own ground.
+
+**Doors can be found.** `Architect.lobby` is the way into a tall house: a frame, two glass doors, light and plants. A shop with `corner` has a shop window and an awning
+around that corner, and its plain side faces the yard. The plan says which ones those are (`src/world/plan/blocks.ts`).
+
 ### Ground, water and plants
 
 | File | How it works |

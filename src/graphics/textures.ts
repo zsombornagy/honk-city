@@ -470,12 +470,24 @@ const DRAW: Record<SurfaceKind, { size: number; depth: number; draw: (p: Painter
 /** These have windows painted on them. */
 const WITH_WINDOWS: SurfaceKind[] = ['brick', 'plaster', 'panel', 'office'];
 /** Walls get darker near the ground, and rain leaves streaks: no two houses look the same. */
+/** `vEnds` is how far the foot and the top of this wall are away, plus 1; see `Batch.wall`. */
 const WALL = `
       vec2 along = vec2(vWorld.x + vWorld.z, vWorld.y);
       float age = texture2D(noise, along * 0.017).g;
       float streaks = texture2D(noise, along * vec2(0.13, 0.009)).b;
-      float dirt = smoothstep(2.4, 0.1, vWorld.y + age * 1.2) * 0.3 + smoothstep(0.5, 0.95, streaks) * 0.16;
-      diffuseColor.rgb *= (0.9 + 0.2 * age) * (1.0 - dirt * step(0.05, tint));`;
+      float dirt = smoothstep(0.5, 0.95, streaks) * 0.1;
+      vec3 worn = vec3(1.0);
+      if (vEnds.x > 0.5) {
+        float up = vEnds.x - 1.0, down = vEnds.y - 1.0, patchy = texture2D(noise, along * vec2(0.21, 0.05)).a;
+        // Splashes from the street: dark and a little cool, and not everywhere equally high
+        worn = mix(worn, vec3(0.66, 0.69, 0.74), exp(-up / (0.22 + 0.5 * patchy)) * 0.75);
+        // The shade of whatever sticks out above the wall
+        worn *= 1.0 - 0.34 * smoothstep(0.55, 0.0, down);
+        // Where rain runs over the edge it leaves a few long stripes.
+        float drips = smoothstep(0.6, 0.76, texture2D(noise, vec2(along.x * 0.31, 0.37)).a);
+        worn *= 1.0 - 0.2 * drips * exp(-down / (1.2 + 2.6 * patchy));
+      }
+      diffuseColor.rgb *= (0.9 + 0.2 * age) * mix(vec3(1.0), worn * (1.0 - dirt), step(0.05, tint));`;
 /**
  * No meadow is one colour: `turf` is fresh and dark where it is damp, yellow where it is dry, with clover and a few bare spots. City and
  * country use the same, so that nobody sees where one ends. It needs `broad`, `patches` and `small`: noise of three sizes.
@@ -535,6 +547,18 @@ export function surface(kind: SurfaceKind): THREE.MeshStandardMaterial {
   patch(m, `surface-${kind}`, (shader) => {
     addWorldPosition(shader);
     shader.uniforms.noise = { value: noiseTexture() };
+    if (!WEATHER[kind]) {
+      shader.vertexShader = swap(
+        swap(shader.vertexShader, '#include <common>', '#include <common>\nattribute vec2 ends;\nvarying vec2 vEnds;'),
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvEnds = ends;',
+      );
+      shader.fragmentShader = swap(
+        shader.fragmentShader,
+        '#include <common>',
+        '#include <common>\nvarying vec2 vEnds;',
+      );
+    }
     let f = swap(shader.fragmentShader, '#include <common>', '#include <common>\nuniform sampler2D noise;');
     // Vertex colours tint only what the red channel marks, so window glass and frames keep their own colour.
     f = swap(

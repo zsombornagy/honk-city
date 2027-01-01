@@ -65,6 +65,8 @@ export interface Building {
   color: number;
   accent: number;
   sign?: string;
+  /** Stands at a corner: this side looks at a street as well, counted like the sides of `Architect.side`. */
+  corner?: 1 | 3;
   /** Where a car stops for this building. */
   stop: Spot;
 }

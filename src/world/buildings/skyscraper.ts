@@ -32,6 +32,7 @@ export const skyscraper: DrawBuilding = (a, b) => {
     });
   }
   a.side(b, 0, () => {
+    a.within(0, 0, -0.1, () => a.lobby(7, 3.9, accent));
     m.box(METAL, 8, 0.3, 3.4, 0, 4.2, 1.7);
     a.glass.box(0x7ea6b8, 7.6, 0.06, 3, 0, 4.5, 1.7);
   });

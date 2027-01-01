@@ -40,6 +40,7 @@ export const tower: DrawBuilding = (a, b) => {
   for (const s of [0, 1, 2, 3] as const)
     a.side(b, s, (len) => a.storefront(len - 0.8, 3.5, mix(stone, 0, 0.45), 0x3a3f4a), 0.02);
   a.side(b, 0, () => {
+    a.lobby(4.3, 3.1, style === 'office' ? 0xb08d57 : mix(stone, color, 0.5));
     a.plain.box(METAL, 5, 0.22, 2.4, 0, 3.35, 1.2);
     a.glass.box(0x7ea6b8, 4.7, 0.05, 2.1, 0, 3.58, 1.2);
     for (const s of [-1, 1]) a.metal.cylinder(METAL, 0.07, 0.07, 3.35, s * 2.2, 0, 2.1, 10);

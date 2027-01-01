@@ -18,7 +18,16 @@ export const shop: DrawBuilding = (a, b) => {
   a.plain.box(mix(frame, 0, 0.15), w + 0.1, 0.55, d + 0.1);
   for (const s of [1, 2, 3] as const)
     a.side(b, s, (len) => {
-      for (const x of [-len * 0.3, len * 0.3]) a.window(x, 1.05, 1.7, 1.9, frame);
+      // At a corner the shop window goes around it. The part behind is for deliveries.
+      const around = s === b.corner ? (s === 1 ? -1 : 1) : 0;
+      for (const x of [-len * 0.3, len * 0.3]) if (x * around <= 0) a.window(x, 1.05, 1.7, 1.9, frame);
+      if (around) {
+        a.within((around * len) / 4 - around * 0.15, 0, 0, () => {
+          a.storefront(len / 2 - 0.3, 3, frame);
+          a.awning(len / 2 - 0.5, 3.05, b.accent);
+        });
+        return;
+      }
       if (s === 2) {
         a.door(0, METAL, 1.1, 2.2);
         a.plain.box(METAL, 1.6, 0.1, 0.9, 0, 2.5, 0.45);

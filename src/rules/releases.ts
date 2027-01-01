@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.21.1',
+    date: '2027-01-01',
+    title: 'Walls with a story',
+    news: [
+      {
+        icon: '🧱',
+        text: 'Walls are darker at the foot, have shade under the roof, and some show where the rain runs down.',
+      },
+      { icon: '🏢', text: 'The towers have proper entrances, with glass doors and plants.' },
+      { icon: '🛍️', text: 'Shops at a corner look at both streets.' },
+    ],
+  },
+  {
     version: '2.21.0',
     date: '2027-01-01',
     title: 'Front doors',

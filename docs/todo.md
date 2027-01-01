@@ -67,8 +67,9 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.21.1 · Walls with a story (from the review)
 
-- [ ] Plain walls get a darker foot, a shadow below ledges and here and there a trace of rain.
-- [ ] Shops at a corner look to both streets, and towers have an entrance.
+- [x] Plain walls get a darker foot, a shadow below ledges and here and there a trace of rain.
+- [x] Shops at a corner look to both streets, and towers have an entrance.
+- [~] Code review, checks, release.
 
 ## 2.22.0 · At the water (from the review)
 
