@@ -131,7 +131,7 @@ For two to four players in one room. What is missing of four, the computer can p
 - [x] Playing together once more with all parts, and pictures.
 - [x] Release.
 
-## 2.25.0 · The tuning shop
+## 2.25.0 · The tuning shop (released)
 
 Every part has a good side and a bad side. So there is no best car, only one that fits what somebody wants to do: race, climb, play ball, crash or look silly.
 
@@ -149,22 +149,25 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [x] Code review: 10 findings.
 - [x] All 10 fixed.
 - [x] A second look of the review: 7 findings, all fixed.
-- [~] All browser tests again. No release waits for pictures any more: they are taken in one go at the end of this list.
-- [ ] Release.
+- [x] All browser tests again. No release waits for pictures any more: they are taken in one go at the end of this list.
+- [x] Release.
 
 ## 2.26.0 · A city that seems alive
 
-Said by players: the other cars do not drive like real ones, and the people could look and behave more like people.
+Said by players: the other cars do not follow real physics, they go as if on rails. The people do not look real, and they walk right through a car that is parked on the pavement.
 
-- [ ] First watch: a film of a street corner and of a country road, to see what looks wrong, before anything is changed.
+- [~] First watch: a film of a street corner and of a country road, to see what looks wrong, before anything is changed.
+- [ ] People never walk through a car: they go around one that is parked on the pavement, or wait.
+- [ ] Cars come off their rails: those near the player get the same physics as the police and the player. They have weight, steer with their front wheels, and a hit pushes them as it would push a real one.
 - [ ] Cars: soft starting and braking with the nose going up and down, leaning in bends, slowing down before a bend and not in it, a gap that grows with the speed.
 - [ ] Cars: indicators before a turn, giving way at a crossing, going around somebody who stands in the way, a place to park and somebody who gets out there.
 - [ ] Every driver a little different: one in a hurry, one who is careful, one who honks.
-- [ ] People: better bodies and clothes, a walk in which feet do not slide, hands and heads that move.
+- [ ] People look more real: bodies with true proportions, faces, hair and clothes, tall and small, old and young. Today each one is a single stiff shape.
+- [ ] Proper animations: knees, hips, elbows and a neck that bend. Walking without sliding feet, running, standing, turning, sitting, waving, falling and getting up, and one goes over into the other softly.
 - [ ] People with something to do: waiting for the bus, looking into windows, talking in pairs, sitting down, walking a dog, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
 - [ ] The big lamps of the stadium light up the field at night, and the audience jumps when there is a goal.
-- [ ] As fast as before: a hundred of them may not cost more time than today.
+- [ ] A good balance: only the nearest people get joints and only the nearest cars real physics, the others stay as simple as today. Measured before and after; what costs speed that one notices is made simpler.
 - [ ] Code review, checks, release.
 
 ## 2.27.0 · Demolition derby

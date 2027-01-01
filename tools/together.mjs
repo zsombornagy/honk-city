@@ -702,6 +702,8 @@ const tests = {
         await until('the question', () => b.ask(() => window.bench.asking), 5);
         await answer(b);
         await until('go', async () => (await b.match())?.phase === 'run', 14);
+        // Each computer writes it on its own screen, one a little later than the other.
+        for (const c of [a, b]) await until('go on the screen', async () => !/Start in/.test(await job(c)), 3);
       },
       id = (c) => c.ask(() => window.bench.together.inspect().me),
       job = (c) => c.ask(() => document.querySelector('.job').textContent),
@@ -1230,24 +1232,39 @@ const tests = {
       assert.ok(after.damage > 0 && Math.abs(after.vx) > 1, JSON.stringify(after));
     });
     await check('a test drive waits behind a menu while friends are there, and nobody keeps a part', async () => {
-      const seen = await ask(async () => {
+      let longest = 0;
+      /** In small parts, and the friend speaks after each: whoever is silent for 8 real seconds is gone, also for the checks after this one. */
+      const pass = async (seconds) => {
+        for (let t = 0; t < seconds; t += 10) {
+          const begin = Date.now();
+          await ask(
+            (dt) => {
+              window.friend.show({ x: 40, z: 0 });
+              window.bench.run(dt, undefined, false);
+            },
+            Math.min(10, seconds - t),
+          );
+          longest = Math.max(longest, Date.now() - begin);
+        }
+      };
+      const usual = await ask(() => {
         const { bench } = window,
-          { player } = bench.game,
-          usual = player.spec.power;
+          { power } = bench.game.player.spec;
         bench.play();
         bench.endJob();
         bench.game.testDrive({ engine: 'big' });
-        bench.run(2, undefined, false);
-        bench.pause();
-        bench.run(60, undefined, false);
-        const behind = player.trial !== undefined;
-        bench.play();
-        bench.run(46, undefined, false);
-        const after = [player.trial === undefined, player.spec.power === usual];
-        bench.play();
-        return [behind, ...after];
+        return power;
       });
-      assert.deepEqual(seen, [true, true, true]);
+      const now = () => ask(() => [window.bench.game.player.trial !== undefined, window.bench.game.player.spec.power]);
+      await pass(2);
+      await ask(() => window.bench.pause());
+      await pass(60);
+      assert.equal((await now())[0], true);
+      await ask(() => window.bench.play());
+      await pass(46);
+      assert.deepEqual(await now(), [false, usual]);
+      await ask(() => window.bench.play());
+      return `10 s of the game in at most ${longest / 1000} s`;
     });
     await check(
       'the selected tile stays selected when somebody comes in, so nobody closes the room by mistake',
