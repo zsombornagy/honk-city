@@ -1,5 +1,7 @@
 /** Everybody in a room together. */
 export const MOST_PLAYERS = 4;
+/** So many cars can be in one game, with those of the computer. */
+export const MOST_CARS = 8;
 
 /** Where a car of somebody else is and what it does. Sent for every picture, so it says everything again each time and none has to arrive. */
 export interface CarState {
@@ -84,6 +86,8 @@ export interface PushMessage {
   number: number;
   /** Two parts of the speed, and the spin. */
   slide: number[];
+  /** In the derby: how much of the car that has broken. */
+  harm: number;
 }
 /** Two players have bumped into each other, and the sender was the first to notice. */
 export interface HitMessage {
@@ -102,7 +106,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide';
+  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -158,6 +162,8 @@ export interface BotsMessage {
   kind: 'bots';
   t: number;
   cars: number[][];
+  /** How broken each of them is, 1 is out. */
+  damage: number[];
 }
 /** Blobs of paint that somebody has just shot: place and speed of each. */
 export interface ShotsMessage {
@@ -179,7 +185,7 @@ export interface SplatMessage {
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'stop' | 'yes' | 'no';
   course: string;
   /** What was chosen, see `choices` of each game in `rules/games`. */
   rules: readonly number[];
@@ -338,14 +344,14 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     train: TRAIN,
   },
   police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
-  push: { to: count, what: oneOf('city', 'country', 'police', 'bot'), number: count, slide: SLIDE },
+  push: { to: count, what: oneOf('city', 'country', 'police', 'bot'), number: count, slide: SLIDE, harm: part },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   ball: {
     t: seconds,
     at: full(row(metres, metres, metres, speed, speed, speed)),
     goals: full(row(count, count)),
   },
-  bots: { t: seconds, cars: list(full(POLICE), MOST_PLAYERS) },
+  bots: { t: seconds, cars: list(full(POLICE), MOST_CARS), damage: list(part, MOST_CARS) },
   shots: { color, blobs: list(full(row(metres, metres, metres, speed, speed, speed)), 12) },
   splat: {
     who: count,
@@ -355,7 +361,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   },
   match: {
     id: count,
-    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide'),
+    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -374,10 +380,10 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     course: text,
     cars: once(list(full(row(count, text, color)), MOST_PLAYERS), first),
     // Who, and how many seconds
-    list: once(list(full(row(count, since)), MOST_PLAYERS), first),
+    list: once(list(full(row(count, since)), MOST_CARS), first),
   },
   wish: {
-    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'stop', 'yes', 'no'),
+    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'stop', 'yes', 'no'),
     course: text,
     rules: RULES,
     without: once(list(count, MOST_PLAYERS)),
@@ -401,8 +407,10 @@ export function readMessage(data: unknown): Message | undefined {
   }
   // Whoever has left can still stand in the result. But no more people than a room has places have ever begun a game together.
   if (kind === 'match') {
-    const { players, cars, list } = out as unknown as MatchState;
-    if (new Set([...players, ...[...cars, ...list].map(([who]) => who)]).size > MOST_PLAYERS) return undefined;
+    const { game, players, cars, list } = out as unknown as MatchState,
+      all = new Set([...players, ...[...cars, ...list].map(([who]) => who)]);
+    // In the derby the cars of the computer are in the list as well.
+    if (all.size > (game === 'derby' ? MOST_PLAYERS + MOST_CARS : MOST_PLAYERS)) return undefined;
   }
   return out as unknown as Message;
 }

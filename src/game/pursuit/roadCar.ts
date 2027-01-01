@@ -359,9 +359,9 @@ export class RoadCar {
     }
   }
 
-  /** Two of these cars in one place: each one moves half of the way. Whoever drives at the other one loses the speed. */
-  part(o: RoadCar) {
-    if (Math.abs(o.x - this.x) > 9 || Math.abs(o.z - this.z) > 9 || Math.abs(o.y - this.y) > 2) return;
+  /** Two of these cars in one place: each one moves half of the way. Returns how hard they have hit, and the way from `o` to this one. Whoever drives at the other one loses the speed. */
+  part(o: RoadCar): { nx: number; nz: number; into: number } | undefined {
+    if (Math.abs(o.x - this.x) > 9 || Math.abs(o.z - this.z) > 9 || Math.abs(o.y - this.y) > 2) return undefined;
     const ends = (c: RoadCar) =>
       [-1, 1].map((s) => ({
         x: c.x + Math.sin(c.yaw) * s * c.spec.length * 0.27,
@@ -378,7 +378,7 @@ export class RoadCar {
           depth = (this.spec.width + o.spec.width) * 0.55 - d;
         if (depth > deep) [deep, nx, nz] = [depth, dx / d, dz / d];
       }
-    if (!deep) return;
+    if (!deep) return undefined;
     this.x += (nx * deep) / 2;
     this.z += (nz * deep) / 2;
     o.x -= (nx * deep) / 2;
@@ -387,7 +387,7 @@ export class RoadCar {
     const { vx, vz } = this.velocity,
       other = o.velocity,
       into = -((vx - other.vx) * nx + (vz - other.vz) * nz);
-    if (into <= 0) return;
+    if (into <= 0) return undefined;
     const guilty = (
       [
         [this, -1],
@@ -395,6 +395,7 @@ export class RoadCar {
       ] as const
     ).filter(([c, side]) => (Math.sin(c.yaw) * nx + Math.cos(c.yaw) * nz) * side > 0.4 && c.speed > 0);
     for (const [c] of guilty) c.speed = Math.max(0, c.speed - into / guilty.length);
+    return { nx, nz, into };
   }
   /** Pushes both cars apart when they touch: each one half of the way. This one moves here, `depth` is left for the other one. */
   touch(car: PlayerBody): ChaseContact | undefined {

@@ -1,6 +1,6 @@
 import type { MatchState } from '../link/messages';
 import { GAMES } from './games';
-import { type Contender, type GameReferee, READY, readChoices } from './games/game';
+import { type Contender, type GameReferee, READY, readChoices, type Scene } from './games/game';
 
 /** So many seconds everybody has time to say yes or no. Who says nothing does not play. */
 export const ASKED = 20;
@@ -94,9 +94,9 @@ export class Match {
     this.rules.left(id, gates);
   }
 
-  /** `goals`: of both teams in the stadium, since ever. */
-  update(dt: number, everybody: readonly Contender[], goals: readonly number[] = [0, 0]) {
-    const { state, rules } = this;
+  update(dt: number, everybody: readonly Contender[], { goals = [0, 0], bots = [] }: Partial<Scene> = {}) {
+    const { state, rules } = this,
+      scene = { goals, bots };
     if (this.ended) return;
     state.players = state.players.filter((id) => everybody.some((c) => c.id === id));
     if (state.phase === 'ask') {
@@ -110,14 +110,14 @@ export class Match {
       // A result is still shown to somebody who is left alone. Before that there is no game without others.
     } else if (state.players.length < this.least || !rules.enough) rules.abandoned(dt, all);
     else if (rules.turns && !state.players.includes(state.robber)) rules.next();
-    else if (state.phase === 'run') rules.look(dt, all, goals);
-    else this.wait(dt, all, goals);
+    else if (state.phase === 'run') rules.look(dt, all, scene);
+    else this.wait(dt, all, scene);
   }
   /** Everybody is at the start. */
-  private wait(dt: number, all: readonly Contender[], goals: readonly number[]) {
+  private wait(dt: number, all: readonly Contender[], scene: Scene) {
     const { state, rules } = this;
     state.clock -= dt;
-    rules.remember(all, goals);
+    rules.remember(all, scene);
     if (state.clock > 0) return;
     state.phase = 'run';
     state.clock = rules.clock;

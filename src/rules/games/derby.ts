@@ -1,0 +1,85 @@
+import { type MatchState, MOST_CARS } from '../../link/messages';
+import { type Contender, type GameDefinition, GameReferee, numbers, oneOf, type Scene } from './game';
+
+/** Demolition derby: everybody against everybody in the stadium. Whose car is broken is out, and the last one that still drives has won. */
+
+/** So many cars there are, with those of the computer. */
+export const DERBY_CARS = [6, 4, MOST_CARS] as const;
+/** The numbers of the cars of the computer begin here. No player ever has one of these. */
+export const FIRST_BOT = 100;
+/** Seconds after which the one with the best car has won: two who only run away from each other are no fun to watch. */
+export const LONGEST_DERBY = 240;
+const carsOf = ([cars]: readonly number[]) => oneOf(DERBY_CARS, cars);
+
+/** The numbers of all cars that the computer drives. Nobody comes in for somebody who leaves. */
+export const derbyBots = ({ phase, rules, yes }: MatchState): number[] =>
+  rules[1] && phase !== 'ask' && phase !== 'ended'
+    ? Array.from({ length: Math.max(0, carsOf(rules) - yes.length) }, (_, i) => FIRST_BOT + i)
+    : [];
+
+class DerbyReferee extends GameReferee {
+  /** How many cars there were at the start. */
+  override begin() {
+    this.state.total = LONGEST_DERBY;
+  }
+  override get clock() {
+    return this.state.total;
+  }
+  /** `list` is the order in which they end: who has won comes first, and who was out first is the last one. Until it is over only those are in it who are out. */
+  look(dt: number, all: readonly Contender[], { bots }: Scene) {
+    const { state } = this,
+      fighters = [...all.map(({ id, damage }) => ({ id, damage })), ...bots],
+      out = (id: number) => state.list.some(([who]) => who === id);
+    state.clock = Math.max(0, state.clock - dt);
+    const lasted = Math.round(state.total - state.clock);
+    // Two in the same moment: the one that looks worse was first.
+    const broken = fighters.filter((f) => f.damage >= 1 && !out(f.id)).sort((a, b) => b.damage - a.damage);
+    for (const { id } of broken) state.list = [[id, lasted], ...state.list];
+    const left = fighters.filter((f) => !out(f.id)).sort((a, b) => a.damage - b.damage);
+    // When only the computer still drives nobody wants to wait for the end.
+    if (left.length > 1 && left.some((f) => f.id < FIRST_BOT) && state.clock > 0) return;
+    state.list = [...left.map(({ id }): [number, number] => [id, lasted]), ...state.list];
+    this.over();
+  }
+}
+
+/** How many cars are in it, with those of the computer. */
+export const derbyCars = (state: MatchState): number => state.players.length + derbyBots(state).length;
+/** The place of somebody when it is over, or when they are out: 1 has won. */
+export function derbyPlace(state: MatchState, id: number): number | undefined {
+  const { list, phase } = state,
+    at = list.findIndex(([who]) => who === id);
+  if (at < 0) return undefined;
+  return phase === 'over' ? at + 1 : Math.max(derbyCars(state), list.length) - list.length + at + 1;
+}
+/** Coins for everybody who was beaten, and some more for who has won. */
+export const DERBY_COINS = { beaten: 5, won: 15 };
+
+export const DERBY: GameDefinition = {
+  icon: '💥',
+  name: 'Demolition derby',
+  asks: 'demolition derby',
+  how: 'Everybody against everybody in the stadium. Hit the others from the side, or jump onto their roof. Whose car is broken is out, and the last one that still drives has won.',
+  about: ({ rules }) =>
+    `💥 Everybody against everybody${rules[1] ? `, ${carsOf(rules)} cars` : ''}. The last car that still drives wins.`,
+  over: '💥 Finished!',
+  onlyHonkCity: true,
+  choices: [
+    { name: 'Cars', usual: DERBY_CARS[0], values: numbers(DERBY_CARS) },
+    {
+      name: 'The computer plays too',
+      usual: 1,
+      values: [
+        [1, 'Until there are so many'],
+        [0, 'No, only we'],
+      ],
+      onlyTogether: true,
+    },
+  ],
+  alone: true,
+  prize({ list }, me) {
+    const at = list.findIndex(([who]) => who === me);
+    return at < 0 ? 0 : (list.length - 1 - at) * DERBY_COINS.beaten + (at ? 0 : DERBY_COINS.won);
+  },
+  referee: DerbyReferee,
+};

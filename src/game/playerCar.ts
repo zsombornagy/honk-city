@@ -4,6 +4,7 @@ import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
 import type { Cabin } from '../effects/debris';
+import { derbyHarm, WALL_HARM } from '../rules/derbyDriver';
 import type { View } from '../rules/save';
 import { CarMesh } from '../vehicles/carMesh';
 import { carParts } from '../vehicles/carParts';
@@ -53,6 +54,8 @@ interface Hit {
   end?: number;
   /** How much of the usual damage it does. */
   harm?: number;
+  /** It was another car, and not a wall. */
+  car?: boolean;
   /** The damage of the car never gets higher than this because of it. */
   most?: number;
 }
@@ -158,6 +161,8 @@ export class PlayerCar {
   }
   /** Here nothing breaks: the cars are toys in a game with a ball. */
   tough = false;
+  /** The derby runs: hits count as the rules say, nobody leaves the field, and nobody is mended. */
+  fights = false;
   private jumpPause = 0;
   /** The wheels have left the ground because of the horn. That is no stunt. */
   hopped = false;
@@ -308,7 +313,7 @@ export class PlayerCar {
       else {
         this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
         // Over the walls there is no way out of the stadium.
-        if (this.tough && this.physics.y > FIELD.y + 0.3) keepOnField(this.physics, this.spec);
+        if (this.fights || (this.tough && this.physics.y > FIELD.y + 0.3)) keepOnField(this.physics, this.spec);
         this.hitObstacles();
         this.hearGears();
       }
@@ -529,7 +534,7 @@ export class PlayerCar {
     c.z += nz * depth;
     c.vx += vx;
     c.vz += vz;
-    this.bump({ speed, nx, nz, harm: 0.5 });
+    this.bump({ speed, nx, nz, harm: 0.5, car: true });
   }
   /** Police or thief; returns how fast they hit each other. Being hit from behind makes the car faster only if `pushes`. */
   hitChaser(hit: ChaseContact | undefined, harm: number, pushes = true): number {
@@ -543,7 +548,7 @@ export class PlayerCar {
         ahead = speed < 1 || pushes ? 0 : Math.max(0, (hit.nx * c.vx + hit.nz * c.vz) / speed);
       c.vx += (hit.nx - (ahead * c.vx) / (speed || 1)) * share;
       c.vz += (hit.nz - (ahead * c.vz) / (speed || 1)) * share;
-      this.bump({ speed: hit.into, nx: hit.nx, nz: hit.nz, harm });
+      this.bump({ speed: hit.into, nx: hit.nx, nz: hit.nz, harm, car: true });
       const { mesh, yaw } = hit.car;
       this.dentOther(mesh, yaw, hit.nx, hit.nz, hit.into, 0, 0);
     }
@@ -581,7 +586,7 @@ export class PlayerCar {
     this.bumped.emit(hit.speed, this.broken);
   }
   /** Dents, pieces that come off, and in the end a car that does not go any more. */
-  private crash({ speed, nx, nz, end, harm = 1, most = 1 }: Hit) {
+  private crash({ speed, nx, nz, end, harm = 1, most = 1, car = false }: Hit) {
     const force = (speed - HARMLESS) * harm;
     if (force <= 0 || this.repairing || this.tough) return;
     this.dented.emit();
@@ -590,7 +595,13 @@ export class PlayerCar {
       before = this.damage,
       crash = crashAt(this.spec, c.yaw, { nx, nz, end }, force);
     this.mesh.crash(crash, c.vx, c.vz, this.around);
-    this.damage = Math.max(before, Math.min(most, before + crash.harm));
+    const { damage } = this.spec.crash,
+      broken = !this.fights
+        ? crash.harm
+        : car
+          ? derbyHarm(speed, c.yaw, nx, nz, damage)
+          : (speed - HARMLESS) * damage * WALL_HARM;
+    this.damage = Math.max(before, Math.min(most, before + broken));
     this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
     effects.debris.burst(
       SCRATCH.x,
@@ -607,7 +618,8 @@ export class PlayerCar {
       this.shake = 1;
       for (let i = 0; i < 14; i++)
         effects.puffs.add(SCRATCH.x, c.y + 0.4 + i * 0.06, SCRATCH.z, 1.6, i % 2 ? SMOKE : STEAM, 1.6);
-      hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
+      // In the derby that means something else, and there it is told.
+      if (!this.fights) hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
     } else if (force > 7) hud.toast('💥 Crash!', '', false, 1.4);
   }
   /** The other car gets its share. It never breaks down, because its driver wants to go on. */
@@ -621,6 +633,10 @@ export class PlayerCar {
   /** One button mends everything, for free, but not while the car is racing along. */
   repair() {
     if (this.repairing) return;
+    if (this.fights) {
+      this.game.hud.toast('🔧 No repairs in the derby!', '', false, 1.5);
+      return;
+    }
     if (!this.damage && !this.gearWear) {
       // Only dirty: that needs no workshop.
       this.paintwork.clean();

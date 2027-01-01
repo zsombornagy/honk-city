@@ -65,6 +65,14 @@ export function kickOff(team: 0 | 1, slot: number): Stand {
   const side = team ? 1 : -1;
   return { x: x + side * (30 + slot * 11), y, z: z + (slot % 2 ? 7 : -4) * side, yaw: (-side * Math.PI) / 2 };
 }
+/** In the derby up to eight cars stand around the field and look to its middle. Whoever comes next stands opposite, so that those who know each other are not neighbours. */
+export function derbyStart(slot: number): Stand {
+  const a = (([0, 4, 2, 6, 1, 5, 3, 7][slot % 8] + 0.5) / 8) * Math.PI * 2,
+    at = { x: x + Math.cos(a) * 54, z: z + Math.sin(a) * 31 };
+  return { ...at, y, yaw: Math.atan2(x - at.x, z - at.z) };
+}
+/** Beside the gate, for somebody who is out. */
+export const OUTSIDE: Stand = { x: x + 16, y, z: z + FIELD.width + 9, yaw: Math.PI };
 /** The ring on the road in front of it, where a game begins. */
 export const STADIUM_RING = { x, y, z: z + FIELD.width + 18 };
 /** The gate, as somebody drives in. */

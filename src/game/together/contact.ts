@@ -120,6 +120,19 @@ function wayOut(low: Bumper, high: Bumper, before?: Flat): Contact | undefined {
   return best;
 }
 
+/** Slower than this, in m/s, nobody has jumped. */
+const FALLS = 2.5;
+/** Somebody comes down on the roof of somebody else. */
+export const landsOn = (
+  me: { x: number; y: number; z: number; vy: number; airborne: boolean },
+  other: { x: number; y: number; z: number },
+): boolean =>
+  me.airborne &&
+  me.vy < -FALLS &&
+  me.y - other.y > 0.7 &&
+  me.y - other.y < 2.6 &&
+  Math.hypot(me.x - other.x, me.z - other.z) < 2.2;
+
 export interface PlayerContact extends Contact {
   /** How fast they hit each other; less than nothing when they part already. */
   speed: number;

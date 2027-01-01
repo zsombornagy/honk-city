@@ -6,8 +6,8 @@ import { BALL_RADIUS, type BallState } from './ball';
 export interface Move {
   to: Point;
   speed: number;
-  /** Now: the ball is in the air and near. */
-  jump?: boolean;
+  /** What is worth a jump. */
+  ball?: BallState;
 }
 /** Metres behind the ball from where it takes its run. */
 const RUN_UP = 7.5,

@@ -3,9 +3,7 @@ import { Rhythm } from '../../core/rhythm';
 import { Lobby } from '../../link/lobby';
 import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
-import { teamOf } from '../../rules/ball';
 import { GAME_KINDS, GAMES, type GameKind, readChoices } from '../../rules/games';
-import { botPlaces } from '../../rules/games/ball';
 import type { Contender } from '../../rules/games/game';
 import { COURSES } from '../../rules/jobs';
 import { Referee } from '../../rules/referee';
@@ -437,18 +435,18 @@ export class Together implements TogetherView, GamesView {
       { player, police } = this.parts;
     police.giveWay(this.near);
     for (const push of this.squads.bump(dt)) this.send(push);
-    for (const hit of this.bumps.update(now, players.me, players.driving)) this.send(hit);
+    for (const hit of this.bumps.update(now, players.me, players.driving, this.match.fights)) this.send(hit);
     for (const push of world.pushes(players.leader)) this.send(push);
     this.beacon.put(this.match.badgeOf(players.me) === '🚓' && !player.ride ? player.mesh : undefined);
     this.beacon.flash(this.game.time);
     this.match.update(dt);
 
     if (!players.count) {
-      this.playBall(dt, now);
+      this.driveBots(dt, now);
       return;
     }
     if (rhythm.car.due(now)) this.sendCar(now, braking);
-    this.playBall(dt, now);
+    this.driveBots(dt, now);
     const news = world.news(dt, now);
     if (news) this.send(news);
     if (police.police.cars.some((c) => c.visible) && rhythm.police.due(now)) this.send(policeNews(police.police, now));
@@ -458,7 +456,7 @@ export class Together implements TogetherView, GamesView {
     this.lastFrame = this.now;
     this.judge(dt);
     this.match.update(dt);
-    this.playBall(dt, this.now);
+    this.driveBots(dt, this.now);
     if (!this.match.state) this.endAlone();
   }
   private endAlone() {
@@ -467,24 +465,24 @@ export class Together implements TogetherView, GamesView {
     this.match.clear();
     this.bots.clear();
   }
-  /** The cars that the computer drives in the stadium. */
-  private playBall(dt: number, now: number) {
-    const { players, bots, parts } = this,
-      { state } = this.match,
-      places = state ? botPlaces(state) : [];
-    bots.fill(places);
-    if (!state || !places.length) return;
-    const at = (id: number) => (id === players.me ? parts.player.physics : players.get(id)),
+  /** The cars of the computer. What they do is up to the game. */
+  private driveBots(dt: number, now: number) {
+    const { players, bots, parts, match } = this,
+      { state } = match;
+    bots.fill(match.bots);
+    if (!state || !match.bots.length) return;
+    const people = state.players.flatMap((id) => {
+        const { physics: c, velocity, damage } = parts.player;
+        if (id === players.me) return [{ id, x: c.x, z: c.z, vx: c.vx, vz: c.vz, speed: velocity, damage }];
+        const o = players.get(id);
+        return o ? [{ id, x: o.x, z: o.z, ...o.velocity, speed: o.speed, damage: o.state?.damage ?? 0 }] : [];
+      }),
       news = bots.update(dt, now, {
         leads: this.leads,
-        waits: state.phase !== 'run',
-        ball: parts.ball.state,
-        people: state.players.flatMap((id) => {
-          const o = at(id);
-          const speed = id === players.me ? parts.player.velocity : (players.get(id)?.speed ?? 0);
-          return o ? [{ x: o.x, z: o.z, speed, team: teamOf(state.teams, id)! }] : [];
-        }),
+        waits: state.phase === 'ready',
+        fights: match.fights,
         others: players.driving.map(([, o]) => o.outline),
+        think: (bot, all) => match.drive(bot, { ball: parts.ball.state, people, bots: all }),
       });
     if (news) this.send(news);
     for (const push of bots.bump(dt, players.leader, this.leads)) this.send(push);
@@ -525,7 +523,10 @@ export class Together implements TogetherView, GamesView {
     this.shown = shown;
   }
   private judge(dt: number) {
-    const news = this.referee?.update(dt, this.now, this.contenders, this.players.coming, this.parts.ball.goals);
+    const news = this.referee?.update(dt, this.now, this.contenders, this.players.coming, {
+      goals: this.parts.ball.goals,
+      bots: this.bots.fighters,
+    });
     if (!news) return;
     this.send(news);
     this.follow(news);
@@ -551,6 +552,7 @@ export class Together implements TogetherView, GamesView {
         swims: own.swims,
         grabbed: this.grabbed,
         hits: this.parts.paint.hits,
+        damage: player.damage,
         ...this.match.progress,
       },
       ...players.here.map(([id, o]) => o.contender(id, now)),

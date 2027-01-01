@@ -24,6 +24,15 @@ export interface Contender {
   grabbed: number;
   /** How often this player has hit others with paint. */
   hits: number;
+  /** 0 is as good as new, and 1 broken down. */
+  damage: number;
+}
+/** What a referee looks at besides the players. */
+export interface Scene {
+  /** Goals of both teams in the stadium, since ever. */
+  goals: readonly number[];
+  /** Cars of the computer. */
+  bots: readonly { id: number; damage: number }[];
 }
 
 /** One thing that can be chosen before a game. Its place in the list is its place in `MatchState.rules`. */
@@ -97,13 +106,13 @@ export abstract class GameReferee {
   /** It is decided who plays. */
   begin() {}
   /** In every look before the start: what was counted until now does not belong to the game. */
-  remember(_all: readonly Contender[], _goals: readonly number[]) {}
+  remember(_all: readonly Contender[], _scene: Scene) {}
   /** What the clock shows at the start: nothing when it goes up. */
   get clock() {
     return 0;
   }
   /** One look at everybody while it is played. */
-  abstract look(dt: number, all: readonly Contender[], goals: readonly number[]): void;
+  abstract look(dt: number, all: readonly Contender[], scene: Scene): void;
   /** Somebody begins each round, and it goes on with the next one when they leave. */
   get turns() {
     return false;

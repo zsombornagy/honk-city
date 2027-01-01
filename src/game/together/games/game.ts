@@ -1,9 +1,12 @@
 import type { CarState, MatchState } from '../../../link/messages';
+import type { BallState } from '../../../rules/ball';
+import type { Move } from '../../../rules/ballPlayer';
 import type { Contender } from '../../../rules/games/game';
 import type { Point, Stand } from '../../../world/plan';
 import type { GameContext } from '../../context';
 import type { JobDirector } from '../../jobDirector';
 import type { PlayerCar } from '../../playerCar';
+import type { BotAt, BotSeat } from '../botCars';
 
 export interface Question {
   title: string;
@@ -27,6 +30,13 @@ export interface MatchWorld {
   honk(): void;
   /** Police cars of the computer come after this player, or drive home. */
   help(cars: number, headStart: number): void;
+}
+/** Whom the cars of the computer see. */
+export interface BotScene {
+  ball: BallState;
+  /** Players of this game. */
+  people: readonly (Point & { id: number; vx: number; vz: number; speed: number; damage: number })[];
+  bots: readonly BotAt[];
 }
 /** Where a player sits: everything that a game can reach from there. */
 export interface Seat {
@@ -96,6 +106,18 @@ export abstract class GameView {
   /** Police cars of the computer that this player needs now, and the seconds that they wait. */
   helpers(_state: MatchState): { cars: number; headStart: number } | undefined {
     return undefined;
+  }
+  /** Cars that the computer drives in this game. */
+  bots(_state: MatchState): BotSeat[] {
+    return [];
+  }
+  /** What one of them does now. Only the computer that leads asks. */
+  drive(_state: MatchState, bot: BotAt, _scene: BotScene): Move {
+    return { to: bot, speed: 0 };
+  }
+  /** Hits break cars, also in the stadium. */
+  get fights(): boolean {
+    return false;
   }
   /** How far this player is, for the referee. */
   get progress(): { gates: number; ahead: number } {

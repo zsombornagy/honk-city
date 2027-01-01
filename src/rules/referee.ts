@@ -1,7 +1,7 @@
 import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { GAMES } from './games';
-import type { Contender } from './games/game';
+import type { Contender, Scene } from './games/game';
 import { COURSES } from './jobs';
 import { Match } from './together';
 
@@ -76,12 +76,12 @@ export class Referee {
     now: number,
     everybody: readonly Contender[],
     coming = false,
-    goals?: readonly number[],
+    scene?: Partial<Scene>,
   ): MatchState | undefined {
     this.begin(now, everybody, coming);
     const { match } = this;
     if (!match) return undefined;
-    match.update(dt, everybody, goals);
+    match.update(dt, everybody, scene);
     const phase = `${match.state.id} ${match.state.round} ${match.state.phase}`;
     // A new phase is told at once.
     if (phase !== this.said) this.rhythm.reset();

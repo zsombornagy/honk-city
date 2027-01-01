@@ -1,4 +1,5 @@
 import type { MatchState } from '../../link/messages';
+import type { Move } from '../../rules/ballPlayer';
 import { GAMES } from '../../rules/games';
 import { COURSES } from '../../rules/jobs';
 import { prize } from '../../rules/together';
@@ -6,7 +7,8 @@ import { HONK_CITY } from '../../world/plan';
 import type { GameContext } from '../context';
 import type { JobDirector } from '../jobDirector';
 import type { PlayerCar } from '../playerCar';
-import { type GameView, type MatchWorld, VIEWS } from './games';
+import type { BotAt, BotSeat } from './botCars';
+import { type BotScene, type GameView, type MatchWorld, VIEWS } from './games';
 
 export type { MatchWorld, Question } from './games';
 
@@ -64,6 +66,18 @@ export class MatchPlay {
   paintCounts(id: number): boolean {
     const { state, view } = this;
     return !state || !view || !this.going || view.paintCounts(state, id);
+  }
+  /** Cars of the computer, for everybody in the room: also for those who only look on. */
+  get bots(): BotSeat[] {
+    const { state, view } = this;
+    return state && view && this.going ? view.bots(state) : [];
+  }
+  drive(bot: BotAt, scene: BotScene): Move {
+    return this.view!.drive(this.state!, bot, scene);
+  }
+  /** Hits break cars now. */
+  get fights(): boolean {
+    return !!this.view?.fights && this.state?.phase === 'run';
   }
   badgeOf(id: number): string {
     const { state, view } = this;

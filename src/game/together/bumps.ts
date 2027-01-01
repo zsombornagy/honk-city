@@ -1,6 +1,7 @@
 import type { HitMessage } from '../../link/messages';
+import { ROOF } from '../../rules/derbyDriver';
 import type { PlayerCar } from '../playerCar';
-import { type Bumper, bumperOf, type Flat, playersTouch } from './contact';
+import { type Bumper, bumperOf, type Flat, landsOn, playersTouch } from './contact';
 import type { OtherCar } from './otherCar';
 
 /** Seconds between two bumps of the same two cars. */
@@ -36,13 +37,18 @@ export class Bumps {
     this.last.delete(id);
   }
   /** After the own car has moved. Returns what the others have to hear. */
-  update(now: number, me: number, others: readonly [number, OtherCar][]): HitMessage[] {
+  update(now: number, me: number, others: readonly [number, OtherCar][], fights = false): HitMessage[] {
     const { player } = this,
       before = new Map(this.before);
     this.before.clear();
     if (player.ride) return [];
     const news: HitMessage[] = [];
     for (const [id, other] of others) {
+      if (fights && landsOn(player.physics, other.body) && this.isNew(id, now)) {
+        player.bounceOff();
+        news.push({ kind: 'hit', to: id, vx: 0, vz: 0, nx: 0, nz: 0, speed: ROOF });
+        continue;
+      }
       // Asked again for each of them: the bump before has moved the own car already, perhaps out of the way of this one.
       const own = bumperOf(player.spec, player.physics),
         { body } = other,

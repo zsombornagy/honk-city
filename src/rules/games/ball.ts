@@ -1,6 +1,6 @@
 import { type MatchState, MOST_PLAYERS } from '../../link/messages';
 import { GOALS_TO_WIN, teamOf } from '../ball';
-import { type Contender, type GameDefinition, GameReferee, numbers, oneOf } from './game';
+import { type Contender, type GameDefinition, GameReferee, numbers, oneOf, type Scene } from './game';
 
 /** Seconds of cheering after a goal, until the next kick-off, and for a whole game. */
 const CHEERS = 2,
@@ -30,7 +30,7 @@ class BallReferee extends GameReferee {
     this.state.teams = [...this.state.players];
     this.state.score = [0, 0];
   }
-  override remember(_all: readonly Contender[], goals: readonly number[]) {
+  override remember(_all: readonly Contender[], { goals }: Scene) {
     this.before ??= goals.slice();
   }
   /** Everybody who is left may play for the same team. Then the other one needs cars of the computer. */
@@ -38,7 +38,7 @@ class BallReferee extends GameReferee {
     const { teams, players, rules } = this.state;
     return !!rules[1] || new Set(players.map((id) => teamOf(teams, id))).size > 1;
   }
-  look(dt: number, _all: readonly Contender[], goals: readonly number[]) {
+  look(dt: number, _all: readonly Contender[], { goals }: Scene) {
     const { state } = this;
     state.total += dt;
     state.score = goals.map((n, team) => Math.max(0, n - (this.before?.[team] ?? n)));

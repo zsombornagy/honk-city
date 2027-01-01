@@ -1,0 +1,76 @@
+import { clamp, wrapAngle } from '../core/math';
+import { FIELD, type Point } from '../world/plan';
+import type { Move } from './ballPlayer';
+
+/** How a driver of the computer fights in the derby, and how much a hit hurts. Nothing here knows how any of it looks. */
+
+/** A hit at less than so many m/s hurts nobody. */
+const HARMLESS = 3.5;
+/** A share of what the same crash does in the street: there three good ones are enough. */
+export const DERBY_HARM = 0.42;
+/** Against a wall nearly nothing happens, or the walls would win. */
+export const WALL_HARM = 0.12;
+/** Somebody has landed on the roof: so fast, in m/s, the same crash would be. */
+export const ROOF = 24;
+/**
+ * The nose is the strongest part. So whoever hits somebody with it in the side wins more than they lose. (nx, nz) points from the other one to this car.
+ */
+export function weakness(yaw: number, nx: number, nz: number): number {
+  const ahead = -(Math.sin(yaw) * nx + Math.cos(yaw) * nz);
+  return ahead > 0 ? 1 - 0.65 * ahead : 1 + 0.25 * ahead;
+}
+/** How much of a car a hit breaks, from 0 to 1. `damage` is how soft it is, see `crash` in the catalog. */
+export const derbyHarm = (speed: number, yaw: number, nx: number, nz: number, damage: number): number =>
+  Math.max(0, speed - HARMLESS) * damage * DERBY_HARM * weakness(yaw, nx, nz);
+
+/** Somebody in the arena. */
+export interface Rival extends Point {
+  id: number;
+  vx: number;
+  vz: number;
+  /** 0 is as good as new, and 1 is out. */
+  damage: number;
+}
+const FULL = 21,
+  TURNS = 11;
+/** More than so many do not go for the same one: whoever plays against the computer would otherwise have all of them at once. */
+const AT_ONCE = 2;
+/** With so much damage one rather gets away, unless somebody is right there. */
+const CAREFUL = 0.72;
+const onField = ({ x, z }: Point, margin = 7): Point => ({
+  x: clamp(x, FIELD.x - FIELD.length + margin, FIELD.x + FIELD.length - margin),
+  z: clamp(z, FIELD.z - FIELD.width + margin, FIELD.z + FIELD.width - margin),
+});
+const metres = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Whom somebody goes for: the nearest, or a little further away the one that is nearly broken. `hunted` are those that others go for already. */
+export function pickRival<T extends Rival>(
+  me: Rival,
+  all: readonly T[],
+  hunted: readonly number[] = [],
+): T | undefined {
+  const others = all.filter((r) => r.id !== me.id && r.damage < 1),
+    free = others.filter((r) => hunted.filter((id) => id === r.id).length < AT_ONCE),
+    cost = (r: Rival) => metres(me, r) - r.damage * 30;
+  return (free.length ? free : others).reduce<T | undefined>((a, b) => (!a || cost(b) < cost(a) ? b : a), undefined);
+}
+/** Where to drive now, and how fast. */
+export function derbyMove(me: Rival & { yaw: number }, rival: Rival | undefined, all: readonly Rival[]): Move {
+  if (!rival) return { to: { x: FIELD.x, z: FIELD.z }, speed: 0 };
+  const far = metres(me, rival);
+  if (me.damage > CAREFUL && far > 14) {
+    // Away from the middle of all others, along the wall
+    const others = all.filter((r) => r.id !== me.id && r.damage < 1),
+      x = others.reduce((sum, r) => sum + r.x, 0) / others.length,
+      z = others.reduce((sum, r) => sum + r.z, 0) / others.length;
+    return { to: onField({ x: me.x + (me.x - x) * 2, z: me.z + (me.z - z) * 2 }, 9), speed: TURNS + 4 };
+  }
+  // To where the other one is about to be: that hits the side and not the tail.
+  const soon = Math.min(1.3, far / FULL),
+    aim = onField({ x: rival.x + rival.vx * soon, z: rival.z + rival.vz * soon }, 3),
+    turn = Math.abs(wrapAngle(Math.atan2(aim.x - me.x, aim.z - me.z) - me.yaw));
+  // Right beside it there is no run-up: past it, and come back with some speed.
+  if (far < 9 && turn > 0.9)
+    return { to: onField({ x: me.x + Math.sin(me.yaw) * 24, z: me.z + Math.cos(me.yaw) * 24 }), speed: FULL };
+  return { to: aim, speed: turn > 1 ? TURNS : FULL };
+}

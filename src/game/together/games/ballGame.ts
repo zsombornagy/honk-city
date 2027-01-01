@@ -1,8 +1,16 @@
 import type { MatchState } from '../../../link/messages';
 import { TEAMS, teamOf } from '../../../rules/ball';
-import { ballGoal, ballWinner } from '../../../rules/games/ball';
+import { ballMove } from '../../../rules/ballPlayer';
+import { ballGoal, ballWinner, botPlaces } from '../../../rules/games/ball';
+import type { CarId } from '../../../vehicles/catalog';
 import { kickOff } from '../../../world/plan';
-import { GameView } from './game';
+import type { BotAt, BotSeat } from '../botCars';
+import { type BotScene, GameView } from './game';
+
+const MODELS: readonly CarId[] = ['bean', 'goat'],
+  PAINT = [0xf2553d, 0x2f8fd0] as const;
+/** Every other place belongs to the same team. */
+const sideOf = (place: number) => (place % 2) as 0 | 1;
 
 /** Two teams, two goals and a ball in the stadium. */
 export class BallGame extends GameView {
@@ -55,5 +63,25 @@ export class BallGame extends GameView {
       true,
       8,
     );
+  }
+
+  /** The places in the two teams that nobody has. */
+  override bots(state: MatchState): BotSeat[] {
+    return botPlaces(state).map((place, i) => ({
+      id: place,
+      model: MODELS[i % MODELS.length],
+      paint: PAINT[sideOf(place)],
+      start: kickOff(sideOf(place), Math.floor(place / 2)),
+      icon: TEAMS[sideOf(place)].icon,
+    }));
+  }
+  override drive({ teams }: MatchState, bot: BotAt, { ball, people, bots }: BotScene) {
+    const team = sideOf(bot.id),
+      mates = [
+        // Whoever stands still and looks on does not want the ball.
+        ...people.filter((p) => teamOf(teams, p.id) === team && p.speed > 1.5),
+        ...bots.filter((b) => b.id !== bot.id && sideOf(b.id) === team),
+      ];
+    return { ...ballMove(bot, ball, team, mates), ball };
   }
 }
