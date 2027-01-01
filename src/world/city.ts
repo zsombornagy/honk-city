@@ -145,6 +145,7 @@ export class City {
       top,
       size: size - 7,
       water: this.pond,
+      mark: (kind, x, z, w, d, yaw) => this.decals.add(kind, b.x + x, top + 0.03, b.z + z, w, d, yaw),
       add: (o) => this.group.add(o),
       fountain: (x, z) => this.fountain(x, z),
     });

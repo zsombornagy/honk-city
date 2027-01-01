@@ -110,6 +110,13 @@ After a jump from the map, and for photos, everything near is built at once behi
 `waters.ts` lays one flat sheet over the lake and a sloping ribbon along the river. Both are wider than the water: the
 banks cut them to size.
 
+### Ways to the doors
+
+In a village a worn way goes from every door straight to the road (`doorPaths.ts` in the plan): about a metre wide at a house, three at a shop, and open at the
+road, because people come from both sides. It is not planned together with the houses but found afterwards, so no house, tree or cat has moved for
+it. There is none where the road is not straight ahead within 22 m, and none on the pavement of the two towns. `pathMesh.ts` lays it over the triangles of
+the ground. It comes and goes with its houses. The grass stays away from it, and a little beside it too: the map of the meadow has a corner only every 4 m.
+
 ### The highway
 
 The Whoosh Ring goes once around everything (`RING` and `EXITS` in `drawing.ts`), 200 m off the coast.

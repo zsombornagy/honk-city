@@ -3,7 +3,7 @@ import { makeRng } from '../core/math';
 import { Batch } from '../graphics/batch';
 import { surface } from '../graphics/textures';
 import type { Decals } from './decals';
-import { BLOCK_HALF, BLOCKS, CITY_HALF, PITCH, ROAD_HALF, roadAt } from './plan';
+import { BLOCK_HALF, BLOCKS, CITY_HALF, PITCH, paintAt, ROAD_HALF, roadAt } from './plan';
 
 const TAR = 0x6d6c6c,
   WHITE = 0xf4f0e6;
@@ -32,8 +32,10 @@ export function makeRoads(decals: Decals): THREE.Object3D[] {
           stop = BLOCK_HALF - 4.8;
         for (let k = -4; k <= 4; k++) line(ns, at, 0, mid + k * 5.2, 0.18, 2.6);
         for (const s of [-1, 1]) line(ns, at, s * (ROAD_HALF - 0.45), mid, 0.13, stop * 2);
-        for (const end of [-1, 1]) {
-          for (let k = -4; k <= 4; k++) line(ns, at, k * 1.45, mid + end * (BLOCK_HALF - 2.5), 0.75, 2.6);
+        for (const end of [-1, 1] as const) {
+          const paint = paintAt(ns, i, j, end);
+          for (let k = -4; paint.zebra && k <= 4; k++)
+            line(ns, at, k * 1.45, mid + end * (BLOCK_HALF - 2.5), 0.75, 2.6);
           // Everybody drives on the right: the stop line is only on that half.
           const lane = (ns ? -end : end) * (ROAD_HALF / 2 - 0.15);
           line(ns, at, lane, mid + end * stop, ROAD_HALF - 0.75, 0.4);
@@ -49,7 +51,7 @@ export function makeRoads(decals: Decals): THREE.Object3D[] {
               ? decals.add(kind, at + across, PAINT_Y, along, w, d, turn)
               : decals.add(kind, along, PAINT_Y, at + across, w, d, turn + Math.PI / 2);
           const ahead = ns ? (end > 0 ? Math.PI : 0) : end > 0 ? Math.PI : 0;
-          put('arrow', lane, mid + end * (stop - 5), 1.5, 3.6, ahead);
+          if (paint.ahead) put('arrow', lane, mid + end * (stop - 5), 1.5, 3.6, ahead);
           // Rain runs off along the kerb.
           put('drain', (ROAD_HALF - 0.4) * end, mid + end * 9, 0.55, 0.85);
           if (rng() < 0.55)

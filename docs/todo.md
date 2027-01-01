@@ -59,12 +59,24 @@ tells about itself in the news, and its group goes away here some versions later
 - [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
   with the same browser engine; waits for an answer from the Mac.)
 
-## 2.21.0 · A prettier world (from the review)
+## 2.21.0 · Front doors (from the review)
 
-- [ ] Doors and garages are connected to the road: an apron at the garage and the fire station, a path at the village shops.
-- [ ] Zebras and arrows fit the crossing: none into the grass, a bridge counts as a road.
+- [x] Doors and garages are connected to the road: an apron at the garage and the fire station, a worn path at every door of a village.
+- [x] Zebras and arrows fit the crossing: none into the grass, a bridge counts as a road.
+- [~] Code review, checks, release.
+
+## 2.21.1 · Walls with a story (from the review)
+
 - [ ] Plain walls get a darker foot, a shadow below ledges and here and there a trace of rain.
-- [ ] A fishing spot at Lake Splosh. A beach with some life in the south. A bar at the river, with a view of the train.
 - [ ] Shops at a corner look to both streets, and towers have an entrance.
+
+## 2.22.0 · At the water (from the review)
+
+- [ ] A fishing spot at Lake Splosh.
+- [ ] A beach with some life in the south.
+- [ ] A bar at the river, with a view of the train.
+
+## 2.22.1 · Places that are used (from the review)
+
 - [ ] Squares and the school yard look used. A few places stand out at dusk.
 - [ ] Forests in groups with gaps, and layers in the rocks.

@@ -223,6 +223,7 @@ Draws the big island. See [island.md](island.md).
 | `meadow.ts` | Grass on hills |
 | `rails.ts` | Crash barriers beside roads, where it goes down, piece by piece |
 | `roadMeshes.ts` | The roads |
+| `pathMesh.ts` | Draws the worn ways to the doors, over the bumps of the ground |
 | `settlements.ts` | Builds towns when they come near and takes them down again |
 | `stations.ts` | Platforms with their roofs, benches, lamps and name boards |
 | `sweep.ts` | Pulls a shape along a road |
@@ -256,6 +257,8 @@ The city as data. No graphics, so it can be tested in a moment.
 | `chart.ts` | What the maker of a world has to know about its nature |
 | `cityRoads.ts` | The grid of roads and the way through it |
 | `gardens.ts` | Bushes and paths around houses |
+| `doorPaths.ts` | Worn ways from the doors of a village to the road |
+| `crossings.ts` | Which arrows and stripes belong on a street of the city |
 | `grid.ts` | The measures of the city |
 | `ground.ts` | Height and kind of the ground, everywhere |
 | `index.ts` | What the rest of the game may know about the plan |

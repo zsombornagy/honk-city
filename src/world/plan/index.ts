@@ -2,6 +2,8 @@
 
 export { BLOCK_KINDS } from './blocks';
 export { cityRoute, inCity, nearestCrossing, onRoad } from './cityRoads';
+export { paintAt } from './crossings';
+export { type DoorPath, doorPath, doorPaths, halfAt } from './doorPaths';
 export { BUSH_REACH, type Bush, doorOffset, type Gardens, LAWN_HALF, planGardens } from './gardens';
 export * from './grid';
 export { makeCityGround, makeGround, rampHeight, type WorldGround } from './ground';

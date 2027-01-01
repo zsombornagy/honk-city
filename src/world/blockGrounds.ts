@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Batch } from '../graphics/batch';
 import type { SurfaceKind } from '../graphics/textures';
-import { type Block, type BlockKind, type Point, pondLine } from './plan';
+import type { DecalKind } from './decals';
+import { BLOCK_HALF, type Block, type BlockKind, type Point, pondLine } from './plan';
 
 export const PAVING = 0xd9d2c5;
 const PLAZA = 0xe8d9bd,
@@ -21,6 +22,8 @@ export interface GroundTools {
   /** Side of the area inside the pavement. */
   size: number;
   water: THREE.Material;
+  /** A flat picture on the ground, such as tracks of tyres. */
+  mark(kind: DecalKind, x: number, z: number, w: number, d: number, yaw?: number): void;
   add(object: THREE.Object3D): void;
   fountain(x: number, z: number): void;
 }
@@ -30,14 +33,44 @@ export interface BlockGround {
   draw?(block: Block, tools: GroundTools): void;
 }
 
+/** Smooth concrete from the three doors of a garage down to the road, where the kerb is cut. `front` is the wall, `out` the way to the road. */
+function apron({ on, top }: GroundTools, front: number, out: 1 | -1) {
+  const long = BLOCK_HALF - Math.abs(front);
+  for (const x of [-8.7, 0, 8.7]) {
+    on('asphalt').wall(0xd6d2c8, 7.6, 0.02, long, x, top - 0.006, front + (out * long) / 2);
+    // Joints on both sides, and the edge where it comes down to the road
+    for (const s of [-1, 1])
+      on('asphalt').wall(0x8f8b83, 0.12, 0.02, long, x + s * 3.8, top - 0.003, front + (out * long) / 2);
+    on('asphalt').wall(0xb9b4a9, 7.6, 0.02, 0.5, x, top - 0.003, out * (BLOCK_HALF - 0.25));
+  }
+}
+
 /** What lies on the ground of each kind of block, before anything is built on it. */
 export const BLOCK_GROUNDS: Record<BlockKind, BlockGround> = {
   houses: {},
   shops: { color: CONCRETE },
   towers: { color: CONCRETE },
   pizzeria: { color: CONCRETE },
-  garage: { color: CONCRETE },
-  fireStation: { color: CONCRETE },
+  garage: {
+    color: CONCRETE,
+    draw(_, tools) {
+      apron(tools, 23, 1);
+      const { mark } = tools;
+      // Only the door in the middle is open. Whoever comes out turns to the right.
+      mark('skid', 0.1, 25.6, 6.4, 3.5, Math.PI / 2 + 0.1);
+      mark('skid', -0.5, 26.2, 5.4, 3.5, Math.PI / 2 - 0.22);
+      mark('stain', 0.6, 24.3, 2.6, 2.2);
+      mark('stain', -1.2, 26.8, 1.6, 1.8, 2);
+    },
+  },
+  // The same, but swept every day: no tracks, and one long drain across all doors
+  fireStation: {
+    color: CONCRETE,
+    draw(_, tools) {
+      apron(tools, -22, -1);
+      for (let x = -11.5; x <= 11.6; x += 1.15) tools.mark('drain', x, -24.2, 1.15, 0.62);
+    },
+  },
   policeStation: { color: CONCRETE },
   stuntYard: { color: 0xd2a673 },
   park: {

@@ -12,8 +12,9 @@ import { HUB } from '../buildings/farm';
 import { signMesh } from '../buildings/sign';
 import { type Collider, ROOF, turnedBox } from '../colliders';
 import { glass, metal, plain } from '../materials';
-import { type Building, land, planCountry, TOWN_WALL } from '../plan';
+import { type Building, doorPath, land, planCountry, TOWN_WALL } from '../plan';
 import { wallBetween } from './bridges';
+import { pathMesh } from './pathMesh';
 import { DRAWN } from './terrain';
 
 /** Houses are built in groups: one group for every square of this size. */
@@ -23,8 +24,8 @@ export const BUILD = 250;
 const LEAVE = 330;
 /** Seconds in which the details of a house appear on it, or disappear again. */
 const FADE = 0.5;
-/** What houses are made of. */
-const WALLS: SurfaceKind[] = ['brick', 'plaster', 'panel', 'office', 'siding', 'stucco', 'bricks', 'tiles'];
+/** What houses are made of, and the ways to their doors. */
+const WALLS: SurfaceKind[] = ['brick', 'plaster', 'panel', 'office', 'siding', 'stucco', 'bricks', 'tiles', 'sand'];
 
 interface Group {
   x: number;
@@ -230,6 +231,8 @@ export class Settlements {
     // Putting all their parts together is the work of one more picture.
     g.built = new THREE.Group();
     for (const m of work.architect.meshes()) g.built.add(m);
+    const ways = pathMesh(g.houses.map((h) => doorPath(h, planCountry().squares)).filter((p) => !!p));
+    if (ways) g.built.add(ways);
     g.work = undefined;
     this.group.add(g.built);
     if (!atOnce) this.coming.add(g.built);

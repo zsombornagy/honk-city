@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.21.0',
+    date: '2027-01-01',
+    title: 'Front doors',
+    news: [
+      { icon: '🏡', text: 'In the villages a worn path leads from every door to the road.' },
+      {
+        icon: '🔧',
+        text: 'The garage and the fire station have a proper driveway. Somebody left the garage in a hurry.',
+      },
+      { icon: '⬆️', text: 'Arrows and zebras on the streets lead somewhere, and no longer into the grass.' },
+    ],
+  },
+  {
     version: '2.20.2',
     date: '2027-01-01',
     title: 'Clear and tidy',
