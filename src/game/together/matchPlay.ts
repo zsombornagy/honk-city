@@ -4,6 +4,7 @@ import { TEAMS, teamOf } from '../../rules/ball';
 import type { Job } from '../../rules/jobs';
 import { COURSES, jobById } from '../../rules/jobs';
 import { goalOf } from '../../rules/paint';
+import { AREA, HEAD_START, HONK_EVERY, hideSeconds, hiding, SEEK, seeks, tagMinutes } from '../../rules/tag';
 import {
   ballGoal,
   ballWinner,
@@ -19,7 +20,7 @@ import {
   rulesText,
   standings,
 } from '../../rules/together';
-import { HONK_CITY, type Point, type Stand } from '../../world/plan';
+import { HONK_CITY, NETWORK, type Point, type Stand } from '../../world/plan';
 import type { GameContext } from '../context';
 import { warn } from '../danger';
 import type { Destination, JobDirector } from '../jobDirector';
@@ -39,6 +40,8 @@ export interface MatchWorld {
   gather(place: Stand, flying: boolean): void;
   /** Shows a question with two answers, or takes it away when it is too late for one. */
   ask(question?: Question): void;
+  /** The horn of this car, also when nobody presses it. */
+  honk(): void;
   /** Police cars of the computer come after this player, or drive home. */
   help(cars: number, headStart: number): void;
 }
@@ -62,6 +65,10 @@ export class MatchPlay {
   /** The game about which this player is asked now. */
   private asked = 0;
   private helped = false;
+  /** Who was "it" at the last look, how many were found, and seconds until a hidden car honks. */
+  private wasIt = -1;
+  private found = 0;
+  private honks = HONK_EVERY;
   /** Everybody has heard that somebody needs only one more hit. */
   private warned = false;
 
@@ -86,12 +93,33 @@ export class MatchPlay {
     const { state } = this;
     if (!state || !this.playing) return false;
     if (state.phase === 'ready') return true;
+    if (state.phase === 'run' && this.isIt)
+      return hiding(state) || (state.game === 'tag' && state.total - state.clock < HEAD_START);
     return (
       state.phase === 'run' &&
       state.game === 'cops' &&
       !this.isRobber &&
       state.total - state.clock < readRules(state.rules).headStart
     );
+  }
+  /** "It" in tag, or the first one who seeks. */
+  private get isIt() {
+    const { state } = this;
+    return (state?.game === 'tag' || state?.game === 'hide') && state.robber === this.world.me;
+  }
+  /** In hide and seek: this player looks for the other one and may not see on the map or over the roofs where that is. */
+  hides(id: number): boolean {
+    const { state } = this;
+    if (state?.game !== 'hide' || state.phase !== 'run' || !this.playing || !seeks(state, this.world.me)) return false;
+    if (!state.players.includes(id) || seeks(state, id)) return false;
+    const at = this.world.stateOf(id);
+    return !!at && !this.tooFar(at);
+  }
+  private tooFar({ x, z }: Point): boolean {
+    const edge = this.state && NETWORK.edges[this.state.place];
+    if (!edge) return false;
+    const middle = NETWORK.along(edge, edge.length / 2);
+    return Math.hypot(x - middle.x, z - middle.z) > AREA;
   }
   /** The police have a hand on the car already. */
   get held(): boolean {
@@ -109,6 +137,8 @@ export class MatchPlay {
     // Otherwise nobody finds a small plane in a large sky.
     if (state.game === 'paint') return '🎯';
     if (state.game === 'ball') return TEAMS[teamOf(state.players, id) ?? 0].icon;
+    if (state.game === 'tag') return id === state.robber ? '😈' : '🙂';
+    if (state.game === 'hide') return seeks(state, id) ? '👀' : '';
     if (state.game !== 'cops') return '';
     return id === state.robber ? '🦝' : '🚓';
   }
@@ -166,10 +196,12 @@ export class MatchPlay {
     const race = COURSES.find((c) => c.id === course)?.name;
     this.game.sound.pop();
     this.world.ask({
-      title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint', ball: 'ball in the stadium' }[game]}?`,
+      title: `${this.nameOf(asker)} asks: do you play ${{ race: 'along', cops: 'cops and robbers', paint: 'with paint', ball: 'ball in the stadium', tag: 'tag', hide: 'hide and seek' }[game]}?`,
       text: {
         race: `🏁 A race: ${race}`,
         cops: rulesText(readRules(rules)),
+        tag: `😈 ${tagMinutes(rules)} minutes. Whoever is "it" has to touch somebody. Who was it for the shortest time wins.`,
+        hide: `🙈 ${hideSeconds(rules)} seconds to hide. Whoever is found helps to seek.`,
         ball: `⚽ Two teams, two goals${rules[1] ? ', and the computer fills up' : ''}. The first team with ${ballGoal(rules)} goals wins.`,
         paint: `🎨 Everybody in a plane. The first one with ${goalOf(rules)} hits wins.`,
       }[game],
@@ -197,6 +229,7 @@ export class MatchPlay {
     if (before) this.finish();
   }
   private finish(before?: MatchState) {
+    this.game.hud.curtain('');
     this.endJob();
     if (before?.phase === 'ask' && before.asker === this.world.me && this.state?.result === 'nobody')
       this.game.hud.toast('🙈 Nobody wants to play right now', '', true, 4);
@@ -229,6 +262,26 @@ export class MatchPlay {
         );
       return;
     }
+    if (game === 'tag') {
+      hud.toast(
+        this.isIt ? '😈 You are "it"!' : `😈 The ${this.robberName} is "it"!`,
+        this.isIt ? 'Touch somebody, and then they are.' : 'Do not let them touch you.',
+        true,
+        4,
+      );
+      return;
+    }
+    if (game === 'hide') {
+      hud.toast(
+        this.isIt ? '👀 You seek!' : '🙈 Hide!',
+        this.isIt
+          ? 'First everybody hides, and you see nothing.'
+          : `The ${this.robberName} looks for you. Not too far away!`,
+        true,
+        4,
+      );
+      return;
+    }
     if (game === 'paint') {
       hud.toast('🎨 Make them painty!', `The first one with ${goalOf(rules)} hits wins.`, true, 4);
       return;
@@ -245,7 +298,9 @@ export class MatchPlay {
     const { sound, hud } = this.game;
     sound.fanfare();
     this.warned = false;
-    if (state.game === 'paint' || state.game === 'ball') return;
+    this.wasIt = state.robber;
+    this.honks = HONK_EVERY;
+    if (state.game !== 'race' && state.game !== 'cops') return;
     if (state.game === 'race') {
       this.jobs.start(jobById(`race:${state.course}`));
       this.job = this.jobs.current;
@@ -261,6 +316,30 @@ export class MatchPlay {
       sound.fanfare();
       sound.cheer();
     } else sound.pop();
+    if (state.game === 'tag') {
+      const first = state.list[0]?.[0];
+      hud.toast(
+        first === this.world.me ? `🏆 You have won!${more}` : `😈 ${this.nameOf(first ?? -1)} has won!`,
+        this.ranking(state),
+        true,
+        8,
+      );
+      return;
+    }
+    if (state.game === 'hide') {
+      const away = state.result === 'away';
+      hud.toast(
+        away && !seeks(state, this.world.me)
+          ? `🏆 Nobody has found you!${more}`
+          : away
+            ? '🙈 Not everybody was found!'
+            : '👀 Everybody is found!',
+        state.list.map(([who, seconds]) => `${this.nameOf(who)} ${clockText(seconds)}`).join(' · '),
+        true,
+        6,
+      );
+      return;
+    }
     if (state.game === 'ball') {
       const winner = ballWinner(state),
         mine = winner !== undefined && winner === teamOf(state.players, this.world.me);
@@ -321,7 +400,7 @@ export class MatchPlay {
   /** "1. You 1:02 · 2. The Red Bean 1:09" */
   private ranking(state: MatchState) {
     return state.list
-      .map(([who, seconds]) => `${placeOf(state, who)}. ${this.nameOf(who)} ${clockText(seconds)}`)
+      .map(([who, seconds]) => `${placeOf(state, who)}. ${this.nameOf(who)} ${clockText(Math.round(seconds))}`)
       .join(' · ');
   }
 
@@ -339,6 +418,74 @@ export class MatchPlay {
       `⚽ ${this.goals(state)}`,
       `You are ${team.icon} ${team.name} · ${ballGoal(state.rules)} goals win`,
     );
+  }
+  private showTag(state: MatchState) {
+    const { hud, sound } = this.game,
+      mine = state.list.find(([who]) => who === this.world.me)?.[1] ?? 0;
+    if (this.wasIt !== state.robber) {
+      this.wasIt = state.robber;
+      sound.boing();
+      hud.toast(this.isIt ? '😈 Now you are "it"!' : `😈 Now the ${this.robberName} is "it"!`, '', this.isIt, 2);
+    }
+    hud.showJob(
+      `${this.isIt ? '😈 You are "it"!' : `🏃 Run from the ${this.robberName}!`} ${clockText(Math.ceil(state.clock))}`,
+      this.isIt && state.held > 0
+        ? 'You may touch somebody in a moment.'
+        : `You were "it" for ${clockText(Math.round(mine))}`,
+      { time: state.clock / state.total },
+    );
+  }
+  private showHide(state: MatchState, dt: number) {
+    const { hud, sound } = this.game,
+      { me } = this.world,
+      car = this.player.physics,
+      early = hiding(state),
+      hidden = state.players.filter((id) => !seeks(state, id)),
+      far = (ids: number[]) =>
+        Math.min(
+          Infinity,
+          ...ids
+            .filter((id) => id !== me)
+            .map((id) => {
+              const at = this.world.stateOf(id);
+              return at ? Math.hypot(at.x - car.x, at.z - car.z) : Infinity;
+            }),
+        ),
+      left = clockText(Math.ceil(early ? state.clock - SEEK : state.clock));
+    if (this.found < state.found.length) {
+      sound.pop();
+      const who = state.found[state.found.length - 1];
+      hud.toast(who === me ? '👀 Found! Now you seek as well.' : `👀 ${this.nameOf(who)} was found!`, '', true, 3);
+    }
+    this.found = state.found.length;
+    if (early) {
+      const seconds = Math.ceil(state.clock - SEEK);
+      if (seconds !== this.count && seconds <= 5) sound.tick();
+      this.count = seconds;
+    }
+    if (seeks(state, me)) {
+      const metres = far(hidden);
+      hud.showJob(
+        early ? `🙈 They hide … ${left}` : `👀 ${hidden.length} still hidden · ${left}`,
+        early ? 'No peeking!' : metres < 35 ? '🔥 Very hot!' : metres < 90 ? '🌤️ Warm' : '❄️ Cold. Listen for a horn!',
+        { time: early ? (state.clock - SEEK) / (state.total - SEEK) : state.clock / SEEK },
+      );
+      return;
+    }
+    hud.showJob(
+      `${early ? '🙈 Hide!' : '🤫 Still hidden ·'} ${left}`,
+      this.tooFar(car)
+        ? '🗺️ Too far away! Everybody can see you on the map.'
+        : !early && far(state.players.filter((id) => seeks(state, id))) < 50
+          ? 'Somebody is near …'
+          : 'Off the road, behind a house, in the forest',
+      { time: early ? (state.clock - SEEK) / (state.total - SEEK) : state.clock / SEEK },
+    );
+    if (early) return;
+    this.honks -= dt;
+    if (this.honks > 0) return;
+    this.honks = HONK_EVERY;
+    this.world.honk();
   }
   private showPaint(state: MatchState) {
     const goal = goalOf(state.rules),
@@ -358,7 +505,7 @@ export class MatchPlay {
     );
   }
   /** In every frame, after the jobs have written what they have to say. */
-  update() {
+  update(dt = 0) {
     const { state, jobs } = this,
       { hud, sound } = this.game;
     if (state?.phase === 'ask' && state.asker === this.world.me)
@@ -366,20 +513,33 @@ export class MatchPlay {
         '🙋 You have asked the others',
         `${state.yes.length - 1} of ${state.players.length - 1} said yes · ${Math.ceil(state.clock)}`,
       );
+    hud.curtain(state && this.isIt && hiding(state) ? `🙈 ${Math.ceil(state.clock - SEEK)}` : '');
     if (!state || !this.playing) return;
     if (state.phase === 'ready') {
+      this.found = 0;
       const left = Math.ceil(state.clock);
       if (left !== this.count && left <= 3 && left > 0) sound.tick();
       this.count = left;
-      const icon = { race: '🏁', paint: '🎨', ball: '⚽', cops: this.isRobber ? '🦝' : '🚓' }[state.game];
+      const icon = { race: '🏁', paint: '🎨', ball: '⚽', tag: '😈', hide: '🙈', cops: this.isRobber ? '🦝' : '🚓' }[
+        state.game
+      ];
       hud.showJob(`${icon} Start in ${left}`, state.game === 'ball' ? this.goals(state) : 'Ready …');
     } else if (state.phase === 'over') {
       if (jobs.destination === this.target) jobs.destination = undefined;
       hud.showJob(
-        { cops: '🚨 Cops and robbers', race: '🏁 Finished!', paint: '🎨 Finished!', ball: '⚽ Finished!' }[state.game],
+        {
+          cops: '🚨 Cops and robbers',
+          race: '🏁 Finished!',
+          paint: '🎨 Finished!',
+          ball: '⚽ Finished!',
+          tag: '😈 Finished!',
+          hide: '🙈 Hide and seek',
+        }[state.game],
         'Wait a moment …',
       );
     } else if (state.game === 'ball') this.showBall(state);
+    else if (state.game === 'tag') this.showTag(state);
+    else if (state.game === 'hide') this.showHide(state, dt);
     else if (state.game === 'paint') this.showPaint(state);
     else if (state.game === 'race') this.showRace(state);
     else if (this.isRobber) this.showGetAway(state);

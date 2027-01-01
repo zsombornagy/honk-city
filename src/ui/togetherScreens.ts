@@ -2,10 +2,11 @@ import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/messages';
 import { GOALS_TO_WIN } from '../rules/ball';
 import { GOALS_OF_PAINT } from '../rules/paint';
+import { HIDE_SECONDS, TAG_MINUTES } from '../rules/tag';
 import { COPS_CHOICES, type CopsRules } from '../rules/together';
 import { button, choice, h, setting, tile, waitingTile } from './dom';
 
-export type GameKind = 'cops' | 'race' | 'paint' | 'ball';
+export type GameKind = 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide';
 /** What the menu knows about playing together. */
 export interface TogetherView {
   view(): {
@@ -36,6 +37,9 @@ export interface TogetherView {
   goals: number;
   /** The computer plays as well, until there are two against two. */
   fill: boolean;
+  /** Minutes of tag, and seconds to hide. */
+  minutes: number;
+  hide: number;
   /** There is an airport on this map. */
   readonly planes: boolean;
   stop(): void;
@@ -75,17 +79,12 @@ interface Ways {
   back(): void;
   /** To the screen where the number of a room is typed. */
   type(): void;
-  /** To the list of race courses. */
-  race(): void;
-  /** To the choices for cops and robbers. */
-  cops(): void;
-  /** To the choices for the game with paint. */
-  paint(): void;
-  ball(): void;
+  /** To the list of games. */
+  games(): void;
   play(): void;
 }
 /** Who is there, and what they could do together. */
-export function togetherScreen(together: TogetherView, { back, type, race, cops, paint, ball, play }: Ways) {
+export function togetherScreen(together: TogetherView, { back, type, games, play }: Ways) {
   const { phase, trouble, code, players, coming, playing, asking, referee } = together.view(),
     said =
       phase === 'opening'
@@ -154,10 +153,7 @@ export function togetherScreen(together: TogetherView, { back, type, race, cops,
       'div',
       { class: 'tiles' },
       tile('🚗', 'Drive around', play),
-      waitingTile('🚓', 'Cops and robbers', cops, wait || undefined),
-      waitingTile('🏁', 'Race', race, wait || undefined),
-      together.planes && waitingTile('⚽', 'Ball in the stadium', ball, wait || undefined),
-      together.planes && waitingTile('🎨', 'Paint in the sky', paint, wait || undefined),
+      waitingTile('🎮', 'Play a game', games, wait || undefined),
       !!playing && tile('🏳️', 'Stop the game', () => together.stop()),
       tile('👋', referee ? 'Close the room' : 'Leave the room', () => together.leave()),
     ),
@@ -165,6 +161,27 @@ export function togetherScreen(together: TogetherView, { back, type, race, cops,
       'small',
       {},
       'Whoever starts a game asks the others, and everybody says yes or no. The city does not wait while you are in a menu. Coins, cars and jobs stay your own.',
+    ),
+  );
+}
+
+/** Each way leads to the choices of one game. */
+export type GameWays = Record<GameKind, () => void>;
+/** All games for a room, one beside the other. */
+export function gamesScreen(together: TogetherView, back: () => void, ways: GameWays) {
+  return page(
+    '🎮 What shall we play?',
+    back,
+    h(
+      'div',
+      { class: 'tiles' },
+      // Planes and the stadium are only on the island of Honk City.
+      together.planes && tile('⚽', 'Ball in the stadium', ways.ball),
+      tile('🙈', 'Hide and seek', ways.hide),
+      tile('😈', 'Tag', ways.tag),
+      tile('🚓', 'Cops and robbers', ways.cops),
+      tile('🏁', 'Race', ways.race),
+      together.planes && tile('🎨', 'Paint in the sky', ways.paint),
     ),
   );
 }
@@ -242,6 +259,72 @@ export function copsScreen(together: TogetherView, back: () => void, begin: () =
     row('Head start in seconds', 'headStart', String),
     row('The police are', 'grip', (v) => GRIPS[v]),
     row('Extra police cars', 'helpers', (v) => (v ? String(v) : 'None')),
+  );
+}
+
+/** One is "it", and wants to get rid of that. */
+export function tagScreen(together: TogetherView, back: () => void, begin: () => void) {
+  return page(
+    '😈 Tag',
+    back,
+    h(
+      'p',
+      {},
+      'One is "it" and has to touch somebody with the car. Then that one is "it". Who was it for the shortest time has won.',
+    ),
+    h(
+      'div',
+      { class: 'row start' },
+      button(
+        '🙋 Ask the others',
+        () => {
+          together.start('tag');
+          begin();
+        },
+        'main',
+      ),
+    ),
+    setting(
+      'Minutes',
+      choice(
+        [...TAG_MINUTES].sort((a, b) => a - b).map((value) => [value, String(value)] as const),
+        () => together.minutes,
+        (value) => {
+          together.minutes = value;
+        },
+      ),
+    ),
+  );
+}
+
+/** Everybody hides, and one looks for them. */
+export function hideScreen(together: TogetherView, back: () => void, begin: () => void) {
+  return page(
+    '🙈 Hide and seek',
+    back,
+    h('p', {}, 'One sees nothing while all others hide. Whoever is found helps to seek. Everybody seeks once.'),
+    h(
+      'div',
+      { class: 'row start' },
+      button(
+        '🙋 Ask the others',
+        () => {
+          together.start('hide');
+          begin();
+        },
+        'main',
+      ),
+    ),
+    setting(
+      'Seconds to hide',
+      choice(
+        [...HIDE_SECONDS].sort((a, b) => a - b).map((value) => [value, String(value)] as const),
+        () => together.hide,
+        (value) => {
+          together.hide = value;
+        },
+      ),
+    ),
   );
 }
 

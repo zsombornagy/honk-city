@@ -3,6 +3,7 @@ import { type MatchState, MOST_PLAYERS } from '../link/messages';
 import { gapBetween, type MovingBody } from '../world/motion';
 import { GOALS_TO_WIN, teamOf } from './ball';
 import { goalOf } from './paint';
+import { FOUND, HEAD_START, hideSeconds, LOOK, SAFE, SEEK, seeks, TOUCH, tagMinutes } from './tag';
 
 /** What the referee knows about somebody who plays. */
 export interface Contender {
@@ -141,6 +142,9 @@ export class Match {
   /** Goals of both teams when the game began, and seconds for which everybody cheers after one. */
   private goals?: readonly number[];
   private cheers = 0;
+  /** In tag: seconds until whoever is "it" may touch somebody. In hide and seek: how long each of them has been seen. */
+  private safe = 0;
+  private readonly seen = new Map<number, number>();
   /** Those who were through all gates and left before anybody looked. */
   private readonly through = new Set<number>();
   private readonly rules: CopsRules;
@@ -170,7 +174,8 @@ export class Match {
       phase: 'ask',
       asker: asker ?? all[0],
       yes: asker === undefined ? all : [asker],
-      rules: game === 'paint' || game === 'ball' ? [goal, Number(fill), 0, 0] : packRules(rules),
+      rules: game === 'cops' ? packRules(rules) : [goal, Number(fill), 0, 0],
+      found: [],
       score: game === 'ball' ? [0, 0] : [],
       round: 0,
       clock: ASKED,
@@ -179,7 +184,7 @@ export class Match {
       robber: all[0],
       held: 0,
       result: '',
-      place: game === 'cops' ? place() : 0,
+      place: game === 'cops' || game === 'tag' || game === 'hide' ? place() : 0,
       course,
       cars,
       list: [],
@@ -190,6 +195,10 @@ export class Match {
   private begin() {
     const { state } = this;
     Object.assign(state, { phase: 'ready', clock: READY, robber: state.players[0] });
+    if (state.game === 'tag') {
+      state.total = tagMinutes(state.rules) * 60;
+      state.list = state.players.map((id) => [id, 0]);
+    } else if (state.game === 'hide') this.hideRound(state.players[0], 0);
     if (state.game === 'cops') Object.assign(state, roundOf(state.players, 0, state.players[0], this.rules));
   }
   /** Somebody says whether they play. Later answers change nothing, and neither does one to an older question. */
@@ -259,18 +268,22 @@ export class Match {
       }
       this.goals ??= goals.slice();
       if (state.game === 'cops' && robberLeft) this.nextRound();
+      else if (state.game === 'hide' && robberLeft) this.nextSeeker();
       else if (state.clock <= 0) {
         state.phase = 'run';
-        state.clock = state.game === 'cops' ? state.total : 0;
+        state.clock = state.game === 'cops' || state.game === 'tag' || state.game === 'hide' ? state.total : 0;
       }
     } else if (state.phase === 'run') {
       if (state.game === 'paint') this.paint(dt, all);
       else if (state.game === 'ball') this.ball(dt, goals);
+      else if (state.game === 'tag') this.tag(dt, all);
+      else if (state.game === 'hide') this.hide(dt, all, robberLeft);
       else this.chase(dt, all, robberLeft);
     } else {
       state.clock -= dt;
       if (state.clock > 0) return;
       if (state.game === 'cops') this.nextRound();
+      else if (state.game === 'hide') this.nextSeeker();
       else this.stop();
     }
   }
@@ -316,6 +329,94 @@ export class Match {
       next = state.players.find((id) => id > state.robber);
     if (next === undefined || state.players.length < 2) this.stop();
     else Object.assign(state, roundOf(state.players, state.round + 1, next, this.rules), { place: this.place() });
+  }
+
+  // ---- Tag --------------------------------------------------------------------------------------
+
+  /** Whoever is "it" touches somebody, and then that one is. Who was it for the shortest time has won. */
+  private tag(dt: number, all: readonly Contender[]) {
+    const { state } = this,
+      it = all.find((c) => c.id === state.robber);
+    if (!it) {
+      // Gone. Then whoever was it for the shortest time takes over: that is fair, and it is not always the same one.
+      const here = state.list.filter(([id]) => all.some((c) => c.id === id));
+      state.robber = here.reduce((a, b) => (b[1] < a[1] ? b : a), here[0])?.[0] ?? state.robber;
+      this.safe = SAFE;
+      return;
+    }
+    // Somebody with a menu open cannot run after anybody, and the others would only wait.
+    if (it.paused) return;
+    state.clock -= dt;
+    this.safe = Math.max(0, this.safe - dt);
+    state.held = this.safe / SAFE;
+    state.list = state.list
+      .map(([id, seconds]): [number, number] => [id, id === it.id ? short(seconds + dt) : seconds])
+      .sort((a, b) => a[1] - b[1]);
+    const caught =
+      !this.safe && state.clock < state.total - HEAD_START
+        ? all.find(
+            (c) =>
+              c !== it && !c.paused && Math.abs(c.body.y - it.body.y) < LEVEL && gapBetween(c.body, it.body) < TOUCH,
+          )
+        : undefined;
+    if (caught) {
+      state.robber = caught.id;
+      this.safe = SAFE;
+    }
+    if (state.clock <= 0) Object.assign(state, { phase: 'over', clock: SHOWN });
+  }
+
+  // ---- Hide and seek ----------------------------------------------------------------------------
+
+  private hideRound(seeker: number, round: number) {
+    const { state } = this;
+    this.seen.clear();
+    Object.assign(state, {
+      ...{ phase: 'ready', clock: READY, round, robber: seeker, found: [] },
+      total: hideSeconds(state.rules) + SEEK,
+    });
+  }
+  /** Everybody seeks once. */
+  private nextSeeker() {
+    const { state } = this,
+      next = state.players.find((id) => id > state.robber);
+    if (next === undefined || state.players.length < 2) this.stop();
+    else {
+      this.hideRound(next, state.round + 1);
+      state.place = this.place();
+    }
+  }
+  private hide(dt: number, all: readonly Contender[], seekerLeft: boolean) {
+    const { state } = this;
+    if (seekerLeft) {
+      this.nextSeeker();
+      return;
+    }
+    state.clock -= dt;
+    if (state.clock > SEEK) return;
+    const seekers = all.filter((c) => seeks(state, c.id) && !c.paused),
+      hidden = all.filter((c) => !seeks(state, c.id));
+    for (const c of hidden) {
+      // A menu is no hiding place either.
+      const near = seekers.some((s) => Math.abs(s.body.y - c.body.y) < LEVEL && gapBetween(s.body, c.body) < FOUND - 3),
+        time = near ? (this.seen.get(c.id) ?? 0) + dt : 0;
+      this.seen.set(c.id, time);
+      if (time < LOOK) continue;
+      state.found = [...state.found, c.id];
+      this.hidFor(c.id, SEEK - state.clock);
+    }
+    const left = hidden.filter((c) => !state.found.includes(c.id));
+    if (left.length && state.clock > 0) return;
+    for (const c of left) this.hidFor(c.id, SEEK);
+    Object.assign(state, { phase: 'over', clock: SHOWN, result: left.length ? 'away' : 'caught' });
+  }
+  /** All rounds count together. */
+  private hidFor(id: number, seconds: number) {
+    const { state } = this,
+      before = state.list.find(([who]) => who === id)?.[1] ?? 0;
+    state.list = [...state.list.filter(([who]) => who !== id), [id, Math.round(before + seconds)]].sort(
+      (a, b) => b[1] - a[1],
+    );
   }
 
   // ---- Ball -------------------------------------------------------------------------------------
@@ -411,6 +512,9 @@ export function standings(state: MatchState, all: readonly Contender[]): number[
 export function prize(state: MatchState, me: number): number {
   const { game, robber, result, players } = state;
   if (!players.includes(me)) return 0;
+  if (game === 'tag') return state.list[0]?.[0] === me ? (players.length - 1) * BEATEN_COINS : 0;
+  // For each round: who was not found at all
+  if (game === 'hide') return result === 'away' && !seeks(state, me) ? AWAY_COINS : 0;
   if (game === 'ball') {
     const winner = ballWinner(state);
     return winner !== undefined && teamOf(players, me) === winner ? TEAM_COINS : 0;

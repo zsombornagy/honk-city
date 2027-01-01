@@ -44,6 +44,14 @@ function inTheSky(match: MatchState, me: number): Stand {
     yaw: a + Math.PI,
   };
 }
+/** All in one street. Whoever is "it" stands behind the others and looks at their backs. */
+function inTheStreet({ place, players, robber }: MatchState, me: number): Stand | undefined {
+  const edge = NETWORK.edges[place];
+  if (!edge) return undefined;
+  if (me === robber) return standOn(edge, ROW, 1, 1);
+  const slot = players.filter((id) => id !== robber).indexOf(me);
+  return standOn(edge, ROW + LEAD - rowOf(slot), 1, sideOf(slot));
+}
 /** Both teams on their own side, looking at the ball. */
 function onTheField({ players }: MatchState, me: number): Stand | undefined {
   const team = teamOf(players, me);
@@ -53,6 +61,7 @@ function onTheField({ players }: MatchState, me: number): Stand | undefined {
 export function startPlace(match: MatchState, me: number): Stand | undefined {
   if (match.game === 'paint') return inTheSky(match, me);
   if (match.game === 'ball') return onTheField(match, me);
+  if (match.game === 'tag' || match.game === 'hide') return inTheStreet(match, me);
   if (match.game === 'cops') {
     const edge = NETWORK.edges[match.place];
     if (!edge) return undefined;

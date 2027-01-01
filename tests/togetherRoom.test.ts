@@ -70,7 +70,7 @@ function computer() {
       {
         save,
         sound: silent,
-        hud: { toast: (title: string, text = '') => told.push(`${title} ${text}`) },
+        hud: { toast: (title: string, text = '') => told.push(`${title} ${text}`), curtain: () => {} },
         stage: { scene: new Group(), camera: new Group() },
         store: nothing,
       } as never,

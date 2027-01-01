@@ -2,6 +2,7 @@ import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { COURSES } from './jobs';
 import { goalOf } from './paint';
+import { hideSeconds, tagMinutes } from './tag';
 import { ballGoal, type Contender, Match, readRules } from './together';
 
 /** Seconds between two messages about a match that goes on. */
@@ -32,10 +33,7 @@ export class Referee {
     else if (
       !this.match &&
       !this.wishes.has(from) &&
-      (wish.wish === 'cops' ||
-        wish.wish === 'paint' ||
-        wish.wish === 'ball' ||
-        COURSES.some((c) => c.id === wish.course))
+      (wish.wish !== 'race' || COURSES.some((c) => c.id === wish.course))
     )
       this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
@@ -68,7 +66,9 @@ export class Referee {
     this.match = new Match(++this.count, game, players, this.place, course, cars, {
       asker,
       rules: readRules(rules),
-      goal: game === 'ball' ? ballGoal(rules) : goalOf(rules),
+      goal: { ball: ballGoal, paint: goalOf, tag: tagMinutes, hide: hideSeconds, cops: () => 0, race: () => 0 }[game](
+        rules,
+      ),
       fill: game === 'ball' && rules[1] === 1,
     });
   }

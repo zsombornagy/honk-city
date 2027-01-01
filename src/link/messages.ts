@@ -100,7 +100,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race' | 'paint' | 'ball';
+  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -118,7 +118,10 @@ export interface MatchState {
   total: number;
   /** Those who play. In `ask` those who have not said no. */
   players: number[];
+  /** In tag whoever is "it", and in hide and seek the first one who seeks. */
   robber: number;
+  /** In hide and seek: those who were found, and seek as well now. */
+  found: number[];
   /** How nearly the robber is caught, 0..1. */
   held: number;
   /** `nobody`: only the asker wanted to play. */
@@ -133,7 +136,8 @@ export interface MatchState {
    * a computer that has only come later.
    */
   cars: [number, string, number][];
-  /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. With paint it is who and hits. */
+  /** Who and seconds, the best first: those who have finished the race, or how long each robber got away. With paint it is who and hits, in tag how long
+   * everybody was "it", and in hide and seek how long nobody has found them. */
   list: number[][];
 }
 /** The ball of the stadium. Only the computer that leads the world sends it. */
@@ -171,7 +175,7 @@ export interface SplatMessage {
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'paint' | 'ball' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'stop' | 'yes' | 'no';
   course: string;
   /** Only for cops and robbers. */
   rules: readonly number[];
@@ -344,7 +348,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   },
   match: {
     id: count,
-    game: oneOf('cops', 'race', 'paint', 'ball'),
+    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -354,6 +358,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     total: seconds,
     players: once(list(count, MOST_PLAYERS)),
     robber: count,
+    found: once(list(count, MOST_PLAYERS)),
     held: share,
     result: oneOf('', 'away', 'caught', 'nobody'),
     score: row(count, count),
@@ -363,7 +368,12 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     // Who, and how many seconds
     list: once(list(full(row(count, since)), MOST_PLAYERS), first),
   },
-  wish: { wish: oneOf('cops', 'race', 'paint', 'ball', 'stop', 'yes', 'no'), course: text, rules: RULES, about: count },
+  wish: {
+    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'stop', 'yes', 'no'),
+    course: text,
+    rules: RULES,
+    about: count,
+  },
 };
 
 /**

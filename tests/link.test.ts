@@ -84,6 +84,7 @@ const match = {
   total: 0,
   players: [0, 1],
   robber: 0,
+  found: [],
   held: 0,
   result: '',
   score: [2, 1],

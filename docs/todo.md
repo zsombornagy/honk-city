@@ -120,11 +120,12 @@ For two to four players in one room. What is missing of four, the computer can p
 
 - [x] A stadium on the island: field, walls, two goals, an audience, and a road to it.
 - [x] Ball: a ball as large as a car, two goals, two teams. One against one, two against one and two against two. The first team with five goals wins. Also there for whoever plays alone.
-- [~] The computer drives for a team that has one player less, if everybody wants that.
-- [ ] Tag: whoever is "it" has to touch somebody, and then that one is. The longest time without being "it" wins. For a moment after a touch nobody can be tagged back.
-- [ ] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
-- [ ] The menu of the room gets a page for games, because there are more than fit beside each other.
-- [ ] Code review, checks, release.
+- [x] The computer drives for a team that has one player less, if everybody wants that.
+- [x] Tag: whoever is "it" has to touch somebody, and then that one is. The longest time without being "it" wins. For a moment after a touch nobody can be tagged back.
+- [x] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
+- [x] The menu of the room gets a page for games, because there are more than fit beside each other.
+- [~] Documents, news and pictures.
+- [ ] Code review, all browser tests, release.
 
 ## 2.25.0 · The tuning shop
 

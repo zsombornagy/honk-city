@@ -56,6 +56,7 @@ export class Hud {
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });
+  private readonly cover = h('div', { class: 'curtain hidden' });
   private edge = h('div', { class: 'danger' });
   private bubbles: { el: HTMLElement; time: number; follow: () => Speaker; wide: number }[] = [];
   readonly world: WorldMap;
@@ -83,7 +84,7 @@ export class Hud {
       const { bottom } = this.middle.getBoundingClientRect();
       this.toasts.style.setProperty('--below', `${Math.round(bottom)}px`);
     }).observe(this.middle);
-    ui.append(this.edge, this.fade, this.root, this.toasts);
+    ui.append(this.edge, this.cover, this.fade, this.root, this.toasts);
     this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
   }
 
@@ -240,6 +241,11 @@ export class Hud {
     this.bubbles = this.bubbles.filter((b) => b.time > 0);
   }
 
+  /** Nobody sees the world while the others hide. The words of the game stay. */
+  curtain(text: string) {
+    this.cover.classList.toggle('hidden', !text);
+    if (this.cover.textContent !== text) this.cover.textContent = text;
+  }
   async blink(middle: () => void) {
     this.fade.classList.add('on');
     await new Promise((r) => setTimeout(r, 420));

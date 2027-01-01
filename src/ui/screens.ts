@@ -21,9 +21,12 @@ import {
   ballScreen,
   codeScreen,
   copsScreen,
+  gamesScreen,
+  hideScreen,
   paintScreen,
   raceScreen,
   type TogetherView,
+  tagScreen,
   togetherScreen,
 } from './togetherScreens';
 
@@ -467,10 +470,7 @@ export class Screens {
             again,
             1,
           ),
-        race: () => this.show(raceScreen(together, again, play), again, 1),
-        cops: () => this.show(copsScreen(together, again, play), again, `.start`),
-        paint: () => this.show(paintScreen(together, again, play), again, `.start`),
-        ball: () => this.show(ballScreen(together, again, play), again, `.start`),
+        games: () => this.games(together, again, play),
         play,
       }),
       back,
@@ -488,6 +488,22 @@ export class Screens {
       if (same >= 0) this.focus = same;
       this.mark();
     };
+  }
+  private games(together: TogetherView, back: () => void, play: () => void) {
+    const again = () => this.games(together, back, play),
+      to = (screen: typeof copsScreen) => () => this.show(screen(together, again, play), again, '.start');
+    this.show(
+      gamesScreen(together, back, {
+        race: () => this.show(raceScreen(together, again, play), again, 1),
+        cops: to(copsScreen),
+        paint: to(paintScreen),
+        ball: to(ballScreen),
+        tag: to(tagScreen),
+        hide: to(hideScreen),
+      }),
+      back,
+      1,
+    );
   }
   settings(back: () => void, said = '') {
     const again = (text?: string) => this.settings(back, text);

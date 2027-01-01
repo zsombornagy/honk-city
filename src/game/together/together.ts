@@ -8,6 +8,7 @@ import { COURSES } from '../../rules/jobs';
 import { GOALS_OF_PAINT } from '../../rules/paint';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
+import { HIDE_SECONDS, TAG_MINUTES } from '../../rules/tag';
 import type { Contender } from '../../rules/together';
 import { botsIn, type CopsRules, packRules, USUAL } from '../../rules/together';
 import type { MapPin } from '../../ui/mapPins';
@@ -148,6 +149,10 @@ export class Together implements TogetherView {
       ],
       gather: (place, flying) => parts.gather(place, flying),
       ask: (question) => parts.ask(question),
+      honk: () => {
+        game.sound.horn(game.save.horn, 0.6);
+        this.honked();
+      },
       help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),
     };
     this.match = new MatchPlay(game, player, jobs, world, (plays, about) => this.reply(plays, about));
@@ -202,7 +207,9 @@ export class Together implements TogetherView {
   }
   get pins(): MapPin[] {
     return [
-      ...this.players.here.map(([, o]) => ({ x: o.x, z: o.z, icon: o.badge || (o.paused ? '⏸️' : '🙂') })),
+      ...this.players.here
+        .filter(([id]) => !this.match.hides(id))
+        .map(([, o]) => ({ x: o.x, z: o.z, icon: o.badge || (o.paused ? '⏸️' : '🙂') })),
       ...this.bots.cars.map(({ x, z, icon }) => ({ x, z, icon })),
     ].map((pin) => ({ ...pin, far: true, drives: true }));
   }
@@ -417,7 +424,7 @@ export class Together implements TogetherView {
     for (const push of world.pushes(players.leader)) this.send(push);
     this.beacon.put(this.match.badgeOf(players.me) === '🚓' && !player.ride ? player.mesh : undefined);
     this.beacon.flash(this.game.time);
-    this.match.update();
+    this.match.update(dt);
 
     if (!players.count) return;
     if (rhythm.car.due(now)) this.sendCar(now, braking);
@@ -567,6 +574,9 @@ export class Together implements TogetherView {
   goals: number = GOALS_TO_WIN[0];
   /** The computer plays as well, until there are two against two. */
   fill = true;
+  /** Minutes of tag, and seconds to hide. */
+  minutes: number = TAG_MINUTES[0];
+  hide: number = HIDE_SECONDS[0];
   /** Planes are only at the airport of Honk City. */
   readonly planes = HONK_CITY;
   start(game: GameKind, course = '') {
@@ -575,6 +585,8 @@ export class Together implements TogetherView {
       race: [],
       paint: [this.goal, 0, 0, 0],
       ball: [this.goals, Number(this.fill), 0, 0],
+      tag: [this.minutes, 0, 0, 0],
+      hide: [this.hide, 0, 0, 0],
     }[game];
     this.wish({ kind: 'wish', wish: game, course, rules, about: 0 });
   }

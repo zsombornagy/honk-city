@@ -7,7 +7,7 @@ import { PeerServer } from 'peer';
 import { chromium } from 'playwright';
 import { DRAWS_WITH, runParts, serve, unpainted } from './browser.mjs';
 
-const PARTS = ['meet', 'share', 'games', 'paint', 'ball', 'four', 'care', 'moments', 'menus'];
+const PARTS = ['meet', 'share', 'games', 'paint', 'ball', 'tag', 'four', 'care', 'moments', 'menus'];
 const [part] = process.argv.slice(2);
 if (!part) process.exit((await runParts(process.argv[1], PARTS, { atOnce: 2 })) ? 0 : 1);
 
@@ -556,6 +556,7 @@ const tests = {
       await b.ask(() => {
         const { together } = window.bench;
         together.goals = 3;
+        together.fill = false;
         together.start('ball');
       });
       await until('the question', () => a.ask(() => window.bench.asking), 5);
@@ -636,6 +637,105 @@ const tests = {
       const more = [(await a.money()) - money[0], (await b.money()) - money[1]].sort((x, y) => x - y);
       assert.deepEqual(more, [0, 25]);
       await until('no game any more', async () => !(await a.match()), 12);
+    });
+    await check('the computer fills up the teams, and both screens show the same cars', async () => {
+      const bots = (c) => c.ask(() => window.bench.game.together.bots.cars.map(({ x, z, icon }) => ({ x, z, icon })));
+      await a.ask(() => {
+        const { together } = window.bench;
+        together.fill = true;
+        together.start('ball');
+      });
+      await until('the question', () => b.ask(() => window.bench.asking), 5);
+      await answer(b);
+      await until('go', async () => (await b.match())?.phase === 'run', 14);
+      const before = await bots(a);
+      assert.deepEqual(before.map((c) => c.icon).sort(), ['🔴', '🔵'].sort());
+      // People only look on.
+      await wait(5);
+      const [there, here, at] = [await bots(a), await bots(b), await ball(b)];
+      assert.ok(
+        there.every((c, i) => apart(c, before[i]) > 3),
+        'they stand still',
+      );
+      assert.ok(
+        there.every((c, i) => apart(c, here[i]) < 3),
+        'not at the same place',
+      );
+      assert.ok(apart(at, { x: 810, z: -298 }) > 1, 'nobody has touched the ball');
+      await a.ask(() => window.bench.together.stop());
+      await until('gone', async () => !(await bots(a)).length && !(await bots(b)).length, 4);
+    });
+  },
+
+  async tag() {
+    const [a, b] = await pair(),
+      begin = async (game) => {
+        await a.ask((game) => {
+          const { together } = window.bench;
+          Object.assign(together, { minutes: 2, hide: 30 });
+          together.start(game);
+        }, game);
+        await until('the question', () => b.ask(() => window.bench.asking), 5);
+        await answer(b);
+        await until('go', async () => (await b.match())?.phase === 'run', 14);
+      },
+      id = (c) => c.ask(() => window.bench.together.inspect().me),
+      job = (c) => c.ask(() => document.querySelector('.job').textContent),
+      shown = (c) => c.ask(() => !document.querySelector('.curtain').classList.contains('hidden')),
+      beside = async (c, other, away = 2.4) => {
+        const p = await other.me();
+        await c.ask(([x, z]) => window.bench.place(x, z, 0), [p.x + away, p.z]);
+      };
+    await check('tag: a touch hands on "it", and both screens say who it is', async () => {
+      await begin('tag');
+      const me = await id(a),
+        other = await id(b);
+      assert.equal((await b.match()).robber, me);
+      assert.match(await job(a), /You are "it"/);
+      assert.match(await job(b), /Run from the/);
+      assert.equal((await b.see()).others[0].badge, '😈');
+      // It may not drive off at once.
+      await wait(3.4);
+      await beside(a, b);
+      await until('the other one is it', async () => (await a.match()).robber === other, 4);
+      await until('and knows it', async () => /You are "it"/.test(await job(b)), 2);
+      await wait(1);
+      assert.equal((await a.match()).robber, other, 'it went back at once');
+      await a.ask(() => window.bench.together.stop());
+      await until('no game', async () => !(await a.match()) && !(await b.match()), 4);
+    });
+    await check('hide and seek: whoever seeks sees nothing at first, and no pin on the map', async () => {
+      await begin('hide');
+      assert.deepEqual([await shown(a), await shown(b)], [true, false]);
+      const from = await a.me();
+      await a.ask(() => {
+        window.drive = { gas: 1 };
+      });
+      await b.ask(() => window.bench.place(window.bench.car.x + 60, window.bench.car.z + 40, 0));
+      await wait(1.2);
+      assert.ok(apart(from, await a.me()) < 1.5, 'the seeker has driven off');
+      const pins = (c) => c.ask(() => window.bench.game.together.pins.length);
+      assert.deepEqual([await pins(a), await pins(b)], [0, 1]);
+      await a.ask(() => {
+        window.drive = { handbrake: true };
+      });
+    });
+    await check('hide and seek: then the seeker looks, and finds', async () => {
+      // Nobody wants to wait for half a minute here.
+      await a.ask(() => {
+        const { state } = window.bench.game.together.referee.match;
+        state.clock -= 28;
+      });
+      await until('the curtain is gone', async () => !(await shown(a)), 6);
+      assert.match(await job(a), /1 still hidden/);
+      assert.match(await job(b), /Still hidden/);
+      await beside(a, b, 6);
+      await until('found', async () => (await a.match()).phase === 'over', 5);
+      assert.ok((await b.toasts()).some((t) => /Found!|Everybody is found/.test(t)));
+      await until('now the other one seeks', async () => (await a.match())?.robber === (await id(b)), 14);
+      await until('with a curtain', () => shown(b), 9);
+      await a.ask(() => window.bench.together.stop());
+      await until('and without when it stops', async () => !(await shown(b)), 4);
     });
   },
 

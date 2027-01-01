@@ -367,6 +367,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `backup.ts` | A file with all the progress: writing, reading, and refusing one that was changed |
 | `shop.ts` | Paint and horns of the garage |
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
+| `tag.ts` | Tag, and hide and seek: times, distances, and who seeks |
 | `balloons.ts` | Where balloons hang, and what they bring |
 | `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
 | `ballPlayer.ts` | Where a player of the computer wants to go with the ball |
