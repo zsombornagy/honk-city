@@ -129,8 +129,12 @@ export class Together implements TogetherView {
       nameOf: (id) => this.players.nameOf(id),
       stateOf: (id) => {
         const o = this.players.get(id);
-        return o?.here ? { x: o.x, z: o.z, paused: o.paused } : undefined;
+        return o?.here ? { x: o.x, y: o.y, z: o.z, paused: o.paused } : undefined;
       },
+      police: () => [
+        ...this.players.here.filter(([, o]) => o.badge === '🚓').map(([, o]) => o),
+        ...parts.police.police.cars.filter((c) => c.visible),
+      ],
       gather: (place) => parts.gather(place),
       ask: (question) => parts.ask(question),
       help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),

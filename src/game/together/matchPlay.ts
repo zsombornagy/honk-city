@@ -15,6 +15,7 @@ import {
 } from '../../rules/together';
 import type { Point, Stand } from '../../world/plan';
 import type { GameContext } from '../context';
+import { warn } from '../danger';
 import type { Destination, JobDirector } from '../jobDirector';
 import type { PlayerCar } from '../playerCar';
 import { startPlace } from './startPlaces';
@@ -25,7 +26,9 @@ export interface MatchWorld {
   /** Everybody, also this player. */
   readonly contenders: Contender[];
   nameOf(id: number): string;
-  stateOf(id: number): (Point & Pick<CarState, 'paused'>) | undefined;
+  stateOf(id: number): (Point & { y: number } & Pick<CarState, 'paused'>) | undefined;
+  /** Every police car that is after this player, also those of the computer. */
+  police(): Point[];
   /** Out of every menu, job, plane and chase, and to this place. */
   gather(place: Stand): void;
   /** Shows a question with two answers, or takes it away when it is too late for one. */
@@ -285,8 +288,9 @@ export class MatchPlay {
     this.game.hud.showJob(
       `🦝 Get away! ${clockText(Math.ceil(clock))}`,
       held > 0.1 ? 'They have you! Drive!' : 'Stay away from everybody with a blue light.',
-      { time: clock / total, care: 1 - held, icon: '👮' },
+      { time: clock / total },
     );
+    warn(this.game, this.player.physics, held, this.world.police());
   }
   private showChase({ clock, total, held, robber }: MatchState) {
     const { jobs, target, world, player } = this,
@@ -299,7 +303,9 @@ export class MatchPlay {
     this.game.hud.showJob(
       `🚓 Catch the ${this.robberName}! ${clockText(Math.ceil(clock))}`,
       at.paused ? 'It has a break. Wait for it.' : held > 0.1 ? 'Stay close!' : `${metres} m away`,
-      { time: clock / total, care: held, icon: '🦝' },
+      { time: clock / total },
     );
+    // The police see on the road how nearly they have it.
+    this.game.effects.chase.show(at, held, [], this.game.time);
   }
 }

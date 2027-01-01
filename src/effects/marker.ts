@@ -2,59 +2,33 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { patch, swap } from '../graphics/shaders';
 import type { WorldGround } from '../world/plan';
+import { GroundDisc, onTheGround } from './groundDisc';
 
 export const MARKER_RADIUS = 4.6;
 
-/** A little picture that can float over something. */
-export const emojiPicture = (emoji: string) =>
-  canvasTexture(128, 128, (c) => {
-    c.font = '96px system-ui';
+/** A little picture that can float over something, or lie on the road. */
+export const emojiPicture = (emoji: string) => {
+  const t = canvasTexture(256, 256, (c) => {
+    c.font = '192px system-ui';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(emoji, 64, 70);
+    c.fillText(emoji, 128, 140);
   });
+  t.anisotropy = 8;
+  return t;
+};
 
 /**
  * The beam hangs in the sky and does not touch the road: it is there to be seen from far away, over houses and trees. Whoever is
  * near sees only the ring.
  */
 export const BEAM = { from: 17, to: 78 };
-/** The picture floats at the lower end of the beam. Without a beam it marks something that moves, and is right above its roof. */
-export const PICTURE = { high: 13.5, low: 4.3 };
-/** Directions in which the ring asks how high the ground is. */
-const SPOKES = 24;
-/** From the middle to the edge: how far, and how strong the light is. A glow, then the ring itself. */
-const CIRCLES = [
-  [0, 0.05],
-  [0.55, 0.1],
-  [0.85, 0.34],
-  [0.86, 0.95],
-  [1, 0.95],
-] as const;
-
-/** A flat disc of light. `lay` bends it over the road. */
-function disc(): THREE.BufferGeometry {
-  const at: number[] = [],
-    colors: number[] = [],
-    faces: number[] = [];
-  CIRCLES.forEach(([out, light], c) => {
-    for (let i = 0; i < SPOKES * 2; i++) {
-      const a = (i / SPOKES) * Math.PI;
-      at.push(Math.sin(a) * out * MARKER_RADIUS, 0, Math.cos(a) * out * MARKER_RADIUS);
-      colors.push(1, 1, 1, light);
-      if (!c) continue;
-      const here = c * SPOKES * 2,
-        next = (i + 1) % (SPOKES * 2),
-        inside = here - SPOKES * 2;
-      faces.push(here + i, here + next, inside + i, here + next, inside + next, inside + i);
-    }
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
-  g.setIndex(faces);
-  return g;
-}
+/** Without a beam a ring marks something that moves, and then its picture floats right above the roof. Otherwise it is painted on the ground. */
+const OVER_THE_ROOF = 4.3;
+/** The picture in the ring, as a part of it: half as wide, and longer than wide like everything that is painted on a road, because one sees it from the side. */
+const PAINTED = { wide: 0.5, long: 0.72 };
+/** The picture turns to whoever comes, and stays as it is when they are nearer than so many metres. */
+const TURNS_FROM = 12;
 
 /** Soft at both sides, and fading into the sky at both ends. */
 const lightFade = () =>
@@ -81,11 +55,21 @@ const lightFade = () =>
     c.fillRect(0, 0, 32, 64);
   });
 
-/** A glowing ring on the road, and high above it a small picture and a thin beam of light: "stop here". */
+/** A glowing ring on the road with a picture painted in it, and high above it a thin beam of light: "stop here". */
 export class Marker {
   readonly group = new THREE.Group();
   /** The light that the ring throws on the road at night. */
   readonly glow: readonly [number, number, number];
+  readonly color: number;
+  private readonly disc = new GroundDisc(MARKER_RADIUS);
+  /** What the shader of the ring wants to know. */
+  private readonly look = {
+    fill: { value: 0 },
+    beat: { value: 0 },
+    facing: { value: new THREE.Vector2(0, 1) },
+    picture: { value: null as THREE.Texture | null },
+    painted: { value: 1 },
+  };
   private icon: THREE.Sprite;
   private ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -93,17 +77,39 @@ export class Marker {
   constructor(emoji: string, color: number) {
     const { r, g, b } = new THREE.Color(color);
     this.glow = [r * 2.6, g * 2.6, b * 2.6];
+    this.color = color;
     this.ring = new THREE.Mesh(
-      disc(),
-      new THREE.MeshBasicMaterial({
-        color,
-        vertexColors: true,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-        polygonOffsetUnits: -8,
+      this.disc.shape,
+      patch(onTheGround(color), 'ring', (shader) => {
+        Object.assign(shader.uniforms, this.look);
+        shader.vertexShader = swap(
+          swap(shader.vertexShader, '#include <common>', '#include <common>\nattribute vec2 out_;\nvarying vec2 vOut;'),
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvOut = out_;',
+        );
+        shader.fragmentShader = swap(
+          swap(
+            shader.fragmentShader,
+            '#include <common>',
+            '#include <common>\nvarying vec2 vOut;\nuniform float fill;\nuniform float beat;\nuniform vec2 facing;\nuniform sampler2D picture;\nuniform float painted;',
+          ),
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float r = length(vOut), soft = fwidth(r) + 0.004;
+          // A glow, the ring itself, and what is full already
+          float light = mix(0.05, 0.3, smoothstep(0.0, 0.86, r));
+          light = mix(light, 0.95, smoothstep(0.86 - soft, 0.86, r));
+          float full = fill * 0.87, inside = (1.0 - smoothstep(full - soft, full, r)) * step(0.001, fill);
+          light = max(light, inside * 0.62);
+          light = max(light, step(0.001, fill) * (1.0 - smoothstep(0.02, 0.02 + soft, abs(r - full))));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), inside * 0.18 + beat * smoothstep(0.86, 0.93, r) * 0.35);
+          // The picture lies on top, with its lower side to whoever comes
+          vec2 p = vec2(vOut.x * facing.y - vOut.y * facing.x, -dot(vOut, facing)) / vec2(${PAINTED.wide.toFixed(2)}, ${PAINTED.long.toFixed(2)});
+          vec4 paint = texture2D(picture, p * 0.5 + 0.5) * painted * step(max(abs(p.x), abs(p.y)), 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, paint.rgb * mix(0.65, 1.0, airDaylight), paint.a);
+          diffuseColor.a = max(light, paint.a);
+          diffuseColor.a *= 1.0 - smoothstep(1.0 - soft, 1.0, r);`,
+        );
       }),
     );
     this.ring.position.y = 0.2;
@@ -140,9 +146,11 @@ export class Marker {
         },
       ),
     );
-    const tex = emojiPicture(emoji);
-    this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    this.icon.scale.setScalar(3.4);
+    this.look.picture.value = emojiPicture(emoji);
+    this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.look.picture.value, transparent: true }));
+    this.icon.scale.setScalar(1.9);
+    this.icon.position.y = OVER_THE_ROOF;
+    this.icon.visible = false;
     this.group.add(this.ring, this.beam, this.icon);
   }
   private pictures = new Map<string, THREE.Texture>();
@@ -152,12 +160,13 @@ export class Marker {
   /** Another picture, for another kind of stop. */
   show(emoji: string, size = 1, beam = true) {
     this.beam.visible = beam;
-    this.icon.scale.setScalar(beam ? 3.4 : 1.9);
+    this.icon.visible = !beam;
+    this.look.painted.value = beam ? 1 : 0;
     this.group.scale.set(size, 1, size);
     if (emoji === this.shown) return;
     this.shown = emoji;
     if (!this.pictures.has(emoji)) this.pictures.set(emoji, emojiPicture(emoji));
-    this.icon.material.map = this.pictures.get(emoji)!;
+    this.icon.material.map = this.look.picture.value = this.pictures.get(emoji)!;
   }
   /** Lays the ring on the ground at this place: `y` is its height there, to find a bridge or a tunnel. */
   set(x: number, z: number, y: number, ground: WorldGround) {
@@ -165,26 +174,22 @@ export class Marker {
     if (this.laid && position.x === x && position.z === z && position.y === y && this.laid === scale.x) return this;
     this.laid = scale.x;
     position.set(x, y, z);
-    const points = this.ring.geometry.getAttribute('position');
-    for (let i = 0; i < SPOKES * 2; i++) {
-      const edge = (CIRCLES.length - 1) * SPOKES * 2 + i,
-        high = ground.height(x + points.getX(edge) * scale.x, z + points.getZ(edge) * scale.x, y + 1) - y,
-        // Beside a bridge there is nothing to lie on
-        rise = Math.abs(high) > MARKER_RADIUS * scale.x * 0.6 ? 0 : high;
-      CIRCLES.forEach(([out], c) => {
-        points.setY(c * SPOKES * 2 + i, rise * out);
-      });
-    }
-    points.needsUpdate = true;
+    this.disc.lay(x, z, y, ground, scale.x);
     return this;
   }
-  /** Of the picture, over the ring. */
+  /** How high the picture floats over the ring; 0 when it is painted on the ground. */
   get height() {
-    return this.icon.position.y;
+    return this.icon.visible ? this.icon.position.y : 0;
   }
-  /** `fill` is how long the car has been standing inside, 0..1. */
-  update(time: number, fill: number) {
-    this.icon.position.y = (this.beam.visible ? PICTURE.high : PICTURE.low) + Math.sin(time * 2.5) * 0.25;
-    this.ring.scale.setScalar(1 + Math.sin(time * 4) * 0.03 - fill * 0.25);
+  /** `fill` is how long the car has been inside, 0..1, and `eye` where somebody looks from. */
+  update(time: number, fill: number, eye: { x: number; z: number }) {
+    const { look, group, icon } = this,
+      dx = eye.x - group.position.x,
+      dz = eye.z - group.position.z,
+      far = Math.hypot(dx, dz);
+    icon.position.y = OVER_THE_ROOF + Math.sin(time * 2.5) * 0.25;
+    look.fill.value = fill;
+    look.beat.value = 0.5 + 0.5 * Math.sin(time * 4);
+    if (far > TURNS_FROM) look.facing.value.set(dx / far, dz / far);
   }
 }

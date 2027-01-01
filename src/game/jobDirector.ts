@@ -15,16 +15,15 @@ import {
   medalTime,
   type Stop,
 } from '../rules/jobs';
+import { RingStay, SLOW } from '../rules/ringStay';
 import { AIRPORT, BOARDING, directionOf, HONK_CITY, land, MAP_NAME, type Point, RAILWAY } from '../world/plan';
 import { duckMesh } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
 import type { PlayerCar } from './playerCar';
 
-/** Slower than this counts as standing, m/s. */
-const STANDING = 1.2;
-/** Seconds to stand in a ring. */
-const STOP_SECONDS = 0.6;
+/** Seconds in a ring until something happens. Long enough to see it fill up. */
+const STOP_SECONDS = 0.9;
 /** Seconds of water until a fire is out. */
 const HOSE_SECONDS = 2.6;
 /** How close to drive to something without stopping. */
@@ -74,8 +73,6 @@ export class JobDirector {
   destination?: Destination;
   /** No rings: in a chase against the clock nobody may hide in the garage or behind a siren, and in a plane there are none. */
   closed = false;
-  /** Seconds the car has been standing in a ring. */
-  standing = 0;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
   distance: () => number = () => 0;
   /** Somebody drove into the ring of the airport, or into that of a railway station. */
@@ -178,7 +175,7 @@ export class JobDirector {
     return this.closed && this.destination?.marker ? undefined : this.destination;
   }
 
-  private near(p: Point & { y?: number }, radius = MARKER_RADIUS - 0.4, floor = 6) {
+  private near(p: Point & { y?: number }, radius = MARKER_RADIUS + 0.6, floor = 6) {
     const c = this.player.physics;
     // Not from the hill above when it is in a tunnel
     return Math.hypot(p.x - c.x, p.z - c.z) < radius && (p.y === undefined || Math.abs(p.y - c.y) < floor);
@@ -208,31 +205,31 @@ export class JobDirector {
 
   /** `begins`: a job can begin here now. Not behind a menu, because the car happens to stand in a ring. */
   update(dt: number, speed: number, begins = true) {
-    const { hud, save } = this.game,
-      standing = speed < STANDING;
-    const start = this.waitAtStartPoint(dt, standing, begins);
-    if (start === 'started') return;
-    let inRing = start === 'waiting',
-      spraying = false;
-    const job = this.current;
+    const { hud, save, effects } = this.game,
+      job = this.current,
+      start = this.ringOfAStart(begins),
+      stops = job && job.stop.task !== 'through' && job.stop.task !== 'ram',
+      here = stops && this.stay.holds(job.stop, this.metresTo(job.stop.spot), MARKER_RADIUS) ? job.stop : start,
+      hosing = here === job?.stop && job?.stop.task === 'hose',
+      before = this.filled;
+    this.needed = hosing ? HOSE_SECONDS : STOP_SECONDS;
+    this.filling = !here ? undefined : here === start ? start.marker : this.target;
+    const full = this.stay.update(dt, here, speed, this.needed);
+    // A little scale, up to the moment when it is full
+    if (here && Math.floor(this.filled * 4) > Math.floor(before * 4)) this.game.sound.fills(this.filled);
+    if (full && here === start) {
+      this.begin(start!);
+      return;
+    }
     if (job) {
       job.update(dt);
-      const { task, spot } = job.stop,
-        { fire } = this.game.effects;
+      const { task, spot } = job.stop;
       if (task === 'through') {
         if (this.near(spot, job.definition.gateRadius ?? GATE_RADIUS)) this.arrive(job);
-      } else if (task !== 'ram' && this.near(spot)) {
-        inRing = true;
-        if (standing) this.standing += dt;
-        if (task === 'hose') {
-          spraying = this.standing > 0.3;
-          fire.power = clamp(1.1 - this.standing / HOSE_SECONDS, 0.05, 1);
-        }
-        if (this.standing > (task === 'hose' ? HOSE_SECONDS : STOP_SECONDS)) {
-          this.standing = 0;
-          this.arrive(job);
-        }
-      } else if (task === 'hose') fire.power = 1;
+      } else if (full) {
+        this.pop(this.target);
+        this.arrive(job);
+      } else if (task === 'hose') effects.fire.power = clamp(1.1 - this.filled, 0.05, 1);
       if (this.current) this.showProgress(job);
       this.chat(job, dt);
     } else if (this.destination?.pin && this.near(this.destination, PIN_REACHED, 4)) {
@@ -253,33 +250,47 @@ export class JobDirector {
         hud.showJob('Free driving', `${goal.icon} ${goal.title}  (${Math.min(n, max)}/${max})`);
       } else hud.showJob('Free driving', `🏆 You did everything! You rule ${MAP_NAME}.`);
     }
-    this.useHose(spraying, dt);
-    if (!inRing) this.standing = 0;
+    this.useHose(hosing && this.standing > 0.3 && speed < SLOW, dt);
   }
-  /** Rings of jobs are only there without a job; the garage is always open. */
-  private waitAtStartPoint(dt: number, standing: boolean, begins: boolean): 'started' | 'waiting' | undefined {
-    let result: 'waiting' | undefined;
+  /** Seconds in a ring that count, and how full it is, 0..1. */
+  get standing() {
+    return this.stay.seconds;
+  }
+  private get filled() {
+    return Math.min(1, this.stay.seconds / this.needed);
+  }
+  private readonly stay = new RingStay();
+  private needed = STOP_SECONDS;
+  /** The ring that fills up now. */
+  private filling?: Marker;
+  /** Metres to the middle of a ring. Endless from the hill above when that is in a tunnel. */
+  private metresTo(p: Point & { y?: number }) {
+    const c = this.player.physics;
+    return p.y !== undefined && Math.abs(p.y - c.y) > 6 ? Infinity : Math.hypot(p.x - c.x, p.z - c.z);
+  }
+  /** Where something could begin now. Rings of jobs are only there without a job; the garage is always open. */
+  private ringOfAStart(begins: boolean): StartPoint | undefined {
+    let here: StartPoint | undefined;
     for (const p of this.startPoints) {
       p.marker.group.visible = !this.closed && (!this.current || !(p.job || p.board));
-      if (!this.near(p)) {
-        p.armed = true;
-        continue;
-      }
+      if (!this.stay.holds(p, this.metresTo(p), MARKER_RADIUS)) p.armed = true;
       // Whoever is caught in a ring did not come for the job.
-      if (this.closed) p.armed = false;
-      if (!p.armed || !p.marker.group.visible || !begins) continue;
-      result = 'waiting';
-      if (standing) this.standing += dt;
-      if (this.standing <= STOP_SECONDS) continue;
-      p.armed = false;
-      this.standing = 0;
-      if (this.destination === p) this.destination = undefined;
-      if (p.job) this.start(p.job);
-      else if (p.board) p.board();
-      else this.onGarage();
-      return 'started';
+      else if (this.closed) p.armed = false;
+      else if (p.armed && begins && p.marker.group.visible) here = p;
     }
-    return result;
+    return here;
+  }
+  private begin(p: StartPoint) {
+    p.armed = false;
+    if (this.destination === p) this.destination = undefined;
+    this.pop(p.marker);
+    if (p.job) this.start(p.job);
+    else if (p.board) p.board();
+    else this.onGarage();
+  }
+  /** The ring is full: a wave of its light runs outwards. */
+  private pop({ group, color }: Marker) {
+    this.game.effects.wave.start(group.position, MARKER_RADIUS * group.scale.x, color);
   }
   private useHose(spraying: boolean, dt: number) {
     const {
@@ -304,9 +315,9 @@ export class JobDirector {
       this.duck.rotation.y = time * 1.4;
       this.duck.position.y = this.duckFloor + Math.abs(Math.sin(time * 5)) * 0.5;
     }
-    const fill = Math.min(1, this.standing);
-    for (const p of this.startPoints) p.marker.update(time, fill);
-    this.target.update(time, fill);
+    const eye = this.game.stage.camera.position;
+    for (const m of [...this.startPoints.map((p) => p.marker), this.target])
+      m.update(time, m === this.filling ? this.filled : 0, eye);
     this.passengers.update(dt, time, this.player.physics);
   }
   /** The ring at the next stop. It follows a stop that moves. */

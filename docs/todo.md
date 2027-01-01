@@ -4,18 +4,6 @@ What was noticed while playing, and what an outside look at all pictures found, 
 release; the numbers of later ones are a plan and may change. `[x]` is done, `[~]` is being worked on, `[ ]` waits. What is released
 tells about itself in the news, and its group goes away here some versions later. Ideas without a date are in [future-plans.md](future-plans.md).
 
-## 2.17.2 · Cars and cameras (released)
-
-- [x] The view from the bonnet is calm on a flat road.
-- [x] The camera on the bonnet tilts with the car, also in the air.
-- [x] The light of the headlights goes where the nose of the car points, also up and down.
-- [x] The speedometer shows how fast the wheels turn, not how fast the car flies.
-- [x] After a jump into the next hill the car does not hop on and on: a landing takes speed, and a slope gives none for free.
-- [x] Nothing blocks the view on the left in any car. One sees the road over Flaming Fred’s engine.
-- [x] A tree falls over and does not fly away. The car gets a little damage and is a bit slower, but does not stop.
-- [x] Bricks fly when a car hits them, and do not only fall down.
-- [x] Code review, checks, release.
-
 ## 2.17.3 · Cops and robbers your way (released)
 
 - [x] Whoever starts a game chooses how it goes: how long it lasts, the head start of the robber, and other settings.
@@ -38,14 +26,15 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.19.0 · Rings, and the chase on the ground
 
-- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
-  with the same browser engine; waits for an answer from the Mac.)
-- [ ] The rings where a job begins are easy to stay in, fill up in a way that one sees and feels, and forgive a small mistake.
-- [ ] The picture of a job is printed on the ground in its ring, and does not float at the beam.
-- [ ] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.
+- [x] The rings where a job begins are easy to stay in, fill up in a way that one sees and feels, and forgive a small mistake.
+- [x] The picture of a job is printed on the ground in its ring, and does not float at the beam.
+- [x] How close the police are, and that they will have you soon, is seen on the ground around the cars and not on a second bar.
+- [~] Code review, checks, release.
 
 ## 2.20.0 · A very long highway, and cars for it
 
+- [ ] Late engine sound in Safari on a Mac: the car already moves, and the sound of the engine comes some time after it. (Not to be seen in a test
+  with the same browser engine; waits for an answer from the Mac.)
 - [ ] A new part of the map with a road where one can drive very fast for a long time.
 - [ ] New cars that are much faster: some reach 300 km/h with a long run-up on the highway.
 - [ ] At 300 km/h everything still works: walls, loose things, traffic, the camera, and the land that is laid while driving.

@@ -284,7 +284,7 @@ drives out earlier gets the rest next time: painting would make the driving stut
 Arrows on the lane (`src/world/plan/trail.ts` says where, `src/effects/roadArrows.ts` draws them), and rings on the ground. The beam of
 light over a ring hangs in the sky: it begins 17 m over the road and ends at 78 m. It is there to find the ring from far away. Whoever is near sees
 the ring itself, and a beam down to the road would only stand in the picture.
-Something that moves, like the thief, has no beam, and its sign is right over its roof.
+Something that moves, like the thief, has no beam, and its sign is right over its roof. All other pictures are painted in the ring, see [51](#51-what-belongs-to-the-road-is-drawn-on-the-road).
 **Why.** A big arrow in front of the sky and walls of coloured light around each ring hid the best part of the picture. On the
 road the arrows say more: in which lane, how far to the corner, and where to turn around.
 **How.** They are nailed to the road. `Guide` is the right lane as a line, and where an arrow lies depends only on its distance from the
@@ -428,3 +428,11 @@ tuned again until a robot was caught as often as before.
 **Instead of** a bed that is really shallow. It would look like a puddle from the bank, and all heights of the land would change, with every tree and stone beside the river.
 **Not** the lake and the sea: they would be parking places without an end, and the police boat would have nothing to do.
 **Costs.** Police and thief get through as well. Somebody who stands in the river and looks down sees no gravel, only dark water.
+
+## 51. What belongs to the road is drawn on the road
+
+The picture of a job is painted in its ring, a ring fills up where the car stands, and a chase tightens a circle around the car (`GroundDisc` in `src/effects/groundDisc.ts`).
+**Why.** Pictures that floated under the beam stood in front of the sky and belonged to nothing. The ring shrank a little while one waited and never got anywhere. And the second green bar
+of a chase was a riddle: it went up and down, and nobody knew what it was about. Whoever drives looks at the road, so that is where it has to be told.
+**Instead of** more words in the box at the top. Nobody reads with three police cars behind them.
+**Costs.** From far away one sees which job it is only on the map; the beam only says that there is something. From the driver's seat the road around the car is out of sight, hence the red edge.

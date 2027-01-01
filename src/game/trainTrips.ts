@@ -247,7 +247,7 @@ export class TrainTrips implements Trips {
     }
     const middle = train.coaches[1];
     this.people.update(dt, game.time, middle);
-    this.mark.update(game.time, this.standing / STANDS);
+    this.mark.update(game.time, this.standing / STANDS, game.stage.camera.position);
     world.crossings.update(
       dt,
       game.time,

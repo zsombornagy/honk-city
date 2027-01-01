@@ -644,8 +644,8 @@ assert(['left', 'right', 'front'].every((s) => details.brokenGlass.includes(s)))
 assert(details.creeps < 0.5);
 assert(details.pickup[0] > 0 && details.pickup[1] > 0.02 && details.monster[0] > 0 && details.monster[1] < 0.01);
 assert(details.backwards[0] < -2 && details.backwards[1] > 0.3);
-// The sign of the thief is right over the roof of a car, all others are up in the sky.
-assert(details.signs[0] < 5 && details.signs[1] > 12, 'height of the signs');
+// The sign of the thief is right over the roof of a car, all others are painted on the road.
+assert(details.signs[0] > 3 && details.signs[0] < 5 && details.signs[1] === 0, 'height of the signs');
 assert(details.pieces > 0 && details.farAway === 0);
 assert(details.left === 0 || details.others > 0, 'the pieces are gone when the car is');
 

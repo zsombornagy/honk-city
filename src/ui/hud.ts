@@ -53,6 +53,7 @@ export class Hud {
   private dash = h('canvas', { width: 428, height: 380 });
   private toasts = h('div', { class: 'toasts' });
   private fade = h('div', { class: 'fade' });
+  private edge = h('div', { class: 'danger' });
   private bubbles: { el: HTMLElement; time: number; follow: () => Speaker; wide: number }[] = [];
   readonly world: WorldMap;
   /** Dots for each metre on the round map. */
@@ -79,7 +80,7 @@ export class Hud {
       const { bottom } = this.middle.getBoundingClientRect();
       this.toasts.style.setProperty('--below', `${Math.round(bottom)}px`);
     }).observe(this.middle);
-    ui.append(this.fade, this.root, this.toasts);
+    ui.append(this.edge, this.fade, this.root, this.toasts);
     this.world = new WorldMap(HONK_CITY ? this.drawPaper(layout) : undefined);
   }
 
@@ -163,10 +164,15 @@ export class Hud {
     if (this.fixButton.textContent !== text) this.fixButton.textContent = text;
   }
 
+  /** Red light at the edge of the screen, 0..1: from inside one does not see the road around the car. */
+  danger(part: number) {
+    const light = part < 0.02 ? '' : (Math.min(1, part) * 0.9).toFixed(2);
+    if (this.edge.style.opacity !== light) this.edge.style.opacity = light;
+  }
   hideJob() {
     this.job.classList.add('hidden');
   }
-  showJob(title: string, text: string, bars?: { time: number; care: number; icon?: string }) {
+  showJob(title: string, text: string, bars?: { time: number; care?: number; icon?: string }) {
     this.job.classList.remove('hidden');
     if (this.jobTitle.textContent !== title) this.jobTitle.textContent = title;
     if (this.jobText.textContent !== text) this.jobText.textContent = text;
@@ -176,8 +182,9 @@ export class Hud {
     this.careBar.parentElement!.classList.toggle('hidden', !bars.icon);
     this.timeFill.style.width = `${bars.time * 100}%`;
     this.timeBar.classList.toggle('low', bars.time < 0.25);
-    this.careFill.style.width = `${bars.care * 100}%`;
-    this.careBar.classList.toggle('low', bars.care < 0.5);
+    const { care = 1 } = bars;
+    this.careFill.style.width = `${care * 100}%`;
+    this.careBar.classList.toggle('low', care < 0.5);
   }
 
   toast(text: string, small = '', big = false, seconds = 3.2) {

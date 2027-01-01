@@ -13,7 +13,7 @@ A job has three parts, in three places:
 ```mermaid
 stateDiagram-v2
   [*] --> Waiting: no job
-  Waiting --> Driving: stand in a ring for 0.6 s<br>start(definition)
+  Waiting --> Driving: stop in a ring until it is full, 0.9 s<br>start(definition)
   Driving --> Driving: arrive() at a stop<br>pay, comment, next stop
   Driving --> Finished: arrive() at the last stop
   Driving --> Cancelled: menu, or the thief got away
@@ -29,10 +29,14 @@ The director never asks "is this the pizza job?". It asks for properties: `fragi
 
 | Task | Arrived when | Used by |
 |---|---|---|
-| `deliver`, `pickup`, `dropoff` | The car stands in the ring | Pizza, taxi, school bus, ambulance, ducks, post, eggs, hikers |
+| `deliver`, `pickup`, `dropoff` | The ring is full | Pizza, taxi, school bus, ambulance, ducks, post, eggs, hikers |
 | `hose` | It stands long enough for the fire to go out | Fire brigade |
 | `through` | It drives through | Races |
 | `ram` | It bumps into the car that is the stop | Thief |
+
+**A ring forgives** (`src/rules/ringStay.ts`). It fills up for everybody who is slower than 2.5 m/s and not more than 0.6 m outside of what one sees; whoever has been in it may roll 2.6 m
+too far. Outside it drains slowly and does not begin again from nothing. It fills from the middle to its edge, with a small scale of tones, and when it is full a wave of light runs outwards
+(`src/effects/wave.ts`).
 
 ### Clock, care and pay
 
@@ -129,6 +133,9 @@ stateDiagram-v2
 - The numbers come from a robot that follows the roads and never dodges (`tests/huntRobot.test.ts`). In three minutes it is nearly always caught with a Bean, and in less than half of the
   tries with the Red Rocket. In version 2.8 it won most of them, and players said it was too easy. Out of a
   ring of three police cars it gets away in about half of the tries, with full gas. Somebody who turns off the road does better.
+
+**How close it is** is shown on the road around the car (`warn` in `src/game/danger.ts`, `src/effects/chaseRing.ts`): a red circle gets tighter until it touches the car, and marks
+point to the police cars, broader the closer they are. From inside one does not see that piece of road, so there the edge of the screen gets red as well.
 
 ### The thief
 

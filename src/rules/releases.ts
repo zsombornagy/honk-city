@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.19.0',
+    date: '2027-01-01',
+    title: 'Circles on the road',
+    news: [
+      {
+        icon: '⭕',
+        text: 'Rings fill up while you wait, and burst when they are full. Rolling a bit too far is fine.',
+      },
+      { icon: '🍕', text: 'The picture of a job is painted on the road, right in its ring.' },
+      { icon: '🚨', text: 'In a chase a red circle gets tighter around your car. When it touches you, they have you!' },
+      { icon: '👮', text: 'Red marks on the road show where the police come from.' },
+    ],
+  },
+  {
     version: '2.18.1',
     date: '2027-01-01',
     title: 'Through the river',

@@ -969,6 +969,8 @@ export class Game implements GameContext {
     this.props.show(stage.camera.position);
     this.surprises.hideouts.show(stage.camera.position);
     this.effects.update(dt, time);
+    // The chase is over.
+    if (!this.effects.chase.mesh.visible) this.hud.danger(0);
     const { position: eye } = stage.camera,
       floor = this.ground.height(eye.x, eye.z, eye.y),
       over = land.roads.overAt(c.x, c.z);

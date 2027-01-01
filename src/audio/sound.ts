@@ -330,6 +330,10 @@ export class Sound {
   tick() {
     this.tone('square', 900, 900, 0.05, 0.06);
   }
+  /** A ring fills up: higher the fuller it is. */
+  fills(part: number) {
+    this.tone('sine', 420 + part * 420, 440 + part * 440, 0.09, 0.1);
+  }
   coin(n = 0) {
     if (!this.play('coin', 0.45, 0.95 + n * 0.03)) {
       this.tone('triangle', 880 + n * 90, 880 + n * 90, 0.07, 0.25);

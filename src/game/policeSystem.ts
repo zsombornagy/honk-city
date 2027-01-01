@@ -5,6 +5,7 @@ import type { JobDefinition } from '../rules/jobs';
 import type { Driver } from '../world/driver';
 import type { MovingBody } from '../world/motion';
 import type { GameContext } from './context';
+import { warn } from './danger';
 import type { PlayerCar } from './playerCar';
 import { type Hunt, Police } from './pursuit/police';
 
@@ -114,7 +115,13 @@ export class PoliceSystem {
           : nearest > 500
             ? 'Nobody to be seen …'
             : `+${huntReward(total / 60)} coins if they do not stop you`,
-      { time: left / total, care: 1 - Math.max(caught, found), icon: '👮' },
+      { time: left / total },
+    );
+    warn(
+      this.game,
+      this.player.physics,
+      Math.max(caught, found),
+      this.police.cars.filter((c) => c.visible),
     );
   }
   private win({ total }: Hunt) {

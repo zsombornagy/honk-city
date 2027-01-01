@@ -313,9 +313,12 @@ What flies, burns and glows.
 | `hose.ts` | Water from the fire engine |
 | `houseFire.ts` | A house on fire |
 | `index.ts` | All effects in one object |
-| `marker.ts` | The glowing ring where one has to stop, with its picture and its beam of light high in the sky |
+| `marker.ts` | The glowing ring where one has to stop: it fills up, its picture is painted in it, and its beam of light is high in the sky |
 | `puffs.ts` | Smoke, steam and dust |
 | `spray.ts` | Drops from wheels in a river |
+| `groundDisc.ts` | A disc that bends over the road: what all circles on the ground are drawn on |
+| `wave.ts` | The light that runs outwards when a ring is full |
+| `chaseRing.ts` | The circle that gets tighter around a car that is chased, and marks towards the police |
 | `roadArrows.ts` | The arrows on the road that show the way |
 | `shapes.ts` | The star |
 
@@ -340,6 +343,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 |---|---|
 | `goals.ts` | Goals and their rewards |
 | `hunt.ts` | The police chase from the menu: how long, and what it pays |
+| `ringStay.ts` | How long somebody has been in a ring, and what is forgiven |
 | `maps.ts` | Keeps map files in the browser, and remembers which one is played |
 | `referee.ts` | Starts, stops and leads the games of a room, on the computer of the referee |
 | `releases.ts` | Every version, in words for players |
@@ -415,6 +419,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
+| `danger.ts` | Shows somebody who is chased how near the end is |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
 | `planeTrips.ts` | Getting into the plane and out of it, and what one is told in the air |
 | `rides.ts` | Everything that is driven instead of a car, in one object |
