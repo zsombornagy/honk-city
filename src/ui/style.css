@@ -545,9 +545,13 @@ button {
   z-index: 2;
   background: var(--paper);
 }
+/* The space above is a part of the heading, or the list would be seen moving through it. */
+.panel:has(> .row:first-child) {
+  padding-top: 0;
+}
 .panel > .row:first-child {
-  margin: -16px -30px 0;
-  padding: 10px 30px 8px;
+  margin: 0 -30px;
+  padding: 20px 30px 8px;
 }
 :is(.panel, .places) > .row:first-child .btn {
   flex: none;
@@ -1081,7 +1085,7 @@ body:not(:has(.is-touch)) .for-touch {
 @media (orientation: portrait) and (max-width: 760px) and (min-height: 700px) {
   /* Above the horn */
   .is-touch .inside .map {
-    bottom: 334px;
+    bottom: calc(258px + min(84px, 21vw));
     width: 84px;
     height: 84px;
   }

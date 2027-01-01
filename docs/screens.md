@@ -392,6 +392,13 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/drive_job_stop_computer.webp"><img src="screens/drive_job_stop_computer.webp" alt="The first one is delivered, and somebody says thank you" width="520"></a> | <a href="screens/drive_job_stop_phone.webp"><img src="screens/drive_job_stop_phone.webp" alt="The first one is delivered, and somebody says thank you" width="400"></a> | <a href="screens/drive_job_stop_upright.webp"><img src="screens/drive_job_stop_upright.webp" alt="The first one is delivered, and somebody says thank you" width="150"></a> |
 | `drive_job_stop_computer` | `drive_job_stop_phone` | `drive_job_stop_upright` |
 
+### The last one is delivered: one message says what there was for all of it
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/drive_job_done_computer.webp"><img src="screens/drive_job_done_computer.webp" alt="The last one is delivered: one message says what there was for all of it" width="520"></a> | <a href="screens/drive_job_done_phone.webp"><img src="screens/drive_job_done_phone.webp" alt="The last one is delivered: one message says what there was for all of it" width="400"></a> | <a href="screens/drive_job_done_upright.webp"><img src="screens/drive_job_done_upright.webp" alt="The last one is delivered: one message says what there was for all of it" width="150"></a> |
+| `drive_job_done_computer` | `drive_job_done_phone` | `drive_job_done_upright` |
+
 ### A race
 
 | Computer | Phone | Phone, held upright |

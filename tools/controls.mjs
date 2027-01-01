@@ -1111,6 +1111,11 @@ await check('on phones the chosen time of a chase, the room and the coins are in
     panel.scrollTop = panel.scrollHeight;
   });
   assert(await inSight('.panel h2'), 'the coins in the garage');
+  const above = await p.evaluate(() => {
+    const { left, right, top } = document.querySelector('.panel').getBoundingClientRect();
+    return document.elementFromPoint((left + right) / 2, top + 8).className;
+  });
+  assert.equal(above, 'row', 'nothing moves above the heading');
   await phone.close();
 });
 

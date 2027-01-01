@@ -97,6 +97,7 @@ cannot reach, add it there first and see it fail.
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
 | `togetherRoom.test.ts` | The real `Together` as the referee, without pictures: friends join, finish, leave, wish, get stuck, all in any order between two looks. Results are right, no coin is lost, no name stands for two |
+| `menuWords.test.ts` | Distances keep their unit, and buttons of two devices with the same number say whose they are |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,
