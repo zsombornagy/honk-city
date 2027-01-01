@@ -139,7 +139,8 @@ describe('people with something to do', () => {
         seen.set(p.does, (seen.get(p.does) ?? 0) + DT);
         const before = was.get(p);
         if (before && ['talk', 'look', 'phone'].includes(before) && p.does === 'walk') wentOn++;
-        was.set(p, p.does);
+        // Between the two they stand for a moment.
+        if (p.does !== 'stand') was.set(p, p.does);
         // Two who talk look at each other.
         if (p.does === 'talk' && p.friend?.does === 'talk') {
           const turn = Math.cos(p.mesh.rotation.y - Math.atan2(p.friend.x - p.x, p.friend.z - p.z));
