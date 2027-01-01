@@ -1,5 +1,6 @@
 import { lerp } from '../../../core/math';
 import { Chart } from '../chart';
+import { shore } from '../grid';
 import { type Dot, nearestOn, through } from './curve';
 import { AIRPORT, CANYON, COAST, LAKE, MESAS, PEAKS, RIVER, STADIUM, TOWNS } from './drawing';
 import { hills, ridges, rough, smoothstep } from './noise';
@@ -184,16 +185,47 @@ export function freshWater(x: number, z: number): number | undefined {
   const r = river(x, z);
   return r && r.d < RIVER.width + 3 ? r.level : undefined;
 }
-/** So many metres from the shore one can still stand: wide enough to play in, and too narrow to do without the bridges. */
+/** Wheels find firm gravel so many metres below the water of a river and near every shore. What one sees of the bed is deeper and in the dark. */
+export const GRAVEL = 0.55;
+/** So many metres from the shore the water is shallow: wide enough to play in. */
 export const SHALLOWS = 28;
-/** Height of the water that one can drive through: a river everywhere, a lake and the sea near their shore. Further out it is deep. */
+/** Deeper than this, in metres, there is no ground for anybody, not even for the highest car. */
+export const DEEPEST = 3.2;
+/** So much deeper for each metre, in the open sea. */
+const GENTLE = 0.024;
+/**
+ * How deep the firm ground is, `out` metres from the shore. Beyond the shallows it goes down bit by bit, for a long way. `wide` is the whole width of the water there: in the middle
+ * it is too deep for everybody, or nobody would need the bridges.
+ */
+export function depthAt(out: number, wide = Infinity): number {
+  const middle = Math.max(4, wide / 2 - SHALLOWS - 8),
+    slope = Math.max(GENTLE, (DEEPEST - GRAVEL) / middle);
+  return GRAVEL + Math.max(0, out - SHALLOWS) * slope;
+}
+/** How deep the firm ground of the sea is. What counts is the nearest shore, that of the island or that of Honk City. `c` is how far the coast of the island is, if that is known. */
+export function seaDepth(x: number, z: number, c = coast(x, z)): number {
+  const city = shore(x, z);
+  return depthAt(Math.max(0, Math.min(city, -c)), city - c);
+}
+/** Its shore winds, so its middle is nearer than half of its width. */
+const lakeDepth = (lake: number) => depthAt(-lake, LAKE.size[1] * 1.7);
+/** How deep wheels sink here, where there is water that one can drive through. */
+export function bedDepth(x: number, z: number): number {
+  const lake = toLake(x, z);
+  if (lake < 4) return lakeDepth(lake);
+  const r = river(x, z),
+    c = coast(x, z);
+  if (r && r.d < RIVER.width + 3 && c > -SHALLOWS) return GRAVEL;
+  return seaDepth(x, z, c);
+}
+/** Height of the water that one can drive through: a river everywhere, a lake and the sea until they are too deep for every car. */
 export function ford(x: number, z: number): number | undefined {
   const lake = toLake(x, z);
-  if (lake < 4) return lake > -SHALLOWS ? LAKE.level : undefined;
+  if (lake < 4) return lakeDepth(lake) < DEEPEST ? LAKE.level : undefined;
   const c = coast(x, z);
   // Also where a river flows into the sea
-  if (c <= -SHALLOWS) return undefined;
+  if (seaDepth(x, z, c) >= DEEPEST) return undefined;
   const r = river(x, z);
-  if (r && r.d < RIVER.width + 3) return r.level;
+  if (r && r.d < RIVER.width + 3 && c > -SHALLOWS) return r.level;
   return c < 8 ? SEA : undefined;
 }

@@ -8,6 +8,8 @@ export interface Ground {
   /** `y` is where the wheel is now, for places with two levels. */
   height(x: number, z: number, y?: number): number;
   surface(x: number, z: number, y?: number): SurfaceUnderWheel;
+  /** How deep the water is. Without it every ford is as deep as a river. */
+  depth?(x: number, z: number, y?: number): number;
   /** Slopes pull at the car here. Without it the world is flat, apart from ramps. */
   hilly?(x: number, z: number): boolean;
 }
@@ -26,6 +28,13 @@ const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
 };
 /** A river holds back all cars, also those for rough ground, and more the faster they are: so much for the square of the speed. */
 const WADES = 0.035;
+/** And so much more when it is up to the roof: then a car only crawls. With the square of the speed, so that everybody always gets away. */
+const DEEP = 1,
+  /** The water of a river, in metres. */
+  RIVER_DEEP = 0.55;
+/** In so deep water it is over the roof, in metres. High cars, those for rough ground, and stilts get further. */
+export const drownsAt = ({ smokeHeight, offroad, lift = 0 }: CarSpec) =>
+  Math.min(3.1, smokeHeight + 0.65 + (offroad ? 0.35 : 0) + Math.max(0, lift) * 2.5);
 /** What the air takes, for the square of the speed. */
 const AIR = 0.0015;
 /** From this speed on, in m/s, the same turn of the wheel does less and less. At 300 km/h it would throw the car across all lanes otherwise. */
@@ -96,8 +105,9 @@ export class CarPhysics {
   slip = 0;
   /** 1 while the wheels spin because the engine is too strong for the tyres. That is smoke, and no slide. */
   spins = 0;
-  /** In a river. */
+  /** In water, and how deep it is, in metres. */
   wading = false;
+  depth = 0;
   /** Strength of the last landing, read and cleared by the game. */
   landed = 0;
   airTime = 0;
@@ -118,6 +128,10 @@ export class CarPhysics {
     return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw);
   }
 
+  /** How much of the car is under water: 0 in a river, and 1 when it is over the roof. */
+  get sunk() {
+    return clamp((this.depth - RIVER_DEEP) / (drownsAt(this.spec) - RIVER_DEEP), 0, 1);
+  }
   /** `y` is only needed below another road or in a tunnel. */
   place(x: number, z: number, yaw: number, y?: number) {
     this.x = x;
@@ -155,6 +169,7 @@ export class CarPhysics {
       const kind = this.ground.surface(this.x, this.z, this.y),
         under = UNDER_WHEEL[spec.offroad && kind !== 'ford' ? 'road' : kind];
       this.wading = kind === 'ford';
+      this.depth = this.wading ? (this.ground.depth?.(this.x, this.z, this.y) ?? RIVER_DEEP) : 0;
       const { tune } = spec,
         soft = kind !== 'road',
         // A wing presses the car onto the road, the more the faster it is.
@@ -180,7 +195,7 @@ export class CarPhysics {
         drag =
           0.25 +
           (tune ? Math.min(holds, spec.power * HOLDS_BACK) : holds) +
-          (this.wading ? WADES : AIR * (spec.air ?? 1)) * forward * forward;
+          (this.wading ? WADES + DEEP * this.sunk ** 1.5 : AIR * (spec.air ?? 1)) * forward * forward;
       const stop =
         drive.brake * 13 * (tune?.brakes ?? 1) +
         (input.handbrake ? 5 : 0) +

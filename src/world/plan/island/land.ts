@@ -1,5 +1,5 @@
 import { lerp } from '../../../core/math';
-import { ford, freshWater, HONK_CITY, inRegion, wildHeight } from '../nature';
+import { bedDepth, ford, freshWater, HONK_CITY, inRegion, wildHeight } from '../nature';
 import { onTarmac } from './airport';
 import type { RoadKind } from './drawing';
 import { smoothstep } from './noise';
@@ -23,8 +23,6 @@ const roof = (d: number) =>
   Math.max(TUNNEL_HEIGHT + 0.6, SHELL.walls + SHELL.up * Math.sqrt(Math.max(0, 1 - (d / SHELL.half) ** 2)));
 
 export type GroundKind = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water' | 'ford';
-/** Wheels find firm gravel so many metres below the water of a river. What one sees of its bed is deeper and in the dark. */
-export const GRAVEL = 0.55;
 /** Metres beside a bridge where the water is still as deep as below it. */
 const UNDER_BRIDGE = 6,
   /** So much room between the water and a bridge is enough for the highest car. */
@@ -100,7 +98,7 @@ export class Land {
   private firm(x: number, z: number): number {
     const h = this.drawn(x, z),
       river = this.shallow(x, z);
-    return river === undefined ? h : Math.max(h, river - GRAVEL);
+    return river === undefined ? h : Math.max(h, river - bedDepth(x, z));
   }
   /** Ground and roads, but neither bridges nor tunnels. */
   open(x: number, z: number): number {

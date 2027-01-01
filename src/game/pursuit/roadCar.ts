@@ -29,6 +29,8 @@ export interface ChaseContact extends Contact {
   car: RoadCar;
 }
 
+/** Metres of water in which the police turn around. */
+const TOO_DEEP = 1.1;
 /** Seconds in which nobody steers after a hard bump. */
 const DIZZY = 0.9;
 const HELPLESS: CarInput = {
@@ -302,7 +304,9 @@ export class RoadCar {
   }
   /** No wheels in the water: along the shore, if that is possible. */
   private stayOnLand(car: CarPhysics, from: Point, ground: WorldGround) {
-    const wet = (x: number, z: number) => ground.surface(x, z, car.y) === 'water';
+    // They do not follow somebody into the deep: for that the police have a boat.
+    const wet = (x: number, z: number) =>
+      ground.surface(x, z, car.y) === 'water' || (ground.depth?.(x, z, car.y) ?? 0) > TOO_DEEP;
     if (!wet(car.x, car.z)) {
       this.dry = { x: car.x, z: car.z };
       return;

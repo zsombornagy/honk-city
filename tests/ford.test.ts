@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
-import { CarPhysics } from '../src/vehicles/carPhysics';
+import { CarPhysics, drownsAt } from '../src/vehicles/carPhysics';
 import { CAR_SPECS } from '../src/vehicles/catalog';
+import { tuned } from '../src/vehicles/tuning';
 import { coast, ford, freshWater, land, makeGround, makeLayout, riverPoints, shore } from '../src/world/plan';
 import { KERB } from '../src/world/plan/grid';
-import { SEA, SHALLOWS } from '../src/world/plan/island/shape';
+import { DEEPEST, SEA, SHALLOWS, seaDepth } from '../src/world/plan/island/shape';
 
 const layout = makeLayout(),
   ground = makeGround(layout),
@@ -78,6 +79,8 @@ describe('the river', () => {
           const water = ford(x, z);
           // Where a bridge is high over the water, every car fits below it.
           if (water === undefined || land.roads.near(x, z, 3) || p.y - water > 4) continue;
+          // The last sand before the water is no water.
+          if (ground.height(x, z, low) > water - 0.3) continue;
           below++;
           expect(ground.surface(x, z, low), `${x.toFixed(0)} ${z.toFixed(0)}`).not.toBe('ford');
         }
@@ -95,31 +98,44 @@ describe('the shallows', () => {
       y: ground.height(x + dx * s, z + dz * s),
     }));
   it.each([
-    ['the lake', 96, -760, 0, -1],
-    ['the sea in the south of Honk City', 84, 296, 0, 1],
-    ['the sea at the coast of the island', 1375, 40, 1, 0],
-  ])('of %s can be driven into, and only further out it is deep', (_, x, z, dx, dz) => {
-    const way = walk(x, z, dx, dz, 110),
+    // To its middle, behind which the other shore begins
+    ['the lake', 96, -760, 0, -1, 140],
+    ['the sea in the south of Honk City', 84, 296, 0, 1, 260],
+    // Up to a small island far out
+    ['the sea at the coast of the island', 1375, 40, 1, 0, 190],
+  ])('of %s can be driven into, and only further out it is deep', (_, x, z, dx, dz, far) => {
+    const way = walk(x, z, dx, dz, far),
       wet = way.filter(({ kind }) => kind === 'ford'),
       deep = way.findIndex(({ kind }) => kind === 'water');
     // Dry, then shallow, then deep, and nothing in between
     expect(way[0].kind).not.toBe('ford');
     // At the headland in the south the coast falls away fastest. Even there is room for a car to turn.
-    expect(wet.length).toBeGreaterThan(12);
-    expect(wet.length).toBeLessThan(45);
+    expect(wet.length).toBeGreaterThan(60);
+    expect(wet.length).toBeLessThan(170);
+    // It gets deeper bit by bit, and never shallower again.
+    const depth = wet.map(({ s }) => ground.depth(x + dx * s, z + dz * s, 0));
+    expect(Math.max(...depth)).toBeGreaterThan(2);
+    for (let i = 10; i < depth.length; i++) expect(depth[i], `after ${i} m`).toBeGreaterThan(depth[i - 1] - 0.02);
     expect(way.findIndex(({ kind }) => kind === 'ford')).toBeLessThan(deep);
-    expect(way.slice(deep).every(({ kind }) => kind === 'water')).toBe(true);
+    // Further out nobody finds ground again, however high the car is.
+    for (const { s, kind } of way.slice(deep))
+      expect(kind === 'water' || ground.depth(x + dx * s, z + dz * s, 0) > 3.1, `${s} m out`).toBe(true);
     // No step that a car would fall down or bump against
     for (let i = 1; i < deep; i++) expect(Math.abs(way[i].y - way[i - 1].y), `after ${i} m`).toBeLessThan(0.45);
   });
   it('leave deep water in the narrowest strait, or nobody would need the bridges', () => {
-    let narrowest = Infinity;
+    let narrowest = Infinity,
+      crossed = 0;
     for (let x = -700; x < 700; x += 7)
       for (let z = -700; z < 700; z += 7) {
         const [city, island] = [shore(x, z), -coast(x, z)];
-        if (city > 0 && island > 0) narrowest = Math.min(narrowest, city + island);
+        if (city <= 0 || island <= 0) continue;
+        narrowest = Math.min(narrowest, city + island);
+        // In the middle of every strait it is too deep for everybody.
+        if (Math.abs(city - island) < 6 && seaDepth(x, z) < DEEPEST) crossed++;
       }
     expect(narrowest).toBeGreaterThan(2 * SHALLOWS + 10);
+    expect(crossed).toBe(0);
   });
   it('do not make a way from Honk City to the island: for that there are bridges', () => {
     for (const [x, z, dx, dz] of [
@@ -166,11 +182,11 @@ describe('the shallows', () => {
     let beyond = 0;
     for (let x = 380; x < 580; x += 4)
       for (let z = 380; z < 580; z += 4)
-        if (coast(x, z) < -SHALLOWS) {
+        if (seaDepth(x, z) >= DEEPEST) {
           beyond++;
           expect(ford(x, z), `${x} ${z}`).toBeUndefined();
         }
-    expect(beyond).toBeGreaterThan(100);
+    expect(beyond).toBeGreaterThan(30);
   });
   it('know how high their water is, for things that float and for the plane', () => {
     const lake = layout.blocks.find((b) => b.kind === 'lake')!;
@@ -202,5 +218,55 @@ describe('the shallows', () => {
       expect(ground.surface(car.x, car.z, car.y), spec.id).not.toBe('ford');
       expect(car.z, spec.id).toBeLessThan(306);
     }
+  });
+});
+
+describe('deep water', () => {
+  const SHORE = { x: 1380, z: 40 };
+  /** From the coast of the island straight out to the open sea, at full gas. Returns how far somebody gets before the water is over the roof, and how fast they are on the way. */
+  const out = (spec: (typeof CAR_SPECS)[0]) => {
+    const car = new CarPhysics(spec, ground);
+    car.place(SHORE.x, SHORE.z, Math.PI / 2);
+    const speeds: [deep: number, speed: number][] = [];
+    for (let t = 0; t < 120; t += DT) {
+      car.yaw = Math.PI / 2;
+      car.step(gas, DT);
+      if (ground.surface(car.x, car.z, car.y) === 'water' || car.depth > drownsAt(spec)) break;
+      speeds.push([car.depth, car.speed]);
+    }
+    return { far: car.x - SHORE.x, speeds, car };
+  };
+  it('can be driven into much further than the shallows, by every car', () => {
+    for (const spec of CAR_SPECS) expect(out(spec).far, spec.id).toBeGreaterThan(SHALLOWS + 30);
+  });
+  it('makes a car slower the deeper it is, until it only crawls', () => {
+    for (const spec of CAR_SPECS) {
+      const { speeds } = out(spec),
+        at = (share: number) => speeds.find(([deep]) => deep > drownsAt(spec) * share)?.[1] ?? 0,
+        [shallow, half, deep] = [speeds.filter(([d]) => d > 0.4 && d < 0.57).at(-1)![1], at(0.65), at(0.95)];
+      expect(half, spec.id).toBeLessThan(shallow * 0.75);
+      expect(deep, spec.id).toBeLessThan(half * 0.75);
+      expect(deep, spec.id).toBeLessThan(4);
+      expect(deep, spec.id).toBeGreaterThan(0.8);
+    }
+  });
+  it('lets a high car further out, and stilts help', () => {
+    const [low, truck] = ['streak', 'monster'].map((id) => CAR_SPECS.find((s) => s.id === id)!);
+    expect(out(truck).far).toBeGreaterThan(out(low).far + 20);
+    expect(out(tuned(low, { springs: 'high' })).far).toBeGreaterThan(out(low).far + 8);
+  });
+  it('lets everybody out again, from the deepest place where they can stand', () => {
+    for (const spec of CAR_SPECS)
+      for (const setup of [{}, { tyres: 'race', springs: 'low', engine: 'small' }]) {
+        const built = tuned(spec, setup),
+          { car } = out(built),
+          back = new CarPhysics(built, ground);
+        back.place(car.x - 2, car.z, -Math.PI / 2);
+        for (let t = 0; t < 90 && ground.surface(back.x, back.z, back.y) === 'ford'; t += DT) {
+          back.yaw = -Math.PI / 2;
+          back.step(gas, DT);
+        }
+        expect(ground.surface(back.x, back.z, back.y), `${spec.id} ${JSON.stringify(setup)}`).not.toBe('ford');
+      }
   });
 });

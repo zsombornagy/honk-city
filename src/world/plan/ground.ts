@@ -2,9 +2,9 @@ import { lerp } from '../../core/math';
 import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
 import { directionOf, KERB, pondEdge, shore } from './grid';
-import { GRAVEL, type GroundKind, land } from './island/land';
+import { type GroundKind, land } from './island/land';
 import { smoothstep } from './island/noise';
-import { SEA, SHALLOWS } from './island/shape';
+import { DEEPEST, GRAVEL, SEA, seaDepth } from './island/shape';
 import { blockAt } from './map';
 import { atHonkCity, freshWater, HONK_CITY } from './nature';
 import type { Layout, Ramp } from './types';
@@ -21,12 +21,10 @@ const WET = -1.5,
   /** The wet sand is drawn flat at this height, up to so many metres from the shore (`City.terrain`). Wheels must not sink into it. */
   WET_SAND = { y: -0.55, out: 5 },
   POND = KERB + 0.12;
-/** The ground beyond the beach: down to the wet sand, from its edge to firm gravel under the water, and far out steeply on. */
-function seabed(out: number): number {
+/** The ground beyond the beach: down to the wet sand, from its edge to firm gravel under the water, and then bit by bit deeper. */
+function seabed(x: number, z: number, out: number): number {
   if (out < WET_SAND.out) return lerp(KERB, WET_SAND.y, smoothstep(WET, WET_SAND.out - 1, out));
-  return (
-    lerp(WET_SAND.y, SEA - GRAVEL, smoothstep(WET_SAND.out, WET_SAND.out + 6, out)) - Math.max(0, out - SHALLOWS) * 0.3
-  );
+  return lerp(WET_SAND.y, SEA - seaDepth(x, z), smoothstep(WET_SAND.out, WET_SAND.out + 6, out));
 }
 
 /** The island of Honk City alone: how high the ground is, and what it is made of. */
@@ -47,7 +45,7 @@ export function makeCityGround(layout: Layout) {
       let h = onRoad(x, z) ? 0 : KERB;
       const out = shore(x, z),
         pond = intoPond(x, z);
-      if (out > WET) h = seabed(out);
+      if (out > WET) h = seabed(x, z, out);
       // No step at the edge, or a car would hang there
       else if (pond > 0) h = lerp(KERB, POND - GRAVEL, smoothstep(0, 3, pond));
       for (const r of layout.ramps) {
@@ -60,9 +58,9 @@ export function makeCityGround(layout: Layout) {
     surface(x: number, z: number): 'road' | 'grass' | 'water' | 'ford' {
       if (onRoad(x, z)) return 'road';
       const out = shore(x, z);
-      if (out > SHALLOWS) return 'water';
+      if (out > WET_SAND.out && seaDepth(x, z) >= DEEPEST) return 'water';
       // Beside the low end of a bridge it is deep, because no car fits below the deck. But nobody swims on the sand before that.
-      if (out > WET_SAND.out) return seabed(out) < SEA - 0.3 && land.lowBridge(x, z, SEA) ? 'water' : 'ford';
+      if (out > WET_SAND.out) return seabed(x, z, out) < SEA - 0.3 && land.lowBridge(x, z, SEA) ? 'water' : 'ford';
       if (intoPond(x, z) > 0) return 'ford';
       const kind = blockAt(x, z);
       return kind && !BLOCK_KINDS[kind].green ? 'road' : 'grass';
@@ -78,6 +76,11 @@ export function makeGround(layout: Layout) {
   const ground = groundOf(layout);
   return {
     ...ground,
+    /** How deep the water is for somebody who stands on the ground here. 0 where it is dry. */
+    depth(x: number, z: number, y?: number): number {
+      const kind = ground.surface(x, z, y);
+      return kind === 'ford' || kind === 'water' ? Math.max(0, ground.waterLevel(x, z) - ground.height(x, z, y)) : 0;
+    },
     /**
      * What a plane has below it: hills also where a tunnel goes through, a bridge only for who is above it, and water with its
      * surface instead of its bed.

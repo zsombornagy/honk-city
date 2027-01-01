@@ -1,5 +1,7 @@
 import { Color } from 'three';
 import { clamp } from '../core/math';
+import { STEAM } from '../effects/puffs';
+import { drownsAt } from '../vehicles/carPhysics';
 import { fromCity, type Point } from '../world/plan';
 import type { GameContext } from './context';
 import type { PlayerCar } from './playerCar';
@@ -44,9 +46,10 @@ export class Stunts {
   }
   /** In the sea, or in the lake; not on the wet edge of the beach. */
   private get deep() {
-    const { x, y, z } = this.player.physics,
+    const c = this.player.physics,
+      { x, y, z } = c,
       s = fromCity(x, z);
-    return this.game.ground.surface(x, z, y) === 'water' && (s > 1 || s < -20);
+    return (this.game.ground.surface(x, z, y) === 'water' || c.depth > drownsAt(c.spec)) && (s > 1 || s < -20);
   }
 
   /** Through a river: water to both sides, the more the faster. */
@@ -62,7 +65,9 @@ export class Stunts {
     if (!this.wet) sound.splash(Math.min(0.9, 0.2 + speed * 0.05));
     this.wet = true;
     // Drops for each metre, so that a slow computer shows as many as a fast one
-    this.spray += Math.min(9, dt * speed * 11);
+    // The deeper, the larger the wave that it pushes
+    this.spray += Math.min(9, dt * speed * 11 * (1 + c.sunk * 4));
+    if (c.sunk > 0.45) this.gurgle(dt);
     const fx = Math.sin(c.yaw),
       fz = Math.cos(c.yaw),
       { length, width } = c.spec;
@@ -106,6 +111,16 @@ export class Stunts {
     c.landed = 0;
     player.hopped = false;
     this.takeOff = undefined;
+  }
+  private air = 0;
+  /** Air comes up around a car that is deep in the water. */
+  private gurgle(dt: number) {
+    const c = this.player.physics;
+    this.air += dt * 9 * c.sunk;
+    for (; this.air > 1; this.air--) {
+      const a = Math.random() * 6.28;
+      this.game.effects.puffs.add(c.x + Math.sin(a) * 1.1, c.y + c.depth, c.z + Math.cos(a) * 1.5, 0.35, STEAM, 1.3);
+    }
   }
   private soap = 0;
   /** Tyres of bath soap leave bubbles behind, more of them in a slide. */

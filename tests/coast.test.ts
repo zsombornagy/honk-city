@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { directionOf, makeGround, makeLayout, type Point, shore } from '../src/world/plan';
+import { directionOf, land, makeGround, makeLayout, type Point, shore } from '../src/world/plan';
 import { HEADLANDS, ISLAND_HALF, inPond, meadowLine, pondEdge, pondLine, shoreLine } from '../src/world/plan/grid';
+
+import { SEA } from '../src/world/plan/island/shape';
 
 const layout = makeLayout(),
   ground = makeGround(layout),
@@ -22,12 +24,13 @@ describe('the coast of Honk City', () => {
     const bridge = (p: Point) => BRIDGES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 25);
     for (const p of shoreLine(-3).filter((p) => !bridge(p)))
       expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).not.toBe('water');
-    // The wet sand is drawn up to five metres out. Behind it one wades, and further out it is deep.
+    // The wet sand is drawn up to five metres out. Behind it one wades, and how far is a matter of the car.
+    // Beside the low end of a bridge it is deep.
     for (const [out, kind] of [
       [7, 'ford'],
-      [31, 'water'],
+      [24, 'ford'],
     ] as const)
-      for (const p of shoreLine(out).filter((p) => !bridge(p)))
+      for (const p of shoreLine(out).filter((p) => !land.lowBridge(p.x, p.z, SEA) && !bridge(p)))
         expect(ground.surface(p.x, p.z), `${p.x}, ${p.z}`).toBe(kind);
   });
   it('is no square: every side goes in and out', () => {
