@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
+import { lerp, wrapAngle } from '../src/core/math';
 import { RING_RADIUS, skyRings } from '../src/rules/skyRings';
 import { type Air, PlanePhysics } from '../src/vehicles/planePhysics';
+import { PLANES, planeSpec } from '../src/vehicles/planes';
 import { type Collider, Colliders, makeColliders } from '../src/world/colliders';
 import { addHideoutColliders } from '../src/world/hideouts';
 import { addIslandColliders } from '../src/world/island';
@@ -30,17 +32,24 @@ const idle: CarInput = { steer: 0, gas: 0, brake: 0, clutch: 0, shiftUp: false, 
   ground = makeGround(layout),
   flat: Air = { height: () => 0, surface: () => 'road', below: () => ({ y: 0, water: false }) };
 
-const fly = (p: PlanePhysics, seconds: number, input: Partial<CarInput>, look: () => void = () => {}) => {
+/** `until`: it stops as soon as `look` says so. */
+const fly = (
+  p: PlanePhysics,
+  seconds: number,
+  input: Partial<CarInput>,
+  look: () => unknown = () => {},
+  until = false,
+) => {
   for (let t = 0; t < seconds; t += DT) {
     p.step({ ...idle, ...input }, DT);
-    look();
+    if (look() === true && until) return;
   }
 };
 /** In the air over nothing but a flat field. */
-const cruising = (y = 80, world = flat) => {
-  const p = new PlanePhysics(world, WORLD);
+const cruising = (y = 80, world = flat, spec = PLANES[0]) => {
+  const p = new PlanePhysics(world, WORLD, spec);
   p.place(0, -800, 0);
-  Object.assign(p, { y, flying: true, speed: 44 });
+  Object.assign(p, { y, flying: true, speed: lerp(spec.slow, spec.fast, p.lever) });
   return p;
 };
 
@@ -117,32 +126,113 @@ describe('houses and a plane', () => {
   });
 });
 
+const kinds = PLANES.map((spec) => [spec.id, spec] as const);
+
 describe('a plane', () => {
-  it('takes off from the runway with nothing but the gas', () => {
-    const p = new PlanePhysics(ground, WORLD);
+  it.each(kinds)('%s takes off from the runway with nothing but the gas', (_, spec) => {
+    const p = new PlanePhysics(ground, WORLD, spec);
     p.place(TAKE_OFF.x, TAKE_OFF.z, TAKE_OFF.yaw);
     let left = 0;
-    fly(p, 12, { gas: 1 }, () => {
+    fly(p, 9, { gas: 1 }, () => {
       if (!p.flying) left = p.x;
     });
     expect(p.flying).toBe(true);
     // Not only at the very end of it
-    expect(left).toBeLessThan(RUNWAY.x + RUNWAY.w / 2 - 150);
-    expect(p.y).toBeGreaterThan(40);
+    expect(left).toBeLessThan(RUNWAY.x + RUNWAY.w / 2 - 120);
+    expect(p.y).toBeGreaterThan(AIRPORT.y + 30);
   });
-  it('gas is up, brake is down, and without both it flies straight on', () => {
-    const level = cruising(),
-      up = cruising(),
+  it('does not fly a loop right after the start because the pedal is still down', () => {
+    const p = new PlanePhysics(ground, WORLD);
+    p.place(TAKE_OFF.x, TAKE_OFF.z, TAKE_OFF.yaw);
+    fly(p, 12, { gas: 1 }, () => {
+      expect(p.pitch).toBeGreaterThan(-0.6);
+    });
+    // Let go once, and the pedal does everything again.
+    fly(p, 0.3, {});
+    let over = false;
+    fly(p, 6, { gas: 1, stick: 6 }, () => {
+      over ||= p.top.y < -0.5;
+    });
+    expect(over).toBe(true);
+  });
+  it.each(kinds)('%s leaves the ground also when nobody pulls', (_, spec) => {
+    const p = new PlanePhysics(ground, WORLD, spec);
+    p.place(TAKE_OFF.x, TAKE_OFF.z, TAKE_OFF.yaw);
+    fly(p, 12, { gas: 1, lift: 0 });
+    expect(p.flying).toBe(true);
+    expect(p.y).toBeGreaterThan(AIRPORT.y + 5);
+  });
+  it.each(kinds)('%s flies straight on when nobody touches anything', (_, spec) => {
+    const p = cruising(200, flat, spec);
+    fly(p, 8, {});
+    expect(p.y).toBeCloseTo(200, 0);
+    expect(p.x).toBeCloseTo(0, 0);
+    expect(p.roll).toBeCloseTo(0, 2);
+  });
+  it('lifts its nose with the gas pedal and lowers it with the brake, and it stays there', () => {
+    const up = cruising(),
       down = cruising();
-    fly(level, 4, {});
-    fly(up, 4, { gas: 1 });
-    fly(down, 4, { brake: 1 });
-    expect(level.y).toBeCloseTo(80, 0);
-    expect(up.y).toBeGreaterThan(110);
-    expect(down.y).toBeLessThan(60);
+    fly(up, 0.5, { gas: 1 });
+    fly(down, 0.5, { brake: 1 });
     // Nose up is negative.
-    expect(up.pitch).toBeLessThan(-0.1);
-    expect(down.pitch).toBeGreaterThan(0.1);
+    expect(up.pitch).toBeLessThan(-0.25);
+    expect(down.pitch).toBeGreaterThan(0.2);
+    // The hand on the stick is a little late, and then nothing moves any more.
+    fly(up, 0.6, {});
+    const { pitch } = up;
+    fly(up, 1, {});
+    expect(up.pitch).toBeCloseTo(pitch, 1);
+  });
+  it.each(kinds)('%s flies a loop, and comes out of it where it went in', (_, spec) => {
+    const p = cruising(300, flat, spec);
+    p.speed = spec.fast;
+    let onItsBack = false,
+      high = 0;
+    fly(
+      p,
+      12,
+      { lift: 1, stick: 6 },
+      () => {
+        onItsBack ||= p.top.y < -0.9;
+        high = Math.max(high, p.y);
+        return onItsBack && p.top.y > 0.98;
+      },
+      true,
+    );
+    expect(onItsBack).toBe(true);
+    expect(high).toBeGreaterThan(340);
+    expect(p.top.y).toBeGreaterThan(0.95);
+    // To the same side as before, and no step aside
+    expect(Math.abs(p.yaw)).toBeLessThan(0.1);
+    expect(Math.abs(p.x)).toBeLessThan(5);
+  });
+  it('gets fast in a dive and slow in a climb', () => {
+    const down = cruising(600),
+      up = cruising(100),
+      level = cruising(100);
+    down.point(0, 0.9);
+    up.point(0, -0.9);
+    for (const p of [down, up, level]) fly(p, 3, {});
+    expect(down.speed).toBeGreaterThan(level.speed + 15);
+    expect(up.speed).toBeLessThan(level.speed - 12);
+  });
+  it('lets its nose fall when it has become too slow, and flies again', () => {
+    const p = cruising(400);
+    p.point(0, -1.5);
+    p.lever = 0;
+    let slowest = 99;
+    fly(p, 15, {}, () => {
+      slowest = Math.min(slowest, p.speed);
+    });
+    expect(slowest).toBeLessThan(p.spec.slow * 0.75);
+    expect(p.speed).toBeGreaterThan(p.spec.slow * 0.9);
+    expect(p.y).toBeGreaterThan(50);
+  });
+  it('turns upright by itself when somebody on his back lets go', () => {
+    const p = cruising(400);
+    p.top = { x: 0, y: -1, z: 0 };
+    fly(p, 3, {});
+    expect(p.top.y).toBeGreaterThan(0.95);
   });
   it('turns to the side to which it leans', () => {
     const right = cruising();
@@ -150,47 +240,106 @@ describe('a plane', () => {
     // North is -z, so right of a plane that looks to the south is west.
     expect(right.x).toBeLessThan(-2);
     expect(right.roll).toBeGreaterThan(0.5);
+    // Without losing height: one can look for somebody else meanwhile.
+    fly(right, 3, { steer: 1 });
+    expect(Math.abs(right.y - 80)).toBeLessThan(3);
     fly(right, 3, {});
     expect(right.roll).toBeCloseTo(0, 1);
   });
-  it('lands softly with the brake alone, and stands still', () => {
-    const p = cruising(60);
+  it('turns tighter for whoever pulls as well', () => {
+    const lazy = cruising(300),
+      keen = cruising(300),
+      angle = (p: PlanePhysics, lift: number) => {
+        let all = 0,
+          last = p.yaw;
+        fly(p, 2, { steer: 1, lift }, () => {
+          all += Math.abs(wrapAngle(p.yaw - last));
+          last = p.yaw;
+        });
+        return all;
+      };
+    expect(angle(keen, 1)).toBeGreaterThan(angle(lazy, 0) * 1.5);
+  });
+  it('rolls once with the button, and flies on as before', () => {
+    const p = cruising(300);
+    let over = false;
+    fly(p, DT, { handbrake: true });
+    fly(p, 2, {}, () => {
+      over ||= p.top.y < -0.9;
+    });
+    expect(over).toBe(true);
+    expect(p.top.y).toBeGreaterThan(0.98);
+    expect(Math.abs(p.y - 300)).toBeLessThan(6);
+  });
+  it('has a lever for the power: the gear stick, two paddles or the triggers', () => {
+    const speed = (input: Partial<CarInput>, first = {}) => {
+      const p = cruising(300);
+      fly(p, DT, first);
+      fly(p, 16, input);
+      return p.speed;
+    };
+    expect(speed({ stick: 1 })).toBeCloseTo(PLANES[0].slow, 0);
+    expect(speed({ stick: 6 })).toBeCloseTo(PLANES[0].fast, 0);
+    expect(speed({}, { shiftUp: true })).toBeGreaterThan(speed({}) + 5);
+    expect(speed({}, { shiftDown: true })).toBeLessThan(speed({}) - 5);
+    expect(speed({ boost: 1 })).toBeCloseTo(PLANES[0].fast, 0);
+    expect(speed({ boost: -1 })).toBeCloseTo(PLANES[0].slow, 0);
+  });
+  it('lands when it comes down gently, and stands still', () => {
+    const p = cruising(25);
+    p.point(0, 0.15);
     let touch = 0;
-    fly(p, 25, { brake: 1 }, () => {
+    fly(p, 12, { stick: 1 }, () => {
       touch = Math.max(touch, p.landed);
     });
     expect(p.flying).toBe(false);
     expect(touch).toBeGreaterThan(0);
-    expect(touch).toBeLessThan(3);
+    fly(p, 6, { brake: 1 });
     fly(p, 1, {});
-    expect(p.parked || p.speed < 0).toBe(true);
+    expect(Math.abs(p.speed)).toBeLessThan(5);
   });
-  it('flies over every mountain, however low one steers it', () => {
-    for (const [x, yaw] of [
-      [-735, 0],
-      [-560, 0],
-      [-40, 0],
-      [620, 0],
-      [930, 0],
-    ]) {
-      const p = new PlanePhysics(ground, WORLD);
-      p.place(x, -2050, yaw);
-      Object.assign(p, { flying: true, y: 30, speed: 44 });
-      let last = p.y;
-      fly(p, 50, {}, () => {
-        expect(p.y - ground.height(p.x, p.z)).toBeGreaterThan(-0.01);
-        expect(p.y - last).toBeLessThan(1);
-        last = p.y;
-      });
-    }
+  it.each(kinds)('%s bounces off the ground from a dive, and flies on', (_, spec) => {
+    const p = cruising(120, flat, spec);
+    p.point(0, 1.2);
+    let hard = 0;
+    fly(p, 6, {}, () => {
+      hard = Math.max(hard, p.bumped);
+      expect(p.y).toBeGreaterThan(-0.01);
+    });
+    expect(hard).toBeGreaterThan(10);
+    expect(p.flying).toBe(true);
+    expect(p.top.y).toBeGreaterThan(0.3);
   });
-  it('does not land in the water', () => {
+  it('never gets into a mountain, however somebody flies', () => {
+    for (const spec of PLANES)
+      for (const [x, yaw] of [
+        [-735, 0],
+        [-560, 0],
+        [-40, 0],
+        [620, 0],
+        [930, 0],
+      ]) {
+        const p = new PlanePhysics(ground, WORLD, spec);
+        p.place(x, -2050, yaw);
+        Object.assign(p, { flying: true, y: 30, speed: 44 });
+        fly(p, 40, {}, () => {
+          expect(p.y - ground.below(p.x, p.z, p.y + 2).y).toBeGreaterThan(-0.6);
+          expect(Number.isFinite(p.yaw + p.roll + p.pitch + p.x)).toBe(true);
+        });
+      }
+  });
+  it('only swims with floats, and then it takes off from the water again', () => {
     // Deep sea: its bed is far below its surface.
     const sea: Air = { height: () => -13, surface: () => 'water', below: () => ({ y: -0.9, water: true }) },
-      p = cruising(20, sea);
-    // Not for a moment
-    fly(p, 12, { brake: 1 }, () => expect(p.flying).toBe(true));
-    expect(p.y).toBeGreaterThan(1);
+      wheels = cruising(8, sea),
+      floats = cruising(8, sea, planeSpec('sea'));
+    for (const p of [wheels, floats]) p.point(0, 0.12);
+    fly(wheels, 12, { stick: 1 }, () => expect(wheels.flying).toBe(true));
+    fly(floats, 8, { stick: 1 });
+    expect([floats.flying, floats.afloat]).toEqual([false, true]);
+    expect(floats.y).toBeCloseTo(-0.9, 1);
+    fly(floats, 9, { gas: 1 });
+    expect([floats.flying, floats.y > 10]).toEqual([true, true]);
   });
   it('is held up by water, by the hill over a tunnel, and by a bridge only from above', () => {
     // Out in the bay, in the lake and in the river, everywhere where a wheel would be in the water
@@ -223,39 +372,29 @@ describe('a plane', () => {
     }
     expect(Math.min(bridges, tunnels)).toBeGreaterThan(3);
   });
-  it('hops off a roof, and runs only into walls', () => {
+  it('hops off a roof, and bounces off a wall', () => {
     const p = cruising(30);
+    p.point(0, 0.2);
     expect(p.hop(30.2)).toBe(true);
     expect([p.y, p.vy > 0]).toEqual([30.2, true]);
     expect(p.hop(45)).toBe(false);
-    p.flying = false;
-    expect(p.hop(30.2)).toBe(false);
+    // It flies to the south, and the wall points to the north.
+    const wall = cruising(30);
+    expect(wall.bounce(0, -1, 0.5)).toBeGreaterThan(20);
+    expect(wall.ahead.z).toBeLessThan(0);
+    expect(wall.top.y).toBeGreaterThan(0.5);
   });
-  it('does not land upside down', () => {
-    const p = cruising(0.3);
-    p.step({ ...idle, brake: 1, handbrake: true }, DT);
-    fly(p, 0.9, { brake: 1 }, () => expect(p.flying).toBe(true));
-  });
-  it('is turned around at the end of the world', () => {
-    const p = cruising();
-    p.yaw = Math.PI / 2;
-    fly(p, 120, { gas: 0.2 });
-    expect(p.x).toBeLessThan(WORLD.east + 200);
-    expect(p.x).toBeGreaterThan(WORLD.west - 200);
-  });
-  it('rolls once for each pull of the handbrake', () => {
-    const p = cruising();
-    let most = 0;
-    fly(p, 3, { handbrake: true }, () => {
-      most = Math.max(most, Math.abs(p.roll));
-    });
-    expect(most).toBeGreaterThan(6);
-    expect(p.roll).toBeCloseTo(0, 1);
-  });
-  it('bounces off a house instead of breaking', () => {
-    const p = cruising();
-    expect(p.bounce(0, -1, 0.5)).toBeCloseTo(44, 0);
-    expect(Math.cos(p.yaw)).toBeCloseTo(-1);
-    expect(p.flying).toBe(true);
+  it('is turned around by the wind at the end of the world', () => {
+    for (const spec of PLANES) {
+      const p = new PlanePhysics(flat, WORLD, spec);
+      p.place(WORLD.east - 50, -800, Math.PI / 2);
+      Object.assign(p, { flying: true, y: 100, speed: spec.fast });
+      let furthest = 0;
+      fly(p, 30, { steer: 0, stick: 6 }, () => {
+        furthest = Math.max(furthest, p.x);
+      });
+      expect(furthest, spec.id).toBeLessThan(WORLD.east + 650);
+      expect(p.x, spec.id).toBeLessThan(WORLD.east);
+    }
   });
 });

@@ -13,4 +13,10 @@ export interface CarInput extends DriveInput {
   /** -1 left .. 1 right */
   steer: number;
   handbrake: boolean;
+  /** Only for a pilot: the nose up (1) or down (-1). Without it gas is up and brake is down. */
+  lift?: number;
+  /** Only for a pilot: more (1) or less (-1) power than the lever says, for as long as it is held. */
+  boost?: number;
+  /** The button of the horn is held. In a plane that is paint. */
+  fire?: boolean;
 }
