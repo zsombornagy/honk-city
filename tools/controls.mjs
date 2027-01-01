@@ -1119,6 +1119,50 @@ await check('on phones the chosen time of a chase, the room and the coins are in
   await phone.close();
 });
 
+await check('the news of an old version is in sight, and keys lead back to the top of a long menu', async () => {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 900, height: 420 });
+  const scrolled = () => page.evaluate(() => document.querySelector('.panel').scrollTop);
+  await page.evaluate(() => {
+    window.bench.play();
+    window.bench.pause();
+    window.bench.game.screens.news(() => {});
+    const all = [...document.querySelectorAll('.panel .row:last-child button')];
+    all.at(-1).click();
+  });
+  assert.equal(await scrolled(), 0, 'the text that was asked for');
+  // The last button is selected, and the next one is at the top.
+  await page.evaluate(() => {
+    const panel = document.querySelector('.panel');
+    panel.scrollTop = panel.scrollHeight;
+  });
+  await find('Great!');
+  assert.equal(await scrolled(), 0, 'back at the top');
+  await page.setViewportSize(size);
+});
+
+await check('the duck does not change its colour all at once when the lamps come on', async () => {
+  const parts = await page.evaluate(() => {
+    const { bench } = window,
+      { jobs } = bench.game;
+    bench.play();
+    if (bench.job) bench.endJob();
+    bench.startJob('ducks');
+    const { x, z } = bench.job.stop.spot;
+    bench.place(x - 12, z, Math.PI / 2);
+    const parts = [];
+    for (let lamps = 0; lamps <= 1.001; lamps += 0.01) {
+      jobs.light(lamps);
+      parts.push(jobs.duck.geometry.userData.part ?? 1);
+    }
+    bench.endJob();
+    return parts;
+  });
+  assert.equal(parts[0], 1);
+  assert(parts.at(-1) < 0.3);
+  for (const [i, part] of parts.entries()) assert(i === 0 || parts[i - 1] - part < 0.12, `${parts[i - 1]} to ${part}`);
+});
+
 await check('phones have a horn, and buttons that do not lie on each other', async () => {
   const phone = await open({ width: 320, height: 568, phone: true }),
     p = phone.page;

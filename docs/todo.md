@@ -36,7 +36,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] No coins for a trick: not twice for the same car, not for a car that stands, and a crash ends the row.
 - [x] Code review, checks, release.
 
-## 2.20.2 · Clearer menus and boxes (from the review)
+## 2.20.2 · Clearer menus and boxes (released)
 
 - [x] The menu for a chase shows the chosen time without scrolling, on phones too.
 - [x] Choosing the job that is already going on offers to go on with it.
@@ -52,7 +52,7 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] The rescue duck is a duck at night and not two lights.
 - [x] A straight edge between pink and blue on the snow at sunset: looked at. It is a real shadow, of a steep rock face 50 to 70 m behind, and stays.
 - [x] The album: “first delivery” shows the last one; three photos cut something off; two are older than the clocks.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.20.3 · Sound in Safari (waits for an answer from the Mac)
 

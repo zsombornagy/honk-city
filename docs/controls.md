@@ -137,7 +137,8 @@ Nobody should have to let go of the wheel, also when it has no paddles set up be
 
 **What is chosen is in sight.** Enter and the horn choose it, so a screen that opens with something further down selected scrolls to it
 (`Screens.show`). The heading of every menu stays at the top while the rest moves below it (`.panel > .row:first-child`): it holds the
-way back, and what one needs while looking at the list, such as the coins in the garage or the number of a room.
+way back, and what one needs while looking at the list, such as the coins in the garage or the number of a room. Because it is always in sight, going to its button with keys also moves the list
+to its top (`Screens.moved`): without a mouse nothing else leads there.
 
 A direction that is held goes on by itself. Several buttons can mean the same direction, and together they are one press
 (`holdMenuKeys`). Choosing and going back never repeat. What is held while a menu opens, such as the stick in a bend, does

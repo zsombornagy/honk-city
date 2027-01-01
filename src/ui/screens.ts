@@ -227,12 +227,20 @@ export class Screens {
         { left, right } = boxes[this.focus];
       this.column ??= (left + right) / 2;
       this.focus = otherRow(boxes, this.focus, back ? -1 : 1, this.column);
-      this.mark();
+      this.moved();
     } else if (items.length) {
       this.focus = (this.focus + (back ? items.length - 1 : 1)) % items.length;
       this.column = undefined;
-      this.mark();
+      this.moved();
     }
+  }
+  /** Keys have selected something else. */
+  private moved() {
+    this.mark();
+    // The heading is always in sight, so going to its button would not move the rest. Without a mouse nothing else leads to the top.
+    const head = this.items()[this.focus]?.closest('.row:first-child'),
+      list = head?.parentElement;
+    if (list?.matches('.panel, .places')) list.scrollTop = 0;
   }
   private slide(slider: HTMLInputElement, steps: number) {
     slider.value = String(Number(slider.value) + (steps * (Number(slider.max) - Number(slider.min))) / 10);
@@ -288,6 +296,8 @@ export class Screens {
       back,
       focus,
     );
+    // The button of this version is selected, but the text above it is what somebody asked for.
+    this.el?.querySelector('.panel')?.scrollTo(0, 0);
   }
 
   title() {
