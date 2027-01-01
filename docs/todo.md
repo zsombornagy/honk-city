@@ -214,8 +214,9 @@ Said by a player: the shop is a lot of text on many buttons, and one has to open
 
 - [x] The car stays large on one side, and wears each part as soon as one comes to it, with what gets better and worse beside it. Nothing has to be opened.
 - [x] Small pictures of the own car with every part instead of sentences, only with a name and a price.
-- [~] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
-- [ ] Code review, checks, release.
+- [x] The same with the keyboard, the gamepad, the steering wheel, the mouse and on a phone.
+- [~] Code review, all browser tests.
+- [ ] Release.
 
 ## 2.26.6 · Into the deep
 

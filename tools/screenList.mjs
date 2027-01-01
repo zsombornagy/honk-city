@@ -328,7 +328,11 @@ export const SCREENS = [
           bench.openGarage();
           bench.run(0.1);
           press('Parts, stripes');
-          await until(() => document.querySelector('.tuned')?.src);
+          await until(() =>
+            [...document.querySelectorAll('.shop img')].every(
+              (m) => m.src || m.getBoundingClientRect().top > innerHeight || !m.offsetParent,
+            ),
+          );
         },
       },
       menu_part: {

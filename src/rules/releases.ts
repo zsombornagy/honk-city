@@ -12,6 +12,19 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.26.5',
+    date: '2027-01-01',
+    title: 'A shop to look at',
+    news: [
+      {
+        icon: '👀',
+        text: 'In the tuning shop your car wears every part as soon as you come to it. Nothing has to be opened.',
+      },
+      { icon: '🖼️', text: 'Small pictures of your own car instead of long texts.' },
+      { icon: '📊', text: 'And beside it you see at once what gets better and what gets worse.' },
+    ],
+  },
+  {
     version: '2.26.4',
     date: '2027-01-01',
     title: 'Parts that one sees',
