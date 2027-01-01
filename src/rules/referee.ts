@@ -69,6 +69,7 @@ export class Referee {
       asker,
       rules: readRules(rules),
       goal: game === 'ball' ? ballGoal(rules) : goalOf(rules),
+      fill: game === 'ball' && rules[1] === 1,
     });
   }
   /** `coming`: somebody is in the room, but has not said yet where they are. Returns what everybody has to know now, if there is anything new. */

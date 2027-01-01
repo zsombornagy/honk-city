@@ -3,13 +3,13 @@ import { Rhythm } from '../../core/rhythm';
 import { Lobby } from '../../link/lobby';
 import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
-import { GOALS_TO_WIN } from '../../rules/ball';
+import { GOALS_TO_WIN, teamOf } from '../../rules/ball';
 import { COURSES } from '../../rules/jobs';
 import { GOALS_OF_PAINT } from '../../rules/paint';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import type { Contender } from '../../rules/together';
-import { type CopsRules, packRules, USUAL } from '../../rules/together';
+import { botsIn, type CopsRules, packRules, USUAL } from '../../rules/together';
 import type { MapPin } from '../../ui/mapPins';
 import { type GameKind, type TogetherView, troubleText } from '../../ui/togetherScreens';
 import type { CarSpec } from '../../vehicles/catalog';
@@ -26,6 +26,7 @@ import type { PoliceSystem } from '../policeSystem';
 import type { StadiumBall } from '../stadiumBall';
 import type { TrainTrips } from '../trainTrips';
 import { Beacon } from './beacon';
+import { BotCars } from './botCars';
 import { Bumps } from './bumps';
 import { bumperOf } from './contact';
 import { MatchPlay, type MatchWorld, type Question } from './matchPlay';
@@ -64,7 +65,7 @@ export interface TogetherParts {
   /** The paint gun of this player. */
   readonly paint: PaintGun;
   /** The ball in the stadium. */
-  readonly ball: Pick<StadiumBall, 'receive' | 'goals'>;
+  readonly ball: Pick<StadiumBall, 'receive' | 'goals' | 'state'>;
   /** Asks this player something, or takes the question away. */
   ask(question?: Question): void;
   /** Back into the car. */
@@ -92,6 +93,7 @@ export class Together implements TogetherView {
   private readonly bumps: Bumps;
   private readonly world: SharedWorld;
   private readonly squads: OthersPolice;
+  private readonly bots: BotCars;
   private readonly beacon = new Beacon();
   /** Only on the computer of the referee. */
   private referee?: Referee;
@@ -127,6 +129,7 @@ export class Together implements TogetherView {
     this.bumps = new Bumps(player);
     this.world = new SharedWorld(parts);
     this.squads = new OthersPolice(game, player);
+    this.bots = new BotCars(game, player);
     const world: MatchWorld = {
       get me() {
         return together.players.me;
@@ -198,13 +201,10 @@ export class Together implements TogetherView {
     });
   }
   get pins(): MapPin[] {
-    return this.players.here.map(([, o]) => ({
-      x: o.x,
-      z: o.z,
-      icon: o.badge || (o.paused ? '⏸️' : '🙂'),
-      far: true,
-      drives: true,
-    }));
+    return [
+      ...this.players.here.map(([, o]) => ({ x: o.x, z: o.z, icon: o.badge || (o.paused ? '⏸️' : '🙂') })),
+      ...this.bots.cars.map(({ x, z, icon }) => ({ x, z, icon })),
+    ].map((pin) => ({ ...pin, far: true, drives: true }));
   }
   /** Cars with lamps at night. */
   get lit(): LitCar[] {
@@ -232,7 +232,7 @@ export class Together implements TogetherView {
   }
   /** Cars that can push the ball. */
   get kickers() {
-    return this.players.driving.map(([, o]) => o.outline);
+    return [...this.players.driving.map(([, o]) => o.outline), ...this.bots.cars];
   }
   /** What one can paint in this room. Whoever has a menu open cannot fly away, so nobody hits them. */
   get paintable(): Paintable[] {
@@ -313,6 +313,7 @@ export class Together implements TogetherView {
     this.players.clear();
     this.world.end();
     this.beacon.put(undefined);
+    this.bots.clear();
   }
 
   // ---- Messages ---------------------------------------------------------------------------------
@@ -338,11 +339,15 @@ export class Together implements TogetherView {
         break;
       case 'push':
         if (message.what === 'police') parts.police.police.cars[message.number]?.pushAside(message.slide);
+        else if (message.what === 'bot') this.bots.pushed(message);
         else world.pushed(message);
         break;
       case 'hit':
         // Whoever has a menu open stands like a rock.
         if (!players.resting) this.bumps.receive(from, message, now);
+        break;
+      case 'bots':
+        if (from === players.leader) this.bots.receive(message, now);
         break;
       case 'ball':
         if (from === players.leader) parts.ball.receive(message);
@@ -416,9 +421,31 @@ export class Together implements TogetherView {
 
     if (!players.count) return;
     if (rhythm.car.due(now)) this.sendCar(now, braking);
+    this.playBall(dt, now);
     const news = world.news(dt, now);
     if (news) this.send(news);
     if (police.police.cars.some((c) => c.visible) && rhythm.police.due(now)) this.send(policeNews(police.police, now));
+  }
+  /** The cars that the computer drives in the stadium. */
+  private playBall(dt: number, now: number) {
+    const { players, bots, world, parts } = this,
+      { state } = this.match,
+      count = state ? botsIn(state) : 0;
+    bots.fill(state?.players.length ?? 0, count);
+    if (!state || !count) return;
+    const at = (id: number) => (id === players.me ? parts.player.physics : players.get(id)),
+      news = bots.update(dt, now, {
+        leads: world.leads,
+        waits: state.phase !== 'run',
+        ball: parts.ball.state,
+        people: state.players.flatMap((id) => {
+          const o = at(id);
+          return o ? [{ x: o.x, z: o.z, team: teamOf(state.players, id)! }] : [];
+        }),
+        others: players.driving.map(([, o]) => o.outline),
+      });
+    if (news) this.send(news);
+    for (const push of bots.bump(dt, players.leader, world.leads)) this.send(push);
   }
   private sendCar(now: number, braking: boolean) {
     const { resting } = this.players;
@@ -538,12 +565,17 @@ export class Together implements TogetherView {
   goal: number = GOALS_OF_PAINT[0];
   /** Goals that win with the ball. */
   goals: number = GOALS_TO_WIN[0];
+  /** The computer plays as well, until there are two against two. */
+  fill = true;
   /** Planes are only at the airport of Honk City. */
   readonly planes = HONK_CITY;
   start(game: GameKind, course = '') {
-    const rules = { cops: packRules(this.rules), race: [], paint: [this.goal, 0, 0, 0], ball: [this.goals, 0, 0, 0] }[
-      game
-    ];
+    const rules = {
+      cops: packRules(this.rules),
+      race: [],
+      paint: [this.goal, 0, 0, 0],
+      ball: [this.goals, Number(this.fill), 0, 0],
+    }[game];
     this.wish({ kind: 'wish', wish: game, course, rules, about: 0 });
   }
   stop() {

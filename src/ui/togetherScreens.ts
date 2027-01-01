@@ -34,6 +34,8 @@ export interface TogetherView {
   goal: number;
   /** Goals that win with the ball. */
   goals: number;
+  /** The computer plays as well, until there are two against two. */
+  fill: boolean;
   /** There is an airport on this map. */
   readonly planes: boolean;
   stop(): void;
@@ -272,6 +274,19 @@ export function ballScreen(together: TogetherView, back: () => void, begin: () =
         () => together.goals,
         (value) => {
           together.goals = value;
+        },
+      ),
+    ),
+    setting(
+      'The computer plays too',
+      choice(
+        [
+          [true, 'Until it is two against two'],
+          [false, 'No, only we'],
+        ] as const,
+        () => together.fill,
+        (value) => {
+          together.fill = value;
         },
       ),
     ),

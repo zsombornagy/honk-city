@@ -170,7 +170,7 @@ export class MatchPlay {
       text: {
         race: `🏁 A race: ${race}`,
         cops: rulesText(readRules(rules)),
-        ball: `⚽ Two teams, two goals. The first team with ${ballGoal(rules)} goals wins.`,
+        ball: `⚽ Two teams, two goals${rules[1] ? ', and the computer fills up' : ''}. The first team with ${ballGoal(rules)} goals wins.`,
         paint: `🎨 Everybody in a plane. The first one with ${goalOf(rules)} hits wins.`,
       }[game],
       answer: (plays) => this.answer(plays, id),

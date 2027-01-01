@@ -78,7 +78,7 @@ export interface PoliceState {
 export interface PushMessage {
   kind: 'push';
   to: number;
-  what: 'city' | 'country' | 'police';
+  what: 'city' | 'country' | 'police' | 'bot';
   number: number;
   /** Two parts of the speed, and the spin. */
   slide: number[];
@@ -145,6 +145,12 @@ export interface BallMessage {
   /** Goals of both teams since the room is open. They only count up, because a message could get lost. */
   goals: number[];
 }
+/** Cars of the computer that play in the stadium: x, y, z, yaw, speed and turn of each. Only the computer that leads the world sends them. */
+export interface BotsMessage {
+  kind: 'bots';
+  t: number;
+  cars: number[][];
+}
 /** Blobs of paint that somebody has just shot: place and speed of each. */
 export interface ShotsMessage {
   kind: 'shots';
@@ -194,6 +200,7 @@ export type GameMessage =
   | WishMessage
   | ShotsMessage
   | BallMessage
+  | BotsMessage
   | SplatMessage;
 export type Message = RoomMessage | GameMessage;
 
@@ -320,13 +327,14 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     train: TRAIN,
   },
   police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
-  push: { to: count, what: oneOf('city', 'country', 'police'), number: count, slide: SLIDE },
+  push: { to: count, what: oneOf('city', 'country', 'police', 'bot'), number: count, slide: SLIDE },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   ball: {
     t: seconds,
     at: full(row(metres, metres, metres, speed, speed, speed)),
     goals: full(row(count, count)),
   },
+  bots: { t: seconds, cars: list(full(POLICE), MOST_PLAYERS) },
   shots: { color, blobs: list(full(row(metres, metres, metres, speed, speed, speed)), 12) },
   splat: {
     who: count,

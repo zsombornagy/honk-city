@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import type { MatchState } from '../link/messages';
+import { type MatchState, MOST_PLAYERS } from '../link/messages';
 import { gapBetween, type MovingBody } from '../world/motion';
 import { GOALS_TO_WIN, teamOf } from './ball';
 import { goalOf } from './paint';
@@ -81,6 +81,9 @@ export const LONGEST_BALL = 900;
 /** What another computer has asked for, if that is one of the choices. */
 export const ballGoal = ([goal]: readonly number[]): number =>
   (GOALS_TO_WIN as readonly number[]).includes(goal) ? goal : GOALS_TO_WIN[0];
+/** So many cars the computer drives in the stadium, if everybody wanted that: then there are always two against two. */
+export const botsIn = ({ game, phase, rules, players }: MatchState): number =>
+  game === 'ball' && rules[1] && phase !== 'ask' && phase !== 'ended' ? Math.max(0, MOST_PLAYERS - players.length) : 0;
 /** The team that has more goals, or nobody. */
 export const ballWinner = ({ score: [a = 0, b = 0] }: MatchState): 0 | 1 | undefined =>
   a === b ? undefined : a > b ? 0 : 1;
@@ -150,7 +153,12 @@ export class Match {
     private readonly place: () => number,
     course = '',
     cars: MatchState['cars'] = [],
-    { asker, rules = USUAL, goal = 0 }: { asker?: number; rules?: CopsRules; goal?: number } = {},
+    {
+      asker,
+      rules = USUAL,
+      goal = 0,
+      fill = false,
+    }: { asker?: number; rules?: CopsRules; goal?: number; fill?: boolean } = {},
   ) {
     this.rules = rules;
     // In the order of their numbers, because the next robber is the next number.
@@ -162,7 +170,7 @@ export class Match {
       phase: 'ask',
       asker: asker ?? all[0],
       yes: asker === undefined ? all : [asker],
-      rules: game === 'paint' || game === 'ball' ? [goal, 0, 0, 0] : packRules(rules),
+      rules: game === 'paint' || game === 'ball' ? [goal, Number(fill), 0, 0] : packRules(rules),
       score: game === 'ball' ? [0, 0] : [],
       round: 0,
       clock: ASKED,

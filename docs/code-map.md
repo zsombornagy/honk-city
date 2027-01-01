@@ -369,6 +369,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `skyRings.ts` | The rings in the sky: where they are, and what they pay |
 | `balloons.ts` | Where balloons hang, and what they bring |
 | `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
+| `ballPlayer.ts` | Where a player of the computer wants to go with the ball |
 | `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 | `together.ts` | Cops and robbers, and a race of several players: the clock, who has won, the coins |
@@ -464,6 +465,7 @@ Other players. See [together.md](together.md).
 |---|---|
 | `beacon.ts` | Blue and red lamps on the roof of a player who is the police |
 | `bumps.ts` | Bumps between players: noticing them, telling them, and not counting one twice |
+| `botCars.ts` | Cars of the computer that fill up the teams in the stadium |
 | `contact.ts` | Whether two players touch, and how each of them bounces |
 | `matchPlay.ts` | A game as one of the players sees it: start, words, arrows, coins |
 | `othersPolice.ts` | Police that chase somebody else, and what others hear of the own ones |

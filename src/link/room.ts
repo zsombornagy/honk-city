@@ -12,7 +12,7 @@ export const REFEREE = 0;
 /** Seconds without a word after which somebody is gone: a computer fell asleep, or left the network. */
 const SILENT = 8;
 /** What is worthless a moment later. */
-const FAST = new Set<Message['kind']>(['car', 'world', 'police', 'ball']);
+const FAST = new Set<Message['kind']>(['car', 'world', 'police', 'ball', 'bots']);
 
 /** Why somebody is not in the room (any more). */
 export type Goodbye = 'full' | 'version' | 'closed';
@@ -122,6 +122,7 @@ export class HostRoom extends Room {
       case 'world':
       case 'police':
       case 'ball':
+      case 'bots':
       case 'shots':
       case 'splat':
         this.pass(guest.id, message);
@@ -250,6 +251,7 @@ export class GuestRoom extends Room {
       case 'push':
       case 'hit':
       case 'ball':
+      case 'bots':
       case 'shots':
       case 'splat':
         // The last picture of somebody who has just left may arrive after the news.

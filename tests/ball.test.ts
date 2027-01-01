@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALL_RADIUS, Ball, type Kicker, teamOf } from '../src/rules/ball';
+import { ballMove, type Move } from '../src/rules/ballPlayer';
 import { type Contender, LONGEST_BALL, Match, prize, READY } from '../src/rules/together';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
@@ -165,6 +166,54 @@ it('makes two teams of everybody, as even as possible', () => {
     expect(Math.abs(teams.filter((t) => t === 0).length - teams.filter((t) => t === 1).length)).toBeLessThan(2);
   }
   expect(teamOf([0, 1], 7)).toBeUndefined();
+});
+
+describe('a player of the computer', () => {
+  /** A simple car: it turns as fast as a real one and needs time to get fast. */
+  function drive(me: { x: number; z: number; yaw: number; v: number }, { to, speed }: Move) {
+    const off = Math.atan2(to.x - me.x, to.z - me.z) - me.yaw,
+      turn = Math.atan2(Math.sin(off), Math.cos(off)),
+      want = Math.abs(turn) > 1 ? 5 : speed;
+    me.yaw += Math.max(-2, Math.min(2, turn * 3)) * DT;
+    me.v += Math.max(-9, Math.min(6, want - me.v)) * DT;
+    me.x = Math.max(FIELD.x - 46.5, Math.min(FIELD.x + 46.5, me.x + Math.sin(me.yaw) * me.v * DT));
+    me.z = Math.max(FIELD.z - 27.5, Math.min(FIELD.z + 27.5, me.z + Math.cos(me.yaw) * me.v * DT));
+  }
+  const kicker = (me: { x: number; z: number; yaw: number; v: number }): Kicker => ({
+    ...{ x: me.x, y: FIELD.y, z: me.z, r: 1.05 },
+    vx: Math.sin(me.yaw) * me.v,
+    vz: Math.cos(me.yaw) * me.v,
+  });
+  it('gets goals on an empty field, and nearly never in the own one', () => {
+    let good = 0,
+      bad = 0,
+      none = 0;
+    for (const team of [0, 1] as const)
+      for (let n = 0; n < 14; n++) {
+        const ball = new Ball(),
+          start = kickOff(team, n % 2),
+          me = { x: start.x, z: start.z, yaw: start.yaw, v: 0 };
+        Object.assign(ball.state, { x: FIELD.x + Math.sin(n * 2.4) * 36, z: FIELD.z + Math.cos(n * 1.7) * 20 });
+        let goal: number | undefined;
+        for (let t = 0; t < 60 && goal === undefined; t += DT) {
+          drive(me, ballMove(me, ball.state, team, []));
+          goal = ball.step(DT, [kicker(me)]);
+        }
+        if (goal === team) good++;
+        else if (goal === undefined) none++;
+        else bad++;
+      }
+    expect({ enough: good >= 20, bad: bad <= 3 }, `${good} good, ${bad} own goals, ${none} without`).toEqual({
+      enough: true,
+      bad: true,
+    });
+  });
+  it('leaves the ball to somebody of the team who is nearer, and guards the own goal', () => {
+    const ball = { x: FIELD.x + 10, y: FIELD.y, z: FIELD.z + 8, vx: 0, vy: 0, vz: 0 },
+      { to } = ballMove({ x: FIELD.x - 30, z: FIELD.z }, ball, 0, [{ x: FIELD.x + 4, z: FIELD.z + 8 }]);
+    expect(to.x).toBeLessThan(ball.x - 15);
+    expect(onField(to.x, to.z)).toBe(true);
+  });
 });
 
 describe('the game with the ball', () => {
