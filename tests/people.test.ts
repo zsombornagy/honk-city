@@ -43,3 +43,22 @@ describe('people and a car that is parked on the pavement', () => {
         expect(side.filter((s) => s.size === 2).length).toBeGreaterThan(0);
       });
 });
+
+describe('somebody who is hit by a car', () => {
+  it('rolls over the ground and not through it, with every hand and foot', () => {
+    const people = makePeople(),
+      // Two metres in front of somebody, and fast
+      [who] = people.walkers,
+      car = { ...nobody, x: who.x + 1.2, z: who.z, vx: -18, r: 1.3 };
+    let deepest = 0,
+      rolled = 0;
+    for (let t = 0; t < 4; t += DT) {
+      people.update(DT, t, t < 0.1 ? car : { ...car, x: who.x + 12, vx: 0 });
+      const all = people.inspect().filter((p) => p.state === 'tumble' || p.state === 'flat');
+      rolled += all.length;
+      for (const p of all) deepest = Math.max(deepest, p.under);
+    }
+    expect(rolled).toBeGreaterThan(60);
+    expect(deepest).toBeLessThan(0.05);
+  });
+});

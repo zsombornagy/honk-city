@@ -342,6 +342,8 @@ export class People {
     p.look = damp(p.look, sees ? clamp(turn, -1.1, 1.1) : 0, 5, dt);
     const [nod, tilt, side] = p.pose.head;
     p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
+    // Whoever rolls over the ground has hands and feet everywhere.
+    if (flat) mesh.position.y += Math.max(0, p.floor - p.body.lowest);
   }
   /** What somebody does at the moment, and how that looks. */
   private act(p: Walker, own: number, pace: number): [does: string, Pose] {
