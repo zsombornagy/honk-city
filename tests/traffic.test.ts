@@ -148,6 +148,55 @@ describe('the traffic of the city', () => {
     }
     expect(bends).toBeGreaterThan(20);
   });
+  it('has people in a hurry and careful ones, and one sees it', () => {
+    const traffic = new Traffic(16),
+      metres = traffic.cars.map(() => 0),
+      fastest = traffic.cars.map(() => 0);
+    for (let t = 0; t < 300; t += DT) {
+      traffic.update(DT, t, nobody);
+      traffic.cars.forEach((c, i) => {
+        metres[i] += c.speed * DT;
+        fastest[i] = Math.max(fastest[i], c.speed);
+      });
+    }
+    const of = (list: number[], name: string) => list.filter((_, i) => traffic.cars[i].mood.name === name),
+      mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+    expect(of(metres, 'hurried').length).toBeGreaterThan(1);
+    expect(of(metres, 'careful').length).toBeGreaterThan(1);
+    expect(of(metres, 'calm').length).toBeGreaterThan(6);
+    expect(Math.min(...of(fastest, 'hurried'))).toBeGreaterThan(Math.max(...of(fastest, 'careful')) + 2);
+    expect(mean(of(metres, 'hurried'))).toBeGreaterThan(mean(of(metres, 'careful')) * 1.1);
+  });
+  it('honks soon at somebody in the way, later, or never: that depends on who it is', () => {
+    const honks = (mood: string) => {
+      const traffic = new Traffic(16),
+        cars = traffic.cars as unknown as (Driver & Record<string, unknown>)[],
+        d = cars.find((c) => c.mood.name === mood)!;
+      let at: number | undefined;
+      // Everybody else is somewhere else.
+      (traffic as unknown as { list: unknown[] }).list = [d];
+      Object.assign(d, {
+        from: [2, 3],
+        to: [3, 3],
+        next: [4, 3],
+        x: roadAt(3) - 40,
+        z: roadAt(3) + LANE,
+        yaw: Math.PI / 2,
+        speed: 0,
+      });
+      const parked = { ...nobody, x: roadAt(3) - 30, z: roadAt(3) + LANE };
+      let now = 0;
+      traffic.onHonk = () => {
+        at ??= now;
+      };
+      for (; now < 12; now += DT) traffic.update(DT, now, parked);
+      return at ?? Infinity;
+    };
+    const [hurried, calm, careful] = ['hurried', 'calm', 'careful'].map(honks);
+    expect(hurried).toBeLessThan(calm - 1);
+    expect(calm).toBeLessThan(8);
+    expect(careful).toBe(Infinity);
+  });
   it('does not drive into somebody who has to stop in the middle of a crossing', () => {
     const traffic = new Traffic(2),
       [stands, comes] = traffic.cars as unknown as (Driver & Record<string, unknown>)[],

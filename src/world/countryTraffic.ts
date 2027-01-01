@@ -350,7 +350,7 @@ export class CountryTraffic {
       turn = wrapAngle(Math.atan2(aim.x - d.x, aim.z - d.z) - d.yaw),
       later = this.lane(d, 10 + d.speed * 1.5),
       bend = Math.abs(wrapAngle(Math.atan2(later.dx, later.dz) - d.yaw)),
-      fast = (FAST[d.edge.road!.kind] ?? 6) * (d.edge.road!.kind === 'highway' ? d.hurry : 1);
+      fast = (FAST[d.edge.road!.kind] ?? 6) * (d.edge.road!.kind === 'highway' ? d.hurry : d.mood.pace);
     const highway = d.edge.road!.kind === 'highway',
       // On a straight road as fast as it allows, in a bend slower. Nobody leaves the highway, so nobody brakes for its exits.
       straight = Math.max(14.5, fast);
@@ -360,9 +360,9 @@ export class CountryTraffic {
       5 + (straight - 5) / (1 + bend * 2.5) - Math.abs(turn) * 4,
     );
     want = Math.max(2.5, want);
-    want = Math.min(want, d.behindAll(car, 6.5));
+    want = Math.min(want, d.behindAll(car, d.mood.room));
     for (const o of reckless) want = Math.min(want, d.behind(o, 9));
-    for (const o of others) want = Math.min(want, d.behindAll(o, 6.5));
+    for (const o of others) want = Math.min(want, d.behindAll(o, d.mood.room));
     // Only for who comes from this side: the other way around it is behind the rails, and there one may not stop.
     d.queue = 0;
     for (const b of closed)
@@ -374,7 +374,7 @@ export class CountryTraffic {
     if (d.waiting < PATIENT)
       for (const o of this.list) {
         if (o === d || o.parked) continue;
-        const stop = d.behind(o, 6.5);
+        const stop = d.behind(o, d.mood.room);
         want = Math.min(want, stop);
         // Whoever stands in front of a barrier comes to no crossing for a while.
         if (o.edge !== d.edge && !o.queue) want = Math.min(want, d.givesWay(o));
@@ -383,7 +383,9 @@ export class CountryTraffic {
     // At a barrier one waits as long as it takes.
     if (d.queue) d.waiting = 0;
     else d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
-    if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
+    const { honks } = d.mood;
+    if (d.waiting > honks && d.waiting - dt <= honks && Math.hypot(car.x - d.x, car.z - d.z) < 14)
+      this.onHonk(d.x, d.z);
     d.drive(aim, want, dt);
   }
 }

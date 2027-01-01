@@ -167,7 +167,10 @@ export class Traffic {
       next = this.bend(d, d.from, d.to, d.next),
       // Slower before the bend, and not in it
       fast = next ? Math.sqrt(next.fast ** 2 + 2 * EASY * Math.max(0, left - BEND - 1)) : Infinity;
-    return { aim: { x: l.x - l.dx * (left - look), z: l.z - l.dz * (left - look) }, fast: clamp(fast, 0, FAST) };
+    return {
+      aim: { x: l.x - l.dx * (left - look), z: l.z - l.dz * (left - look) },
+      fast: clamp(fast, 0, FAST * d.mood.pace),
+    };
   }
 
   get cars(): readonly Driver[] {
@@ -220,14 +223,16 @@ export class Traffic {
         const { aim, fast } = this.way(d);
         const line = this.lane(d, 0),
           left = (line.x - d.x) * line.dx + (line.z - d.z) * line.dz;
-        let want = d.behindAll(car, 6.5);
+        let want = d.behindAll(car, d.mood.room);
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
-        for (const o of others) want = Math.min(want, d.behindAll(o, 6.5));
+        for (const o of others) want = Math.min(want, d.behindAll(o, d.mood.room));
         d.bold = d.waiting > PATIENT ? BOLD : Math.max(0, d.bold - dt);
-        if (!d.bold) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, 6.5));
+        if (!d.bold) for (const o of this.list) if (o !== d) want = Math.min(want, d.behind(o, d.mood.room));
         want = Math.min(want, fast, d.corner ? Infinity : this.agree(d, left, want < 0.5));
         d.waiting = want < 0.5 ? d.waiting + dt : Math.max(0, d.waiting - dt * 2);
-        if (d.waiting > 3 && d.waiting - dt <= 3 && Math.hypot(car.x - d.x, car.z - d.z) < 14) this.onHonk(d.x, d.z);
+        const { honks } = d.mood;
+        if (d.waiting > honks && d.waiting - dt <= honks && Math.hypot(car.x - d.x, car.z - d.z) < 14)
+          this.onHonk(d.x, d.z);
         // Until the bend is over, or from some metres before it
         d.indicates = d.corner
           ? signal({ at: d.from, from: d.corner.from, to: d.to })

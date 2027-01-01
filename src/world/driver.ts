@@ -51,6 +51,24 @@ const SLIDES: CarInput = {
 /** Asphalt everywhere, and flat as in Honk City. */
 const FLAT: Ground = { height: () => 0, surface: () => 'road' };
 
+/** What kind of driver somebody is. */
+export interface Mood {
+  name: 'calm' | 'hurried' | 'careful';
+  /** How fast, 1 is as fast as one should. */
+  pace: number;
+  /** Metres to somebody who stands in front. */
+  room: number;
+  /** Seconds in which they wait before they honk. */
+  honks: number;
+}
+const MOODS: Mood[] = [
+  { name: 'calm', pace: 1, room: 6.5, honks: 3 },
+  { name: 'hurried', pace: 1.2, room: 5.6, honks: 1 },
+  { name: 'calm', pace: 0.96, room: 6.8, honks: 3.5 },
+  { name: 'careful', pace: 0.78, room: 8.5, honks: Infinity },
+  { name: 'calm', pace: 1.05, room: 6.2, honks: 2.5 },
+];
+
 /** `vx`, `vz` is how fast the other car was; `push` sends it sliding away. */
 export interface TrafficContact extends Contact {
   vx: number;
@@ -119,6 +137,8 @@ export class Driver {
   private readonly engine: CarSpec;
   /** The speed at the end of the last step, to see whether somebody has changed it. */
   private known = Number.NaN;
+  /** The same for a car on every computer, because it comes from its number. */
+  readonly mood: Mood;
   /** Where it is going to turn, and says so: 1 to the left, -1 to the right. */
   indicates: -1 | 0 | 1 = 0;
   /** How far the brake pedal is pressed. */
@@ -127,6 +147,8 @@ export class Driver {
   constructor(number: number, ground = FLAT) {
     const spec = carSpec(ON_THE_ROAD[number % ON_THE_ROAD.length]);
     this.mesh = new CarMesh(spec, COLORS[number % COLORS.length]);
+    // Ten kinds of cars and five moods: with a step between, each kind is now and then driven by somebody else.
+    this.mood = MOODS[(number + Math.floor(number / 5)) % MOODS.length];
     this.engine = { ...spec, power: Math.max(spec.power, 9) };
     this.physics = new CarPhysics(this.engine, ground);
   }
