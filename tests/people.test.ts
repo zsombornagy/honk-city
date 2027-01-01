@@ -268,3 +268,62 @@ describe('somebody with a dog', () => {
     expect(fastest).toBeLessThan(6);
   });
 });
+
+describe('benches and funny cars', () => {
+  type Sitter = {
+    seat?: { x: number; z: number; yaw: number };
+    does?: string;
+    x: number;
+    z: number;
+    floor: number;
+    state: string;
+    rest?: { does: string; yaw: number };
+    body?: { mesh: { position: { y: number } } };
+  };
+  const listOf = (people: People) => (people as unknown as { list: Sitter[] }).list;
+  it('have people on them, who sit the way the bench looks, until a car comes', () => {
+    const people = makePeople(),
+      sitters = listOf(people).filter((p) => p.seat),
+      [who] = sitters;
+    expect(sitters.length).toBeGreaterThan(5);
+    const benches = layout.props.filter((p) => p.kind === 'bench');
+    for (const { seat } of sitters) {
+      const at = benches.map((b) => Math.hypot(b.x - seat!.x, b.z - seat!.z));
+      if (Math.min(...at) < 30) expect(Math.min(...at)).toBeLessThan(0.7);
+    }
+    for (let t = 0; t < 3; t += DT) people.update(DT, t, { ...nobody, x: who.x + 8, z: who.z + 8 });
+    expect(who.does).toBe('sit');
+    expect(Math.hypot(who.x - who.seat!.x, who.z - who.seat!.z)).toBeLessThan(0.1);
+    // At full speed over the grass
+    people.update(DT, 3, { ...nobody, x: who.x - 4, z: who.z, vx: 15, r: 1 });
+    expect(who.state).not.toBe('walk');
+    // The bench may be gone now, so nobody sits down on the air.
+    for (let t = 3; t < 9; t += DT) people.update(DT, t, { ...nobody, x: who.x + 12, z: who.z + 12 });
+    expect(who.seat).toBeUndefined();
+    expect(who.state).toBe('walk');
+  });
+  it('make people stop and take a picture, once, and not of every car', () => {
+    const shots = (funny: boolean) => {
+      const people = makePeople(),
+        list = listOf(people),
+        who = list.find((p) => !p.seat)!,
+        taken = new Set<Sitter>();
+      let turned = -1;
+      for (let t = 0; t < 30; t += DT) {
+        const car = { ...nobody, x: who.x + 6, z: who.z + 5 };
+        people.star = funny ? car : undefined;
+        people.update(DT, t, car);
+        for (const p of list)
+          if (p.does === 'photo') {
+            taken.add(p);
+            turned = Math.max(turned, Math.cos(p.rest!.yaw - Math.atan2(car.x - p.x, car.z - p.z)));
+          }
+      }
+      return { taken: taken.size, turned };
+    };
+    expect(shots(false).taken).toBe(0);
+    const { taken, turned } = shots(true);
+    expect(taken).toBeGreaterThan(0);
+    expect(turned).toBeGreaterThan(0.99);
+  });
+});

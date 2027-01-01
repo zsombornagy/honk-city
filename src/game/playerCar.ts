@@ -58,6 +58,8 @@ interface Hit {
 /** Metres a second: 30 km/h. Faster than that no car is mended. */
 const MEND_BELOW = 30 / 3.6;
 
+const FUNNY = new Set<string>(['duck', 'hotdog', 'monster', 'hotrod', 'rocket', 'limo']);
+
 /** The car of the player: how it moves, what it hits, how it breaks and how it is mended. */
 export class PlayerCar {
   readonly physics: CarPhysics;
@@ -145,6 +147,11 @@ export class PlayerCar {
     return { ...this.outline, yaw: this.physics.yaw, mass: this.spec.mass };
   }
 
+  /** People stop and take a picture of it: a duck on wheels, a bus as long as a limousine, or something silly on the roof. */
+  get funny() {
+    const { spec } = this;
+    return !this.ride && (FUNNY.has(spec.id) || !!spec.stretch || (spec.style?.roof ?? 'usual') !== 'usual');
+  }
   /** Parts on a test drive, instead of those that are paid. */
   trial?: Setup;
   /** In some races all cars are as they came. */

@@ -181,7 +181,8 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 ## 2.26.2 · Dogs, benches and bus stops
 
 - [ ] Cars: going around somebody who stands in the way, a place to park and somebody who gets out there.
-- [~] More people with something to do: waiting for the bus, sitting down, walking a dog, crossing at the zebra and looking first.
+- [x] Dogs on a leash, who sit down when their owner stops.
+- [~] More people with something to do: waiting for the bus, sitting on a bench, crossing at the zebra and looking first.
 - [ ] People who notice things: they look at a fast or a funny car, wave, take a picture, run from a slide, and help each other up.
 - [ ] Code review, checks, release.
 

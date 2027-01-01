@@ -1096,6 +1096,7 @@ export class Game implements GameContext {
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
     for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
+    this.people.star = player.funny && player.velocity < 7 ? c : undefined;
     this.people.update(dt, this.time, body, near, this.carsInTheWay);
   }
   private claimGoals() {

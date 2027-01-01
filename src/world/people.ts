@@ -8,13 +8,18 @@ import {
   between,
   cheering,
   crouching,
+  JOINTS,
+  type Joint,
   leaping,
   looking,
   lying,
   type Pose,
   phoning,
+  photographing,
   RUNS,
+  SEAT,
   scolding,
+  sitting,
   standing,
   strideOf,
   talking,
@@ -22,7 +27,7 @@ import {
   walking,
 } from '../graphics/people/pose';
 import type { Contact, MovingBody } from './motion';
-import type { Layout, Point } from './plan';
+import { type Layout, type Point, type Prop, planCountry } from './plan';
 import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from './walks';
 
 /** Between these distances people disappear. */
@@ -43,6 +48,9 @@ const DOGS = 9,
 /** Seconds between two things to do, and how long one of them takes. */
 const WALKS = [9, 26] as const,
   RESTS = [5, 12] as const;
+/** Somebody takes a picture of a funny car that is so near, in metres, and then none for so many seconds. */
+const FUNNY = 14,
+  SNAPS = 45;
 /** A shop window is nearer than this. */
 const WINDOW = 3.2;
 /** People turn their head to a car that is nearer than this. */
@@ -109,8 +117,12 @@ interface Walker {
   leads: boolean;
   beside: number;
   dog?: Dog;
+  /** A bench, for somebody who sits on it. After a fright it is gone: the car may have taken it along. */
+  seat?: Point & { yaw: number };
+  /** Seconds since the last picture of a funny car. */
+  snapped: number;
   /** What they stop for, how many seconds are left of it, and where they look. And seconds until the next time. */
-  rest?: { does: 'talk' | 'look' | 'phone'; left: number; yaw: number };
+  rest?: { does: 'talk' | 'look' | 'phone' | 'photo'; left: number; yaw: number };
   next: number;
   /** Only near by: the body with joints, how it is held, how it was held before, and how far it is from there to here, 0 to 1. */
   body?: Body;
@@ -130,6 +142,9 @@ export class People {
   readonly group = new THREE.Group();
   private list: Walker[] = [];
   private readonly faces: THREE.BufferGeometry[];
+  private readonly stiff: THREE.BufferGeometry[];
+  /** A car that one does not see every day, when it is not too fast for a picture. */
+  star?: Point;
   /** Bodies with joints that nobody has at the moment. */
   private readonly free: Body[] = [];
   /** The leashes of all dogs, two points each. */
@@ -149,6 +164,7 @@ export class People {
       shapes = faces(false),
       far = dissolve(material.clone(), { within: SIGHT });
     this.faces = near.map((f) => f.geometry);
+    this.stiff = shapes.map((f) => f.geometry);
     for (let i = 0; i < BODIES; i++) {
       const body = new Body(this.faces[i % FACES], material);
       body.mesh.visible = false;
@@ -190,6 +206,7 @@ export class People {
         speed: 0,
         was: { x, z },
         look: 0,
+        snapped: 99,
       });
     };
     /** Now and then the last one gets company. */
@@ -206,10 +223,11 @@ export class People {
     }
     const free = COUNTRY_RNG();
     for (const walk of countryWalks()) add(walk, free() * walk.length, free);
+    this.fillBenches([...layout.props, ...planCountry().props], shapes, add);
     const kennel = makeRng(77);
     for (const [i, p] of this.list.entries()) {
       // Whoever has company has enough to look after.
-      if (i % DOGS !== 3 || p.friend) continue;
+      if (i % DOGS !== 3 || p.friend || p.seat) continue;
       p.dog = new Dog(kennel, material);
       p.dog.group.position.set(p.x, p.floor, p.z);
       this.group.add(p.dog.group);
@@ -225,6 +243,46 @@ export class People {
     this.group.add(this.leashes);
   }
 
+  /** Every second bench has somebody on it. */
+  private fillBenches(
+    props: readonly Prop[],
+    shapes: readonly { geometry: THREE.BufferGeometry }[],
+    add: (walk: Walk, s: number, rng: Rng) => void,
+  ) {
+    const rng = makeRng(41),
+      sits = new Map<number, THREE.BufferGeometry>();
+    for (const b of props) {
+      if (b.kind !== 'bench' || rng() < 0.5) continue;
+      const y = Math.max(this.ground.height(b.x, b.z, b.y), slabAt(b.x, b.z) ?? -Infinity),
+        aside = (rng() - 0.5) * 0.9,
+        place = (ahead: number) => ({
+          x: b.x + Math.cos(b.yaw) * aside + Math.sin(b.yaw) * ahead,
+          z: b.z - Math.sin(b.yaw) * aside + Math.cos(b.yaw) * ahead,
+        }),
+        front = { ...place(0.9), y, yaw: b.yaw };
+      add({ length: 1, at: () => front }, 0, rng);
+      const p = this.list.at(-1)!,
+        seat = { ...place(-0.02), yaw: b.yaw };
+      // From afar a shape that sits is enough, and everybody with this face shares it.
+      let shape = sits.get(p.face);
+      if (!shape) {
+        const body = new Body(shapes[p.face].geometry, material);
+        body.hold(sitting(0));
+        shape = body.frozen(Object.keys(JOINTS) as Joint[]);
+        body.dispose();
+        sits.set(p.face, shape);
+      }
+      p.mesh.geometry = shape;
+      Object.assign(p, { seat, dir: 1, x: seat.x, z: seat.z, was: { x: seat.x, z: seat.z } });
+      p.mesh.rotation.y = seat.yaw;
+    }
+  }
+  /** Up from the bench, and not back onto it. */
+  private getUp(p: Walker) {
+    if (!p.seat) return;
+    p.seat = undefined;
+    p.mesh.geometry = this.stiff[p.face];
+  }
   /** Where everybody is and which way they look. */
   get walkers() {
     return this.list.map(({ x, y, z, mesh }) => ({ x, y, z, yaw: mesh.rotation.y }));
@@ -445,7 +503,7 @@ export class People {
     mesh.visible = true;
     // With joints nobody has to hop and sway to look alive.
     mesh.position.copy(p.mesh.position);
-    if (p.state === 'walk' || p.state === 'stare') mesh.position.y = p.floor;
+    if ((p.state === 'walk' && !p.seat) || p.state === 'stare') mesh.position.y = p.floor;
     if (flat) mesh.rotation.copy(p.mesh.rotation);
     else mesh.rotation.set(0, yaw, 0);
     mesh.scale.setScalar(p.size);
@@ -467,7 +525,7 @@ export class People {
     const turn = wrapAngle(Math.atan2(-dx, -dz) - yaw),
       sees = (does === 'walk' || does === 'stand') && d < LOOKS && Math.abs(turn) < 1.9;
     p.look = damp(p.look, sees ? clamp(turn, -1.1, 1.1) : 0, 5, dt);
-    p.body.phone.visible = does === 'phone';
+    p.body.phone.visible = does === 'phone' || does === 'photo';
     const [nod, tilt, side] = p.pose.head;
     p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
     // Whoever rolls over the ground has hands and feet everywhere.
@@ -494,9 +552,10 @@ export class People {
       case 'flat':
         return p.time < 0.7 ? ['lie', lying()] : ['rise', crouching()];
     }
+    if (p.seat) return ['sit', sitting(own)];
     if (p.rest) {
       const { does } = p.rest;
-      return [does, { talk: talking, look: looking, phone: phoning }[does](own)];
+      return [does, { talk: talking, look: looking, phone: phoning, photo: photographing }[does](own)];
     }
     if (pace < 0.15) return ['stand', standing(own)];
     return [pace < RUNS ? 'walk' : 'run', walking(p.stride, pace)];
@@ -521,6 +580,7 @@ export class People {
     p.spin = (Math.random() < 0.5 ? -1 : 1) * 9;
     p.state = hit ? 'tumble' : 'jump';
     this.goOn(p);
+    this.getUp(p);
     p.time = 0;
     this.onOuch(p.x, p.floor + 2.2, p.z, hit);
   }
@@ -630,10 +690,18 @@ export class People {
   }
   /** Now and then somebody stops. Whoever has company talks, whoever stands at a shop looks into its window, and the others have a phone. */
   private stop(p: Walker, dt: number): boolean {
-    const { rest, friend } = p;
+    const { rest, friend } = p,
+      { star } = this;
+    p.snapped += dt;
+    if (star && p.body && p.snapped > SNAPS && p.free >= 1 && Math.hypot(star.x - p.x, star.z - p.z) < FUNNY) {
+      p.snapped = this.dice() * 9;
+      p.rest = { does: 'photo', left: 3 + this.dice() * 4, yaw: 0 };
+      return true;
+    }
     if (rest) {
       rest.left -= dt;
-      if (friend) rest.yaw = Math.atan2(friend.x - p.x, friend.z - p.z);
+      if (rest.does === 'photo' && star) rest.yaw = Math.atan2(star.x - p.x, star.z - p.z);
+      else if (friend) rest.yaw = Math.atan2(friend.x - p.x, friend.z - p.z);
       if (rest.left <= 0) this.goOn(p);
       return true;
     }
@@ -665,6 +733,18 @@ export class People {
   private walk(p: Walker, dt: number, time: number) {
     const m = p.mesh,
       r = m.rotation;
+    if (p.seat) {
+      if (this.solid.length && this.carAt(p.seat.x, p.seat.z, p.floor)) this.getUp(p);
+      else {
+        p.x = damp(p.x, p.seat.x, 8, dt);
+        p.z = damp(p.z, p.seat.z, 8, dt);
+        // Whoever is small lets their feet hang.
+        p.y = p.floor + SEAT * (1 - p.size);
+        r.set(0, r.y + wrapAngle(p.seat.yaw - r.y) * Math.min(1, dt * 5), 0, 'XYZ');
+        this.squash(p, 1, 1);
+        return;
+      }
+    }
     if (this.stop(p, dt)) {
       // A car that rolls against somebody still moves them.
       const car = this.carAt(p.x, p.z, p.floor);

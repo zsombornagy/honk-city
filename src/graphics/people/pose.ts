@@ -258,6 +258,33 @@ export function looking(time: number): Pose {
   ];
   return pose;
 }
+/** How high a bench is, in metres. */
+export const SEAT = 0.465;
+/** On a bench, hands on the knees, and now and then a look around. */
+export function sitting(time: number): Pose {
+  const pose = standing(time),
+    arm = { up: 0.5, out: 0.1, bend: 0.75 },
+    leg = { up: 1.45, out: 0.09, bend: 1.45, toes: 0 };
+  return {
+    ...pose,
+    sink: JOINTS.hips[1] - SEAT - 0.1,
+    hips: [-0.06, 0, 0],
+    chest: [0.05, 0, 0],
+    arms: [{ ...arm }, { ...arm, bend: 0.8 }],
+    legs: [{ ...leg }, { ...leg, up: 1.42, bend: 1.3, out: 0.12 }],
+  };
+}
+/** Both hands with a phone in front of the eyes: a picture of something one does not see every day. */
+export function photographing(time: number): Pose {
+  const pose = standing(time);
+  pose.hips = [-0.04, 0, 0];
+  pose.head = [0.02, 0, 0];
+  pose.arms = [
+    { up: 0.85, out: -0.18, bend: 1.25 },
+    { up: 0.85, out: -0.18, bend: 1.25 },
+  ];
+  return pose;
+}
 /** On the way up again: knees bent, hands on them. */
 export const crouching = (): Pose => ({
   sink: 0.34,
