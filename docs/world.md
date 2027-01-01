@@ -123,6 +123,9 @@ Bushes are not in the way of a car: they hug the walls, and their shader bends t
 A tree that a car hits falls over, away from the car and to the side, and lies there for some seconds (`topple` in `src/world/looseThings.ts`). Stones and
 guard rails fly. All of them are back when nobody is looking.
 
+**Places look used.** The ground of the fountain square has a darker way where people walk from the taxi stand, and the school yard has a court, hopscotch and a way to the door
+(`src/world/blockGrounds.ts`). All of it is paint: nothing to drive against. The open part of both stays empty on purpose.
+
 **Paint and ways lead somewhere.** `paintAt` (`src/world/plan/crossings.ts`) asks the network of roads before it puts an arrow straight ahead: at the edge of
 the city only the four bridges have one. Streets at the edge have no zebras, because on their other side is a meadow. The garage and the fire
 station have an apron of smooth concrete down to the road (`apron` in `src/world/blockGrounds.ts`). Nothing of this changes what wheels feel.

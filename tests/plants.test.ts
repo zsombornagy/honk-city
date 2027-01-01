@@ -21,3 +21,19 @@ it('plants the same forest as ever', () => {
   // Eight of them stood where people sit at the water today.
   expect(print(plants)).toEqual({ count: 24801, sum: -880020750 });
 });
+
+it('has trees in groups: who stands next to a tall one is mostly tall as well', () => {
+  const pines: { x: number; z: number; size: number }[] = [];
+  for (const [i, j] of Plants.squares()) for (const p of plants.plot(i, j)) if (p.kind === 'pine') pines.push(p);
+  const mean = pines.reduce((sum, p) => sum + p.size, 0) / pines.length;
+  let alike = 0,
+    all = 0;
+  // Neighbours in the list are neighbours in the forest.
+  for (let i = 1; i < pines.length; i++) {
+    const [a, b] = [pines[i - 1], pines[i]];
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 12) continue;
+    all += Math.abs((a.size - mean) * (b.size - mean));
+    alike += (a.size - mean) * (b.size - mean);
+  }
+  expect(alike / all).toBeGreaterThan(0.2);
+});

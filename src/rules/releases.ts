@@ -12,6 +12,17 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.1',
+    date: '2027-01-01',
+    title: 'Places that are used',
+    news: [
+      { icon: '🏫', text: 'The playground of the school has a court for games, and hopscotch.' },
+      { icon: '⛲', text: 'On the square a way leads from the taxi stand around the fountain.' },
+      { icon: '🌲', text: 'In the forest, tall and small trees stand in groups.' },
+      { icon: '⛰️', text: 'In the mountains one sees the old layers of the rock.' },
+    ],
+  },
+  {
     version: '2.22.0',
     date: '2027-01-01',
     title: 'At the water',

@@ -80,5 +80,6 @@ tells about itself in the news, and its group goes away here some versions later
 
 ## 2.22.1 · Places that are used (from the review)
 
-- [ ] Squares and the school yard look used. A few places stand out at dusk.
-- [ ] Forests in groups with gaps, and layers in the rocks.
+- [x] Squares and the school yard look used. At dusk the bar at the river stands out.
+- [x] Forests in groups with gaps, and layers in the rocks.
+- [~] Code review, checks, release.

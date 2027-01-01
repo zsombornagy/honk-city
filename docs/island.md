@@ -110,6 +110,12 @@ After a jump from the map, and for photos, everything near is built at once behi
 `waters.ts` lays one flat sheet over the lake and a sloping ribbon along the river. Both are wider than the water: the
 banks cut them to size.
 
+### Groups of trees, beds of stone
+
+Tall and low trees take turns every forty metres or so (`group` in `plants.ts`). Only the size follows from that: where a tree stands has not changed, because players know the
+forest, and a test holds every place. Grey rock has old beds of stone, a little tilted, that run through a whole mountainside (`bed` in `landMaterial.ts`). The red rock of the
+desert has always had layers.
+
 ### Ways to the doors
 
 In a village a worn way goes from every door straight to the road (`doorPaths.ts` in the plan): about a metre wide at a house, three at a shop, and open at the
