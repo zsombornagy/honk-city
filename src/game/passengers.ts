@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/math';
+import type { Body } from '../world/body';
 import { makePerson } from '../world/people';
 import type { Point } from '../world/plan';
+import { cheering, leaping, waving } from '../world/pose';
 
 interface Passenger {
+  body: Body;
   mesh: THREE.Mesh;
   mode: 'wait' | 'enter' | 'leave';
   time: number;
@@ -37,12 +40,15 @@ export class Passengers {
 
   /** Somebody on the pavement next to a ring. */
   private stand({ x, y, z, dx, dz }: Kerbside, mode: Passenger['mode'], size: number, aside = 0): Passenger {
-    const mesh = makePerson(Math.random);
+    const person = makePerson(Math.random),
+      { body } = person,
+      { mesh } = body;
+    size *= person.size;
     y += 0.15;
     mesh.position.set(x + dz * aside, y, z - dx * aside);
     mesh.scale.setScalar(size);
     this.group.add(mesh);
-    return { mesh, mode, time: 0, size, y };
+    return { body, mesh, mode, time: 0, size, y };
   }
 
   wait(at: Kerbside, size = 1) {
@@ -78,7 +84,11 @@ export class Passengers {
   }
   /** Nobody comes any more. */
   sendHome() {
-    for (const p of this.list) if (p.mode === 'wait') p.mesh.removeFromParent();
+    for (const p of this.list)
+      if (p.mode === 'wait') {
+        p.body.dispose();
+        p.mesh.geometry.dispose();
+      }
     this.list = this.list.filter((p) => p.mode !== 'wait');
   }
 
@@ -93,14 +103,23 @@ export class Passengers {
           door = p.to ?? car;
         at.set(lerp(at.x, door.x, k), p.y + Math.sin(k * Math.PI) * 2, lerp(at.z, door.z, k));
         mesh.scale.setScalar(p.size * (1 - k * 0.8));
+        p.body.hold(leaping());
         if (k === 1) mesh.removeFromParent();
       } else {
         mesh.visible = Math.hypot(at.x - car.x, at.z - car.z) < 220;
-        at.y = p.y + Math.abs(Math.sin(time * 7)) * 0.4;
-        mesh.rotation.set(0, Math.atan2(car.x - at.x, car.z - at.z), Math.sin(time * 12) * 0.2);
+        // Whoever waits waves, and whoever has arrived is happy.
+        const hop = p.mode === 'leave' ? Math.abs(Math.sin(time * 7)) : 0;
+        at.y = p.y + hop * 0.3;
+        mesh.rotation.set(0, Math.atan2(car.x - at.x, car.z - at.z), 0);
+        p.body.hold(p.mode === 'leave' ? cheering(time, hop) : waving(time));
         if (p.mode === 'leave' && p.time > 7) mesh.removeFromParent();
       }
     }
+    for (const p of this.list)
+      if (!p.mesh.parent) {
+        p.body.dispose();
+        p.mesh.geometry.dispose();
+      }
     this.list = this.list.filter((p) => p.mesh.parent);
   }
 }

@@ -1,67 +1,43 @@
 import * as THREE from 'three';
-import { clamp, damp, makeRng, pick, type Rng, wrapAngle } from '../core/math';
-import { Batch } from '../graphics/batch';
+import { clamp, damp, makeRng, type Rng, wrapAngle } from '../core/math';
 import { dissolve } from '../graphics/dissolve';
+import { Body } from './body';
 import type { Contact, MovingBody } from './motion';
-import type { Layout } from './plan';
+import { personShape } from './personShape';
+import type { Layout, Point } from './plan';
+import {
+  between,
+  cheering,
+  crouching,
+  leaping,
+  lying,
+  type Pose,
+  RUNS,
+  scolding,
+  standing,
+  strideOf,
+  tumbling,
+  walking,
+} from './pose';
 import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from './walks';
-
-const SHIRTS = [0xff6b5e, 0x4aa8ff, 0xffc93c, 0x5fcf80, 0xb57bff, 0xff8fc4, 0xff9a3c, 0x3fd0c9];
-const SKIN = [0xffd9b8, 0xe8b088, 0xb97a50, 0x8a5636, 0xffcf5a, 0x9fd8a0];
 
 /** Between these distances people disappear. */
 const SIGHT = [140, 170] as const;
-/** A bouncy person: one painted mesh, all the life comes from tilting and squashing it. */
-export function makePerson(rng: Rng): THREE.Mesh {
-  const b = new Batch(),
-    shirt = pick(SHIRTS, rng),
-    skin = pick(SKIN, rng),
-    trousers = pick([0x3d4f7a, 0x5a4636, 0x3b3b44, 0x7a3d5a], rng);
-  b.add(new THREE.CapsuleGeometry(0.34, 0.5, 5, 12), shirt, 0, 0.86, 0);
-  for (const s of [-1, 1]) {
-    b.add(new THREE.CapsuleGeometry(0.13, 0.25, 4, 8), trousers, s * 0.17, 0.26, 0);
-    b.add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 8), skin, s * 0.44, 0.92, 0, 0, 0, s * 0.5);
-    b.ball(0xffffff, 0.12, s * 0.13, 1.62, 0.29, 10).ball(0x1c1c22, 0.06, s * 0.13, 1.62, 0.39, 8);
-  }
-  b.ball(skin, 0.38, 0, 1.55, 0, 14).add(
-    new THREE.TorusGeometry(0.11, 0.025, 6, 10, Math.PI),
-    0x7a2f2f,
-    0,
-    1.46,
-    0.35,
-    0,
-    0,
-    Math.PI,
-  );
-  const hair = pick([0x3a2a1e, 0xd9a441, 0xc2562e, 0x222228, 0xe86fae], rng);
-  switch (Math.floor(rng() * 5)) {
-    case 0:
-      b.cylinder(pick(SHIRTS, rng), 0.3, 0.33, 0.28, 0, 1.78, 0).cylinder(0x222228, 0.52, 0.52, 0.05, 0, 1.78, 0, 16);
-      break;
-    case 1:
-      b.add(new THREE.ConeGeometry(0.26, 0.6, 12), pick(SHIRTS, rng), 0, 2.12, 0).ball(0xffffff, 0.1, 0, 2.44, 0, 8);
-      break;
-    case 2:
-      for (let i = 0; i < 6; i++) b.ball(hair, 0.17, Math.cos(i) * 0.24, 1.86, Math.sin(i) * 0.24, 8);
-      break;
-    case 3:
-      b.add(new THREE.SphereGeometry(0.41, 14, 8, 0, 6.3, 0, 1.3), hair, 0, 1.58, -0.03);
-      break;
-    default:
-      b.add(new THREE.SphereGeometry(0.41, 14, 8, 0, 6.3, 0, 1.2), pick(SHIRTS, rng), 0, 1.6, 0).box(
-        0x333333,
-        0.4,
-        0.05,
-        0.3,
-        0,
-        1.74,
-        0.42,
-      );
-  }
-  const mesh = b.mesh(material)!;
-  return mesh;
-}
+/** Nearer than this people have joints, and so many of them at most. Further away one sees no knee. They keep them for a little longer, or somebody at the edge would change all the time. */
+const NEAR = [40, 46] as const,
+  BODIES = 24;
+/** So many different people there are. */
+const FACES = 24;
+/** Seconds from one pose into another one. */
+const SOFT = 0.28;
+/** People turn their head to a car that is nearer than this. */
+const LOOKS = 15;
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+/** Somebody new, with joints. */
+export function makePerson(rng: Rng): { body: Body; size: number } {
+  const { geometry, size } = personShape(rng);
+  return { body: new Body(geometry, material), size };
+}
 
 /** So much air is between somebody and a car, from the middle of the body, and so far is a way around one at most. In metres. */
 const ELBOW = 0.55,
@@ -71,16 +47,19 @@ const ASLEEP = 800;
 
 /** Height of the middle of a body, around which it turns in the air. */
 const MIDDLE = 0.9;
-/** What can touch the ground when somebody rolls over it: x to the side, y up, and how thick it is there. */
-const CORNERS: [x: number, y: number, thick: number][] = [
-  [-0.17, 0.13, 0.15],
-  [0.17, 0.13, 0.15],
-  [-0.56, 0.7, 0.12],
-  [0.56, 0.7, 0.12],
-  [0, 0.86, 0.36],
-  [0, 1.58, 0.44],
-  [0, 1.78, 0.5],
-  [0, 2.42, 0.12],
+/** What can touch the ground when somebody rolls over it: x to the side, y up, z to the front, and how thick it is there. */
+const CORNERS: [x: number, y: number, z: number, thick: number][] = [
+  [-0.14, 0.06, 0.05, 0.08],
+  [0.14, 0.06, 0.05, 0.08],
+  [-0.14, 0.45, 0.3, 0.08],
+  [0.14, 0.45, 0.3, 0.08],
+  [-0.14, 0.3, -0.25, 0.08],
+  [0.14, 0.3, -0.25, 0.08],
+  [-0.6, 1.1, 0.2, 0.08],
+  [0.6, 1.1, 0.2, 0.08],
+  [0, 0.95, 0, 0.17],
+  [0, 1.3, 0, 0.15],
+  [0, 1.63, 0.02, 0.16],
 ];
 
 /** `jump` out of the way and `stare` after the car, or `tumble` after a bump and lie `flat` for a moment. */
@@ -107,11 +86,29 @@ interface Walker {
   /** On which side this one goes around a car, and seconds since there was one in the way. */
   side: number;
   free: number;
+  /** Which of the faces, and how tall, 1 is a grown-up. */
+  face: number;
+  size: number;
+  /** Only near by: the body with joints, how it is held, how it was held before, and how far it is from there to here, 0 to 1. */
+  body?: Body;
+  pose?: Pose;
+  from?: Pose;
+  does?: string;
+  mix: number;
+  /** Double steps since the beginning, how fast it really goes, and where it was. */
+  stride: number;
+  speed: number;
+  was: Point;
+  /** How far the head is turned to something, in radians. */
+  look: number;
 }
 
 export class People {
   readonly group = new THREE.Group();
   private list: Walker[] = [];
+  private readonly faces: THREE.BufferGeometry[];
+  /** Bodies with joints that nobody has at the moment. */
+  private readonly free: Body[] = [];
   onOuch: (x: number, y: number, z: number, hit: boolean) => void = () => {};
 
   /** `wall` pushes a circle out of a house. */
@@ -122,12 +119,22 @@ export class People {
     private readonly wall: (x: number, z: number, r: number, y: number) => Contact | undefined,
   ) {
     const rng = makeRng(7);
-    const shapes = Array.from({ length: 14 }, () => makePerson(rng)),
-      far = dissolve(shapes[0].material as THREE.Material, { within: SIGHT });
-    for (const shape of shapes) shape.material = far;
+    const faces = (detailed: boolean) => Array.from({ length: FACES }, (_, i) => personShape(makeRng(i + 1), detailed)),
+      near = faces(true),
+      shapes = faces(false),
+      far = dissolve(material.clone(), { within: SIGHT });
+    this.faces = near.map((f) => f.geometry);
+    for (let i = 0; i < BODIES; i++) {
+      const body = new Body(this.faces[i % FACES], material);
+      body.mesh.visible = false;
+      this.group.add(body.mesh);
+      this.free.push(body);
+    }
     const add = (walk: Walk, s: number, rng: Rng) => {
-      const mesh = shapes[this.list.length % shapes.length].clone(),
+      const face = this.list.length % FACES,
+        mesh = new THREE.Mesh(shapes[face].geometry, far),
         { x, y, z } = walk.at(s);
+      mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
       this.list.push({
         mesh,
@@ -148,6 +155,13 @@ export class People {
         spin: 0,
         side: 0,
         free: 9,
+        face,
+        size: near[face].size,
+        mix: 1,
+        stride: rng() * 2,
+        speed: 0,
+        was: { x, z },
+        look: 0,
       });
     };
     for (let i = 0; i < count; i++) add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
@@ -162,8 +176,9 @@ export class People {
   /** For the tests: what everybody does, and how deep the lowest point of each body is in the ground. */
   inspect(only?: number) {
     return (only === undefined ? this.list : [this.list[only]]).map((p, i) => {
-      p.mesh.updateMatrixWorld(true);
-      const low = new THREE.Box3().setFromObject(p.mesh, true).min.y;
+      const body = p.body?.mesh ?? p.mesh;
+      body.updateMatrixWorld(true);
+      const low = new THREE.Box3().setFromObject(body, true).min.y;
       return { id: only ?? i, state: p.state, x: p.x, z: p.z, floor: p.floor, under: p.floor - low };
     });
   }
@@ -222,7 +237,7 @@ export class People {
           // Upright, leaning into the leap, with long legs in the air
           const lean = Math.sin(Math.min(1, p.time / 0.55) * Math.PI) * 0.5;
           r.set(lean, Math.atan2(p.vx, p.vz), 0, 'YXZ');
-          m.scale.set(1, 1 + lean * 0.25, 1);
+          this.squash(p, 1, 1 + lean * 0.25);
           if (p.y <= p.floor && p.vy < 0) {
             p.y = p.floor;
             p.state = 'stare';
@@ -234,7 +249,7 @@ export class People {
           // Bends the knees, then looks after the car and hops about it.
           const landing = Math.max(0, 1 - p.time / 0.25);
           r.set(0, r.y + wrapAngle(Math.atan2(-dx, -dz) - r.y) * Math.min(1, dt * 7), 0, 'YXZ');
-          m.scale.set(1 + landing * 0.12, 1 - landing * 0.25, 1 + landing * 0.12);
+          this.squash(p, 1 + landing * 0.12, 1 - landing * 0.25);
           p.y = p.floor + (p.time > 0.35 ? Math.abs(Math.sin((p.time - 0.35) * 11)) * 0.16 : 0);
           if (p.time > 1.3) this.goBack(p);
           break;
@@ -265,18 +280,86 @@ export class People {
           r.x = damp(r.x, p.time < 0.7 ? Math.PI / 2 : 0, 10, dt);
           r.z = damp(r.z, 0, 8, dt);
           p.y = this.lowest(p);
-          m.scale.y = 1 + (p.time > 0.7 ? Math.sin(p.time * 26) * 0.2 * Math.max(0, 1.7 - p.time) : 0);
+          this.squash(p, 1, 1 + (p.time > 0.7 ? Math.sin(p.time * 26) * 0.2 * Math.max(0, 1.7 - p.time) : 0));
           if (p.time > 1.7) this.goBack(p);
           break;
       }
       if (p.state === 'tumble' || p.state === 'flat') {
         // Around the middle and not around the feet: head down they would be in the ground otherwise.
-        UP.set(0, MIDDLE, 0).applyEuler(r);
-        m.position.set(p.x - UP.x, p.y + MIDDLE - UP.y, p.z - UP.z);
+        UP.set(0, MIDDLE * p.size, 0).applyEuler(r);
+        m.position.set(p.x - UP.x, p.y + MIDDLE * p.size - UP.y, p.z - UP.z);
       } else m.position.set(p.x, p.y, p.z);
+      this.live(p, d, dx, dz, dt, time);
     }
   }
+  private squash(p: Walker, wide: number, high: number) {
+    p.mesh.scale.set(wide * p.size, high * p.size, wide * p.size);
+  }
 
+  /** Whoever is near by gets a body with joints, and moves it. The others only have their stiff one. */
+  private live(p: Walker, d: number, dx: number, dz: number, dt: number, time: number) {
+    const near = d < (p.body ? NEAR[1] : NEAR[0]),
+      gone = Math.hypot(p.x - p.was.x, p.z - p.was.z);
+    p.was = { x: p.x, z: p.z };
+    if (near && !p.body) {
+      p.body = this.free.pop();
+      if (p.body) p.body.mesh.geometry = this.faces[p.face];
+      p.does = undefined;
+    } else if (!near && p.body) {
+      p.body.mesh.visible = false;
+      this.free.push(p.body);
+      p.body = undefined;
+    }
+    if (!p.body) return;
+    p.mesh.visible = false;
+    const { mesh } = p.body,
+      yaw = p.mesh.rotation.y,
+      flat = p.state === 'tumble' || p.state === 'flat';
+    mesh.visible = true;
+    // With joints nobody has to hop and sway to look alive.
+    mesh.position.copy(p.mesh.position);
+    if (p.state === 'walk' || p.state === 'stare') mesh.position.y = p.floor;
+    if (flat) mesh.rotation.copy(p.mesh.rotation);
+    else mesh.rotation.set(0, yaw, 0);
+    mesh.scale.setScalar(p.size);
+
+    // Measured where the body really goes, also around a car. Whoever is small makes more steps.
+    if (dt > 0) p.speed = damp(p.speed, Math.min(5, gone / dt), 10, dt);
+    const pace = p.speed / p.size;
+    p.stride += gone / p.size / strideOf(pace);
+    const own = time + p.phase,
+      [does, pose] = this.act(p, own, pace);
+    if (does !== p.does) {
+      // Nobody has seen how somebody stood who has just come near.
+      p.from = p.does === undefined ? undefined : p.pose;
+      p.mix = p.from ? 0 : 1;
+      p.does = does;
+    }
+    p.mix = Math.min(1, p.mix + dt / SOFT);
+    p.pose = p.from && p.mix < 1 ? between(p.from, pose, p.mix * p.mix * (3 - 2 * p.mix)) : pose;
+    const turn = wrapAngle(Math.atan2(-dx, -dz) - yaw),
+      sees = (does === 'walk' || does === 'stand') && d < LOOKS && Math.abs(turn) < 1.9;
+    p.look = damp(p.look, sees ? clamp(turn, -1.1, 1.1) : 0, 5, dt);
+    const [nod, tilt, side] = p.pose.head;
+    p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
+  }
+  /** What somebody does at the moment, and how that looks. */
+  private act(p: Walker, own: number, pace: number): [does: string, Pose] {
+    switch (p.state) {
+      case 'cheer':
+        return ['cheer', cheering(own, clamp((p.y - p.floor) * 2, 0, 1))];
+      case 'jump':
+        return ['jump', leaping()];
+      case 'stare':
+        return ['scold', scolding(own)];
+      case 'tumble':
+        return ['tumble', tumbling(p.time)];
+      case 'flat':
+        return p.time < 0.7 ? ['lie', lying()] : ['rise', crouching()];
+    }
+    if (pace < 0.15) return ['stand', standing(own)];
+    return [pace < RUNS ? 'walk' : 'run', walking(p.stride, pace)];
+  }
   private dodgeOther(p: Walker, o: MovingBody) {
     const speed = Math.hypot(o.vx, o.vz),
       dx = p.x - o.x,
@@ -321,14 +404,14 @@ export class People {
   /** Where `y` has to be so that nothing of a turned body is under the ground. */
   private lowest(p: Walker) {
     let need = 0;
-    for (const [x, y, thick] of CORNERS)
-      need = Math.max(need, thick - UP.set(x, y - MIDDLE, 0).applyEuler(p.mesh.rotation).y);
-    return p.floor - MIDDLE + need;
+    for (const [x, y, z, thick] of CORNERS)
+      need = Math.max(need, thick - UP.set(x, y - MIDDLE, z).applyEuler(p.mesh.rotation).y);
+    return p.floor + (need - MIDDLE) * p.size;
   }
   /** To the nearest point of the pavement, on foot. */
   private goBack(p: Walker) {
     p.state = 'walk';
-    p.mesh.scale.set(1, 1, 1);
+    this.squash(p, 1, 1);
     let best = Infinity;
     for (let s = 0; s < p.walk.length; s += 2) {
       const a = p.walk.at(s),
@@ -419,7 +502,7 @@ export class People {
     const w = time * p.pace * 6 * hurry + p.phase;
     r.set(0.06 + Math.sin(w * 2) * 0.05, r.y + wrapAngle(yaw - r.y) * Math.min(1, dt * 6), Math.sin(w) * 0.17, 'XYZ');
     p.y = p.floor + Math.abs(Math.sin(w)) * 0.09;
-    m.scale.set(1, 1 + Math.sin(w * 2) * 0.05, 1);
+    this.squash(p, 1, 1 + Math.sin(w * 2) * 0.02);
   }
 }
 const UP = new THREE.Vector3();

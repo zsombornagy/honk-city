@@ -178,6 +178,9 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `looseThings.ts` | Trees, stones, cacti and rails that fly away when a car hits them, and come back later |
 | `materials.ts` | Materials that take their colours from the corners |
 | `motion.ts` | What people, things and cars know about a moving car |
+| `body.ts` | A body with thirteen bones, that holds a pose |
+| `personShape.ts` | Somebody new: body, clothes, face and hair as one shape |
+| `pose.ts` | How one walks, runs, waves, falls: where every joint is |
 | `people.ts` | People: walking, leaping aside, rolling over, cheering |
 | `propKinds.ts` | The list of things that can be knocked over |
 | `props.ts` | Knocks them over and puts them back when nobody looks |

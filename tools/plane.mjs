@@ -402,6 +402,7 @@ const car = await page.evaluate(() => {
   const at = { x: near.x, z: near.z };
   for (let i = 0; i < 20; i++) {
     air({ x: near.x - Math.sin(0) * 70, y: near.y + 40, z: near.z - 70 }, 0, 40, Math.atan2(39, 70));
+    Object.assign(near, at, { speed: 0 });
     bench.run(0.1, undefined, false);
   }
   return { painted: bench.save.stats.painted - before, moved: Math.hypot(near.x - at.x, near.z - at.z) };
