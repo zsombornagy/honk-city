@@ -540,5 +540,6 @@ Beyond the shallows the firm ground goes down bit by bit, and the deeper a car i
 **How.** `seaDepth` and `bedDepth` (`src/world/plan/island/shape.ts`) say how deep the ground is, and `CarPhysics.sunk` how much of the car is under water. What holds it back grows with the square of the speed, so that everybody always gets away again: a test drives
 every car into the deep and out of it.
 **High cars get further** (`drownsAt`), and stilts are good for something.
+**In a chase and in games with others the water ends for everybody at the same depth** (`SHARED_DEPTH`), and the police come that far as well. Otherwise the sea would be the best place to hide.
 **In the middle of a strait it is always too deep,** however narrow or wide it is. Otherwise nobody would need the bridges.
 **Costs.** The bed that one sees is much deeper than the one that wheels feel. In dark water nobody notices.

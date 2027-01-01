@@ -3,14 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## Into the deep (2.26.6)
-
-**Said:** "you should go through water much farther than now but it should be much slower when you are deep in the water."
-**Today:** the first 28 m from every shore are shallow (`SHALLOWS`, surface `ford`, one fixed resistance `WADES`). Behind that is `water`, and the rescue comes at once.
-**Decided:** the depth counts. Up to the wheels it splashes, up to the doors the car crawls, and only over the roof comes the rescue. Cars for rough ground and those on stilts get further, so stilts are good for something.
-**How:** the ground has to tell how deep it is (`waterLevel` minus `height`). The bed falls slowly for 60 to 90 m instead of 0.3 m for each metre. Resistance and grip by depth compared with the height of the car. Never so strong that somebody gets stuck: they must always be able to drive back.
-**Mind:** the same in sea, lake, river and ponds; police and friends; bridges over shallow water; seaplanes land on it; the robots of the tests drive through fords.
-
 ## One place for all games (2.26.7)
 
 **Said:** games with others should also be there for one alone against the computer, so they do not belong in a menu that is called multiplayer. The chase by the police is the same kind of thing. With four people perhaps only two want to play football. "We need a better UI/UX for choosing these."

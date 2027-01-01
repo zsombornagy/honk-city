@@ -218,21 +218,21 @@ Said by a player: the shop is a lot of text on many buttons, and one has to open
 - [x] Code review: 6 findings, all fixed. All browser tests.
 - [x] Release.
 
-## 2.26.6 · Into the deep
+## 2.26.6 · Into the deep (released)
 
 Said by players: one should get much further through water, and much slower where it is deep.
 
 - [x] Water has a depth that counts: up to the wheels it splashes, up to the doors the car crawls, and only where it is over the roof the rescue duck comes.
 - [x] One sees it: a bow wave and bubbles. Cars for rough ground and those on stilts get further.
 - [x] The same in the sea and in the lake. The river stays shallow, and the police turn around: they have a boat.
-- [~] Code review, all browser tests.
-- [ ] Release.
+- [x] Code review: 6 findings, all fixed. All browser tests.
+- [x] Release.
 
 ## 2.26.7 · One place for all games
 
 Said by a player: games should also be there for one alone against the computer, and with four people perhaps only two want to play ball. It should be easier to choose.
 
-- [ ] First in the code: each game is a thing of its own with the same few questions, instead of many places that ask which game it is. Then the menu and the derby are easier.
+- [~] First in the code: each game is a thing of its own with the same few questions, instead of many places that ask which game it is. Then the menu and the derby are easier.
 - [ ] One list of games with pictures: first the game, then who plays, then start. The chase by the police is in it as well.
 - [ ] Ball alone against the computer.
 - [ ] In a room one chooses who plays. The others drive around as before, and the computer fills empty places.
