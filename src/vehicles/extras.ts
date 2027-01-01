@@ -8,6 +8,23 @@ import { NO_PAINT } from './splats';
 
 const lookColor = (spec: CarSpec, group: LookGroup) =>
   lookOf(LOOKS.find((s) => s.id === group)!, spec.style ?? {}).color;
+const stripePaint = (color: number) =>
+  new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.3,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+const glowLight = () =>
+  new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+const rimPaint = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.55 });
 const DOWN = new THREE.Vector3(0, -1, 0),
   FROM = new THREE.Vector3(),
   RAY = new THREE.Raycaster();
@@ -47,16 +64,7 @@ function stripes(at: Surface, length: number, color: number): THREE.Mesh {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(index);
   g.computeVertexNormals();
-  return new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.3,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
-  );
+  return new THREE.Mesh(g, stripePaint(color));
 }
 
 const BLACK = 0x1d1f24;
@@ -160,16 +168,7 @@ function glow({ length, width }: CarSpec, color: number): THREE.Mesh {
     colors.push(c.r * light, c.g * light, c.b * light);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(
-    g,
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-    }),
-  );
+  const mesh = new THREE.Mesh(g, glowLight());
   mesh.name = NO_PAINT;
   mesh.position.y = 0.05;
   mesh.renderOrder = 2;
@@ -182,13 +181,37 @@ export interface Extras {
   road: THREE.Object3D[];
   spins?: THREE.Object3D;
   rims?: THREE.Material;
+  /** Everything here belongs to one car only. */
+  dispose(): void;
+}
+/** Kinds of paint and light that only tuned cars have. The graphics card should know them before a friend comes around the corner with them. */
+export function extraSamples(): THREE.Object3D[] {
+  const tiny = new THREE.PlaneGeometry(0.01, 0.01);
+  tiny.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(1), 3));
+  return [stripePaint(0xffffff), glowLight(), rimPaint(0xffffff)].map((m) => {
+    const mesh = new THREE.Mesh(tiny, m);
+    mesh.receiveShadow = true;
+    return mesh;
+  });
 }
 /** Everything that somebody has put onto this car in the tuning shop. Nothing for a car as it comes. */
 export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material): Extras | undefined {
   const { style = {}, wing } = spec;
   if (!wing && !Object.keys(style).length) return undefined;
   const at = surfaceOf(parts),
-    extras: Extras = { body: [], road: [] },
+    extras: Extras = {
+      body: [],
+      road: [],
+      dispose() {
+        for (const o of [...extras.body, ...extras.road]) {
+          if (!(o instanceof THREE.Mesh)) continue;
+          o.geometry.dispose();
+          // Plastic belongs to all cars, and the paint to the car itself.
+          if (o.material !== detail && o.material !== paint) o.material.dispose();
+        }
+        extras.rims?.dispose();
+      },
+    },
     stripe = lookColor(spec, 'stripes'),
     neon = lookColor(spec, 'neon'),
     rims = lookColor(spec, 'rims');
@@ -200,8 +223,7 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
     extras.spins = spins;
   }
   if (neon !== undefined) extras.road.push(glow(spec, neon));
-  if (rims !== undefined)
-    extras.rims = new THREE.MeshStandardMaterial({ color: rims, roughness: 0.25, metalness: 0.55 });
+  if (rims !== undefined) extras.rims = rimPaint(rims);
   for (const o of extras.body) if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
   return extras;
 }

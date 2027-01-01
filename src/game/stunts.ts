@@ -34,6 +34,7 @@ export class Stunts {
       stats.drift += dt;
       this.smokeTyres();
     }
+    if (!c.airborne && c.spins) this.smokeTyres();
     if (!c.airborne && this.deep) this.splash();
     this.wade(dt, speed);
   }

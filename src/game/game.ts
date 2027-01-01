@@ -19,6 +19,7 @@ import { Screens } from '../ui/screens';
 import { addTouchControls } from '../ui/touchControls';
 import { WheelSetup } from '../ui/wheelSetup';
 import { type CarId, carSpec } from '../vehicles/catalog';
+import { extraSamples } from '../vehicles/extras';
 import { type PlaneId, planeSpec } from '../vehicles/planes';
 import type { Setup } from '../vehicles/tuning';
 import { tunedCar } from '../vehicles/tuningShop';
@@ -269,6 +270,7 @@ export class Game implements GameContext {
     this.advance(1 / 60);
     timings.done('First moment of the game');
     const samples = wreckSamples();
+    samples.add(...extraSamples());
     const island = this.city.island.samples();
     this.stage.scene.add(samples, island);
     const ready = this.stage.prepare();
@@ -628,29 +630,34 @@ export class Game implements GameContext {
     this.play();
     this.hud.toast('🏁 Test drive!', `${TEST_DRIVE} seconds, and then back into the shop.`, true, 4);
   }
+  /** Back to the parts that are paid. Also when the player does something else: a part on trial goes into no race, no plane and no chase. */
   private endTrial() {
+    if (!this.player.trial) return;
     this.trial = 0;
     this.player.trial = undefined;
     this.player.change();
   }
   private countTrial(dt: number) {
-    if (!this.trial) return;
+    // Behind a menu it waits, also when the world goes on for friends.
+    if (!this.player.trial || !this.playing) return;
     const before = Math.ceil(this.trial);
     this.trial = Math.max(0, this.trial - dt);
     const now = Math.ceil(this.trial);
     if (now !== before && now > 0 && now <= 5) this.sound.tick();
-    if (this.trial)
+    if (this.trial) {
       this.hud.showJob(`🏁 Test drive · ${now}`, 'Race, turn, brake: how does it feel?', {
         time: this.trial / TEST_DRIVE,
       });
-    else if (this.playing) {
-      this.endTrial();
-      this.openGarage();
-      this.screens.tuning();
+      return;
     }
+    this.endTrial();
+    // In the middle of a job or a chase nobody wants to stand in a shop.
+    if (this.garageClosed) return;
+    this.openGarage();
+    this.screens.tuning();
   }
   openGarage() {
-    if (this.trial) this.endTrial();
+    this.endTrial();
     this.playing = false;
     // Horns can be tried here, so the sound stays on without the engine.
     this.garageOpen = true;
@@ -759,6 +766,7 @@ export class Game implements GameContext {
   /** A chase against the clock. It ends by itself, or in the menu. */
   startHunt(minutes: number) {
     if (this.garageClosed) return;
+    this.endTrial();
     this.play();
     this.police.startHunt(minutes);
   }
@@ -771,6 +779,7 @@ export class Game implements GameContext {
   /** From the car into something else, or back, behind a dark screen. */
   private changeSeat(change: () => void) {
     if (this.rescuing) return;
+    this.endTrial();
     this.rescuing = true;
     void this.hud.blink(() => {
       change();
@@ -809,6 +818,7 @@ export class Game implements GameContext {
     const { player, jobs, police } = this;
     // Nobody drives while another window is in front. The car is brought there all the same.
     if (!this.playing && !document.hidden) this.play();
+    this.endTrial();
     if (jobs.current) jobs.end('Job cancelled');
     jobs.destination = undefined;
     police.leave();

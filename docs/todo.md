@@ -146,7 +146,8 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [x] Parts cost coins. Bars show before one buys what gets better and what gets worse, and a test drive is free. Each car keeps its own parts.
 - [x] Others in the room see all of it. For races one can agree on cars without tuning.
 - [x] A test drives every mix of parts around the same courses: none may win everywhere.
-- [~] Code review, all browser tests, pictures.
+- [x] Code review: 10 findings.
+- [~] Fix them, each with a test, then all browser tests and pictures.
 - [ ] Release.
 
 ## 2.26.0 · A city that seems alive

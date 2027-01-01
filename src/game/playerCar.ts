@@ -710,7 +710,7 @@ export class PlayerCar {
           running: !this.broken && !this.repairing,
           inside: this.game.save.view === 'inside',
         },
-        slip: airborne ? 0 : slip,
+        slip: airborne ? 0 : slip + this.physics.spins * 3,
         speed,
         scrape: this.scrape,
       },

@@ -7,13 +7,18 @@ const DOUGH = 0.5;
 /** The car before somebody has made a limousine of it. */
 export const plainOf = (spec: CarSpec): CarSpec =>
   spec.stretch ? { ...spec, length: spec.length - spec.stretch, stretch: 0 } : spec;
-/** Where a place along the car is when that is `more` metres longer: the front goes to the front, the back to the back, and only the doors get long. */
-export const stretchedZ = (z: number, more = 0) => z + (clamp(z / DOUGH, -1, 1) * more) / 2;
+/**
+ * Where a place along the car is when that is `more` metres longer: the front goes to the front, the back to the back, and only what is around `dough` gets long. That is
+ * behind the driver, who sees as much of the road as before.
+ */
+export const stretchedZ = (z: number, more = 0, dough = 0) => z + (clamp((z - dough) / DOUGH, -1, 1) * more) / 2;
+/** The place that gets long, for a driver whose eyes are here. */
+export const doughBehind = (eye: number) => eye - DOUGH - 0.05;
 /** The same shape for a longer car. */
-export function longer(shape: THREE.BufferGeometry, more: number): THREE.BufferGeometry {
+export function longer(shape: THREE.BufferGeometry, more: number, dough: number): THREE.BufferGeometry {
   const long = shape.clone(),
     at = long.attributes.position;
-  for (let i = 0; i < at.count; i++) at.setZ(i, stretchedZ(at.getZ(i), more));
+  for (let i = 0; i < at.count; i++) at.setZ(i, stretchedZ(at.getZ(i), more, dough));
   long.computeBoundingSphere();
   return long;
 }

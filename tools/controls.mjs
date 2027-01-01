@@ -375,6 +375,25 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
   });
   const back = await now();
   assert(!back.playing && /^Tuning/.test(back.title) && back.power === usual, JSON.stringify(back));
+  // It is over when somebody does something else, and nobody is thrown into the shop then.
+  await choose('Lightning Box', 'Test drive');
+  const elsewhere = await page.evaluate(() => {
+    const { bench } = window;
+    bench.run(3, undefined, false);
+    bench.boardPlane();
+    bench.run(50, () => ({ gas: 0.3, lift: 0.1 }), false);
+    const seen = [
+      bench.playing,
+      bench.riding,
+      bench.game.player.trial === undefined,
+      bench.game.player.mesh.root.visible,
+    ];
+    bench.game.rides.leave();
+    bench.openGarage();
+    bench.game.screens.tuning();
+    return seen;
+  });
+  assert.deepEqual(elsewhere, [true, true, true, false]);
   await choose('Lightning Box', 'Buy it');
   const bought = await now();
   assert.deepEqual([bought.money, bought.setup], [10, 'electric']);

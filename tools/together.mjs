@@ -1229,6 +1229,26 @@ const tests = {
       });
       assert.ok(after.damage > 0 && Math.abs(after.vx) > 1, JSON.stringify(after));
     });
+    await check('a test drive waits behind a menu while friends are there, and nobody keeps a part', async () => {
+      const seen = await ask(async () => {
+        const { bench } = window,
+          { player } = bench.game,
+          usual = player.spec.power;
+        bench.play();
+        bench.endJob();
+        bench.game.testDrive({ engine: 'big' });
+        bench.run(2, undefined, false);
+        bench.pause();
+        bench.run(60, undefined, false);
+        const behind = player.trial !== undefined;
+        bench.play();
+        bench.run(46, undefined, false);
+        const after = [player.trial === undefined, player.spec.power === usual];
+        bench.play();
+        return [behind, ...after];
+      });
+      assert.deepEqual(seen, [true, true, true]);
+    });
     await check(
       'the selected tile stays selected when somebody comes in, so nobody closes the room by mistake',
       async () => {

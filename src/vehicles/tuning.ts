@@ -203,6 +203,7 @@ export const TUNING: readonly Group[] = [
         bad: 'Leans like a ship in bends',
         fit(spec, tune) {
           spec.lift = 0.2;
+          spec.bonnetView = { ...spec.bonnetView, height: spec.bonnetView.height + 0.2 };
           spec.grip *= 0.9;
           tune.softGrip *= 1.3;
           tune.softDrag *= 0.45;
@@ -273,6 +274,7 @@ export const TUNING: readonly Group[] = [
         fit(spec, tune) {
           spec.stretch = spec.length * 0.45;
           spec.length += spec.stretch;
+          spec.bonnetView = { ...spec.bonnetView, forward: spec.bonnetView.forward + spec.stretch / 2 };
           spec.mass *= 1.3;
           spec.power *= 0.95;
           tune.downforce += 0.14;

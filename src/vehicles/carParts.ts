@@ -14,10 +14,10 @@ import {
   pebble,
   tyreProfile,
 } from './loft';
-import { longer, plainOf, shapeName, stretchedZ } from './stretch';
+import { doughBehind, longer, plainOf, shapeName, stretchedZ } from './stretch';
 
 export const axlesOf = (spec: CarSpec) =>
-  [-1, 1].map((end) => stretchedZ(end * plainOf(spec).length * 0.32, spec.stretch));
+  [-1, 1].map((end) => end * (plainOf(spec).length * 0.32 + (spec.stretch ?? 0) / 2));
 
 export interface CarParts {
   shell: THREE.BufferGeometry;
@@ -34,6 +34,8 @@ export interface CarParts {
   /** Seats and a driver, seen from outside. */
   interior: THREE.BufferGeometry;
   seat: Seat;
+  /** Of a limousine: where it was made longer. */
+  dough?: number;
 }
 const cache = new Map<string, CarParts>();
 
@@ -364,17 +366,19 @@ function drawWheel(spec: CarSpec) {
 }
 
 /** The same car as a limousine. Its wheels stay round. */
-function longParts({ wheel, rim, seat, ...shapes }: CarParts, more: number): CarParts {
-  const long = Object.fromEntries(
-      Object.entries(shapes).map(([name, g]) => [name, g && longer(g, more)]),
+function longParts({ wheel, rim, seat, dough: _, ...shapes }: CarParts, more: number): CarParts {
+  const [x, y, z] = seat.eye,
+    dough = doughBehind(z),
+    long = Object.fromEntries(
+      Object.entries(shapes).map(([name, g]) => [name, g && longer(g, more, dough)]),
     ) as typeof shapes,
-    [x, y, z] = seat.eye,
-    { cowl, header } = seat;
+    moved = (at: number) => stretchedZ(at, more, dough);
   return {
     ...long,
     wheel,
     rim,
-    seat: { ...seat, eye: [x, y, stretchedZ(z, more)], cowl: stretchedZ(cowl, more), header: stretchedZ(header, more) },
+    dough,
+    seat: { ...seat, eye: [x, y, moved(z)], cowl: moved(seat.cowl), header: moved(seat.header) },
   };
 }
 /** All cars of a kind share their shapes, only the paint differs. */

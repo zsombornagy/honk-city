@@ -3,7 +3,7 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
-import { makeExtras } from './extras';
+import { type Extras, makeExtras } from './extras';
 import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
 import {
@@ -73,6 +73,8 @@ export class CarMesh {
   private readonly interior: THREE.Mesh;
   private readonly spot: THREE.Mesh;
   private readonly seat: Seat;
+  /** What was put onto it in the tuning shop. */
+  private readonly extra?: Extras;
   /** Something on the roof that turns. */
   private readonly spins?: THREE.Object3D;
   private inside?: Cockpit;
@@ -122,10 +124,9 @@ export class CarMesh {
     this.root.add(this.spot);
 
     const extras = makeExtras(spec, p, this.paint);
-    for (const o of extras?.body ?? []) {
-      this.whole.push(o);
-      this.body.add(o);
-    }
+    // Not with the whole car: a wing and a hat are still there after a crash.
+    for (const o of extras?.body ?? []) this.body.add(o);
+    this.extra = extras;
     for (const o of extras?.road ?? []) this.root.add(o);
     this.spins = extras?.spins;
     const { wheels, antenna } = CAR_CATALOG[spec.id],
@@ -147,7 +148,7 @@ export class CarMesh {
       this.antenna = new THREE.Mesh(antennaShape(), detail);
       this.antenna.castShadow = this.antenna.receiveShadow = true;
       const [ax, ay, az] = antenna;
-      this.antenna.position.set(ax, ay, stretchedZ(az, spec.stretch));
+      this.antenna.position.set(ax, ay, stretchedZ(az, spec.stretch, p.dough));
       this.body.add(this.antenna);
     }
     this.tilt.z = this.body.position.y = spec.lift ?? 0;
@@ -179,6 +180,8 @@ export class CarMesh {
     }
     // Whoever drove a broken car has got out.
     this.interior.visible = !sitting && !wreck?.broken;
+    // A stripe on the windscreen would be in the way of whoever sits behind it.
+    for (const o of this.extra?.body ?? []) o.visible = !sitting;
     for (const m of this.outside) m.visible = !sitting && !wreck;
     wreck?.sitInside(sitting);
   }
@@ -280,5 +283,6 @@ export class CarMesh {
     this.spot.geometry.dispose();
     this.paint.dispose();
     this.brakes.dispose();
+    this.extra?.dispose();
   }
 }

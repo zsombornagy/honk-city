@@ -62,6 +62,8 @@ const SUDDEN = 1.2;
 const SUNK = 0.3;
 
 const GRAVITY = 14;
+/** Soft ground takes no more than this part of the power of a tuned car. */
+const HOLDS_BACK = 0.36;
 /** Here a spoiler presses as much as its number says, in m/s. And faster than that no wheel spins any more. */
 const FAST = 40,
   SPINS = 14;
@@ -90,6 +92,8 @@ export class CarPhysics {
   wheels = 0;
   /** Sideways speed of the tyres, for smoke and noise. */
   slip = 0;
+  /** 1 while the wheels spin because the engine is too strong for the tyres. That is smoke, and no slide. */
+  spins = 0;
   /** In a river. */
   wading = false;
   /** Strength of the last landing, read and cleared by the game. */
@@ -161,10 +165,11 @@ export class CarPhysics {
       forward += push * dt;
       // Tyres for the road get stuck also on cars that are made for rough ground.
       const stuck = soft && tune ? Math.max(0, tune.softDrag - 1) * 0.9 : 0,
+        holds = stuck + under.drag * (tune?.softDrag ?? 1),
+        // Whatever somebody has built, it gets away again.
         drag =
           0.25 +
-          stuck +
-          under.drag * (tune?.softDrag ?? 1) +
+          (tune ? Math.min(holds, spec.power * HOLDS_BACK) : holds) +
           (this.wading ? WADES : AIR * (spec.air ?? 1)) * forward * forward;
       const stop =
         drive.brake * 13 * (tune?.brakes ?? 1) +
@@ -175,7 +180,8 @@ export class CarPhysics {
 
       const sideGrip = (input.handbrake ? 0.3 : 1.25) * grip;
       side -= clamp(side * Math.min(1, 14 * dt), -sideGrip * dt, sideGrip * dt);
-      this.slip = Math.abs(side) + (drive.brake > 0.8 && Math.abs(forward) > 8 ? 2 : 0) + (push === wish ? 0 : 3);
+      this.slip = Math.abs(side) + (drive.brake > 0.8 && Math.abs(forward) > 8 ? 2 : 0);
+      this.spins = push === wish ? 0 : 1;
 
       const maxAngle = steerLock(forward);
       const turn = (-forward * Math.tan(this.steer * maxAngle)) / (spec.length * 0.62);
@@ -349,7 +355,8 @@ export class CarPhysics {
     const v = Math.hypot(this.vx, this.vz);
     const before = this.ground.height(this.x, this.z);
     if (v > 0.1) {
-      const reach = this.spec.length * 0.45;
+      // A limousine looks no further ahead than the car it was: on a ramp the ground is higher there, and that is no wall.
+      const reach = (this.spec.length - (this.spec.stretch ?? 0)) * 0.45;
       if (this.ground.height(nx + (this.vx / v) * reach, nz + (this.vz / v) * reach) - this.y > 1.1) {
         this.bumped = v;
         this.vx *= -0.35;
