@@ -194,5 +194,5 @@ GitHub Actions runs the first line again and then publishes. If it fails, the ol
 
 Said openly, so that nobody relies on it: the wheel tests use pretend devices shaped like a Thrustmaster T248 with a
 separate stick, not the real ones. The same goes for game controllers. Sounds are measured, not heard. Touch controls
-are tested with a pretended phone, never on a real one. Playing together is tested with several browsers on one computer: a real Wi-Fi with
-its delays is only imitated in `link.test.ts`.
+are tested with a pretended phone, never on a real one. Playing together is tested with several browsers on one computer, and the delays of a
+Wi-Fi are imitated in `link.test.ts`. In one home it has been played over a real Wi-Fi, and that worked, but nobody has measured anything there.

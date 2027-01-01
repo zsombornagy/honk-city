@@ -36,13 +36,14 @@ day.
 
 - **On a gaming laptop that is some years old:** time until one can drive, the first crash, the first look from
   inside, Old Crumbleton in the evening, the mountain. So far everything was measured on one computer.
-- **Playing together in a real Wi-Fi:** do cars of others move evenly? Is cops and robbers with three police cars fair? The numbers are at
+- **Playing together in a real Wi-Fi:** it works (January 2027, in one home, without any helper). Still to look at: do cars of others move evenly? Is cops and robbers with three police cars fair? The numbers are at
   the top of `src/rules/together.ts`. For ten minutes with every computer as the referee once: driving in traffic, a chase at night, a race, a menu and a small window on the
   computer of the referee, a computer that sleeps, and somebody who leaves and comes back.
 - **The browser tools before a release** run on this computer and not on GitHub, which only checks, tests and builds. A short one there would need a machine that can draw 3D.
 - **With real things:** a steering wheel with its own stick, a phone in the hand, small speakers.
 - **Engine sound in Safari on a Mac:** once it came some time after the car had begun to move. On 1 January 2027 it was gone, and nobody knows why: no change was made for
   it. If it comes back, ask for Bluetooth headphones first, and whether opening and closing the menu helps.
+- **300 km/h on the highway** on that laptop: is it smooth while the land is laid and traffic appears?
 - **Below 20 pictures per second** the game runs slower than real time, race clocks as well, because `src/game/game.ts`
   takes at most 50 ms per frame. That protects the physics. Change it only if somebody notices.
 - **The download** is about 1 MB of scripts (300 kB packed), nearly all in one file. Splitting it further helps only if the
