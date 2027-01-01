@@ -51,6 +51,17 @@ Hitting with the front costs less than being hit. To jump onto somebody's roof h
 
 **Wanted, as a duel.** Points for the angle and the speed of a slide, more for a long chain, lost in a crash. `slip` of `CarPhysics` is the measure; spinning wheels do not count. Together: who has more in two minutes, or whoever drifts a marked bend better. Hard tyres ("bath soap") are made for it.
 
+## Rain, ice and fog (2.29.1)
+
+**Said:** it was an idea for players who want a challenge, and is wanted now: weather that changes how a car drives, for whoever finds the sun too easy.
+**Place in the order:** after the drift points, because both are about tyres that do not hold. On ice everybody drifts.
+**How:** `CarPhysics` has one table with the grip of each ground (`UNDER_WHEEL`). Weather is a factor on top of it: rain about 0.75 on roads, ice about 0.35. Tyres of the tuning shop get a meaning each: racing tyres are bad in the rain, monster
+tyres good on snow, bath soap is hopeless on ice. The light comes from `daylight.ts` and the haze from `air.ts`, so fog and grey skies are numbers there. Rain itself is drops near the camera and rings on puddles, never thousands of single things.
+**Together:** the weather belongs to the world that one computer leads, like the time of day.
+**Mind:** it stays a choice, and sun is the usual one: a job that cannot be done on ice is no fun. The other cars have real tyres as well now, so they have to drive more slowly, or there are crashes everywhere. Wet asphalt that shines costs the graphics card something: to be measured on
+the old laptop.
+**Open:** does it change by itself while one drives? Do jobs pay more in bad weather? That would be a good reason to choose it.
+
 ## Shops worth looking into (2.30.0), beautiful or fast (2.30.1), the goods train (2.31.0)
 
 **Shops:** they look empty or alike from near by. Each kind gets a window of its own; the pizzeria and the towers are the ones that were named. `rooms.ts` draws rooms without shapes, so more of them cost little.

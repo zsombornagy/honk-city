@@ -271,6 +271,17 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 - [ ] Together: a drift duel on the same course one after the other or side by side, with the points of all on the screen.
 - [ ] Code review, checks, release.
 
+## 2.29.1 · Rain, ice and fog
+
+Weather that changes how a car drives, for whoever finds the sun too easy.
+
+- [ ] Rain: wet roads hold less, and brakes need longer. Puddles splash, and wipers go in the view from inside.
+- [ ] Ice and snow: one slides at every bend, and the village looks like winter.
+- [ ] Fog: one sees only the next hundred metres, and lamps and the lights of other cars become important.
+- [ ] A choice in the menu: always sun, as it comes, or one kind of weather. Sun is the usual one.
+- [ ] Everybody in a room has the same weather, and the other cars drive more carefully as well.
+- [ ] Code review, checks, release.
+
 ## 2.30.0 · Shops worth looking into
 
 - [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
@@ -317,4 +328,3 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 - [?] A racing league: drivers of the computer who race for real, from the village cup to the big final, each with a car and a way of driving.
 - [?] Program a car: a few lines or blocks tell it when to steer and brake, and then the own robot races against those of the others.
 - [?] Replay: see the last jump or crash again in slow motion from every side, and save it as a picture or a short film.
-- [?] Rain, ice and fog that change how a car drives, for whoever finds the sun too easy.
