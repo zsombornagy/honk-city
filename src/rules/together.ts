@@ -372,6 +372,8 @@ export function prize(state: MatchState, me: number): number {
   if (result === 'away') return me === robber ? AWAY_COINS : 0;
   return result === 'caught' && me !== robber ? CAUGHT_COINS : 0;
 }
+/** Who has hit others most often, if anybody has. */
+export const paintWinner = ({ list }: MatchState): number | undefined => (list[0]?.[1] ? list[0][0] : undefined);
 /** The place in a game with paint, from 1. Nobody who has not hit anybody is the first. */
 export function paintPlace({ list }: MatchState, who: number): number | undefined {
   const own = list.find(([id]) => id === who);

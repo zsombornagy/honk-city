@@ -81,6 +81,7 @@ cannot reach, add it there first and see it fail.
 | `ring.test.ts` | The highway: one ring in one direction, exits on the right, bends and bridges for 300 km/h, and cars that reach it only with a long run-up |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |
+| `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
 | `paint.test.ts` | Blobs of paint hit what is in front of them and jump over nobody, help for whoever aims nearly right, and the game to ten hits with two, three and four players |
 | `ford.test.ts` | Every car gets through the river, slowly and without swimming; lake, sea and pond are shallow near the shore, with the wheels under water, and deep further out; no way through the narrowest strait |

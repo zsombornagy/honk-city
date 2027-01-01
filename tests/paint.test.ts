@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { MatchPlay } from '../src/game/together/matchPlay';
 import { startPlace } from '../src/game/together/startPlaces';
 import { readMessage } from '../src/link/messages';
 import { BALLOON_RADIUS, balloons } from '../src/rules/balloons';
 import { aimAt, Blobs, goalOf, meets, Protection, type Target } from '../src/rules/paint';
-import { type Contender, LONGEST_PAINT, Match, paintPlace, prize, READY } from '../src/rules/together';
+import { type Contender, LONGEST_PAINT, Match, paintPlace, paintWinner, prize, READY } from '../src/rules/together';
 import { land } from '../src/world/plan';
 
 const AHEAD = { x: 0, y: 0, z: 1 },
@@ -134,6 +135,14 @@ describe('the game with paint', () => {
     expect(match.state.phase).toBe('over');
     expect([goalOf([20, 0, 0, 0]), goalOf([1, 0, 0, 0]), goalOf([])]).toEqual([20, 10, 10]);
   });
+  it('has no winner when nobody has hit anybody', () => {
+    const { match, hit, look } = game([0, 1]);
+    look();
+    expect(paintWinner(match.state)).toBeUndefined();
+    hit(1);
+    look();
+    expect(paintWinner(match.state)).toBe(1);
+  });
   it('goes on when one of three leaves, and ends when only one is left', () => {
     const { match, hits, look } = game([0, 1, 2]);
     hits.delete(2);
@@ -167,6 +176,25 @@ describe('the game with paint', () => {
         for (const b of at.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(300);
       }
     }
+  });
+});
+
+describe('a hit during a game', () => {
+  const counts = (state: object | undefined, me: number, who: number) =>
+    MatchPlay.prototype.paintCounts.call({ state, world: { me } } as never, who);
+  it('only counts between those who play', () => {
+    const state = { game: 'paint', phase: 'run', players: [0, 1] };
+    expect([counts(state, 0, 1), counts(state, 0, 2), counts(state, 2, 0)]).toEqual([true, false, false]);
+    // Not before the start and not while the result is shown
+    for (const phase of ['ready', 'over']) expect(counts({ ...state, phase }, 0, 1)).toBe(false);
+  });
+  it('always counts when nobody plays for points', () => {
+    for (const state of [
+      undefined,
+      { game: 'race', phase: 'run', players: [0] },
+      { game: 'paint', phase: 'ask', players: [0] },
+    ])
+      expect(counts(state, 0, 1)).toBe(true);
   });
 });
 

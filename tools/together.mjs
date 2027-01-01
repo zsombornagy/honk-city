@@ -627,6 +627,11 @@ const tests = {
       );
       // Two seconds between two hits that count
       assert.ok((await plane(a)).spots >= 5);
+      const there = (await plane(a)).spots,
+        here = await b.ask(
+          () => window.bench.game.together.paintable[0].thing.children.filter((c) => c.name === 'blot').length,
+        );
+      assert.ok(Math.abs(there - here) <= 2, `${there} blots on one screen and ${here} on the other`);
       return `${(await plane(a)).spots} blots for 5 hits`;
     });
     await check('whoever washes the plane is clean for everybody, and can go on flying', async () => {
@@ -642,6 +647,8 @@ const tests = {
           return thing.children.filter((c) => c.name === 'blot').length;
         });
       assert.ok((await blots()) > 0);
+      // The last blobs are still in the air.
+      await wait(1.8);
       await a.ask(() => window.bench.game.player.paintwork.clean());
       await until('clean on the other screen', async () => (await blots()) === 0, 4);
       await until('the game is over', async () => !(await a.match()) && !(await b.match()), 12);

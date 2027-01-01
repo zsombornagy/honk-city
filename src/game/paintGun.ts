@@ -24,6 +24,8 @@ export interface PaintWorld {
   /** Other players, cars, the police. */
   around(): Paintable[];
   balloons(): { target: Target; pop: () => void; color: number }[];
+  /** Whether a hit on this player brings a point: in a game only those who play count. */
+  counts(who: number): boolean;
   /** To everybody in the room. */
   tell(message: ShotsMessage | SplatMessage): void;
 }
@@ -112,13 +114,13 @@ export class PaintGun {
     // All blobs fly to the middle of whoever is helped to aim. Spread out a little, they look like paint and not like a tower.
     const wide = () => (Math.random() - 0.5) * target.r * 1.1,
       near = { x: target.x + wide(), y: target.y + wide() * 0.4, z: target.z + wide() },
-      at = touchOf(thing, from, near).map((v) => short(v, 3));
+      at = touchOf(thing, from, near, target).map((v) => short(v, 3));
     splat(thing, at, color, who === undefined ? 0.8 : 1);
     const { sound, hud, save, time, input } = this.game;
     sound.splat();
     save.stats.painted++;
     if (who === undefined) return;
-    const counts = this.protection.hit(who, time);
+    const counts = this.world.counts(who) && this.protection.hit(who, time);
     if (counts) {
       this.hits++;
       input.rumble(0.2, 0.5, 0.1);

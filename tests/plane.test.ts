@@ -228,6 +228,18 @@ describe('a plane', () => {
     expect(p.speed).toBeGreaterThan(p.spec.slow * 0.9);
     expect(p.y).toBeGreaterThan(50);
   });
+  it('does not hang on its tail for ever, however exactly it points up', () => {
+    for (const pitch of [-Math.PI / 2, -1.569, -1.56]) {
+      const p = cruising(300);
+      p.point(0, pitch);
+      let highest = 0;
+      fly(p, 40, {}, () => {
+        highest = Math.max(highest, p.y);
+      });
+      expect(highest, `${pitch}`).toBeLessThan(720);
+      expect(p.speed, `${pitch}`).toBeGreaterThan(p.spec.slow * 0.75);
+    }
+  });
   it('turns upright by itself when somebody on his back lets go', () => {
     const p = cruising(400);
     p.top = { x: 0, y: -1, z: 0 };
@@ -297,6 +309,36 @@ describe('a plane', () => {
     fly(p, 6, { brake: 1 });
     fly(p, 1, {});
     expect(Math.abs(p.speed)).toBeLessThan(5);
+  });
+  it('stays on the ground when the nose was pulled up a little for the landing', () => {
+    for (const spec of PLANES) {
+      const p = cruising(12, flat, spec);
+      p.speed = spec.slow;
+      p.point(0, 0.14);
+      fly(p, 0.5, { stick: 1 });
+      let hops = 0;
+      fly(p, 8, { stick: 1 }, () => !p.flying, true);
+      p.tookOff = false;
+      // The hand is still on the stick.
+      fly(p, 2, { lift: 0.3, gas: 0.3, stick: 1 }, () => {
+        if (p.tookOff) hops++;
+        p.tookOff = false;
+      });
+      expect([p.flying, hops], spec.id).toEqual([false, 0]);
+      // Let go, and it may fly again.
+      fly(p, 0.3, {});
+      fly(p, 6, { gas: 1 });
+      expect(p.flying, spec.id).toBe(true);
+    }
+  });
+  it('stands still for everybody while it waits for a game', () => {
+    const p = cruising(200);
+    p.waits = true;
+    fly(p, 1, { gas: 1 });
+    expect([p.y, p.speed]).toEqual([200, 0]);
+    p.waits = false;
+    // And then at once as fast as it was
+    expect(p.speed).toBeGreaterThan(30);
   });
   it.each(kinds)('%s bounces off the ground from a dive, and flies on', (_, spec) => {
     const p = cruising(120, flat, spec);

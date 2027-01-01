@@ -96,14 +96,16 @@ export class PlanePhysics {
   bumped = 0;
   /** Set when it leaves the ground, until somebody has seen it. */
   tookOff = false;
-  /** It hangs in the air and waits for the start of a game. */
-  waits = false;
+  /** How fast it was before it had to wait. */
+  private before?: number;
   /** The wind turns it around at the moment. */
   turned = false;
   /** How much the nose is being pulled up: the hand on the stick is never as quick as a switch. */
   private pull = 0;
   /** It has just taken off, and the pedal is still down that made it roll. That was no wish for a loop. */
   private fresh = false;
+  /** It has just come down, and the nose is still pulled up a little for that. That was no wish to take off again. */
+  private settling = false;
   /** Radians of a roll that are still to do. */
   private rolling = 0;
   private wasHeld = false;
@@ -116,7 +118,8 @@ export class PlanePhysics {
 
   place(x: number, z: number, yaw: number, y?: number) {
     Object.assign(this, { x, z, y: this.ground.height(x, z, y), speed: 0, throttle: 0, lever: USUAL_POWER });
-    this.flying = this.turned = this.tookOff = this.afloat = this.fresh = false;
+    this.flying = this.turned = this.tookOff = this.afloat = this.fresh = this.settling = false;
+    this.before = undefined;
     this.rolling = this.landed = this.touched = this.bumped = this.pull = 0;
     this.point(yaw);
   }
@@ -125,6 +128,20 @@ export class PlanePhysics {
     this.ahead = { x: Math.sin(yaw) * Math.cos(pitch), y: -Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
     this.top = { x: Math.sin(yaw) * Math.sin(pitch), y: Math.cos(pitch), z: Math.cos(yaw) * Math.sin(pitch) };
     this.measure();
+  }
+  /** It hangs in the air and waits for the start of a game. Its speed is 0 then, or others would see it tremble: they guess from the speed where it is by now. */
+  get waits() {
+    return this.before !== undefined;
+  }
+  set waits(on: boolean) {
+    if (on === this.waits) return;
+    if (on) {
+      this.before = this.speed;
+      this.speed = 0;
+    } else {
+      this.speed = this.before!;
+      this.before = undefined;
+    }
   }
   /** Stands still on the ground, so that one can get out. */
   get parked() {
@@ -192,9 +209,10 @@ export class PlanePhysics {
       floor = wet ? under : ground.height(this.x, this.z, this.y + 1),
       lift = input.lift ?? input.gas;
     this.afloat = wet && spec.floats;
-    const quick = this.speed > spec.takeOff && lift > 0.15;
+    if (lift < 0.15 || this.speed < spec.takeOff * 0.7) this.settling = false;
+    const quick = this.speed > spec.takeOff && lift > 0.15 && !this.settling;
     // Whoever forgets to pull leaves the ground a little later, and not at the end of the runway. But nobody who has just landed.
-    const late = this.speed > spec.takeOff * 1.35 && input.gas > 0.15;
+    const late = this.speed > spec.takeOff * 1.35 && input.gas > 0.15 && !this.settling;
     if (floor < this.y - 1.5 || (wet && !spec.floats) || quick || late) {
       this.flying = this.tookOff = this.fresh = true;
       this.afloat = false;
@@ -256,9 +274,11 @@ export class PlanePhysics {
   }
   /** The nose goes towards the ground, or up to the horizon when the angle is negative, whichever side is up. */
   private drop(angle: number) {
-    const flat = Math.hypot(this.ahead.x, this.ahead.z);
-    if (flat < 0.02) return;
-    const axis = { x: this.ahead.z / flat, y: 0, z: -this.ahead.x / flat },
+    const flat = Math.hypot(this.ahead.x, this.ahead.z),
+      left = cross(this.top, this.ahead),
+      // Straight up there is no side to which it falls. Then over its back, or it would hang on its tail for ever.
+      axis =
+        flat < 0.02 ? unit({ x: left.x, y: 0, z: left.z }) : { x: this.ahead.z / flat, y: 0, z: -this.ahead.x / flat },
       about = (v: Vector): Vector =>
         sum(sum(v, Math.cos(angle), cross(axis, v), Math.sin(angle)), 1, axis, dot(axis, v) * (1 - Math.cos(angle)));
     this.ahead = about(this.ahead);
@@ -301,6 +321,7 @@ export class PlanePhysics {
       this.y = floor;
       this.landed = this.touched = Math.max(0.1, down);
       this.flying = false;
+      this.settling = true;
       this.afloat = water;
       this.point(this.yaw);
       return;

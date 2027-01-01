@@ -213,10 +213,19 @@ export class CameraRig {
     chased.ahead.lerp(NOSE, 1 - Math.exp(-6 * dt)).normalize();
     chased.top.lerp(UP, 1 - Math.exp(-4 * dt));
     chased.top.addScaledVector(chased.ahead, -chased.top.dot(chased.ahead)).normalize();
-    const back = (far ? 14 : 8) * chaseDistance,
+    const most = (far ? 14 : 8) * chaseDistance,
       up = (far ? 5 : 2.6) * chaseDistance;
     // Looking around turns it around the plane.
     VIEW.copy(chased.ahead).applyAxisAngle(chased.top, this.around);
+    // Whoever has bounced off a tower has it behind them now, and the camera would be inside.
+    const back = this.leash.update(
+      most,
+      (k) => {
+        const at = (way: 'x' | 'y' | 'z') => c[way] - VIEW[way] * k + (chased.top[way] * up * k) / most;
+        return !!this.game.obstacles.hit(at('x'), at('z'), 0.8, at('y') + 1, () => {});
+      },
+      dt,
+    );
     camera.position
       .set(c.x, c.y + 1.5, c.z)
       .addScaledVector(VIEW, -back)

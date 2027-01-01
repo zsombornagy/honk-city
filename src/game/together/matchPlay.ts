@@ -7,6 +7,7 @@ import {
   type Contender,
   FINISHED,
   paintPlace,
+  paintWinner,
   placeOf,
   placeText,
   prize,
@@ -92,6 +93,12 @@ export class MatchPlay {
   /** The police have a hand on the car already. */
   get held(): boolean {
     return this.playing && this.isRobber && this.state!.held > 0.15;
+  }
+  /** A hit with paint on this player counts. During a game that is only between those who play: whoever said no is no easy point. */
+  paintCounts(id: number): boolean {
+    const { state } = this;
+    if (state?.game !== 'paint' || state.phase === 'ended' || state.phase === 'ask') return true;
+    return state.phase === 'run' && state.players.includes(this.world.me) && state.players.includes(id);
   }
   badgeOf(id: number): string {
     const { state } = this;
@@ -237,9 +244,13 @@ export class MatchPlay {
       sound.cheer();
     } else sound.pop();
     if (state.game === 'paint') {
-      const first = paintPlace(state, this.world.me) === 1;
+      const winner = paintWinner(state);
       hud.toast(
-        first ? `🏆 You have won!${more}` : `🎨 ${this.nameOf(state.list[0]?.[0] ?? -1)} has won!`,
+        winner === undefined
+          ? '🎨 Nobody has hit anybody!'
+          : paintPlace(state, this.world.me) === 1
+            ? `🏆 You have won!${more}`
+            : `🎨 ${this.nameOf(winner)} has won!`,
         this.score(state),
         true,
         8,

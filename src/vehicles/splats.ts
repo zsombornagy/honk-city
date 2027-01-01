@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /** More than that nobody can count, and the oldest ones go. */
 const MOST = 40,
   BLOT = 'blot';
+/** The name of whatever one sees but cannot touch: the shadow below a car, the blur of a propeller, a flame. */
+export const NO_PAINT = 'no-paint';
 const AT = new THREE.Vector3(),
   OUT = new THREE.Vector3(),
   FROM = new THREE.Vector3(),
@@ -38,26 +40,30 @@ const paintOf = (color: number) => {
 };
 const blots = new WeakMap<THREE.Object3D, THREE.Mesh[]>();
 
-/** Where a blob that comes from `from` touches what one sees of a thing, as seen from that thing: place and direction. */
-export function touchOf(
-  thing: THREE.Object3D,
-  from: { x: number; y: number; z: number },
-  middle: { x: number; y: number; z: number },
-): number[] {
-  thing.updateWorldMatrix(true, true);
+type Spot = { x: number; y: number; z: number };
+const seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
+/** The first solid thing on the way from here to there. Not another blot, or they would grow into a tower. */
+function firstOn(thing: THREE.Object3D, from: Spot, to: Spot) {
   FROM.copy(from as THREE.Vector3);
-  TO.copy(middle as THREE.Vector3).sub(FROM);
-  RAY.set(FROM.addScaledVector(TO.normalize(), -6), TO);
-  RAY.far = 30;
-  // Not on other blots, or they would grow into a tower.
-  const [hit] = RAY.intersectObject(thing, true).filter(
-    ({ object, face }) => face && object.visible && object.name !== BLOT,
+  TO.copy(to as THREE.Vector3)
+    .sub(FROM)
+    .normalize();
+  RAY.set(FROM.addScaledVector(TO, -6), TO);
+  RAY.far = 200;
+  return RAY.intersectObject(thing, true).find(
+    ({ object, face }) => face && object.name !== BLOT && object.name !== NO_PAINT && seen(object),
   );
+}
+/** Where a blob that comes from `from` and flies to `aim` touches what one sees of a thing, as seen from that thing: place and direction. */
+export function touchOf(thing: THREE.Object3D, from: Spot, aim: Spot, middle = aim): number[] {
+  thing.updateWorldMatrix(true, true);
+  // Beside the body there is nothing that paint could stick to: then on the body itself.
+  const hit = firstOn(thing, from, aim) ?? firstOn(thing, from, middle);
   if (hit) {
     AT.copy(hit.point);
     OUT.copy(hit.face!.normal).transformDirection(hit.object.matrixWorld);
   } else {
-    // Between the wings: then on the side that it came from.
+    // That should not happen: then on the side that it came from.
     AT.copy(middle as THREE.Vector3).addScaledVector(TO, -0.9);
     OUT.copy(TO).negate();
   }

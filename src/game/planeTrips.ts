@@ -88,14 +88,14 @@ export class PlaneTrips implements Trips {
   leave() {
     const { plane } = this,
       { pose } = plane,
-      home = this.placeOf(plane),
       // Also when it still rolls. But the plane goes back to its place, and nobody may stand in there.
-      stays = !pose.flying && !pose.afloat && Math.hypot(pose.x - home.x, pose.z - home.z) > 12,
+      stays = !pose.flying && !pose.afloat && PARKED_PLANES.every((p) => Math.hypot(pose.x - p.x, pose.z - p.z) > 12),
       { x, y, z, yaw } = stays ? pose : CAR_PARK;
+    // Before getting out: afterwards that would be the car.
+    this.player.paintwork.clean();
     this.player.leaveRide(x, z, yaw, y);
     this.sky.stop();
     this.balloons.stop();
-    this.player.paintwork.clean();
     pose.waits = false;
     this.park(plane);
     this.game.input.pilot = false;

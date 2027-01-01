@@ -108,22 +108,59 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 - [x] A game for it when playing together: the first one who has hit others ten times wins. It counts hits that one lands and not those one takes, so it works for two, three and four, and nobody is out and has to watch. Everybody sees the score all the time. Alone there are balloons to hit.
 - [x] After a hit that plane cannot be hit for two seconds, or one unlucky player would be everybody's ten points.
 - [x] Paint comes off again: by landing on water, or with the button that mends the car.
-- [~] Code review, checks, release.
+- [x] Code review: 13 findings.
+- [x] All 13 fixed.
+- [~] Browser tests again, and a last look of the review at the fixes.
+- [ ] New pictures of the planes and the menus.
+- [ ] Release.
 
-## 2.24.0 · Shops worth looking into
+## 2.24.0 · Ball, tag and hide and seek
+
+For two to four players in one room. What is missing of four, the computer can play.
+
+- [ ] Ball: a ball as large as a car, two goals, two teams. One against one, two against one and two against two. The first team with five goals wins.
+- [ ] The computer drives for a team that has one player less, if everybody wants that.
+- [ ] Tag: whoever is "it" has to touch somebody, and then that one is. The longest time without being "it" wins. For a moment after a touch nobody can be tagged back.
+- [ ] Hide and seek: some seconds to hide the car, with a dark screen for the seeker. Who is found helps to seek. Names and pins on the map are gone meanwhile.
+- [ ] The menu of the room gets a page for games, because there are more than fit beside each other.
+- [ ] Code review, checks, release.
+
+## 2.25.0 · Demolition derby
+
+- [ ] An arena on the island with walls and a stand for the audience, which is there for everybody who drives past as well.
+- [ ] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
+- [ ] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
+- [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
+- [ ] Code review, checks, release.
+
+## 2.26.0 · Police with five levels
+
+- [ ] The longer one gets away, the higher the level, and the more coins: more cars, faster cars, road blocks, spikes on the road, and a helicopter with a searchlight.
+- [ ] Together: all players flee as one gang, and whoever gets away last brings the coins for all. Who was caught can be freed.
+- [ ] Cops and robbers with the same levels: the robber has to hold out longer, and the police of the players may ask for road blocks and the helicopter.
+- [ ] Code review, checks, release.
+
+## 2.27.0 · Drift points
+
+- [ ] Long and clean slides bring points, with a multiplier that grows with every bend and is lost at a touch.
+- [ ] Bends of the mountain road as drift courses, with medals.
+- [ ] Together: a drift duel on the same course one after the other or side by side, with the points of all on the screen.
+- [ ] Code review, checks, release.
+
+## 2.28.0 · Shops worth looking into
 
 - [ ] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
   the towers, and Pizza Boing. Shelves with depth, goods that one recognizes, light.
 - [ ] Every kind of shop has its own goods: books, bread, socks, fishing things. Towers have a lobby behind the glass, and Pizza Boing an oven and a counter.
 - [ ] Code review, checks, release.
 
-## 2.24.1 · Beautiful or fast
+## 2.28.1 · Beautiful or fast
 
 - [ ] The picture gets better again after a slow moment.
 - [ ] A choice “beautiful / fast” in the menu.
 - [ ] Code review, checks, release.
 
-## 2.25.0 · The goods train
+## 2.29.0 · The goods train
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
@@ -137,3 +174,13 @@ Why the one there is now is not: it is slower than the fast cars (115 to 215 km/
 - [?] A garage with a name for each player.
 - [?] Ramps, pins and parcels on maps of real places.
 - [?] Say again how to get the first pizza when nothing happens for a while.
+
+## Ideas for players who want a challenge, not decided yet
+
+- [?] Race against a ghost: the own best drive, or that of somebody else at home, goes along as a see-through car. With a table of the best times.
+- [?] Tuning: better engine, tyres, brakes, springs and gears for coins, each with its good and its bad side. And spoilers, rims and stickers.
+- [?] Build your own track: put down ramps, loops, gates and walls, race on it, and give it to others as a file.
+- [?] A racing league: drivers of the computer who race for real, from the village cup to the big final, each with a car and a way of driving.
+- [?] Program a car: a few lines or blocks tell it when to steer and brake, and then the own robot races against those of the others.
+- [?] Replay: see the last jump or crash again in slow motion from every side, and save it as a picture or a short film.
+- [?] Rain, ice and fog that change how a car drives, for whoever finds the sun too easy.

@@ -205,6 +205,7 @@ export class Game implements GameContext {
       around: () => this.paintable,
       balloons: () => this.rides?.plane.balloons.targets ?? [],
       tell: (message) => this.together.tell(message),
+      counts: (who) => this.together.match.paintCounts(who),
     });
     this.player.paintwork = { spots: () => this.paint.spots, clean: () => this.paint.clean() };
     this.together = new Together(this, this.togetherParts());
@@ -762,7 +763,12 @@ export class Game implements GameContext {
     if (player.ride) this.rides?.leave();
     player.repairAtOnce();
     this.rescuing = false;
-    if (flying) this.changeSeat(() => this.rides?.plane.takeAt(place, planeSpec(this.save.plane).id));
+    if (flying)
+      this.changeSeat(() => {
+        // The screen may have been dark already because this player was just getting into the train.
+        if (this.player.ride) this.rides?.leave();
+        this.rides?.plane.takeAt(place, planeSpec(this.save.plane).id);
+      });
     else this.jumpTo(place, true);
   }
   /** From the map to a place that was found. */

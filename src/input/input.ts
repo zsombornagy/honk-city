@@ -93,7 +93,7 @@ export class Input {
   steerRange = 0.35;
   pads: PadFrame[] = [];
   /** Buttons on the screen of a phone. */
-  readonly touch = { left: false, right: false, gas: false, brake: false };
+  readonly touch = { left: false, right: false, gas: false, brake: false, horn: false };
   /** Set on a phone or tablet: there is no key to talk about. */
   byTouch = false;
   /** Only the buttons on the screen are in use, and there is none for gears. A key or a wheel changes that. */
@@ -314,7 +314,7 @@ export class Input {
       arrow = (code: string) => Number(this.keys.has(code));
     out.lift = Math.max(arrow('ArrowUp'), Number(touch.gas)) - Math.max(arrow('ArrowDown'), Number(touch.brake));
     out.boost = Number(this.isDown('gas')) - Number(this.isDown('brake'));
-    out.fire = this.isDown('handbrake');
+    out.fire = this.isDown('handbrake') || touch.horn;
     out.handbrake = this.isDown('horn');
   }
   poll(dt: number): CarInput {

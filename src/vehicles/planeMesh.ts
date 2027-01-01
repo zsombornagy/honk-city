@@ -3,6 +3,7 @@ import { Batch } from '../graphics/batch';
 import { dark, glass, PAINT_FINISH } from './materials';
 import { jetShape, type PlaneShape, seaplaneShape } from './planeShapes';
 import type { PlaneId } from './planes';
+import { NO_PAINT } from './splats';
 
 const RED = 0xd23a2c,
   WHITE = 0xf6f1e6,
@@ -199,12 +200,14 @@ export class PlaneMesh {
         m.position.set(...at);
         m.scale.setScalar(size);
       }
+      blur.name = NO_PAINT;
       blur.visible = false;
       this.propellers.push(propeller);
       this.blurs.push(blur);
     }
     for (const at of flames) {
       const mesh = new THREE.Mesh(flame, fire);
+      mesh.name = NO_PAINT;
       mesh.position.set(...at);
       mesh.visible = false;
       this.flames.push(mesh);

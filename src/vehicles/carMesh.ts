@@ -18,6 +18,7 @@ import {
   shiny,
   underneath,
 } from './materials';
+import { NO_PAINT } from './splats';
 import { type Crash, type Extra, type Ride, Wreck } from './wreck';
 import type { PieceId } from './wreckParts';
 
@@ -111,6 +112,7 @@ export class CarMesh {
     this.interior = new THREE.Mesh(p.interior, detail);
     this.body.add(this.interior);
     this.spot = new THREE.Mesh(new THREE.PlaneGeometry(spec.width * 1.75, spec.length * 1.6), underneath());
+    this.spot.name = NO_PAINT;
     this.spot.rotation.x = -Math.PI / 2;
     this.spot.position.y = 0.025;
     this.root.add(this.spot);

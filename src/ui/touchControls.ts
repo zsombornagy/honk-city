@@ -14,7 +14,7 @@ export function addTouchControls(ui: HTMLElement, parent: HTMLElement, input: In
   ui.classList.add('is-touch');
   input.byTouch = input.fingers = true;
   const { touch } = input;
-  const hold = (key: keyof typeof touch, text: string, name: string) => {
+  const hold = (key: keyof typeof touch, text: string, name: string, press = () => {}) => {
     const release = () => {
       touch[key] = false;
     };
@@ -26,6 +26,7 @@ export function addTouchControls(ui: HTMLElement, parent: HTMLElement, input: In
         onpointerdown: (e: PointerEvent) => {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
           touch[key] = true;
+          press();
         },
         onpointerup: release,
         onpointercancel: release,
@@ -39,11 +40,12 @@ export function addTouchControls(ui: HTMLElement, parent: HTMLElement, input: In
       'div',
       { class: 'touch' },
       ...BUTTONS.map(([key, text, name]) => hold(key, text, name)),
-      h('button', { class: 'chip horn', 'aria-label': 'Horn', onpointerdown: () => input.tap('horn') }, '📯'),
+      // In a plane it shoots paint for as long as it is held.
+      hold('horn', '📯', 'Horn', () => input.tap('horn')),
     ),
   );
   // A call or another app: nobody is holding anything any more.
   addEventListener('blur', () => {
-    for (const [key] of BUTTONS) touch[key] = false;
+    for (const key of Object.keys(touch) as (keyof typeof touch)[]) touch[key] = false;
   });
 }
