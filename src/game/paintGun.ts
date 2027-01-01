@@ -109,7 +109,10 @@ export class PaintGun {
     this.world.tell({ kind: 'shots', color, blobs: [[b.x, b.y, b.z, b.vx, b.vy, b.vz].map((v) => short(v))] });
   }
   private paint({ thing, target, who, name }: Paintable, from: { x: number; y: number; z: number }, color: number) {
-    const at = touchOf(thing, from, target).map((v) => short(v, 3));
+    // All blobs fly to the middle of whoever is helped to aim. Spread out a little, they look like paint and not like a tower.
+    const wide = () => (Math.random() - 0.5) * target.r * 1.1,
+      near = { x: target.x + wide(), y: target.y + wide() * 0.4, z: target.z + wide() },
+      at = touchOf(thing, from, near).map((v) => short(v, 3));
     splat(thing, at, color, who === undefined ? 0.8 : 1);
     const { sound, hud, save, time, input } = this.game;
     sound.splat();
@@ -121,7 +124,7 @@ export class PaintGun {
       input.rumble(0.2, 0.5, 0.1);
       hud.toast(`🎨 Got the ${name}!`, '', false, 1.2);
     }
-    this.world.tell({ kind: 'splat', to: who, color, at, counts });
+    this.world.tell({ kind: 'splat', who, color, at, counts });
   }
 
   /** Another player has shot. */
@@ -129,11 +132,11 @@ export class PaintGun {
     for (const [x, y, z, vx, vy, vz] of blobs) this.blobs.add({ x, y, z, vx, vy, vz, age: 0, color, own: false });
   }
   /** Somebody was hit, perhaps this player: `thing` is what they sit in. */
-  seeSplat({ color, at, counts, to }: SplatMessage, me: boolean, thing: THREE.Object3D | undefined, by: string) {
+  seeSplat({ color, at, counts, who }: SplatMessage, me: boolean, thing: THREE.Object3D | undefined, by: string) {
     const on = me ? this.own : thing;
     if (!on) return;
     splat(on, at, color);
-    if (counts) this.protection.hit(to, this.game.time);
+    if (counts) this.protection.hit(who, this.game.time);
     if (!me) return;
     this.game.sound.splat();
     this.player.shake = Math.max(this.player.shake, 0.25);

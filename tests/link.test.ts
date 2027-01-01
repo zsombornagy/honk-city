@@ -248,6 +248,14 @@ describe('a room', () => {
     expect(guests[1].heard).toEqual([{ from: 0, message: { ...hit, to: 2 } }]);
     expect(referee.heard).toEqual([]);
   });
+  it('brings paint to everybody, because everybody sees it', () => {
+    const { referee, guests } = house(2),
+      splat = { kind: 'splat', who: 2, color: 1, at: [1, 1, 1, 0, 1, 0], counts: true } as const;
+    for (const message of [{ kind: 'shots', color: 1, blobs: [[1, 2, 3, 4, 5, 6]] }, splat] as const) {
+      guests[0].room.send(message as never);
+      for (const who of [referee, guests[1]]) expect(who.heard.pop()).toEqual({ from: 1, message });
+    }
+  });
   it('does not believe a guest who speaks for somebody else or as the referee', () => {
     const { referee, guests } = house(2);
     // Only the referee writes numbers on letters. Whoever does it as a guest says nothing.

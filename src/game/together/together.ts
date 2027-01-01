@@ -336,7 +336,12 @@ export class Together implements TogetherView {
         parts.paint.seeShots(message);
         break;
       case 'splat':
-        parts.paint.seeSplat(message, message.to === players.me, players.get(message.to)?.thing, players.nameOf(from));
+        parts.paint.seeSplat(
+          message,
+          message.who === players.me,
+          players.get(message.who)?.thing,
+          players.nameOf(from),
+        );
         break;
       case 'match':
         this.follow(message);

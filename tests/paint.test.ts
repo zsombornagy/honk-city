@@ -172,7 +172,7 @@ describe('the game with paint', () => {
 
 describe('messages about paint', () => {
   const shots = { kind: 'shots', color: 0xff0000, blobs: [[1, 2, 3, 190, 0, 0]] },
-    splat = { kind: 'splat', to: 1, color: 0xff0000, at: [1, 1, 1, 0, 1, 0], counts: true };
+    splat = { kind: 'splat', who: 1, color: 0xff0000, at: [1, 1, 1, 0, 1, 0], counts: true };
   it('pass when they are sensible, and only then', () => {
     expect(readMessage(shots)).toEqual(shots);
     expect(readMessage(splat)).toEqual(splat);

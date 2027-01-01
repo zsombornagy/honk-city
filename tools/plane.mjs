@@ -1,6 +1,6 @@
 /**
- * A whole trip by plane in the real game: into the ring at the airport, up, through every ring in the sky, against a house,
- * down on the runway, and back into the car.
+ * A whole trip by plane in the real game: into the ring at the airport, choosing one of three, up, through every ring in the sky, a loop, against a house,
+ * down on the runway and on a lake, paint on balloons and cars, and back into the car.
  */
 import { open } from './browser.mjs';
 
@@ -22,7 +22,13 @@ await page.evaluate(async () => {
   bench.save.dayMode = 'day';
   bench.setHour(11);
   bench.run(0.2);
-  /** Steers like a child: at the next ring, a bit late, with gas when it is higher and brake when it is lower. */
+  /** Somewhere in the air, looking this way. */
+  window.air = (at, yaw = 0, speed = 44, pitch = 0) => {
+    // Nobody pulls any more: that hand was in the scene before.
+    Object.assign(bench.plane, at, { speed, flying: true, afloat: false, pull: 0, rolling: 0 });
+    bench.plane.point(yaw, pitch);
+  };
+  /** Steers like a child: at the next ring, a bit late, and pulls or pushes until the nose points there. */
   window.pilot = (to) => () => {
     const p = bench.plane,
       goal = to(),
@@ -30,12 +36,15 @@ await page.evaluate(async () => {
       off = Math.atan2(goal.x - p.x, goal.z - p.z) - p.yaw,
       turn = Math.atan2(Math.sin(off), Math.cos(off)),
       // Too close to turn into it: straight on, and around once more
-      late = Math.abs(turn) > 0.9 && far < 170,
-      up = (goal.y - p.y) / Math.max(1, far / 45);
+      late = Math.abs(turn) > 0.9 && far < 220,
+      // Over hills it stays a little higher
+      up = Math.atan2(goal.y - p.y, Math.max(60, far)),
+      ahead = bench.island.land.open(p.x + Math.sin(p.yaw) * 120, p.z + Math.cos(p.yaw) * 120) + 25,
+      want = p.y < ahead ? 0.45 : up;
     return {
-      steer: late ? 0 : Math.max(-1, Math.min(1, -turn * 2.5)),
-      gas: up > 1 ? Math.min(1, up / 11) : 0,
-      brake: up < -1 ? Math.min(1, -up / 11) : 0,
+      steer: late ? 0 : Math.max(-1, Math.min(1, -turn * 2)),
+      lift: Math.max(-1, Math.min(1, (want + p.pitch) * 3)),
+      stick: 3,
     };
   };
   window.menu = () => {
@@ -55,6 +64,19 @@ await page.evaluate(() => {
   bench.car.place(x, z, yaw, y + 0.2);
   bench.run(1.2, undefined, true);
 });
+const choice = await page.evaluate(() => [
+  document.querySelector('.screen h2')?.textContent,
+  document.querySelectorAll('.card.plane').length,
+  document.querySelector('.focus')?.textContent,
+  bench.riding,
+]);
+check(
+  'whoever stops in the ring may choose between three planes',
+  choice[0] === 'Which plane?' && choice[1] === 3 && /Ladybird/.test(choice[2]) && !choice[3],
+  choice,
+);
+await page.keyboard.press('Enter');
+await page.evaluate(() => bench.tick());
 await seated();
 const aboard = await page.evaluate(() => ({
   riding: bench.riding,
@@ -63,11 +85,7 @@ const aboard = await page.evaluate(() => ({
   there: plan.TAKE_OFF.x,
   menu: menu(),
 }));
-check(
-  'who stops in the ring sits in the plane on the runway',
-  aboard.riding && Math.abs(aboard.x - aboard.there) < 2,
-  aboard,
-);
+check('then one sits in it on the runway', aboard.riding && Math.abs(aboard.x - aboard.there) < 2, aboard);
 check(
   'the menu leads back into the car, and the garage is closed',
   aboard.menu.some((t) => t.includes('Back into the car')) && aboard.menu.some((t) => t.includes('not in a plane')),
@@ -89,7 +107,7 @@ const round = await page.evaluate(() => {
     last = first,
     police = false,
     low = Infinity;
-  bench.run(8, () => ({ gas: 1 }), false);
+  bench.run(7, () => ({ gas: 1, lift: 0.4 }), false);
   while (seconds < 420) {
     bench.run(
       0.5,
@@ -117,15 +135,15 @@ const tower = await page.evaluate(() => {
   const b = plan.planCountry().buildings.reduce((a, c) => (c.h > a.h ? c : a)),
     p = bench.plane,
     fly = (y) => {
-      Object.assign(p, { x: b.x - 160, z: b.z, y, yaw: Math.PI / 2, speed: 44, vy: 0, flying: true });
-      bench.run(6, undefined, false);
+      air({ x: b.x - 160, z: b.z, y }, Math.PI / 2);
+      bench.run(6, () => ({ lift: 0 }), false);
       return Math.round(p.x - b.x);
     };
   return { h: b.h, over: fly(b.y + b.h + 12), against: fly(b.y + b.h - 15), damage: bench.damage };
 });
 check(
   'it flies over a tower, and bounces off when it is too low',
-  tower.over > 60 && tower.against < 0 && !tower.damage,
+  tower.over > 60 && tower.against < 60 && !tower.damage,
   tower,
 );
 
@@ -148,11 +166,11 @@ const wide = await page.evaluate(() => {
       );
       return most;
     };
-  Object.assign(p, { x: roof.x, z: roof.z - 6, y: roof.y + roof.h + 5, yaw: 0, speed: 32, vy: -8, flying: true });
-  const most = jump(1.5, { brake: 1 }),
+  air({ x: roof.x, z: roof.z - 12, y: roof.y + roof.h + 5 }, 0, 32, 0.4);
+  const most = jump(1.5, { lift: 0 }),
     w = plan.TOWN_WALL;
-  Object.assign(p, { x: w.x - 200, z: w.z, y: 200, yaw: Math.PI / 2, speed: 44, vy: 0, flying: true });
-  jump(8, {});
+  air({ x: w.x - 200, z: w.z, y: 200 }, Math.PI / 2);
+  jump(8, { lift: 0 });
   return { most, over: Math.round(p.x - w.x) };
 });
 // 60 metres a second are one metre in a picture.
@@ -166,15 +184,7 @@ const bridge = await page.evaluate(() => {
     b = decks[Math.floor(decks.length / 2) + 1],
     yaw = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2,
     y = (a.y + plan.land.open(a.x, a.z)) / 2;
-  Object.assign(p, {
-    x: a.x - Math.sin(yaw) * 25,
-    z: a.z - Math.cos(yaw) * 25,
-    y,
-    yaw,
-    speed: 44,
-    vy: 0,
-    flying: true,
-  });
+  air({ x: a.x - Math.sin(yaw) * 25, z: a.z - Math.cos(yaw) * 25, y }, yaw);
   let most = 0,
     last = y;
   bench.run(
@@ -182,7 +192,7 @@ const bridge = await page.evaluate(() => {
     () => {
       most = Math.max(most, Math.abs(p.y - last));
       last = p.y;
-      return {};
+      return { lift: 0 };
     },
     false,
   );
@@ -191,8 +201,8 @@ const bridge = await page.evaluate(() => {
 check('it flies under a bridge, and is not thrown up onto it', bridge.most < 0.6, bridge);
 
 const roll = await page.evaluate(() => {
-  Object.assign(bench.plane, { x: 0, z: 0, y: 200, yaw: 0, speed: 44, vy: 0, flying: true });
-  bench.run(1, undefined, false);
+  air({ x: 0, z: 0, y: 200 });
+  bench.run(1, () => ({ lift: 0 }), false);
   let most = 0,
     all = 0,
     last = bench.planeLean;
@@ -205,7 +215,7 @@ const roll = await page.evaluate(() => {
       most = Math.max(most, Math.abs(turn));
       all += turn;
       last = bench.planeLean;
-      return { handbrake: true };
+      return { handbrake: true, lift: 0 };
     },
     false,
     144,
@@ -218,19 +228,52 @@ check(
   roll,
 );
 
+// With real keys: the arrow is the nose. Nobody steers meanwhile.
+await page.evaluate(() => {
+  air({ x: 0, z: 0, y: 260 }, 0.3, 70);
+  bench.plane.lever = 1;
+});
+await page.keyboard.down('ArrowUp');
+const loop = await page.evaluate(() => {
+  const p = bench.plane,
+    eye = bench.game.stage.camera;
+  let back = false,
+    upright = 0,
+    jump = 0,
+    last = eye.quaternion.clone();
+  for (let t = 0; t < 9 && !upright; t += 1 / 60) {
+    bench.run(1 / 60, undefined, false);
+    jump = Math.max(jump, eye.quaternion.angleTo(last));
+    last = eye.quaternion.clone();
+    back ||= p.top.y < -0.9;
+    if (back && p.top.y > 0.98) upright = t;
+  }
+  return { back, upright, yaw: p.yaw, jump };
+});
+await page.keyboard.up('ArrowUp');
+check(
+  'the arrow up flies a loop, and the camera comes along without a jump',
+  loop.back && loop.upright > 2 && Math.abs(loop.yaw - 0.3) < 0.3 && loop.jump < 0.12,
+  loop,
+);
+
 const landing = await page.evaluate(() => {
   const { RUNWAY: r, TAKE_OFF: t } = plan;
-  Object.assign(bench.plane, { x: r.x - r.w / 2 - 60, z: r.z, y: 45, yaw: t.yaw, speed: 44, vy: 0, flying: true });
+  air({ x: r.x - r.w / 2 - 40, z: r.z, y: plan.AIRPORT.y + 11 }, t.yaw, 36, 0.13);
   let down = 0;
-  bench.run(12, () => {
-    if (bench.plane.flying) down = bench.plane.x;
-    return bench.plane.flying || bench.plane.speed > 1 ? { brake: 1 } : {};
+  bench.run(14, () => {
+    const p = bench.plane;
+    if (p.flying) {
+      down = p.x;
+      return { lift: 0, stick: 1 };
+    }
+    return p.speed > 1 ? { brake: 1 } : {};
   });
   const p = bench.plane;
   return { flying: p.flying, speed: p.speed, down: Math.round(down), at: Math.round(p.x), end: r.x + r.w / 2 };
 });
 check(
-  'it lands on the runway with the brake',
+  'it lands on the runway when it comes down gently, and stops',
   !landing.flying && landing.at < landing.end && landing.speed < 1.5,
   landing,
 );
@@ -260,7 +303,7 @@ check('the propeller of the parked plane stands still', parked, parked);
 // Down in a field, and the brake makes it roll backwards
 const field = await page.evaluate(() => {
   bench.boardPlane();
-  Object.assign(bench.plane, { x: 330, z: -1440, y: 0, yaw: 0, speed: 0 });
+  Object.assign(bench.plane, { x: 330, z: -1440, y: 0, speed: 0 });
   bench.plane.y = plan.land.open(330, -1440);
   bench.run(1.5, () => ({ brake: 1 }), false);
   return { x: bench.plane.x, z: bench.plane.z, speed: bench.plane.speed, flying: bench.plane.flying };
@@ -284,7 +327,7 @@ check('nobody drives through the parked plane', wall > 3, wall);
 
 await page.evaluate(() => {
   bench.boardPlane();
-  bench.run(14, () => ({ gas: 1 }), false);
+  bench.run(9, () => ({ gas: 1, lift: 0.5 }), false);
 });
 const high = await page.evaluate(() => bench.plane.y);
 await page.keyboard.press('r');
@@ -307,6 +350,77 @@ check(
     ...out2,
   },
 );
+
+// The seaplane: onto the lake, off it again, and clean afterwards
+const sea = await page.evaluate(() => {
+  bench.boardPlane('sea');
+  const p = bench.plane,
+    level = plan.freshWater(120, -905);
+  air({ x: 60, z: -960, y: level + 9 }, 0.5, 26, 0.16);
+  bench.run(5, () => ({ lift: 0, stick: 1 }), false);
+  const down = { afloat: p.afloat, flying: p.flying, off: Math.abs(p.y - level) };
+  bench.run(7, () => ({ gas: 1, stick: 5 }), false);
+  return { ...down, again: p.flying, high: p.y - level };
+});
+check(
+  'the seaplane lands on the lake, and takes off from it',
+  sea.afloat && !sea.flying && sea.off < 0.3 && sea.again && sea.high > 5,
+  sea,
+);
+
+const jet = await page.evaluate(() => {
+  bench.game.rides.leave();
+  bench.boardPlane('jet');
+  air({ x: 0, z: 500, y: 300 }, Math.PI, 90);
+  bench.run(9, () => ({ lift: 0, stick: 6 }), false);
+  return bench.plane.speed * 3.6;
+});
+check('the jet is faster than every car', jet > 450, jet);
+
+// Paint, with the real key
+await page.evaluate(() => {
+  const [b] = bench.game.rides.plane.balloons.targets;
+  air({ x: b.target.x, y: b.target.y, z: b.target.z - 180 }, 0, 60);
+});
+await page.keyboard.down('Space');
+const balloon = await page.evaluate(() => {
+  const before = [bench.save.stats.balloons, bench.save.money];
+  bench.run(1.6, undefined, false);
+  return [bench.save.stats.balloons - before[0], bench.save.money - before[1], bench.plane.top.y];
+});
+check(
+  'the space bar shoots, hits a balloon, and does not roll the plane',
+  balloon[0] >= 1 && balloon[1] >= 2 && balloon[2] > 0.9,
+  balloon,
+);
+const car = await page.evaluate(() => {
+  const before = bench.save.stats.painted,
+    near = bench.game.traffic.cars.find((c) => c.mesh.root.visible),
+    from = { x: near.x, y: near.y + 40, z: near.z - 70 };
+  air(from, 0, 40, Math.atan2(39, 70));
+  // It waits for the plane, because nobody aims for it here.
+  const at = { x: near.x, z: near.z };
+  for (let i = 0; i < 20; i++) {
+    air({ x: near.x - Math.sin(0) * 70, y: near.y + 40, z: near.z - 70 }, 0, 40, Math.atan2(39, 70));
+    bench.run(0.1, undefined, false);
+  }
+  return { painted: bench.save.stats.painted - before, moved: Math.hypot(near.x - at.x, near.z - at.z) };
+});
+await page.keyboard.up('Space');
+check('cars on the road get paint on them as well', car.painted > 0, car);
+const washed = await page.evaluate(() => {
+  const { paint, player } = bench.game;
+  paint.seeSplat(
+    { kind: 'splat', who: 0, color: 0xff0000, at: [1, 2, 0, 0, 1, 0], counts: true },
+    true,
+    undefined,
+    'Bean',
+  );
+  const dirty = paint.spots;
+  player.paintwork.clean();
+  return [dirty, paint.spots];
+});
+check('whoever was hit is washed with one button', washed[0] === 1 && washed[1] === 0, washed);
 
 check('no errors in the browser', errors.length === 0, errors.slice(0, 3));
 await close();

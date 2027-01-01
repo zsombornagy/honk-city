@@ -143,7 +143,8 @@ export interface ShotsMessage {
 /** Somebody was hit, as the computer of the one who shot has seen it. Everybody hears it, because everybody sees the blot. */
 export interface SplatMessage {
   kind: 'splat';
-  to: number;
+  /** Not `to`: that would be a message for one player only. */
+  who: number;
   color: number;
   /** Where, seen from the middle of what was hit, and which way that place looks. */
   at: number[];
@@ -311,7 +312,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   shots: { color, blobs: list(full(row(metres, metres, metres, speed, speed, speed)), 12) },
   splat: {
-    to: count,
+    who: count,
     color,
     at: full(row(within(30), within(30), within(30), part, part, part)),
     counts: yesOrNo,

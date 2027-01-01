@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 /** More than that nobody can count, and the oldest ones go. */
-const MOST = 40;
+const MOST = 40,
+  BLOT = 'blot';
 const AT = new THREE.Vector3(),
   OUT = new THREE.Vector3(),
   FROM = new THREE.Vector3(),
@@ -48,7 +49,10 @@ export function touchOf(
   TO.copy(middle as THREE.Vector3).sub(FROM);
   RAY.set(FROM.addScaledVector(TO.normalize(), -6), TO);
   RAY.far = 30;
-  const [hit] = RAY.intersectObject(thing, true).filter(({ object, face }) => face && object.visible && object.parent);
+  // Not on other blots, or they would grow into a tower.
+  const [hit] = RAY.intersectObject(thing, true).filter(
+    ({ object, face }) => face && object.visible && object.name !== BLOT,
+  );
   if (hit) {
     AT.copy(hit.point);
     OUT.copy(hit.face!.normal).transformDirection(hit.object.matrixWorld);
@@ -66,6 +70,7 @@ export function splat(thing: THREE.Object3D, [x, y, z, nx, ny, nz]: readonly num
   shape ??= blotShape();
   const blot = new THREE.Mesh(shape, paintOf(color)),
     all = blots.get(thing) ?? [];
+  blot.name = BLOT;
   blot.position.set(x, y, z);
   blot.quaternion.setFromUnitVectors(AHEAD, OUT.set(nx, ny, nz).normalize());
   // No two look the same.

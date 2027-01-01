@@ -121,6 +121,8 @@ export class HostRoom extends Room {
       case 'car':
       case 'world':
       case 'police':
+      case 'shots':
+      case 'splat':
         this.pass(guest.id, message);
         this.onMessage(guest.id, message);
         break;
@@ -246,6 +248,8 @@ export class GuestRoom extends Room {
       case 'police':
       case 'push':
       case 'hit':
+      case 'shots':
+      case 'splat':
         // The last picture of somebody who has just left may arrive after the news.
         if (this.there.has(from)) this.onMessage(from, message);
     }
