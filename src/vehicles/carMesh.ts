@@ -3,7 +3,7 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
-import { cutStripes, type Extras, makeExtras } from './extras';
+import { cutStripes, cutThings, type Extras, makeExtras } from './extras';
 import { lampSpots } from './lampSpots';
 import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
@@ -192,7 +192,14 @@ export class CarMesh {
     // Whoever drove a broken car has got out.
     this.interior.visible = !sitting && !wreck?.broken;
     // From inside one sees what is on the bonnet as well.
-    for (const o of this.extra?.body ?? []) o.visible = !(wreck && o === this.extra?.stripes);
+    const { body = [], stripes, loose = [], duck } = this.extra ?? {};
+    // A wreck has its own of what is painted or screwed on.
+    for (const o of body)
+      o.visible = !(wreck && (o === stripes || (o instanceof THREE.Mesh && loose.includes(o.geometry))));
+    if (duck) {
+      if (sitting && !duck.inside) duck.mesh.visible = false;
+      duck.mesh.scale.y = (sitting && duck.inside) || 1;
+    }
     for (const m of this.outside) m.visible = !sitting && !wreck;
     wreck?.sitInside(sitting);
   }
@@ -219,15 +226,21 @@ export class CarMesh {
   /** `vx`, `vz` is how fast the car was: what falls off flies on. */
   crash(crash: Crash, vx: number, vz: number, around: Surroundings) {
     if (!this.wreck) {
-      const { stripes } = this.extra ?? {},
+      const { stripes, loose = [], duck } = this.extra ?? {},
+        { pieces } = wreckParts(this.spec),
         painted = stripes
-          ? cutStripes(stripes.geometry, wreckParts(this.spec).pieces).map((s) => ({
-              ...s,
-              material: stripes.material,
-              painted: true,
-            }))
-          : [];
-      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, [...this.extras, ...painted]);
+          ? cutStripes(stripes.geometry, pieces).map((s) => ({ ...s, material: stripes.material, painted: true }))
+          : [],
+        // The engine is drawn from its own foot, and a wreck knows only the car.
+        screwed = loose.flatMap((g) => {
+          const engine = duck && g === duck.mesh.geometry;
+          return cutThings(engine ? g.clone().translate(0, duck.base, 0) : g, pieces).map((s) => ({
+            ...s,
+            material: detail,
+            duck: engine ? { base: duck.base, inside: duck.inside } : undefined,
+          }));
+        });
+      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, [...this.extras, ...painted, ...screwed]);
       this.body.add(this.wreck.group);
       this.showParts();
     }

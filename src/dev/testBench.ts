@@ -253,6 +253,24 @@ export class TestBench {
   openWheelSetup() {
     this.game.openSetup('wheel', () => this.game.screens.controls(() => this.game.screens.pause()));
   }
+  /** For a robot that did not finish: what was going on there. It happens once in a hundred drives, and never again when one looks for it. */
+  get trouble() {
+    const { game } = this,
+      { x, y, z, yaw, speed } = this.car,
+      round = (v: number) => Math.round(v * 10) / 10,
+      near = (o: { x: number; z: number }) => Math.hypot(o.x - x, o.z - z) < 25;
+    return {
+      playing: this.playing,
+      screen: document.querySelector('.screen')?.textContent?.slice(0, 80),
+      car: [x, y, z, yaw, speed].map(round),
+      damage: round(this.damage),
+      cars: [...game.traffic.cars, ...game.countryTraffic.cars]
+        .filter(near)
+        .map((d) => [d.mesh.spec.id, ...[d.x - x, d.z - z, d.yaw, d.speed, d.waiting, d.dizzy].map(round)].join(' ')),
+      people: game.people.walkers.filter(near).length,
+      police: game.police.police.active,
+    };
+  }
   /** A race needs the name of its course: `race:block`. */
   startJob(id: string) {
     this.game.jobs.start(jobById(id));

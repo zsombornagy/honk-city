@@ -198,15 +198,15 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 - [x] Code review: 12 findings in two rounds, all fixed. All browser tests, and whole games of the computer against itself.
 - [x] Release.
 
-## 2.26.4 · Parts that one sees
+## 2.26.4 · Parts that one sees (released)
 
 - [x] The test drive says what is tested: the name of the part, and what gets better and worse.
 - [x] Engines: a big one that sticks out of the bonnet, a battery with a cable, a tiny one that rattles. Each with a sound of its own.
 - [x] Iron body: plates with rivets and a ram in front, which fits the derby. Paper body: folds and sticky tape.
 - [x] Racing tyres are smooth and wide, and bath soap leaves bubbles.
 - [x] Stripes are only on the paint and not on the windows, and one sees them from inside, on the bonnet. So one also sees the engine and the ram from there.
-- [~] Code review, all browser tests.
-- [ ] Release.
+- [x] Code review: 12 findings in two rounds, all fixed, with tests on every car. All browser tests.
+- [x] Release.
 
 ## 2.26.5 · A shop to look at
 

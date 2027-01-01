@@ -60,17 +60,24 @@ export const TUNING: readonly Group[] = [
         good: 'Very fast on long roads',
         bad: 'Heavy nose, wheels that spin',
         fit(spec, tune) {
-          spec.engine = {
-            ...spec.engine,
-            ...{ cylinders: 8, idle: 650, redline: 5400, burble: 0.9, pipe: 2.3, open: 0.75, pops: 0.6, volume: 1 },
-          };
           spec.power *= 1.2;
           faster(spec, 1.12);
           spec.mass *= 1.25;
           spec.grip *= 0.93;
           tune.traction = Math.min(tune.traction, spec.grip * 0.5);
           tune.fade -= 0.12;
-          voice(spec, { cylinders: 8, burble: 0.5, pipe: 1.2, pops: 0.4 });
+          voice(spec, {
+            cylinders: 8,
+            idle: 650,
+            redline: 5400,
+            burble: 0.9,
+            pipe: 2.3,
+            open: 0.75,
+            pops: 0.6,
+            volume: 1,
+          });
+          // The camera on the bonnet looks over it.
+          spec.bonnetView = { ...spec.bonnetView, height: spec.bonnetView.height + 0.16 };
         },
       },
       {
@@ -78,25 +85,21 @@ export const TUNING: readonly Group[] = [
         good: 'Starts like a rocket',
         bad: 'Low top speed, and a heavy battery',
         fit(spec, tune) {
-          spec.engine = {
-            ...spec.engine,
-            ...{
-              cylinders: 12,
-              idle: 500,
-              redline: 15000,
-              burble: 0,
-              pipe: 0.25,
-              open: 0.05,
-              clatter: 0,
-              pops: 0,
-              volume: 0.45,
-            },
-          };
           spec.power *= 1.4;
           faster(spec, 0.84);
           tune.fade += 0.6;
           spec.mass *= 1.2;
-          voice(spec, { cylinders: 12, idle: 200, redline: 9000, burble: 0, pops: 0, clatter: 0, volume: 0.35 });
+          voice(spec, {
+            cylinders: 12,
+            idle: 500,
+            redline: 15000,
+            burble: 0,
+            pipe: 0.25,
+            open: 0.05,
+            clatter: 0,
+            pops: 0,
+            volume: 0.45,
+          });
         },
       },
       {
@@ -104,24 +107,20 @@ export const TUNING: readonly Group[] = [
         good: 'Light, so the car loves bends',
         bad: 'Not much power',
         fit(spec) {
-          spec.engine = {
-            ...spec.engine,
-            ...{
-              cylinders: 2,
-              idle: 1300,
-              redline: 9800,
-              burble: 0.3,
-              pipe: 0.6,
-              open: 0.5,
-              clatter: 0.8,
-              volume: 0.7,
-            },
-          };
           spec.power *= 0.84;
           faster(spec, 0.96);
           spec.mass *= 0.8;
           spec.grip *= 1.08;
-          voice(spec, { cylinders: 2, clatter: 0.5, redline: 7000, volume: 0.65 });
+          voice(spec, {
+            cylinders: 2,
+            idle: 1300,
+            redline: 9800,
+            burble: 0.3,
+            pipe: 0.6,
+            open: 0.5,
+            clatter: 0.8,
+            volume: 0.7,
+          });
         },
       },
     ],
