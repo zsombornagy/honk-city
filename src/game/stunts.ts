@@ -21,6 +21,7 @@ export class Stunts {
   ) {}
 
   forgetJump() {
+    this.player.hopped = false;
     this.takeOff = undefined;
   }
 

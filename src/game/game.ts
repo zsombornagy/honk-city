@@ -1085,8 +1085,9 @@ export class Game implements GameContext {
   }
   private told = false;
   private mindStadium() {
-    const { inStadium: here } = this;
-    this.player.tough = here;
+    const { inStadium: here, player } = this;
+    // Whoever jumps in there and is knocked over the line by somebody still belongs to the field until they land.
+    player.tough = here || (player.tough && !player.ride && player.physics.airborne);
     if (!here || this.told) return;
     this.told = true;
     this.hud.toast('⬆️ Your car can jump here!', 'With the horn. And nothing gets broken on this field.', true, 5);

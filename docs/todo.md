@@ -186,7 +186,7 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] Code review: 5 findings, all fixed. All browser tests.
 - [x] Release.
 
-## 2.26.3 · A better game with the ball
+## 2.26.3 · A better game with the ball (released)
 
 Said by players: the stadium is too small to drive around in, the ball is too big, and when it flies to the goal it goes over all cars and nobody can do anything.
 
@@ -195,13 +195,13 @@ Said by players: the stadium is too small to drive around in, the ball is too bi
 - [x] Cars can jump in the stadium, with one button, to reach a ball in the air or to save a goal. On the keyboard, the gamepad and the steering wheel.
 - [x] No dents and no broken cars in the stadium while the ball is played.
 - [x] The cars of the computer can do the same, and the audience has more seats.
-- [~] Code review, all browser tests, and a whole game to try it.
-- [ ] Release.
+- [x] Code review: 12 findings in two rounds, all fixed. All browser tests, and whole games of the computer against itself.
+- [x] Release.
 
 ## 2.27.0 · Demolition derby
 
-- [ ] An arena on the island with walls and a stand for the audience, which is there for everybody who drives past as well.
-- [ ] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
+- [x] An arena with walls and an audience: the Rumble Bowl, which is large enough now. And cars can jump in it.
+- [~] Everybody against everybody: whose car is broken is out, and the last one that still drives wins. Nobody can mend a car in it.
 - [ ] Cars of the computer fill the arena up to eight, so it is fun for two and also alone.
 - [ ] Who is out does not have to wait: a look around from the stand, and a button that throws tyres into the arena.
 - [ ] Code review, checks, release.

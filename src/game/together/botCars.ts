@@ -119,8 +119,8 @@ export class BotCars {
       if (bot.rests <= 0 && shouldJump({ x: car.x, z: car.z, vx: fx, vz: fz }, world.ball) && car.jump())
         bot.rests = RESTS;
       bot.rests -= dt;
+      if (car.y > FIELD.y + 0.3) car.hold((c) => keepOnField(c, car.spec));
       car.giveWay(world.others);
-      if (car.y > FIELD.y + 0.3) car.hold((c) => keepOnField(c, 1.1));
     }
     for (const [i, a] of this.bots.entries()) for (const b of this.bots.slice(i + 1)) a.car.part(b.car);
     if (now - this.sent < EVERY) return undefined;

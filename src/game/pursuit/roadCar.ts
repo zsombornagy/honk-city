@@ -104,7 +104,7 @@ export class RoadCar {
     return this.physics?.jump() ?? false;
   }
   /** Something holds it back while it flies: that may change where it is and how fast. */
-  hold(back: (c: { x: number; z: number; vx: number; vz: number }) => void) {
+  hold(back: (c: { x: number; z: number; yaw: number; vx: number; vz: number }) => void) {
     const { physics } = this;
     if (!physics) return;
     back(physics);
@@ -140,6 +140,7 @@ export class RoadCar {
       backs: -PAST_IT,
       blow: undefined,
       dry: undefined,
+      rising: 0,
     });
     this.physics = undefined;
     this.mesh.repair();

@@ -325,7 +325,7 @@ describe('on the field of the stadium', () => {
     expect([wear(false), wear(true)]).toEqual([true, false]);
   });
   it('a jump with the horn is no stunt, and one from a ramp is', () => {
-    const far = (hop: boolean) => {
+    const far = (hop: boolean, moved = false) => {
       const car = player('rocket', flat, new Colliders()),
         said: string[] = [],
         stats = { bestJump: 0, drift: 0 };
@@ -342,6 +342,14 @@ describe('on the field of the stadium', () => {
       c.vz = 20;
       if (hop) car.jump();
       else c.jump();
+      if (moved) {
+        // Put somewhere else in the middle of it, and then over a ramp
+        stunts.update(STEP, 20);
+        c.place(0, 0, 0);
+        stunts.forgetJump();
+        c.vz = 20;
+        c.jump();
+      }
       for (let t = 0; t < 2; t += STEP) {
         c.step(idle, STEP);
         stunts.update(STEP, 20);
@@ -350,5 +358,6 @@ describe('on the field of the stadium', () => {
     };
     expect(far(false)).toBeGreaterThan(15);
     expect(far(true)).toBe(0);
+    expect(far(true, true)).toBeGreaterThan(15);
   });
 });

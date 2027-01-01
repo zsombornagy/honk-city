@@ -395,27 +395,50 @@ describe('a jump', () => {
 });
 
 describe('the walls of the stadium', () => {
-  it('hold a car that jumps at full speed, everywhere, and in the goals as well', () => {
-    for (let a = 0; a < 6.28; a += 0.17)
-      for (const z0 of [0, 20]) {
-        const c = { x: FIELD.x, z: FIELD.z + z0, vx: Math.sin(a) * 35, vz: Math.cos(a) * 35 };
-        for (let t = 0; t < 6; t += DT) {
-          c.x += c.vx * DT;
-          c.z += c.vz * DT;
-          keepOnField(c, 1);
-          expect(onField(c.x, c.z), `${a} ${c.x - FIELD.x} ${c.z - FIELD.z}`).toBe(true);
-        }
+  /** Flies over the field from here, and tells the largest step to the side and how far its ends came over the edge. */
+  const fly = (from: { x: number; z: number; yaw: number; vx: number; vz: number }, length: number, seconds = 6) => {
+    const c = { ...from, x: FIELD.x + from.x, z: FIELD.z + from.z };
+    let jerk = 0,
+      over = 0;
+    for (let t = 0; t < seconds; t += STEP) {
+      c.x += c.vx * STEP;
+      c.z += c.vz * STEP;
+      const { x, z } = c;
+      keepOnField(c, { length, width: 1.8 });
+      jerk = Math.max(jerk, Math.hypot(c.x - x, c.z - z));
+      for (const end of [-0.5, 0.5]) {
+        const ex = Math.abs(c.x + Math.sin(c.yaw) * length * end - FIELD.x),
+          ez = Math.abs(c.z + Math.cos(c.yaw) * length * end - FIELD.z),
+          // Out of the field, and out of the goal as well
+          beside = Math.max(ex - FIELD.length, ez - FIELD.width),
+          inGoal = Math.max(ex - FIELD.length - GOAL.deep, ez - GOAL.half);
+        over = Math.max(over, Math.min(beside, inGoal));
       }
-  });
-  it('never pull a car out of the goal again that flies to its side in there', () => {
-    const c = { x: FIELD.x + FIELD.length + 4, z: FIELD.z, vx: 0, vz: 12 };
-    for (let t = 0; t < 2; t += DT) {
-      const before = c.x;
-      c.z += c.vz * DT;
-      keepOnField(c, 1);
-      expect(Math.abs(c.x - before)).toBeLessThan(0.1);
     }
-    expect(Math.abs(c.z - FIELD.z)).toBeLessThan(GOAL.half);
+    return { jerk, over, c };
+  };
+  const STEP = 1 / 120;
+  it('hold a car that jumps at full speed, everywhere, from nose to tail, and without a jerk', () => {
+    for (const length of [3.5, 6.8, 9.8])
+      for (let a = 0; a < 6.28; a += 0.13)
+        for (const turned of [0, 0.7, Math.PI / 2])
+          for (const z of [0, 9, 20]) {
+            const { jerk, over } = fly(
+              { x: 0, z, yaw: a + turned, vx: Math.sin(a) * 35, vz: Math.cos(a) * 35 },
+              length,
+            );
+            expect(over, `${length} m, ${a}, ${turned}, ${z}`).toBeLessThan(0.2);
+            expect(jerk, `${length} m, ${a}, ${turned}, ${z}`).toBeLessThan(0.45);
+          }
+  });
+  it('let somebody fly past a goal post and out of the goal, where there is nothing', () => {
+    // Along the short wall, across the whole opening
+    const along = fly({ x: FIELD.length - 2.2, z: 14, yaw: 0, vx: 0, vz: -12 }, 3.5, 2.3);
+    expect(along.jerk).toBeLessThan(0.01);
+    expect(along.c.z - FIELD.z).toBeLessThan(-12);
+    const inside = fly({ x: FIELD.length + 4, z: 0, yaw: 0, vx: 0, vz: 12 }, 3.5, 2);
+    expect(Math.abs(inside.c.x - FIELD.x - FIELD.length - 4)).toBeLessThan(0.1);
+    expect(Math.abs(inside.c.z - FIELD.z)).toBeLessThan(GOAL.half);
   });
   it('are no higher than one sees them: a camera, a plane and paint go over them', () => {
     for (const [x, z] of [

@@ -298,7 +298,7 @@ export class PlayerCar {
       else {
         this.physics.step({ ...controls, shiftUp: this.shift.up, shiftDown: this.shift.down }, STEP);
         // Over the walls there is no way out of the stadium.
-        if (this.tough && this.physics.y > FIELD.y + 0.3) keepOnField(this.physics, 1.1);
+        if (this.tough && this.physics.y > FIELD.y + 0.3) keepOnField(this.physics, this.spec);
         this.hitObstacles();
         this.hearGears();
       }
