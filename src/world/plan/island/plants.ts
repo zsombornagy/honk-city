@@ -66,6 +66,9 @@ const AWAY: Record<PlantKind, number> = { pine: 3.6, broad: 3.6, bush: 2.4, cact
 /** Trees stand in groups: 0 where they are low, 1 where they are tall, and it changes over some forty metres. */
 const group = (x: number, z: number) => clamp(0.5 + hills(x / 21, z / 21, 83) * 0.9, 0, 1);
 
+/** The twigs of the biggest trees reach so many metres from the trunk. */
+const TWIGS = 6.3;
+
 /** Everything that grows on one square. The same every time. */
 function plant(px: number, pz: number, taken: (x: number, z: number) => boolean): Plant[] {
   const all: Plant[] = [];
@@ -95,8 +98,11 @@ function plant(px: number, pz: number, taken: (x: number, z: number) => boolean)
       if (land.roads.near(x, z, AWAY[kind] + (kind === 'rock' ? 2 : 0)) || land.roads.overAt(x, z, 7)) continue;
       if (townAt(x, z) || (HONK_CITY && inAirport(x, z)) || taken(x, z) || freshWater(x, z) !== undefined) continue;
       const big = kind === 'rock' ? luck ** 3 : chance(gx, gz, 5),
-        tall = kind === 'pine' || kind === 'broad' ? group(x, z) : 0.5;
-      all.push({ kind, x, y, z, size: (least + more * big) * (0.76 + 0.48 * tall), luck });
+        own = least + more * big,
+        tree = kind === 'pine' || kind === 'broad',
+        grown = tree ? own * (0.76 + 0.48 * group(x, z)) : own;
+      // Beside a road none is bigger than its own size: its twigs would hang over the cars.
+      all.push({ kind, x, y, z, size: tree && land.roads.near(x, z, TWIGS) ? Math.min(grown, own) : grown, luck });
     }
   return all;
 }

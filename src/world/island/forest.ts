@@ -42,6 +42,17 @@ const turnOf = ({ kind, luck }: Plant) => {
   const rock = kind === 'rock';
   return new THREE.Quaternion().setFromEuler(new THREE.Euler(rock ? luck * 90 : 0, luck * 40, rock ? luck * 50 : 0));
 };
+/** How high the tallest kind of tree is, and how far its twigs reach, for a size of 1. */
+const HIGH = 6.5,
+  WIDE = 2.6;
+/** A ball around all of these trees, with every twig: outside of it nothing of them is drawn. */
+export function groveSphere(trees: readonly Plant[]): THREE.Sphere {
+  const box = new THREE.Box3();
+  for (const { x, y, z, size } of trees)
+    for (const s of [-1, 1])
+      box.expandByPoint(P.set(x + s * WIDE * size, y + (s > 0 ? HIGH * size : 0), z + s * WIDE * size));
+  return box.getBoundingSphere(new THREE.Sphere());
+}
 const scatteredAt = (p: Plant, size: number) =>
   M.compose(P.set(p.x, p.y + (p.kind === 'rock' ? 0.15 * p.size : 0), p.z), turnOf(p), S.setScalar(size));
 const isTree = (p: Plant) => p.kind === 'pine' || p.kind === 'broad';
@@ -291,8 +302,7 @@ export class Forest implements Owner {
   private pictures(trees: Plant[], quad: THREE.BufferGeometry, material: THREE.Material) {
     const g = new THREE.InstancedBufferGeometry(),
       place = new THREE.InstancedBufferAttribute(new Float32Array(trees.length * 4), 4),
-      look = new Float32Array(trees.length * 4),
-      box = new THREE.Box3();
+      look = new Float32Array(trees.length * 4);
     trees.forEach((p, i) => {
       const kind = this.speciesOf(p),
         { tints } = this.kinds[kind];
@@ -300,15 +310,13 @@ export class Forest implements Owner {
       this.drawn.set(p, { list: place, index: i });
       C.set(tints[Math.floor(p.luck * 997) % tints.length]);
       look.set([kind, C.r, C.g, C.b], i * 4);
-      box.expandByPoint(P.set(p.x, p.y + 4, p.z));
     });
     g.index = quad.index;
     for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, quad.attributes[name]);
     g.setAttribute('place', place);
     g.setAttribute('look', new THREE.InstancedBufferAttribute(look, 4));
     g.instanceCount = trees.length;
-    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    g.boundingSphere.radius += 9;
+    g.boundingSphere = groveSphere(trees);
     const mesh = new THREE.Mesh(g, material);
     mesh.receiveShadow = true;
     return mesh;

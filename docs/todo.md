@@ -78,8 +78,8 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] A bar at the river, with a view of the train.
 - [x] Code review, checks, release.
 
-## 2.22.1 · Places that are used (from the review)
+## 2.22.1 · Places that are used (released)
 
 - [x] Squares and the school yard look used. At dusk the bar at the river stands out.
 - [x] Forests in groups with gaps, and layers in the rocks.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.

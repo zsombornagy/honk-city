@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { plants } from '../src/world/island';
-import { inHideout, Plants, planCountry } from '../src/world/plan';
+import { groveSphere } from '../src/world/island/forest';
+import { inHideout, land, type Plant, Plants, planCountry } from '../src/world/plan';
 
 /** One number for everything that grows. */
 function print(forest: Plants) {
@@ -36,4 +37,31 @@ it('has trees in groups: who stands next to a tall one is mostly tall as well', 
     alike += (a.size - mean) * (b.size - mean);
   }
   expect(alike / all).toBeGreaterThan(0.2);
+});
+
+it('has no tree beside a road that is bigger than trees there have ever been', () => {
+  // The trunk of a tree keeps its distance, so a bigger one would hang over the road.
+  const most = { pine: 1.95, broad: 1.75 };
+  let beside = 0;
+  for (const [i, j] of Plants.squares())
+    for (const p of plants.plot(i, j)) {
+      if ((p.kind !== 'pine' && p.kind !== 'broad') || planCountry().trees.includes(p)) continue;
+      if (!land.roads.near(p.x, p.z, 6)) continue;
+      beside++;
+      expect(p.size, `${p.x.toFixed(0)}, ${p.z.toFixed(0)}`).toBeLessThanOrEqual(most[p.kind]);
+    }
+  expect(beside).toBeGreaterThan(50);
+});
+it('shows a far grove as long as the top of its tallest tree can be seen', () => {
+  const pine = (size: number, x = 0): Plant => ({ kind: 'pine', x, y: 20, z: 0, size, luck: 0.5 });
+  for (const trees of [[pine(2.42)], [pine(2.42), pine(0.8, 60)], [pine(0.7, 5), pine(1.9, 90)]]) {
+    const { center, radius } = groveSphere(trees);
+    for (const { x, y, size } of trees)
+      for (const [dx, dy] of [
+        [0, 6.2],
+        [2.3, 0.5],
+        [-2.3, 0.5],
+      ])
+        expect(Math.hypot(x + dx * size - center.x, y + dy * size - center.y)).toBeLessThanOrEqual(radius);
+  }
 });
