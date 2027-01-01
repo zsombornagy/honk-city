@@ -298,6 +298,21 @@ export function wreckParts(spec: CarSpec): WreckParts {
   return parts;
 }
 
+/** The dark ground under the engine, in pieces: a car gets narrower towards its nose, and one long box would stick out beside it. */
+export function engineTray(spec: CarSpec, width: (z: number) => number) {
+  const { bonnet } = CAR_CATALOG[spec.id].panels,
+    { radius } = CAR_CATALOG[spec.id].body,
+    pieces = 5,
+    long = (bonnet[1] - bonnet[0]) / pieces;
+  return Array.from({ length: pieces }, (_, i) => {
+    const from = bonnet[0] + i * long;
+    return {
+      z: from + long / 2,
+      long,
+      half: Math.max(0.1, Math.min(width(from), width(from + long)) - radius * 0.6 - 0.05),
+    };
+  });
+}
 /** An engine under the bonnet, seats behind the doors, and luggage in the back. */
 function innards(spec: CarSpec, top: (z: number) => number, width: (z: number) => number) {
   const b = new Batch(),
@@ -307,7 +322,7 @@ function innards(spec: CarSpec, top: (z: number) => number, width: (z: number) =
     deck = Math.min(top(z), top(panels.bonnet[1])) - 0.04,
     w = width(z) - body.radius;
   const long = panels.bonnet[1] - panels.bonnet[0];
-  b.box(0x14151a, w * 1.9, 0.3, long, 0, deck - 0.42, z);
+  for (const t of engineTray(spec, width)) b.box(0x14151a, t.half * 2, 0.3, t.long, 0, deck - 0.42, t.z);
   b.add(pebble(w * 0.8, 0.24, long * 0.62, 5), 0x8b929c, 0, deck - 0.1, z)
     .add(pebble(w * 0.55, 0.1, long * 0.3, 5), 0xc0392b, 0, deck + 0.0, z)
     .box(0x23262d, 0.24, 0.16, 0.18, w * 0.68, deck - 0.12, z - long * 0.1)

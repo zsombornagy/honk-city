@@ -1,11 +1,22 @@
 import * as THREE from 'three';
 import { makeRng } from '../core/math';
 import { type Glow, type Lamp, lightOnRoad } from '../graphics/lamplight';
+import { tunnelIsNear } from '../graphics/tunnelLight';
 import type { CarSpec } from '../vehicles/catalog';
 import { lampSpots } from '../vehicles/lampSpots';
 import type { Ride } from '../vehicles/ride';
 import type { CountryTraffic } from '../world/countryTraffic';
-import { BAR, type Building, directionOf, HONK_CITY, ISLAND_HALF, planCountry, RAILWAY, TOWNS } from '../world/plan';
+import {
+  BAR,
+  type Building,
+  directionOf,
+  HONK_CITY,
+  ISLAND_HALF,
+  land,
+  planCountry,
+  RAILWAY,
+  TOWNS,
+} from '../world/plan';
 import type { Props } from '../world/props';
 import type { Traffic } from '../world/traffic';
 import type { GameContext } from './context';
@@ -64,6 +75,21 @@ interface Area {
 }
 
 const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k];
+/** In a tunnel, or so close before it that the driver switches the lights on. */
+export const underground = (x: number, y: number, z: number): boolean => {
+  for (const [dx, dz] of AROUND) {
+    const over = land.roads.overAt(x + dx, z + dz);
+    if (over?.over === 'tunnel' && Math.abs(over.y - y) < 5) return true;
+  }
+  return false;
+};
+const AROUND = [
+  [0, 0],
+  [14, 0],
+  [-14, 0],
+  [0, 14],
+  [0, -14],
+] as const;
 
 /** Collects every lamp in town: street lamps and shops once, cars, police, fire and rings in every frame. */
 export class NightLights {
@@ -144,9 +170,12 @@ export class NightLights {
     const { stage, time, effects } = this.game,
       { light, lamplight } = stage,
       { player, props, traffic, countryTraffic, police, thief, jobs } = this.others;
-    lamplight.set(light.lamps, light.awake);
-    if (light.lamps <= 0) return;
-    if (this.seen !== props.lampChanges) {
+    // By day only cars in a tunnel have their lights on.
+    const byDay = light.lamps <= 0,
+      tunnel = byDay && tunnelIsNear();
+    lamplight.set(light.lamps, light.awake, tunnel);
+    if (byDay && !tunnel) return;
+    if (!byDay && this.seen !== props.lampChanges) {
       this.seen = props.lampChanges;
       this.area = undefined;
       this.lightStreets(props);
@@ -156,15 +185,18 @@ export class NightLights {
       // A big town is seen from further away than a village next to the camera
       view = (a: Area) => (far(a) > 0 ? far(a) / a.side : far(a)),
       here = this.areas.reduce((a, b) => (view(b) < view(a) ? b : a));
-    if (!HONK_CITY) this.moveAlong(here, eye);
+    if (byDay) this.area = undefined;
+    else if (!HONK_CITY) this.moveAlong(here, eye);
     else if (here !== this.area) {
       this.area = here;
       lamplight.drawTown([...here.lamps, ...here.shops], here.x, here.z, here.side);
     }
     const lamps: Lamp[] = [],
-      glows: Glow[] = HONK_CITY
-        ? this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows)
-        : [...this.nearGlows];
+      glows: Glow[] = byDay
+        ? []
+        : HONK_CITY
+          ? this.areas.filter((a) => far(a) < GLOW_REACH).flatMap((a) => a.glows)
+          : [...this.nearGlows];
     /** `pitch` is how far the nose points down, and `onRoad` how much of the light still falls onto the ground ahead. */
     const car = (
       spec: CarSpec,
@@ -174,6 +206,7 @@ export class NightLights {
       pitch = p.mesh?.root.rotation.x ?? 0,
       onRoad = 1,
     ) => {
+      if (byDay && !underground(p.x, y, p.z)) return;
       const { head, tail } = lampSpots(spec),
         rise = Math.tan(-pitch),
         fx = Math.sin(p.yaw),
@@ -212,7 +245,7 @@ export class NightLights {
     };
     const own = player.physics,
       train = this.others.rides?.train.train;
-    this.lightStations(own, lamps, glows);
+    if (!byDay) this.lightStations(own, lamps, glows);
     if (player.ride) this.lightRide(player.ride, lamps, glows);
     if (train && train !== player.ride) this.lightRide(train, lamps, glows);
     if (!player.ride && !player.broken) {
@@ -241,13 +274,13 @@ export class NightLights {
       car(c.spec, c, c.y, c.beacon ? 1 / squad : 1);
       if (c.beacon) flashing(c);
     }
-    if (effects.fire.group.visible) {
+    if (!byDay && effects.fire.group.visible) {
       const p = effects.fire.center,
         power = effects.fire.power * (0.85 + 0.15 * Math.sin(time * 17) * Math.sin(time * 7.3));
       lamps.push({ x: p.x, y: p.y + 3, z: p.z, above: 6, color: [12 * power, 4.6 * power, 1.1 * power], reach: 32 });
       glows.push({ x: p.x, y: p.y, z: p.z, color: [0.5 * power, 0.17 * power, 0.03 * power], size: 16 });
     }
-    for (const m of jobs.rings) {
+    for (const m of byDay ? [] : jobs.rings) {
       const at = m.group.position;
       lamps.push({ x: at.x, y: at.y + 1.6, z: at.z, above: 1.6, color: m.glow, reach: 11 });
     }

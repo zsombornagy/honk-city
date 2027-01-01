@@ -228,7 +228,7 @@ export class Screens {
     if (k === 'back') this.onBack?.();
     else if (k === 'ok') item?.click();
     else if (item && (k === 'up' || k === 'down')) {
-      const boxes = items.map((e) => e.getBoundingClientRect()),
+      const boxes = this.placesOf(items),
         { left, right } = boxes[this.focus];
       this.column ??= (left + right) / 2;
       this.focus = otherRow(boxes, this.focus, back ? -1 : 1, this.column);
@@ -246,6 +246,15 @@ export class Screens {
     const head = this.items()[this.focus]?.closest('.row:first-child'),
       list = head?.parentElement;
     if (list?.matches('.panel, .places')) list.scrollTop = 0;
+  }
+  /** Where everything is when nothing is scrolled. The heading stays in sight while the rest moves below it, but it belongs above the first row and not in between. */
+  private placesOf(items: readonly HTMLElement[]) {
+    return items.map((e) => {
+      const { left, right, top, bottom } = e.getBoundingClientRect(),
+        list = e.closest('.row:first-child')?.parentElement,
+        up = list?.matches('.panel, .places') ? list.scrollTop : 0;
+      return { left, right, top: top - up, bottom: bottom - up };
+    });
   }
   private slide(slider: HTMLInputElement, steps: number) {
     slider.value = String(Number(slider.value) + (steps * (Number(slider.max) - Number(slider.min))) / 10);
@@ -963,6 +972,7 @@ export class Screens {
       this.mark();
     };
     const paint = s.colors[s.car] ?? CAR_SPECS.find((c) => c.id === s.car)?.defaultPaint;
+    const tooDear = (own: boolean, price: number) => String(!own && s.money < price);
     const buy = (price: number, f: () => void) => {
       s.money -= price;
       this.host.coin();
@@ -994,8 +1004,10 @@ export class Screens {
                 'button',
                 {
                   class: `btn card ${using ? 'on' : ''}`,
-                  disabled: !own && s.money < c.price,
+                  // It can still be looked at: with a wheel or a controller one would otherwise never get to it.
+                  'aria-disabled': tooDear(own, c.price),
                   onclick: again(() => {
+                    if (!own && s.money < c.price) return;
                     const take = () => {
                       s.car = c.id;
                       this.host.changeCar();
@@ -1016,7 +1028,12 @@ export class Screens {
                   { class: 'facts' },
                   `🏁 ${Math.floor(topSpeed(c) / 5) * 5} km/h${c.offroad ? ' · 🌱 likes grass' : ''}`,
                 ),
-                h('em', {}, using ? 'You drive this one' : own ? 'Take this one' : coins(c.price)),
+                h(
+                  'em',
+                  {},
+                  using ? 'You drive this one' : own ? 'Take this one' : coins(c.price),
+                  !own && s.money < c.price && ` · ${(c.price - s.money).toLocaleString('en')} to go`,
+                ),
               );
             }),
           ),
@@ -1048,8 +1065,9 @@ export class Screens {
                 'button',
                 {
                   class: `btn ${s.horn === o.id ? 'on' : ''}`,
-                  disabled: !own && s.money < o.price,
+                  'aria-disabled': tooDear(own, o.price),
                   onclick: again(() => {
+                    if (!own && s.money < o.price) return;
                     if (!own) buy(o.price, () => s.horns.push(o.id));
                     s.horn = o.id;
                     this.host.honk(o.id);

@@ -28,9 +28,7 @@ help, and which moment do they want again? That says more than any list.
 | Garages with names, one for each player | If people who share a computer quarrel about coins and paint. Until then one garage is part of the fun |
 | A choice “beautiful / fast” in the menu | Only if a computer really struggles; see “Measure first” |
 
-Small things that look wrong: the engine tray sticks out of some cars after a crash, and splinters can fly through the
-cabin. The purse and the job text overlap by a few pixels at a width of about 820. Headlights stay off in the tunnel by
-day.
+Small things that look wrong: the purse and the job text overlap by a few pixels at a width of about 820.
 
 ## Measure first
 

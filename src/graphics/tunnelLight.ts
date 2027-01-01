@@ -28,6 +28,8 @@ export function setTunnel(line: readonly TunnelPlace[]) {
     v.set(p.x, p.y, p.z, p.s - line[0].s);
   });
 }
+/** Whether one may see into it. */
+export const tunnelIsNear = () => TUNNEL.tunnelNear.value > 0;
 export function lookIntoTunnel(eye: THREE.Vector3) {
   const line = TUNNEL.tunnelLine.value;
   let near = Infinity,
@@ -81,8 +83,9 @@ export function darkenTunnels(lampEvery: number) {
       vec2 deep = inTunnel(tunnelSpot);
       if (deep.x > 0.0) {
         float day = 1.0 - deep.x, lamp = 0.45 + 0.55 * pow(0.5 + 0.5 * cos(deep.y * ${((Math.PI * 2) / lampEvery).toFixed(5)}), 2.0);
-        reflectedLight.directDiffuse *= day;
-        reflectedLight.directSpecular *= day;
+        // It takes the sun away, and not the light of the cars.
+        reflectedLight.directDiffuse = (reflectedLight.directDiffuse - lampShine) * day + lampShine;
+        reflectedLight.directSpecular = (reflectedLight.directSpecular - lampGloss) * day + lampGloss;
         reflectedLight.indirectDiffuse *= day;
         reflectedLight.indirectSpecular *= mix(0.12, 1.0, day);
         reflectedLight.indirectDiffuse += material.diffuseColor * vec3(0.56, 0.42, 0.27) * lamp * deep.x;

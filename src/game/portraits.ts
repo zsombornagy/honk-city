@@ -33,7 +33,9 @@ export class Portraits {
     }
     // Somebody who asks again for the same car has a new place for the picture.
     this.waiting.set(key, { place, paint: () => this.paint(spec, color) });
-    if (!this.busy) this.next();
+    if (this.busy) return;
+    this.busy = true;
+    void this.prepare(spec).then(() => this.next());
   }
   private next() {
     this.busy = this.waiting.size > 0;
@@ -51,8 +53,28 @@ export class Portraits {
     }, 15);
   }
 
-  private paint(spec: CarSpec, color: number): string {
-    const { renderer, scene: city } = this.stage,
+  /** One car that stays, or the graphics card would forget after every picture how such a car is drawn. */
+  private sample?: Promise<unknown>;
+  /**
+   * Lets the graphics card learn to draw cars in the light of these pictures, beside the other work. Without this it does so for the first picture, and in some browsers
+   * everything stands still for seconds.
+   */
+  prepare(spec: CarSpec): Promise<unknown> {
+    if (this.sample) return this.sample;
+    const { renderer } = this.stage,
+      { scene, camera } = this.pose(spec, spec.defaultPaint),
+      target = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, type: THREE.HalfFloatType }),
+      before = renderer.getRenderTarget();
+    // Shaders are made for the place they draw to.
+    renderer.setRenderTarget(target);
+    this.sample = renderer.compileAsync(scene, camera).catch(() => {});
+    renderer.setRenderTarget(before);
+    target.dispose();
+    return this.sample;
+  }
+  /** A car in front of nothing, with a sun of its own. */
+  private pose(spec: CarSpec, color: number) {
+    const { scene: city } = this.stage,
       scene = new THREE.Scene(),
       car = new CarMesh(spec, color),
       sun = new THREE.DirectionalLight(0xfff4e0, 2.6),
@@ -64,8 +86,13 @@ export class Portraits {
     camera.position.copy(FROM).multiplyScalar(spec.length * 2.6);
     camera.lookAt(0, spec.width * 0.4, 0);
     fill(camera, car.root);
+    return { scene, camera, car };
+  }
 
-    const target = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, type: THREE.HalfFloatType }),
+  private paint(spec: CarSpec, color: number): string {
+    const { renderer } = this.stage,
+      { scene, camera, car } = this.pose(spec, color),
+      target = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, type: THREE.HalfFloatType }),
       before = renderer.getRenderTarget(),
       background = renderer.getClearColor(new THREE.Color()),
       alpha = renderer.getClearAlpha();

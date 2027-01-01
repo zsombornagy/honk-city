@@ -248,6 +248,76 @@ await check('up and down go to the car above and below in the garage', async () 
   assert.deepEqual(await at(), start);
 });
 
+await check(
+  'every car in the garage can be looked at, also without money, and the way up leaves no row out',
+  async () => {
+    await page.evaluate(() => {
+      const { bench } = window;
+      bench.play();
+      window.purse = bench.save.money;
+      bench.save.money = 3;
+      bench.openGarage();
+    });
+    const at = () =>
+      page.evaluate(() => {
+        const e = document.querySelector('.screen .focus'),
+          kind = e.matches('.card')
+            ? 'car'
+            : e.matches('.swatch')
+              ? 'paint'
+              : e.closest('.row:first-child')
+                ? 'top'
+                : 'horn';
+        return [kind, e.querySelector('b')?.textContent ?? '', e.querySelector('em')?.textContent ?? ''];
+      });
+    // The longest way: from the horns at the bottom to the top
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.panel button')];
+      all.at(-1).focus();
+    });
+    const seen = [await at()];
+    for (let i = 0; i < 40 && seen.at(-1)[0] !== 'top'; i++) {
+      await press('ArrowUp');
+      seen.push(await at());
+    }
+    const kinds = seen.map(([kind]) => kind),
+      rows = await page.evaluate(
+        () =>
+          new Set([...document.querySelectorAll('.card')].map((c) => Math.round(c.getBoundingClientRect().top))).size,
+      );
+    assert.equal(kinds.filter((k) => k === 'car').length, rows, kinds.join(' '));
+    assert.match(kinds.join(' '), /^(horn )+(paint )+(car )+top$/);
+    // A car that is too dear says how much is missing, and the horn does not buy it.
+    await find('to go');
+    await press('Enter');
+    assert.deepEqual(await page.evaluate(() => [window.bench.save.money, window.bench.save.cars.length > 20]), [
+      3,
+      false,
+    ]);
+    await page.evaluate(() => {
+      window.bench.save.money = window.purse;
+      window.bench.play();
+    });
+  },
+);
+
+await check('the garage teaches the graphics card nothing new, or everything would stand still', async () => {
+  const learnt = await page.evaluate(async () => {
+    const { bench } = window,
+      { programs } = bench.game.stage.renderer.info;
+    await bench.game.portraits.prepare();
+    const before = programs.length;
+    bench.save.colors.bean = 0x123456;
+    bench.openGarage();
+    const first = document.querySelector('.card img');
+    for (let i = 0; i < 400 && !first.src; i++) await new Promise((next) => setTimeout(next, 20));
+    delete bench.save.colors.bean;
+    bench.play();
+    return [programs.length - before, !!first.src];
+  });
+  assert.deepEqual(learnt, [0, true]);
+});
+
 await check('sliders move with the arrow keys', async () => {
   await reopen();
   await find('Settings');

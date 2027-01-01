@@ -64,6 +64,7 @@ import { NearMissSystem } from './nearMissSystem';
 import { NightLights } from './nightLights';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
+import { Portraits } from './portraits';
 import { Rides } from './rides';
 import { makeScreenHost } from './screenHost';
 import type { Stage } from './stage';
@@ -132,6 +133,8 @@ export class Game implements GameContext {
   private atGarage = false;
   /** The game was played in another tab since, so this one must not save any more. */
   private outdated = false;
+  /** The pictures of the cars in the garage. */
+  readonly portraits: Portraits;
   /** While the picture is blue and the car is put back on the road. */
   rescuing = false;
   private titleUntil = TITLE_SECONDS;
@@ -143,6 +146,7 @@ export class Game implements GameContext {
     readonly city: City,
   ) {
     this.layout = city.layout;
+    this.portraits = new Portraits(this.stage);
     this.ground = makeGround(this.layout);
     this.effects = new Effects(this.ground);
     this.obstacles = makeColliders(this.layout);
@@ -255,6 +259,8 @@ export class Game implements GameContext {
     timings.done('First picture');
     this.sound.load();
     this.loop.wake();
+    // Long before somebody opens the garage
+    void this.portraits.prepare(this.player.spec);
   }
   /** Starts again with the progress of a file. What this game knows must not be written over it on the way out. */
   startWith(save: Save): boolean {
@@ -988,6 +994,7 @@ export class Game implements GameContext {
     this.city.update(time, stage.camera.position, c);
     this.props.show(stage.camera.position);
     this.surprises.hideouts.show(stage.camera.position);
+    this.effects.debris.cabin = player.ride ? undefined : player.cabin;
     this.effects.update(dt, time);
     // The chase is over.
     if (!this.effects.chase.mesh.visible) this.hud.danger(0);

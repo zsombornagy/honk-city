@@ -189,6 +189,10 @@ the road uphill would be higher than the lamp and stay dark. When the nose point
 
 **Windows** light up one by one at dusk, because each room compares a number of its own with `townAwake`.
 
+**Lights by day.** In a tunnel, and 14 m before it, cars have their lights on at any hour (`underground` in `nightLights.ts`). The map of moving lamps is then only drawn while a tunnel
+is near, and materials look at it only in the dark part. The darkness of the tunnel takes the sun away but not what the lamps have given (`lampShine`): before, it
+swallowed the headlights at night as well.
+
 ### The picture
 
 A frame is drawn into a picture with more brightness than a screen can show. `Picture` then makes corners darker (from

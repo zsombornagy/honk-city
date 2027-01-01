@@ -73,6 +73,8 @@ export function addLamplight() {
   uniform sampler2D nearPlaces;
   uniform vec3 townFrame;
   uniform vec3 nearFrame;
+  /** What the lamps have given to this place: the dark of a tunnel must not take it away again. */
+  vec3 lampShine = vec3(0.0), lampGloss = vec3(0.0);
   /** The light that arrives at a place in the city, and the way to where it comes from. */
   vec3 lampsAt(sampler2D colors, sampler2D places, vec3 frame, vec3 spot, out vec3 way){
     way = vec3(0.0, 1.0, 0.0);
@@ -87,14 +89,19 @@ export function addLamplight() {
   }`;
   chunk.lights_fragment_maps = `
   #if defined( RE_IndirectDiffuse )
-    if (townLamps > 0.0) {
+    if (townLamps > 0.0 || tunnelNear > 0.0) {
       vec3 lampSpot = ((vec4(geometryPosition, 1.0) - viewMatrix[3]) * viewMatrix).xyz, lampWay;
+      // By day only the cars have light, and one only sees it in the dark of a tunnel.
+      bool byDay = townLamps <= 0.0;
+      float share = byDay ? inTunnel(lampSpot).x * 1.6 : 1.0;
+      vec3 shineBefore = reflectedLight.directDiffuse, glossBefore = reflectedLight.directSpecular;
       IncidentLight lampRay;
       lampRay.visible = true;
-      for (int i = 0; i < 2; i++) {
+      for (int i = byDay ? 1 : 0; i < 2 && share > 0.0; i++) {
         lampRay.color = i == 0
           ? lampsAt(lampColors, lampPlaces, townFrame, lampSpot, lampWay)
           : lampsAt(nearColors, nearPlaces, nearFrame, lampSpot, lampWay);
+        lampRay.color *= share;
         if (lampRay.color.r + lampRay.color.b <= 0.0) continue;
         // A part of it comes back from the street and the walls.
         irradiance += lampRay.color * 0.28;
@@ -102,6 +109,8 @@ export function addLamplight() {
         lampRay.direction = normalize((viewMatrix * vec4(lampWay, 0.0)).xyz);
         RE_Direct(lampRay, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
       }
+      lampShine = reflectedLight.directDiffuse - shineBefore;
+      lampGloss = reflectedLight.directSpecular - glossBefore;
     }
   #endif
   ${chunk.lights_fragment_maps}`;
@@ -227,6 +236,8 @@ const BEFORE = new THREE.Color(),
 /** The lamps of the town at night: the light they throw, and how they look themselves. */
 export class Lamplight {
   readonly glows: THREE.Points;
+  /** How bright the spots are. By day they are only there in a tunnel. */
+  private readonly glowing = { value: 0 };
   private readonly town: LampMap;
   private readonly near: LampMap;
   private readonly spots = new THREE.BufferAttribute(new Float32Array(MOST_GLOWS * 4), 4);
@@ -255,21 +266,24 @@ export class Lamplight {
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        uniforms: { height, townLamps: LIGHTS.townLamps },
+        uniforms: {
+          height, // Not `townLamps`: that name belongs to all materials, and by day it is 0.
+          glowing: this.glowing,
+        },
         vertexShader: `
         attribute vec4 spot; attribute vec3 light; attribute vec2 way;
-        uniform float height; uniform float townLamps;
+        uniform float height; uniform float glowing;
         varying vec3 lit;
         void main(){
           vec3 toEye = cameraPosition - spot.xyz;
           float away = length(toEye);
           toEye /= away;
           float seen = dot(way, way) > 0.0 ? smoothstep(-0.05, 0.75, dot(toEye, vec3(way.x, 0.0, way.y))) : 1.0;
-          lit = light * seen * townLamps * exp(-away * 0.0022);
+          lit = light * seen * glowing * exp(-away * 0.0022);
           // A little towards the eye, so that the lamp itself does not cut the halo in half
           vec4 place = viewMatrix * vec4(spot.xyz + toEye * min(0.45, away * 0.3), 1.0);
           gl_Position = projectionMatrix * place;
-          gl_PointSize = seen * townLamps <= 0.0 ? 0.0 : clamp(spot.w * projectionMatrix[1][1] * height * 0.5 / -place.z, 2.0, 420.0);
+          gl_PointSize = seen * glowing <= 0.0 ? 0.0 : clamp(spot.w * projectionMatrix[1][1] * height * 0.5 / -place.z, 2.0, 420.0);
         }`,
         fragmentShader: `
         varying vec3 lit;
@@ -289,11 +303,12 @@ export class Lamplight {
     };
   }
 
-  /** `on` is how much of their light the lamps give, `awake` the part of the homes with light. */
-  set(on: number, awake: number) {
+  /** `on` is how much of their light the lamps give, `awake` the part of the homes with light. `inTunnel` when cars have light by day. */
+  set(on: number, awake: number, inTunnel = false) {
     LIGHTS.townLamps.value = on;
     LIGHTS.townAwake.value = awake;
-    this.glows.visible = on > 0;
+    this.glowing.value = on || (inTunnel ? 1 : 0);
+    this.glows.visible = this.glowing.value > 0;
   }
   /** Lamps that stand still. Only needed when one of them changes. */
   drawTown(lamps: readonly Lamp[], x: number, z: number, side: number) {

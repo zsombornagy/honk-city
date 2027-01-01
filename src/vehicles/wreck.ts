@@ -266,7 +266,8 @@ export class Wreck {
       this.group.add(group);
       return { id: id as PieceId, shapes, group, strain: 0, angle: 0, swing: 0 };
     });
-    this.group.add(new THREE.Mesh(parts.innards, detail));
+    // It is dented as well: an engine that stays where it was sticks out of the crumpled nose.
+    this.group.add(new THREE.Mesh(take(parts.innards, false), detail));
     this.dents = new Dents(dented);
     this.sitInside(false);
   }

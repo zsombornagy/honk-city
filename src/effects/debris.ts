@@ -10,6 +10,24 @@ const M = new THREE.Matrix4(),
   S = new THREE.Vector3(),
   C = new THREE.Color();
 
+/** The room in which the driver sits: its middle, how the car is turned, and half of its size. */
+export interface Cabin {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  wide: number;
+  high: number;
+  long: number;
+}
+export function isInside(p: { x: number; y: number; z: number }, { x, y, z, yaw, wide, high, long }: Cabin): boolean {
+  const dx = p.x - x,
+    dz = p.z - z,
+    s = Math.sin(yaw),
+    c = Math.cos(yaw);
+  return Math.abs(p.y - y) < high && Math.abs(dx * c - dz * s) < wide && Math.abs(dx * s + dz * c) < long;
+}
+
 /** Bits of paint, glass and metal that fly off in a crash. */
 export class Debris {
   readonly mesh: THREE.InstancedMesh;
@@ -25,6 +43,8 @@ export class Debris {
     size: 1,
   }));
   private next = 0;
+  /** Where nothing may fly: the cabin of the player's car. From the seat one would see splinters pass through the roof. */
+  cabin?: Cabin;
   constructor(private readonly ground: WorldGround) {
     this.mesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.26, 0.05, 0.17),
@@ -81,6 +101,7 @@ export class Debris {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
+        if (this.cabin && isInside(p, this.cabin)) p.t = 9;
         // The city is flat: its splinters need no search for the ground.
         const floor = this.ground.hilly(p.x, p.z) ? this.ground.height(p.x, p.z, p.y + 1) + 0.1 : 0.1;
         if (p.y < floor) {

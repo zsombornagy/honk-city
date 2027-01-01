@@ -3,7 +3,9 @@ import type { CarInput } from '../core/controls';
 import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
 import { SMOKE, STEAM } from '../effects';
+import type { Cabin } from '../effects/debris';
 import { CarMesh } from '../vehicles/carMesh';
+import { carParts } from '../vehicles/carParts';
 import { CarPhysics } from '../vehicles/carPhysics';
 import { carSpec } from '../vehicles/catalog';
 import type { Surroundings } from '../vehicles/looseMotion';
@@ -481,6 +483,24 @@ export class PlayerCar {
       this.dentOther(mesh, yaw, hit.nx, hit.nz, hit.into, 0, 0);
     }
     return hit.into;
+  }
+
+  /** The room around the driver, where no splinter of a crash may fly. */
+  get cabin(): Cabin {
+    const { eye, roof, cowl } = carParts(this.spec).seat,
+      { x, y, z, yaw } = this.physics,
+      low = eye[1] - 0.5,
+      back = eye[2] - 1,
+      middle = (cowl + back) / 2;
+    return {
+      x: x + Math.sin(yaw) * middle,
+      y: y + (roof + low) / 2,
+      z: z + Math.cos(yaw) * middle,
+      yaw,
+      wide: this.spec.width / 2 - 0.08,
+      high: (roof - low) / 2,
+      long: (cowl - back) / 2,
+    };
   }
 
   // ---- Damage -----------------------------------------------------------------------------------

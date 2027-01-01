@@ -70,6 +70,7 @@ cannot reach, add it there first and see it fail.
 | `ways.test.ts` | Ways from doors reach the road and cross no house; arrows and stripes in the city lead somewhere |
 | `gardens.test.ts` | Bushes that hug the walls, paths that lead to the door |
 | `wreck.test.ts` | Every car can be sawn into pieces and none is lost; drivers fit inside; pieces come to rest and find their way back; the camera on the bonnet sees the road |
+| `splinters.test.ts` | Splinters of a crash stay out of the cabin |
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `timings.test.ts` | The times of loading: nothing is lost, and the same name twice is added up |

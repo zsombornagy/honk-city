@@ -214,3 +214,29 @@ it('wheel housings are seen from the wheel', () => {
     }
   }
 });
+
+describe('the engine after a crash', () => {
+  const paint: object = new Proxy(() => paint, {
+    get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : paint),
+    set: () => true,
+  });
+  const around = { scene: new THREE.Scene(), ground: () => 0, wall: () => undefined } as unknown as Surroundings;
+  const front = (g: THREE.BufferGeometry) => {
+    const { array } = g.attributes.position;
+    let z = -Infinity;
+    for (let i = 2; i < array.length; i += 3) z = Math.max(z, array[i]);
+    return z;
+  };
+  it.each(CAR_SPECS.map((s) => [s.id, s] as const))('does not stick out of the crumpled nose of %s', (_, spec) => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => paint }) });
+    const wreck = new Wreck(spec, new THREE.MeshPhysicalMaterial(), new THREE.MeshBasicMaterial(), around),
+      size = wreckParts(spec).innards.attributes.position.count,
+      meshes = wreck.group.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh),
+      engine = meshes.find((m) => m.geometry.attributes.position.count === size)!,
+      body = meshes.filter((m) => Array.isArray(m.material));
+    // Into a wall, twice, until nothing goes any more
+    for (let n = 0; n < 2; n++) wreck.hit(crashAt(spec, 0, { nx: 0, nz: -1, end: 1 }, 20), new THREE.Vector3());
+    expect(front(engine.geometry)).toBeLessThan(Math.max(...body.map((m) => front(m.geometry))) + 0.03);
+    vi.unstubAllGlobals();
+  });
+});

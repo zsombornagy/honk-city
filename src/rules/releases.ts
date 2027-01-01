@@ -12,6 +12,24 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.22.4',
+    date: '2027-01-01',
+    title: 'Lights on!',
+    news: [
+      {
+        icon: '🔦',
+        text: 'Cars have their lights on in the tunnel by day, and the headlights light up the road in there.',
+      },
+      { icon: '💥', text: 'After a crash the engine is crumpled as well, and no longer sticks out at the front.' },
+      { icon: '🪟', text: 'Splinters stay outside and do not fly through the cabin.' },
+      { icon: '🔊', text: 'The sound is back at once after the menu, and the garage opens without waiting.' },
+      {
+        icon: '🎮',
+        text: 'With a controller or a wheel you can look at every car in the garage, also at those you are still saving for.',
+      },
+    ],
+  },
+  {
     version: '2.22.3',
     date: '2027-01-01',
     title: 'Take it with you',

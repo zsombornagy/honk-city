@@ -76,11 +76,19 @@ tells about itself in the news, and its group goes away here some versions later
 - [x] Parts that do not need each other run side by side: one command for all.
 - [x] Find out why the graphics of the virtual machine get stuck: a fault in its driver, after much work on the graphics card. The tests do not use the card any more.
 
-## 2.22.4 · Small faults
+## 2.22.4 · Lights on, and no waiting
 
-- [ ] No splinters fly through the cabin after a crash, and no engine tray sticks out.
-- [ ] The headlights are on in the tunnel by day too.
-- [ ] Code review, checks, release.
+- [x] No splinters fly through the cabin after a crash, and no engine tray sticks out.
+- [x] The headlights are on in the tunnel by day too.
+- [x] The sound is there at once after the menu. In Safari on a Mac it came late, because the game switched the sound of the browser off in the menu.
+- [x] The garage opens at once: the graphics card learns to paint its pictures beforehand.
+- [x] With a controller or a wheel one gets to every car in the garage, also to those that are still too dear, and the way up leaves no row out.
+- [x] The red frame around a button is equally wide on all sides.
+- [~] Code review, checks, release.
+
+## 2.22.5 · Through more water
+
+- [ ] So far one can only drive through rivers. The lake, the sea and the water right below a bridge bring the car back to the road: decide what should be different.
 
 ## 2.23.0 · Shops worth looking into
 

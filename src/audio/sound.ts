@@ -201,7 +201,11 @@ export class Sound {
     const c = new AudioContext();
     this.ctx = c;
     this.out = c.createGain();
-    this.out.gain.value = this.volume;
+    this.out.gain.value = this.paused ? 0 : this.volume;
+    // A call or another program can take the sound away. Afterwards it comes back by itself.
+    c.onstatechange = () => {
+      if (c.state !== 'running' && c.state !== 'closed' && !this.paused) void c.resume();
+    };
     this.out.connect(c.createDynamicsCompressor()).connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -230,7 +234,7 @@ export class Sound {
   }
   setVolume(v: number) {
     this.volume = v;
-    if (this.ctx) this.out.gain.value = v;
+    if (this.ctx && !this.paused) this.out.gain.value = v;
   }
   private paused = false;
   /** Stops everything that goes on; single sounds such as a horn can still be tried. */
@@ -239,10 +243,20 @@ export class Sound {
     this.engine?.hush();
     if (this.ctx) this.tyres.gain.value = this.wind.gain.value = this.scrape.gain.value = 0;
   }
+  /** Milliseconds of silence after which the sound of the browser is switched off. */
+  offAfter = 180_000;
+  private switchOff?: ReturnType<typeof setTimeout>;
+  /**
+   * In the menu all is quiet at once, but the sound of the browser stays on for some minutes: in Safari it can take seconds until it comes back after it was off. Somebody who
+   * leaves the game alone for longer pays nothing for it.
+   */
   pause(on: boolean) {
     this.paused = on;
-    if (on) void this.ctx?.suspend();
-    else void this.ctx?.resume();
+    clearTimeout(this.switchOff);
+    if (!this.ctx) return;
+    this.out.gain.value = on ? 0 : this.volume;
+    if (on) this.switchOff = setTimeout(() => void this.ctx?.suspend(), this.offAfter);
+    else if (this.ctx.state !== 'running') void this.ctx.resume();
   }
 
   drive({ engine, slip, speed, scrape }: DrivingNoise, dt: number) {

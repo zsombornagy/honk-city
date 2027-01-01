@@ -720,8 +720,18 @@ const rest = await page.evaluate(async () => {
   const first = bench.render.frames;
   for (let i = 0; i < 300 && bench.render.frames - first <= 10; i++) await wait(50);
   const log = { driving: [bench.render.frames - first] };
+  const { sound } = bench.game;
   bench.pause();
-  await wait(200);
+  await wait(300);
+  // Quiet at once, but not switched off: in Safari it takes long until the sound comes back from that.
+  log.quiet = [sound.out.gain.value, bench.audioState];
+  bench.play();
+  await wait(50);
+  log.back = [sound.out.gain.value > 0, bench.audioState];
+  // Somebody who stays away for longer pays nothing.
+  sound.offAfter = 100;
+  bench.pause();
+  await wait(400);
   log.paused = await count(1500);
   log.audio = bench.audioState;
   const saved = JSON.parse(localStorage.getItem('honk-city')).stats.repairs;
@@ -745,6 +755,10 @@ rest.again = await page.evaluate(async () => {
   return [bench.playing, bench.render.frames - a, bench.audioState];
 });
 say('pause', JSON.stringify(rest));
+assert(
+  rest.quiet[0] === 0 && rest.quiet[1] === 'running' && rest.back[0] && rest.back[1] === 'running',
+  `the sound in the menu: ${JSON.stringify([rest.quiet, rest.back])}`,
+);
 assert(
   rest.driving[0] > 10 && rest.paused[0] === 0 && rest.paused[1] === 0 && rest.audio === 'suspended' && rest.saved,
 );
