@@ -27,7 +27,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 
 The browser tools need `npx playwright install chromium` once. They use the graphics card, which the CI machine does not
 have; that is why they run on the computer of the developer, before a push. Do not run two of them at the same time:
-each one already uses several browsers, two at most (`MOST_BROWSERS` in `tools/browser.mjs`). With eight at once, from two tools side by side, a virtual machine has crashed twice.
+only one browser draws at a time (`MOST_BROWSERS` in `tools/browser.mjs`). A virtual machine has crashed three times while several did, with eight and also with two.
 
 `npm run controls` began as a list of bugs. Each check failed before its bug was fixed. When you fix a bug that a unit test
 cannot reach, add it there first and see it fail.

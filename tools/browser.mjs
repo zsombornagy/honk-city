@@ -10,10 +10,10 @@ export async function serve() {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 /**
- * No more browsers than this at the same time, and only one tool at a time. Each of them draws the whole city. With eight of them a virtual
- * machine has crashed twice, and with it everything else that was open.
+ * Only one browser draws at a time, and only one tool runs at a time. Each browser draws the whole city. A virtual machine has crashed three times while
+ * several of them did: with eight, and also with two.
  */
-const MOST_BROWSERS = 2;
+const MOST_BROWSERS = 1;
 
 /**
  * Runs parts of a tool in processes of their own, with one server for all of them: several servers that
