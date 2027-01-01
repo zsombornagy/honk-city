@@ -84,6 +84,7 @@ cannot reach, add it there first and see it fail.
 | `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
 | `tag.test.ts` | Tag goes on with a touch and not back at once; hide and seek gives time to hide, and whoever is found seeks as well; both are fair when somebody leaves or has a break |
+| `tuning.test.ts` | Every part is better at something and worse at something else, in slow and in fast cars; none of the 2304 mixes is nearly the best on more than half of the courses; a car without parts is the same as ever |
 | `paint.test.ts` | Blobs of paint hit what is in front of them and jump over nobody, help for whoever aims nearly right, and the game to ten hits with two, three and four players |
 | `ball.test.ts` | The stadium is flat, closed and can be reached; the ball rolls, bounces, never leaves the field, and is a goal only in the hole |
 | `ford.test.ts` | Every car gets through the river, slowly and without swimming; lake, sea and pond are shallow near the shore, with the wheels under water, and deep further out; no way through the narrowest strait |
