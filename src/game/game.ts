@@ -895,7 +895,7 @@ export class Game implements GameContext {
     jobs.update(dt, speed, this.playing);
     this.navigator.update(dt);
     jobs.placeTarget();
-    together.after(dt, controls.brake > 0.1);
+    together.after(dt, controls.brake > 0.1 || player.repairing);
     this.claimGoals();
     if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
@@ -907,7 +907,7 @@ export class Game implements GameContext {
         speed: c.speed,
         wheels: c.wheels,
         steer: c.steer,
-        braking: controls.brake > 0.1,
+        braking: controls.brake > 0.1 || player.repairing,
         yawRate: c.yawRate,
         high: c.airborne && c.y - this.ground.height(c.x, c.z, c.y) > 0.6,
       },

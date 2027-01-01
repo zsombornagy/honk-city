@@ -483,20 +483,30 @@ const mending = await page.evaluate(() => {
     },
     log = { fast: press(40 / 3.6), said: document.querySelector('.toasts').textContent };
   bench.clearToasts();
+  log.backwards = press(-38 / 3.6);
   log.slow = press(28 / 3.6);
   const from = bench.car.z;
   // The gas pedal is pressed all the time.
   bench.run(0.5, () => ({ gas: 1 }), false);
   log.half = bench.car.speed * 3.6;
+  log.lights = bench.game.player.mesh.brakes.emissiveIntensity > 2;
   bench.run(0.8, () => ({ gas: 1 }), false);
   log.still = bench.fixing ? bench.car.speed * 3.6 : -1;
   log.metres = bench.car.z - from;
   bench.run(3, () => ({ gas: 0 }), false);
   log.whole = bench.damage === 0 && !bench.fixing;
+  // Whoever brakes as well stops sooner.
+  press(28 / 3.6);
+  bench.run(0.5, () => ({ brake: 1 }), false);
+  log.braked = bench.car.speed * 3.6;
+  bench.run(3, () => ({ gas: 0 }), false);
   return log;
 });
 say('mending', mending);
 assert(!mending.fast && /30 km/.test(mending.said), 'nobody mends a car at 40 km/h, and is told why');
+assert(!mending.backwards, 'backwards neither');
+assert(mending.lights, 'the brake lights are on');
+assert(mending.braked > -2 && mending.braked < mending.half - 8, 'the brake pedal helps');
 assert(mending.slow && mending.whole, 'below 30 km/h it is mended');
 assert(
   mending.half < 20 && mending.still >= 0 && mending.still < 5 && mending.metres < 10,

@@ -230,8 +230,12 @@ export class PlayerCar {
   // ---- Driving ----------------------------------------------------------------------------------
 
   drive(controls: CarInput, dt: number) {
-    if (this.repairing) Object.assign(controls, { gas: 0, brake: 0, handbrake: true });
-    else if (this.broken) {
+    if (this.repairing) {
+      controls.gas = 0;
+      controls.handbrake = true;
+      // The pedal helps as long as the car rolls. For an automatic car that stands it would mean "backwards please".
+      if (this.physics.speed < 1 || this.physics.gearbox.gear < 0) controls.brake = 0;
+    } else if (this.broken) {
       controls.gas = 0;
       if (this.physics.speed > 1 && this.physics.gearbox.gear >= 0) controls.brake = Math.max(controls.brake, 0.25);
       else {
@@ -556,7 +560,8 @@ export class PlayerCar {
   /** One button mends everything, for free, but not while the car is racing along. */
   repair() {
     if ((!this.damage && !this.gearWear) || this.repairing) return;
-    if (this.physics.speed > MEND_BELOW) {
+    // Over the ground, whichever way: backwards and sideways count as well.
+    if (this.velocity > MEND_BELOW) {
       this.game.hud.toast('🐢 Slow down to fix the car!', 'It has to be slower than 30 km/h.', false, 2);
       return;
     }
