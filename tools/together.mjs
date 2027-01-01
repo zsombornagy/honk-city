@@ -25,9 +25,25 @@ const check = async (name, test) => {
     console.log(`WRONG   ${part}: ${name}: ${e.message.split('\n').slice(0, 30).join(' ')}`);
   }
 };
-/** Asks again and again until the answer is yes. */
+/** Every computer that is on, to ask what time it is in their game. */
+const games = new Set();
+const gameTimes = () =>
+  Promise.all([...games].map((page) => page.evaluate(() => window.bench?.time ?? 0).catch(() => 0)));
+/**
+ * Asks again and again until the answer is yes. The seconds are those of the game: when the processor has much to do, time passes more slowly there, and everything that somebody waits
+ * for comes later. The fastest game counts, because one that is stuck on purpose has no time at all. Three times as long on the clock is the end in any case.
+ */
 const until = async (what, ask, seconds = 8) => {
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(0.05)) if (await ask()) return;
+  const end = Date.now() + seconds * 1000,
+    before = await gameTimes();
+  while (true) {
+    if (await ask()) return;
+    if (Date.now() > end) {
+      const passed = Math.max(0, ...(await gameTimes()).map((t, i) => t - (before[i] ?? t)));
+      if (passed >= seconds || passed === 0 || Date.now() > end + seconds * 2000) break;
+    }
+    await wait(0.05);
+  }
   assert.fail(`waited ${seconds} s for: ${what}`);
 };
 
@@ -50,6 +66,8 @@ const errors = [];
 async function computer(car) {
   const context = await browser.newContext({ viewport: { width: 800, height: 450 } }),
     page = await context.newPage();
+  games.add(page);
+  page.on('close', () => games.delete(page));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
     // The browser itself says so when a test asks for a room that does not exist.

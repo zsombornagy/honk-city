@@ -174,7 +174,8 @@ Said by players: the other cars do not follow real physics, they go as if on rai
 - [x] Every driver a little different: one in a hurry, one who is careful, one who honks.
 - [x] People with something to do: two who walk together and stop to talk, looking into shop windows, and at a phone.
 - [x] The big lamps of the stadium light up the field at night, and the audience jumps when there is a goal.
-- [~] Code review, all browser tests.
+- [x] Code review: 6 findings, all fixed.
+- [~] The last browser tests.
 - [ ] Release.
 
 ## 2.26.2 · Dogs, benches and bus stops
