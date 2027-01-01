@@ -4,7 +4,7 @@ import type { Colliders } from '../colliders';
 import type { Owner } from '../looseThings';
 import { atWaterside, HONK_CITY, inHideout, Plants, planCountry } from '../plan';
 import { Airport, airportWalls } from './airport';
-import { bridgeWalls, makeBridges } from './bridges';
+import { bridgePiers, bridgeWalls, makeBridges } from './bridges';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
 import { LevelCrossings } from './levelCrossings';
@@ -96,6 +96,7 @@ export class Island {
 export function addIslandColliders(all: Colliders) {
   for (const c of [
     ...bridgeWalls(),
+    ...bridgePiers(),
     ...tunnelWalls(),
     ...(HONK_CITY ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...watersideWalls()] : []),
     ...plantColliders(plants),

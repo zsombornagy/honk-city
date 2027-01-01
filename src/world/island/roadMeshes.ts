@@ -40,14 +40,19 @@ export const LOOKS: Record<RoadKind, Look> = {
   // The streets of a real village: no paint, and grass up to the asphalt
   village: { surface: 'asphalt', color: 0x7b7875, shoulder: 0x84805f, paint: '' },
   motorway: { surface: 'asphalt', color: 0x6a6968, shoulder: 0x8d8b86, paint: DASHES },
-  // Four lanes, all in one direction, and long dashes: at 300 km/h short ones would flicker
+  // Four lanes, all in one direction, and long dashes: at 300 km/h short ones would flicker.
+  // An arrow in every lane says that it is one way, every 96 metres. It is long and narrow, because one sees it from very low.
   highway: {
     surface: 'asphalt',
     color: 0x666566,
     shoulder: 0x8d8b86,
     paint: `
   for (int i = -1; i <= 1; i++) white = max(white, stripe(across, float(i) * 4.3, 0.09) * step(fract(along / 24.0), 0.33));
-  white = max(white, stripe(abs(across), half_ - 0.42, 0.12));`,
+  white = max(white, stripe(abs(across), half_ - 0.42, 0.12));
+  float ahead = mod(along, 96.0) - 60.0, off = abs(mod(across + 8.6, 4.3) - 2.15);
+  float arrow = step(0.0, ahead) * step(ahead, 6.0) * smoothstep(0.2 + max(fwidth(across), 0.01), 0.2, off);
+  arrow = max(arrow, step(6.0, ahead) * smoothstep(max(fwidth(across), 0.01), 0.0, off - (10.0 - ahead) * 0.22));
+  white = max(white, arrow * step(ahead, 10.0) * step(abs(across), 8.5));`,
   },
   slip: {
     surface: 'asphalt',

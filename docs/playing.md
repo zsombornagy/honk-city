@@ -1,0 +1,61 @@
+# How to play
+
+What every key, button and pedal does, and what there is to do. [controls.md](controls.md) explains how the controls work inside.
+
+## Controls
+
+| | Keyboard | Wheel |
+|---|---|---|
+| Drive | Arrows or WASD | Wheel and pedals |
+| Look around | J, L and K, or drag with the mouse | Any buttons, for example the little cross |
+| Gears | E up, Q down, Shift clutch | Gear stick or paddles, clutch pedal |
+| Horn, handbrake | H, Space | Buttons you choose |
+| Camera (also from inside the car) | C | A button you choose |
+| Fix the car after a crash | F | A button you choose, or the horn |
+| Map | M, or click on the round map | A button you choose |
+| Back to the road, menu | R, Esc | Buttons you choose |
+
+Game controllers work without a setup. *Controls* in the menu shows what each key and button does, and changes it. Touch screens work too.
+Use Chrome or Edge for a wheel.
+
+**Setting up a wheel:** choose *Controls*, *Set up the wheel* on the first screen and do what it asks. A gear
+stick or pedals with their own USB cable are fine. The same screen shows everything the browser
+receives, and *Copy details* copies it, which helps when something does not respond. *Change one thing* adds a button later.
+The little cross moves through menus without any setup. There is no force
+feedback: browsers do not offer it for wheels.
+
+**Gears** can be automatic, a stick without clutch, or a stick with clutch (menu → Settings → Gears).
+
+## Things to do
+
+Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
+parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
+end of a jump, stars in hidden places, and 57 goals. *Menu → Things to do* lists them and shows the way.
+
+- **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
+  and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
+  villages. Places that you found are on the map (`M`), and one click takes you there. A pin on any road
+  shows the way to it. With a controller the right stick moves the pin.
+- **The water** near every shore is shallow, and one can drive through it. Far out it is deep, and the car comes back to the road.
+- **The way** to the next stop is the red line on the round map. *Settings → Arrows on the road* also paints it on the road.
+
+- **The Whoosh Ring** is a highway of 10.8 km around the whole island, out in the sea: four lanes, one direction, long bridges. Three cars are built for
+  it, and one of them reaches 300 km/h, if the road ahead is long enough.
+- **The airport** lies south of Tootopolis. Stop in the ring there and you sit in a red plane: gas is up, brake is down. Golden
+  rings in the sky lead once around the island. [How it flies](driving.md#the-plane).
+- **The Kettle Express** steams around the island and stops at six stations. Stop in the ring beside one and you drive it:
+  gas goes, brake stops, the rails do the steering. Passengers pay when the train stands in the right place.
+  [How it runs](driving.md#the-train).
+- **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
+  real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.
+  [How it works](maps.md).
+- **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
+  bump into each other, play cops and robbers, or race. [How it works](together.md).
+- **Police chase:** *Menu → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
+  in, and nobody comes unless you ask. Two or three at your bumper stop you.
+- **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
+- **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
+  brings everything back, for free.
+- **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay
+  at the time of day you like best.
+- **In the menu the game stops completely** and saves, so it can stay open for days. Only with friends in the room the city goes on.

@@ -447,6 +447,7 @@ of a chase was a riddle: it went up and down, and nobody knew what it was about.
 around, and one sees the whole island from it.
 **Instead of** a straight road to a new island. One has to come back the same way, and the map would become twice as wide for one line.
 **One direction**, because at 300 km/h nobody can avoid somebody who comes towards them, and because every exit is then a simple turn to the right.
+**White arrows in every lane** (`highway` in `roadMeshes.ts`) say so since 2.22.5. Before, somebody saw four full lanes with everybody going the same way and wondered where the others were.
 **Costs.** From one exit to the one before it is a trip around the island. Whoever turns around meets everybody else: it is not forbidden, and the arrows avoid it.
 
 ## 53. 300 km/h is possible, but not everywhere

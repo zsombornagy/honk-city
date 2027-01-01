@@ -38,6 +38,11 @@ export function makeCityGround(layout: Layout) {
       return pondEdge(Math.atan2(dx, dz)) - Math.hypot(dx, dz);
     };
   return {
+    /** Height of the water, where there is any: in the pond of the park and in the sea. */
+    waterLevel(x: number, z: number): number | undefined {
+      if (intoPond(x, z) > 0) return POND;
+      return shore(x, z) > 0 ? SEA : undefined;
+    },
     height(x: number, z: number) {
       let h = onRoad(x, z) ? 0 : KERB;
       const out = shore(x, z),
@@ -55,7 +60,8 @@ export function makeCityGround(layout: Layout) {
     surface(x: number, z: number): 'road' | 'grass' | 'water' | 'ford' {
       if (onRoad(x, z)) return 'road';
       const out = shore(x, z);
-      if (out > WET_SAND.out) return out > SHALLOWS ? 'water' : 'ford';
+      // Beside the low end of a bridge it is deep: no car fits below the deck.
+      if (out > WET_SAND.out) return out > SHALLOWS || land.lowBridge(x, z, SEA) ? 'water' : 'ford';
       if (intoPond(x, z) > 0) return 'ford';
       const kind = blockAt(x, z);
       return kind && !BLOCK_KINDS[kind].green ? 'road' : 'grass';
@@ -82,13 +88,14 @@ export function makeGround(layout: Layout) {
       const kind = ground.surface(x, z, -1e3),
         water = kind === 'water' || kind === 'ford',
         h = HONK_CITY && atHonkCity(x, z) ? ground.height(x, z, y) : land.open(x, z);
-      return { y: water ? Math.max(h, freshWater(x, z) ?? SEA) : h, water };
+      return { y: water ? Math.max(h, ground.waterLevel(x, z)) : h, water };
     },
   };
 }
 function groundOf(layout: Layout) {
   if (!HONK_CITY)
     return {
+      waterLevel: (x: number, z: number): number => freshWater(x, z) ?? SEA,
       height: (x: number, z: number, y?: number): number => land.height(x, z, y),
       surface: (x: number, z: number, y?: number): GroundKind => land.surface(x, z, y),
       hilly: (_x: number, _z: number): boolean => true,
@@ -98,6 +105,10 @@ function groundOf(layout: Layout) {
   const leaving = (x: number, z: number) =>
     !onRoad(x, z) && (land.roads.near(x, z, 0.5) ?? land.roads.overAt(x, z, 0.5));
   return {
+    /** Height of the water here: of a lake, a river or a pond, and everywhere else of the sea. */
+    waterLevel(x: number, z: number): number {
+      return (atHonkCity(x, z) ? city.waterLevel(x, z) : freshWater(x, z)) ?? SEA;
+    },
     height(x: number, z: number, y?: number): number {
       return atHonkCity(x, z) && !leaving(x, z) ? city.height(x, z) : land.height(x, z, y);
     },

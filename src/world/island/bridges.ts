@@ -21,6 +21,8 @@ const STYLES: Record<string, Style> = {
   'Canyon Bridge': 'wood',
 };
 const RAIL = 0.45;
+/** Where the two gates of a bridge with towers stand, as parts of its length. */
+const GATES = [0.24, 0.76];
 
 export function findBridges(): Bridge[] {
   const all: Bridge[] = [];
@@ -198,7 +200,7 @@ function build(bridge: Bridge, solid: Batch, steel: Batch) {
     rod(solid, CREAM, spot(p, -edge - 0.3, 13.4), spot(p, edge + 0.3, 13.4), 1, 1);
   } else if (style === 'towers') {
     // Two gates, with ropes that swing from one to the other
-    const gates = [0.24, 0.76],
+    const gates = GATES,
       top = 17;
     for (const t of gates) {
       const p = at(t);
@@ -250,6 +252,32 @@ export function bridgeWalls(): Collider[] {
       });
     }),
   );
+}
+/** What bridges stand on. It stops who drives below, on land or through shallow water, and is not felt on the deck. */
+export function bridgePiers(): Collider[] {
+  return findBridges().flatMap((bridge) => {
+    const { style, half, line } = bridge,
+      edge = half + RAIL,
+      /** From one side to the other, both measured from the middle of the road. */
+      leg = (p: Station, from: number, to: number, r: number): Collider[] => {
+        const foot = land.open(p.x, p.z),
+          top = p.y - 1.6;
+        // Where nobody fits below the deck there is nothing to run into.
+        if (top - foot < 0.8) return [];
+        return [wallBetween(p.x + p.rx * from, p.z + p.rz * from, p.x + p.rx * to, p.z + p.rz * to, r, foot - 3, top)];
+      },
+      both = (p: Station, from: number, to: number, r: number) => [-1, 1].flatMap((s) => leg(p, s * from, s * to, r)),
+      at = (t: number) => along(line, line[0].s + (line[line.length - 1].s - line[0].s) * t),
+      masts = { cables: [0.5], towers: GATES, arch: [], stone: [], wood: [] }[style];
+    return [
+      ...supports(bridge).flatMap((p) =>
+        style === 'wood'
+          ? both(p, edge * 0.9, edge + (p.y - land.open(p.x, p.z)) * SPREAD, 0.25)
+          : leg(p, -half, half, 0.85),
+      ),
+      ...masts.flatMap((t) => both(at(t), edge + 0.6, edge + 0.8, 0.8)),
+    ];
+  });
 }
 /** Something long and thin that stands between two points. */
 export function wallBetween(

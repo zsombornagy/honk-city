@@ -32,7 +32,6 @@ import {
   atHonkCity,
   BLOCKS,
   CITY_HALF,
-  freshWater,
   HONK_CITY,
   inBigTown,
   LANE,
@@ -46,7 +45,6 @@ import {
   type PropKind,
   planCountry,
   roadAt,
-  SEA,
   type Stand,
   seaside,
 } from '../world/plan';
@@ -160,7 +158,7 @@ export class Game implements GameContext {
       this.obstacles.hit(x, z, r, y),
     );
     this.props = new Props([...this.layout.props, ...planCountry().props], (x, z, y) =>
-      Math.max(this.ground.height(x, z, y), freshWater(x, z) ?? SEA),
+      Math.max(this.ground.height(x, z, y), this.ground.waterLevel(x, z)),
     );
     this.stage.scene.add(
       city.group,

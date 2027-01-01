@@ -181,10 +181,11 @@ export function placeNature(map: PlaceMap): PlaceNature {
       return w && w.off < 1.5 && w.level > SEA + 0.05 ? w.level : undefined;
     },
     ford(x, z) {
+      const c = coast(x, z);
+      if (c <= -SHALLOWS) return undefined;
       const w = water(x, z);
       if (w && w.off < 1.5) return w.flows || w.off > -SHALLOWS ? w.level : undefined;
-      const c = coast(x, z);
-      return c < 8 && c > -SHALLOWS ? SEA : undefined;
+      return c < 8 ? SEA : undefined;
     },
     fromCity: () => Infinity,
   };

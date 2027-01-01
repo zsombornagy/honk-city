@@ -188,8 +188,10 @@ export const SHALLOWS = 28;
 export function ford(x: number, z: number): number | undefined {
   const lake = toLake(x, z);
   if (lake < 4) return lake > -SHALLOWS ? LAKE.level : undefined;
+  const c = coast(x, z);
+  // Also where a river flows into the sea
+  if (c <= -SHALLOWS) return undefined;
   const r = river(x, z);
   if (r && r.d < RIVER.width + 3) return r.level;
-  const c = coast(x, z);
-  return c < 8 && c > -SHALLOWS ? SEA : undefined;
+  return c < 8 ? SEA : undefined;
 }

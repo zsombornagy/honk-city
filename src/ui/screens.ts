@@ -667,16 +667,18 @@ export class Screens {
         again(this.host.pick(x, z, ICON_REACH));
       };
     // Whatever leads somewhere else ends a job, but nobody loses one by pointing at the map.
-    const go = (name: string, f: () => void) => () => {
-      const cancelJob = this.host.cancelJob(),
-        leave = () => {
-          cancelJob?.();
-          f();
-          this.host.play();
-        };
-      if (cancelJob) this.askToStop(name, leave, () => again(picked));
-      else leave();
-    };
+    const go =
+      (name: string, f: () => void, keep = picked) =>
+      () => {
+        const cancelJob = this.host.cancelJob(),
+          leave = () => {
+            cancelJob?.();
+            f();
+            this.host.play();
+          };
+        if (cancelJob) this.askToStop(name, leave, () => again(keep));
+        else leave();
+      };
     const row = (r: PlaceRow, chosen = false) =>
       h(
         'div',
@@ -760,7 +762,7 @@ export class Screens {
     const choose = () => {
       const { x, z } = fromPicture(spot.u, spot.v),
         place = this.host.pick(x, z, ICON_REACH);
-      if (place.show) go(`Stop it, show me ${place.name}`, place.show)();
+      if (place.show) go(`Stop it, show me ${place.name}`, place.show, place)();
       else again(place);
     };
     const move = (u: number, v: number) => {

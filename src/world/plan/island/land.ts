@@ -88,8 +88,12 @@ export class Land {
   private shallow(x: number, z: number): number | undefined {
     const level = ford(x, z);
     if (level === undefined) return undefined;
+    return this.lowBridge(x, z, level) ? undefined : level;
+  }
+  /** Whether a bridge is so close and so low over this water that a car would touch it. */
+  lowBridge(x: number, z: number, level: number): boolean {
     const over = this.roads.overAt(x, z, UNDER_BRIDGE);
-    return over && over.y - level < HEADROOM ? undefined : level;
+    return over?.over === 'bridge' && over.y - level < HEADROOM;
   }
   /** The ground without roads, as wheels feel it: in a river they do not sink to its bed. */
   private firm(x: number, z: number): number {

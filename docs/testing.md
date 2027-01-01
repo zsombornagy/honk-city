@@ -81,6 +81,7 @@ cannot reach, add it there first and see it fail.
 | `ring.test.ts` | The highway: one ring in one direction, exits on the right, bends and bridges for 300 km/h, and cars that reach it only with a long run-up |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |
+| `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
 | `ford.test.ts` | Every car gets through the river, slowly and without swimming; lake, sea and pond are shallow near the shore, with the wheels under water, and deep further out; no way through the narrowest strait |
 | `thief.test.ts` | When the thief is hit: hard, or pushed along for two seconds |
 | `traffic.test.ts` | Ten minutes of traffic that flows, and nobody drives through anybody: calm cars, bumped ones, and the police |
@@ -149,6 +150,11 @@ time, so the tool compares each photo with the old one and keeps the old file wh
 shows exactly what a change did to the picture.** Look at that list before you commit.
 
 The album is for people and agents who review the game, so it also shows what is in [surprises.md](surprises.md).
+
+## The pictures of the README
+
+`npm run pictures` takes the still ones, also for the portfolio. `npm run film` makes the moving one at the top (`docs/images/film.webp`): five short scenes, ten pictures a second.
+`OUT=file npm run film -- crash` makes one scene alone, to have a look. It is a moving WebP that `tools/film.mjs` puts together itself, so no program for videos is needed.
 
 ## The album of screens
 

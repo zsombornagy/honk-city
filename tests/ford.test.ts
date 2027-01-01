@@ -137,6 +137,37 @@ describe('the shallows', () => {
     for (let t = 0; t < 12; t += DT) car.step(gas, DT);
     expect(Math.hypot(car.x - lake.x, car.z - lake.z)).toBeGreaterThan(22);
   });
+  it('are deep beside the low ends of the bridges of Honk City, where no car fits below the deck', () => {
+    let seen = 0;
+    for (const { points, half } of land.roads.roads)
+      for (const p of points) {
+        if (p.over !== 'bridge' || p.y - SEA > 4) continue;
+        for (let a = 0; a < 6.28; a += 0.4) {
+          const [x, z] = [p.x + Math.sin(a) * (half + 3), p.z + Math.cos(a) * (half + 3)],
+            out = shore(x, z);
+          if (out < 6 || out > 27 || land.roads.near(x, z, 3) || !land.roads.overAt(x, z, 5)) continue;
+          seen++;
+          expect(ground.surface(x, z, -1), `${x.toFixed(0)} ${z.toFixed(0)}`).not.toBe('ford');
+        }
+      }
+    expect(seen).toBeGreaterThan(20);
+  });
+  it('end where they end everywhere, also at the mouth of the river', () => {
+    let beyond = 0;
+    for (let x = 380; x < 580; x += 4)
+      for (let z = 380; z < 580; z += 4)
+        if (coast(x, z) < -SHALLOWS) {
+          beyond++;
+          expect(ford(x, z), `${x} ${z}`).toBeUndefined();
+        }
+    expect(beyond).toBeGreaterThan(100);
+  });
+  it('know how high their water is, for things that float and for the plane', () => {
+    const lake = layout.blocks.find((b) => b.kind === 'lake')!;
+    expect(ground.waterLevel(lake.x, lake.z)).toBeCloseTo(KERB + 0.12);
+    expect(ground.below(lake.x, lake.z, 60)).toEqual({ y: KERB + 0.12, water: true });
+    expect(ground.waterLevel(84, 328)).toBe(SEA);
+  });
   it('have the wheels under water and the seats above it', () => {
     const lake = layout.blocks.find((b) => b.kind === 'lake')!;
     for (const [x, z, water] of [

@@ -41,7 +41,7 @@ An arcade car in about 160 lines instead of a physics library:
   1.4 km of full gas. Above 150 km/h the same turn of the wheel does less and less (`CALM`). Before, a tenth of it was already all that the tyres can hold.
 - **A river is a ford, and so is every shore** (`ford` in `src/world/plan/nature.ts`). The bed of a river is 3 m deep to look at, but wheels find firm gravel 55 cm under the water (`GRAVEL`), so every car gets through:
   slowly, because water holds back the more the faster one is (`WADES`). The lake and the sea are like that for 28 m from the shore (`SHALLOWS`), and the pond in the park everywhere. Further out it is deep: there one swims, and is brought back to the road.
-  Below a low bridge it stays deep (`Land.shallow`): over a river there are two metres up to the deck, and no car fits. The plane does not land on any water.
+  Below and beside a low bridge it stays deep (`Land.lowBridge`): over a river there are two metres up to the deck, and no car fits. Below a high one a car gets through, between its piers (`bridgePiers`). The plane does not land on any water.
 - **The beach of Honk City** goes down where its sand is drawn (`seabed` in `ground.ts`): flat to the edge of the wet sand, and then to the gravel. Wheels that sink into sand that one sees look wrong at once.
 - **A landing takes speed.** What goes straight into a slope is gone, and only what goes along it is left (`KEEPS`, `GAINS`). For a moment afterwards the
   springs hold the car on the ground (`SETTLES`). Before, a car kept all of its speed when it hit the next hill, and hopped from hill to hill: over

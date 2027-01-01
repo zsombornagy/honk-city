@@ -28,6 +28,7 @@ export const RELEASES: [Release, ...Release[]] = [
         icon: '🧭',
         text: 'The red arrows on the road are a choice in the settings now, and off at first. The round map shows the way.',
       },
+      { icon: '⬆️', text: 'White arrows on the Whoosh Ring show that all its lanes go the same way.' },
     ],
   },
   {

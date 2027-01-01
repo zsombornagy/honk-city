@@ -1060,6 +1060,37 @@ await check('a pin on one road is not reached from another one above it', async 
   });
   assert.deepEqual(seen, [true, true, false]);
 });
+await check('whoever keeps the job keeps the pin that was just put on the map', async () => {
+  await page.evaluate(() => {
+    const { bench } = window;
+    bench.play();
+    bench.endJob();
+    bench.startJob('bus');
+    bench.openMap();
+  });
+  await find('pin on the map');
+  await press('Enter');
+  const pin = () =>
+    page.evaluate(() => {
+      const { classList, style } = document.querySelector('.pin');
+      return [classList.contains('hidden'), style.left, style.top];
+    });
+  const from = await pin();
+  for (let i = 0; i < 6; i++) await press('ArrowLeft');
+  const put = await pin();
+  assert.notEqual(put[1], from[1]);
+  await press('Enter');
+  assert.match(await page.locator('.panel').textContent(), /Stop it/);
+  // No: the job goes on, and the place is still there.
+  await press('Escape');
+  assert.deepEqual(await pin(), put);
+  assert(await page.evaluate(() => !!window.bench.job));
+  await page.evaluate(() => {
+    window.bench.endJob();
+    window.bench.play();
+  });
+});
+
 await check('Enter does not lead somewhere else when there is nothing to do at the chosen place', async () => {
   const at = await page.evaluate(async () => {
     const { bench } = window,

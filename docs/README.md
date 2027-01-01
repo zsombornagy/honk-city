@@ -4,6 +4,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 
 | Read this | To find out |
 |---|---|
+| [playing.md](playing.md) | How to play: every control, and everything there is to do |
 | [architecture.md](architecture.md) | How the parts fit together: folders, start-up, one frame, who may talk to whom |
 | [world.md](world.md) | How a map of 36 letters becomes a city with roads, houses, traffic and people |
 | [island.md](island.md) | The big island around the city: a map drawn by hand and filled in by rules, and how it stays fast |
