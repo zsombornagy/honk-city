@@ -6,6 +6,7 @@ import { GLASS } from './loft';
 import { LOOKS, type LookGroup, lookOf } from './looks';
 import { detail } from './materials';
 import { NO_PAINT } from './splats';
+import { thingsIn } from './stretch';
 import type { PieceId, WreckParts } from './wreckParts';
 
 const lookColor = (spec: CarSpec, group: LookGroup) =>
@@ -29,12 +30,13 @@ const glowLight = () =>
 const rimPaint = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.55 });
 const DOWN = new THREE.Vector3(0, -1, 0),
   INWARDS = new THREE.Vector3(-1, 0, 0),
+  BACKWARDS = new THREE.Vector3(0, 0, -1),
   FROM = new THREE.Vector3(),
   RAY = new THREE.Raycaster();
 
 /** The height of the body and the cabin at a place, or undefined beside the car. With `painted` also where a window is: nothing is stuck on glass. */
-function surfaceOf({ shell, cabin }: CarParts) {
-  const solid = solidOf({ shell, cabin });
+function surfaceOf(parts: Partial<CarParts>) {
+  const solid = solidOf(parts);
   return (x: number, z: number, painted = false): number | undefined => {
     RAY.set(FROM.set(x, 9, z), DOWN);
     const hit = RAY.intersectObjects(solid, false)[0];
@@ -42,20 +44,30 @@ function surfaceOf({ shell, cabin }: CarParts) {
   };
 }
 /** How far the side of the car is from its middle, at this height. */
-function flankOf(parts: CarParts) {
+function flankOf(parts: Partial<CarParts>) {
   const solid = solidOf(parts);
   return (y: number, z: number): number | undefined => {
     RAY.set(FROM.set(9, y, z), INWARDS);
     return RAY.intersectObjects(solid, false)[0]?.point.x;
   };
 }
-function solidOf({ shell, cabin }: Pick<CarParts, 'shell' | 'cabin'>) {
+function solidOf({ shell, cabin, detail: small, shiny, painted }: Partial<CarParts>) {
   // One for each kind of surface, or nobody could tell which one was hit.
   const any = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
     kinds = [any, any, any, any];
-  return [shell, cabin].filter((g) => g !== undefined).map((g) => new THREE.Mesh(g, kinds));
+  return [shell, cabin, small, shiny, painted].flatMap((g) =>
+    g ? [new THREE.Mesh(g, g.groups.length ? kinds : any)] : [],
+  );
 }
 type Flank = ReturnType<typeof flankOf>;
+/** Where the nose of the car is, at this height. */
+function noseOf(parts: Partial<CarParts>) {
+  const solid = solidOf(parts);
+  return (x: number, y: number): number | undefined => {
+    RAY.set(FROM.set(x, y, 20), BACKWARDS);
+    return RAY.intersectObjects(solid, false)[0]?.point.z;
+  };
+}
 type Surface = ReturnType<typeof surfaceOf>;
 
 /** Two ribbons from the nose over the roof to the tail. They lie on the car wherever that goes. */
@@ -103,6 +115,44 @@ export function cutStripes(shape: THREE.BufferGeometry, pieces: WreckParts['piec
     for (const c of corners) middle.add(new THREE.Vector3(at.getX(c), at.getY(c), at.getZ(c)).divideScalar(3));
     const lid = lids.find(({ box }) => box.containsPoint(middle))?.id;
     faces.set(lid, [...(faces.get(lid) ?? []), ...corners]);
+  }
+  return [...faces].map(([piece, index]) => ({ piece, shape: shape.clone().setIndex(index) }));
+}
+
+/** So much further than a piece of the car reaches what sits on it, in metres: to the side, up and down, along. */
+const SITS_ON: Partial<Record<PieceId, [number, number, number]>> = {
+  bonnet: [0.1, 0.5, 0.06],
+  boot: [0.1, 0.3, 0.06],
+  doorLeft: [0.12, 0.1, 0.02],
+  doorRight: [0.12, 0.1, 0.02],
+  bumperFront: [0.2, 0.25, 0.45],
+};
+/** Sorts everything that was put onto the car by the piece of it on which it sits: that takes it along when it flies open or off. Each thing stays whole. */
+export function cutThings(shape: THREE.BufferGeometry, pieces: WreckParts['pieces']) {
+  const at = shape.attributes.position,
+    from = shape.index!,
+    boxes = Object.entries(SITS_ON).flatMap(([id, more]) => {
+      const box = new THREE.Box3();
+      const { skins = [], painted, detail: small, shiny } = pieces[id as PieceId] ?? {};
+      // A bumper may be nothing but a chrome bar.
+      for (const g of [...skins, painted, small, shiny])
+        if (g) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute));
+      return box.isEmpty() ? [] : [{ id: id as PieceId, box: box.expandByVector(new THREE.Vector3(...more)) }];
+    }),
+    owner = new Map<number, PieceId | undefined>(),
+    faces = new Map<PieceId | undefined, number[]>();
+  for (const corners of thingsIn(shape)) {
+    const thing = new THREE.Box3();
+    for (const c of corners) thing.expandByPoint(FROM.fromBufferAttribute(at, c));
+    const middle = thing.getCenter(new THREE.Vector3()),
+      id = boxes.find(({ box }) => box.containsPoint(middle))?.id;
+    for (const c of corners) owner.set(c, id);
+  }
+  for (let i = 0; i < from.count; i += 3) {
+    const id = owner.get(from.getX(i)),
+      list = faces.get(id) ?? [];
+    list.push(from.getX(i), from.getX(i + 1), from.getX(i + 2));
+    faces.set(id, list);
   }
   return [...faces].map(([piece, index]) => ({ piece, shape: shape.clone().setIndex(index) }));
 }
@@ -205,9 +255,8 @@ function bonnetOf({ id, stretch = 0 }: CarSpec) {
   return { z: (from + to) / 2 + stretch / 2, long: to - from };
 }
 /** An engine that one sees: it did not fit under the bonnet, or nobody wanted to hide it. */
-function engineOn(b: Batch, kind: string, at: Surface, spec: CarSpec) {
+function engineOn(b: Batch, kind: string, y: number, at: Surface, spec: CarSpec) {
   const { z, long } = bonnetOf(spec),
-    y = (at(0, z) ?? 0.8) - 0.05,
     w = spec.width;
   if (kind === 'big') {
     const deep = Math.min(0.62, Math.max(0.36, long * 0.85));
@@ -245,7 +294,9 @@ function engineOn(b: Batch, kind: string, at: Surface, spec: CarSpec) {
       0.5,
     );
     // The cable lies along the car, beside the windows, and its plug hangs down behind
-    const side = w * 0.43;
+    // Some cars have wheels that stand beside the body, and there is nothing below a cable.
+    let side = w * 0.43;
+    while (side > 0.2 && [z - 0.2, 0, -spec.length * 0.36].some((cz) => at(side, cz) === undefined)) side -= 0.03;
     let last: [number, number] | undefined;
     for (let k = 0; k <= 30; k++) {
       const cz = z - 0.15 - ((z - 0.15 + spec.length / 2 - 0.12) * k) / 30,
@@ -285,10 +336,20 @@ function engineOn(b: Batch, kind: string, at: Surface, spec: CarSpec) {
       b.add(new THREE.BoxGeometry(0.014, 0.19, 0.018), 0xe0b23e, w * 0.075 + 0.05, y + 0.1, z, (i * Math.PI) / 2);
   }
 }
+/** On a roof rack, but not on a giant ice cream. */
+const lowRoof = (roof?: number, top?: number) =>
+  roof !== undefined && top !== undefined && top - roof < 0.35 ? top : roof;
 /** Plates with rivets on both sides and on the roof, and a ram in front. */
-function ironOn(b: Batch, at: Surface, flank: Flank, { length, width, wheelRadius }: CarSpec) {
+function ironOn(
+  b: Batch,
+  at: Surface,
+  flank: Flank,
+  nose: ReturnType<typeof noseOf>,
+  { id, length, width, wheelRadius }: CarSpec,
+) {
   const between = (length * 0.32 - wheelRadius - 0.14) * 2,
-    low = wheelRadius * 0.85;
+    { sill } = CAR_CATALOG[id].body,
+    low = Math.max(wheelRadius * 0.85, sill + 0.06);
   const n = Math.max(2, Math.round(between / 0.75)),
     each = between / n;
   for (let i = 0; i < n; i++) {
@@ -312,16 +373,16 @@ function ironOn(b: Batch, at: Surface, flank: Flank, { length, width, wheelRadiu
   b.soft(IRON, width * 0.5, 0.035, 0.5, 0, y - 0.005, top, 0.012);
   for (const s of [-1, 1]) for (const e of [-1, 1]) b.ball(RIVET, 0.022, s * width * 0.21, y + 0.03, top + e * 0.19, 6);
   // The ram: a beam with teeth, held by two arms
-  const front = length / 2 + 0.07,
-    beam = wheelRadius + 0.1;
+  const beam = Math.max(wheelRadius + 0.1, sill + 0.2),
+    front = Math.max(...[0, 0.3, 0.6].map((k) => nose((width / 2) * k, beam) ?? length / 2 - 0.1)) + 0.07;
   b.soft(IRON, width * 0.92, 0.2, 0.13, 0, beam - 0.1, front, 0.03);
   for (const s of [-1, 1]) b.box(0x3c4046, 0.1, 0.1, 0.4, s * width * 0.28, beam - 0.05, front - 0.22);
   for (let i = 0; i < 5; i++)
     b.add(new THREE.ConeGeometry(0.06, 0.2, 7), STEEL, ((i - 2) * width * 0.84) / 4.6, beam, front + 0.15, Math.PI / 2);
 }
 /** A body of paper: it is held together with sticky tape, more or less straight. */
-function tapeOn(b: Batch, at: Surface, flank: Flank, { length, width, wheelRadius }: CarSpec) {
-  const low = wheelRadius * 1.4;
+function tapeOn(b: Batch, at: Surface, flank: Flank, { id, length, width, wheelRadius }: CarSpec) {
+  const low = Math.max(wheelRadius * 1.4, CAR_CATALOG[id].body.sill + 0.28);
   const strip = (x: number, z: number, long: number, turn: number) => {
     const parts = 6;
     for (let i = 0; i < parts; i++) {
@@ -355,8 +416,10 @@ function tapeOn(b: Batch, at: Surface, flank: Flank, { length, width, wheelRadiu
   }
 }
 /** Racing tyres are smooth, with a yellow ring, and bath soap is pink. */
-function tyreOn(kind: string | undefined, { id, wheelRadius: r }: CarSpec): THREE.BufferGeometry | undefined {
+function tyreOn(kind: string | undefined, { id, wheelRadius }: CarSpec): THREE.BufferGeometry | undefined {
   if (kind !== 'race' && kind !== 'hard') return undefined;
+  // Over the blocks of a knobbly tyre
+  const r = wheelRadius + (CAR_CATALOG[id].wheels.tread ? 0.03 : 0);
   const b = new Batch(),
     w = CAR_CATALOG[id].wheels.width * (kind === 'race' ? 1.16 : 1.02),
     flat = Math.PI / 2;
@@ -421,6 +484,12 @@ export interface Extras {
   road: THREE.Object3D[];
   /** One of those on the body. It is painted on, so a dent goes through it and it opens with the bonnet. */
   stripes?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+  /** Of those on the body: what is screwed or stuck onto it, and goes with its pieces in a crash. */
+  loose?: THREE.BufferGeometry[];
+  /**
+   * An engine on the bonnet. For whoever sits behind it, it ducks: `inside` is how much of its height is left, so that one sees the road and knows that it is there.
+   */
+  duck?: { mesh: THREE.Mesh; base: number; high: number; z: number; inside: number };
   spins?: THREE.Object3D;
   rims?: THREE.Material;
   /** Around every wheel, for tyres that do not look like the usual ones. */
@@ -442,7 +511,10 @@ export function extraSamples(): THREE.Object3D[] {
 export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material): Extras | undefined {
   const { style = {}, wing, shows = {} } = spec;
   if (!wing && !Object.keys(style).length && !Object.values(shows).some((v) => v && v !== 'usual')) return undefined;
-  const at = surfaceOf(parts),
+  const { shell, cabin } = parts,
+    at = surfaceOf({ shell, cabin }),
+    // With everything that stands on it, such as a roof rack or an engine that was there before
+    over = surfaceOf(parts),
     extras: Extras = {
       body: [],
       road: [],
@@ -457,6 +529,13 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
         extras.tyre?.dispose();
       },
     },
+    fix = (shape?: THREE.BufferGeometry) => {
+      if (!shape) return undefined;
+      const mesh = new THREE.Mesh(shape, detail);
+      extras.body.push(mesh);
+      extras.loose = [...(extras.loose ?? []), shape];
+      return mesh;
+    },
     stripe = lookColor(spec, 'stripes'),
     neon = lookColor(spec, 'neon'),
     rims = lookColor(spec, 'rims');
@@ -465,12 +544,32 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
     extras.body.push(extras.stripes);
   }
   if (wing) extras.body.push(...spoiler(wing, at, spec, paint));
-  const made = new Batch();
-  if (shows.engine) engineOn(made, shows.engine, at, spec);
-  if (shows.body === 'armour') ironOn(made, at, flankOf(parts), spec);
-  else if (shows.body === 'light') tapeOn(made, at, flankOf(parts), spec);
-  const plates = made.geometry();
-  if (plates) extras.body.push(new THREE.Mesh(plates, detail));
+  if (shows.body === 'armour' || shows.body === 'light') {
+    const b = new Batch();
+    if (shows.body === 'armour')
+      ironOn(b, (x, z) => lowRoof(at(x, z), over(x, z)), flankOf({ shell, cabin }), noseOf({ shell }), spec);
+    else tapeOn(b, at, flankOf({ shell, cabin }), spec);
+    fix(b.geometry());
+  }
+  if (shows.engine && shows.engine !== 'usual') {
+    const b = new Batch(),
+      { z } = bonnetOf(spec),
+      base = (over(0, z) ?? 0.8) - 0.05;
+    engineOn(b, shows.engine, base, at, spec);
+    const shape = b.geometry();
+    if (shape) {
+      const mesh = fix(shape.translate(0, -base, 0))!;
+      mesh.position.y = base;
+      shape.computeBoundingBox();
+      const high = shape.boundingBox!.max.y,
+        { eye } = parts.seat,
+        // The lines from the eyes of the driver to the road 18 metres ahead, and to the car in front. They go down, so the far end of the engine counts.
+        lineTo = (height: number, far: number) => eye[1] + ((height - eye[1]) * (z + 0.35 - eye[2])) / (far - eye[2]),
+        free = Math.min(lineTo(0, 18), lineTo(0.9, 9.5)) - 0.04,
+        left = Math.min(1, (free - base) / high);
+      extras.duck = { mesh, base, high, z, inside: left < 0.12 ? 0 : left };
+    }
+  }
   extras.tyre = tyreOn(shows.tyres, spec);
   if (style.roof && style.roof !== 'usual') {
     const { things, spins } = roofThing(style.roof, at);
