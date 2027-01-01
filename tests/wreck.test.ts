@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { CarMesh } from '../src/vehicles/carMesh';
 import { carParts, drawCar, housing } from '../src/vehicles/carParts';
 import { CAR_CATALOG, CAR_SPECS } from '../src/vehicles/catalog';
 import { Flight, type Surroundings } from '../src/vehicles/looseMotion';
+import { tuned } from '../src/vehicles/tuning';
 import { crashAt, Wreck } from '../src/vehicles/wreck';
 import { type PieceId, wreckParts } from '../src/vehicles/wreckParts';
 
@@ -237,6 +239,52 @@ describe('the engine after a crash', () => {
     // Into a wall, twice, until nothing goes any more
     for (let n = 0; n < 2; n++) wreck.hit(crashAt(spec, 0, { nx: 0, nz: -1, end: 1 }, 20), new THREE.Vector3());
     expect(front(engine.geometry)).toBeLessThan(Math.max(...body.map((m) => front(m.geometry))) + 0.03);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('stripes on a wreck', () => {
+  it('are dented with the metal below them, and open with the bonnet', () => {
+    const paint: object = new Proxy(() => paint, {
+      get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : paint),
+      set: () => true,
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => paint }) });
+    const around = { scene: new THREE.Scene(), ground: () => 0, wall: () => undefined } as unknown as Surroundings;
+    for (const id of ['bean', 'limo']) {
+      const spec = tuned(CAR_SPECS.find((s) => s.id === id)!, { stripes: 'white' }),
+        mesh = new CarMesh(spec, 0xffffff),
+        white = (o: THREE.Object3D) =>
+          o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.material.polygonOffset,
+        seen = () => {
+          const found: THREE.Mesh[] = [];
+          mesh.root.traverseVisible((o) => {
+            if (white(o)) found.push(o as THREE.Mesh);
+          });
+          return found;
+        },
+        corners = (all: THREE.Mesh[]) => all.reduce((n, m) => n + m.geometry.index!.count, 0),
+        whole = seen();
+      expect(whole, id).toHaveLength(1);
+      const before = corners(whole);
+      mesh.crash(crashAt(spec, 0, { nx: 0, nz: -1, end: 1 }, 20), 0, 15, around);
+      const pieces = seen();
+      // All of it is still there, in parts: on the bonnet, on the boot, and on what is between them.
+      expect(pieces.length, id).toBeGreaterThan(1);
+      expect(pieces.includes(whole[0]), id).toBe(false);
+      expect(corners(pieces), id).toBe(before);
+      const old = whole[0].geometry.attributes.position,
+        deepest = Math.max(
+          ...pieces.map(({ geometry: { attributes } }) => {
+            let d = 0;
+            for (let i = 0; i < old.count; i++) d = Math.max(d, Math.abs(attributes.position.getZ(i) - old.getZ(i)));
+            return d;
+          }),
+        );
+      expect(deepest, id).toBeGreaterThan(0.1);
+      mesh.repair();
+      expect(seen()[0] === whole[0], id).toBe(true);
+    }
     vi.unstubAllGlobals();
   });
 });

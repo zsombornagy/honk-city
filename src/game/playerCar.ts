@@ -170,7 +170,9 @@ export class PlayerCar {
     wreckParts(this.physics.spec);
     this.mesh.dispose();
     this.mesh = this.makeMesh();
-    this.game.sound.setEngine(this.spec.engine);
+    // In a plane the car waits out of sight, whatever is done to it.
+    this.mesh.root.visible = !this.ride;
+    if (!this.ride) this.game.sound.setEngine(this.spec.engine);
   }
   /** Flies so high that nothing and nobody on the ground notices. */
   get aloft() {

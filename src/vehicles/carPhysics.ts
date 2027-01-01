@@ -205,7 +205,8 @@ export class CarPhysics {
     fx = Math.sin(this.yaw);
     fz = Math.cos(this.yaw);
     if (!this.airborne) {
-      const half = spec.length * 0.4;
+      // Not the whole limousine: over such a length a ramp would look like an edge.
+      const half = (spec.length - (spec.stretch ?? 0)) * 0.4;
       const rise =
         this.ground.height(this.x + fx * half, this.z + fz * half, this.y) -
         this.ground.height(this.x - fx * half, this.z - fz * half, this.y);

@@ -320,6 +320,7 @@ export const SCREENS = [
       },
       menu_tuning: {
         title: 'The tuning shop',
+        waits: true,
         set: async (bench) => {
           played(bench);
           bench.save.setups = { bean: { spoiler: 'wing', stripes: 'white' } };
@@ -332,6 +333,7 @@ export const SCREENS = [
       },
       menu_part: {
         title: 'One part: what gets better, and what gets worse',
+        waits: true,
         set: async (bench) => {
           played(bench);
           bench.openGarage();
@@ -880,6 +882,9 @@ export const ALL_SCREENS = SCREENS.flatMap(({ name, screens }) =>
   Object.entries(screens).map(([id, screen]) => ({ id, group: name, ...screen })),
 );
 
+/** A new screen with `waits: true` has no picture yet, so the page leaves it out. Whoever takes the pictures takes that line away. */
+export const TAKEN = ALL_SCREENS.filter((s) => !s.waits);
+
 /** The album as a text: docs/screens.md. */
 export function screenAlbum() {
   const sizes = Object.entries(SIZES),
@@ -911,6 +916,7 @@ ${SCREENS.map(({ name }) => `- [${name}](#${anchor(name)})`).join('\n')}
 ${SCREENS.map(
   ({ name, screens }) =>
     `\n## ${name}\n${Object.entries(screens)
+      .filter(([, { waits }]) => !waits)
       .map(([id, { title }]) => {
         const file = (size) => `screens/${id}_${size}.webp`;
         return `\n### ${title}\n\n${[

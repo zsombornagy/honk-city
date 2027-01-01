@@ -14,7 +14,7 @@ import {
   pebble,
   tyreProfile,
 } from './loft';
-import { doughBehind, longer, plainOf, shapeName, stretchedZ } from './stretch';
+import { apart, type Dough, doughOf, longer, plainOf, shapeName } from './stretch';
 
 export const axlesOf = (spec: CarSpec) =>
   [-1, 1].map((end) => end * (plainOf(spec).length * 0.32 + (spec.stretch ?? 0) / 2));
@@ -35,7 +35,7 @@ export interface CarParts {
   interior: THREE.BufferGeometry;
   seat: Seat;
   /** Of a limousine: where it was made longer. */
-  dough?: number;
+  dough?: Dough;
 }
 const cache = new Map<string, CarParts>();
 
@@ -365,20 +365,21 @@ function drawWheel(spec: CarSpec) {
   return { wheel: tyre.geometry()!, rim: hub.geometry()! };
 }
 
-/** The same car as a limousine. Its wheels stay round. */
-function longParts({ wheel, rim, seat, dough: _, ...shapes }: CarParts, more: number): CarParts {
+/** The same car as a limousine. Its wheels stay round, and nobody in it gets long. */
+function longParts(spec: CarSpec, { wheel, rim, seat, interior, ...shapes }: CarParts, more: number): CarParts {
   const [x, y, z] = seat.eye,
-    dough = doughBehind(z),
-    long = Object.fromEntries(
-      Object.entries(shapes).map(([name, g]) => [name, g && longer(g, more, dough)]),
-    ) as typeof shapes,
-    moved = (at: number) => stretchedZ(at, more, dough);
+    dough = doughOf(z, axlesOf(spec)[1], spec.wheelRadius + CAR_CATALOG[spec.id].archGap);
+  delete shapes.dough;
+  const long = Object.fromEntries(
+    Object.entries(shapes).map(([name, g]) => [name, g && longer(g as THREE.BufferGeometry, more, dough)]),
+  ) as unknown as typeof shapes;
   return {
     ...long,
     wheel,
     rim,
     dough,
-    seat: { ...seat, eye: [x, y, moved(z)], cowl: moved(seat.cowl), header: moved(seat.header) },
+    interior: apart(interior, more, -Infinity),
+    seat: { ...seat, eye: [x, y, z + more / 2], cowl: seat.cowl + more / 2, header: seat.header + more / 2 },
   };
 }
 /** All cars of a kind share their shapes, only the paint differs. */
@@ -387,7 +388,7 @@ export function carParts(spec: CarSpec): CarParts {
     known = cache.get(name);
   if (known) return known;
   if (spec.stretch) {
-    const all = longParts(carParts(plainOf(spec)), spec.stretch);
+    const all = longParts(plainOf(spec), carParts(plainOf(spec)), spec.stretch);
     cache.set(name, all);
     return all;
   }

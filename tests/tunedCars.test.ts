@@ -1,8 +1,9 @@
+import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { CarInput } from '../src/core/controls';
-import { carParts } from '../src/vehicles/carParts';
+import { axlesOf, carParts } from '../src/vehicles/carParts';
 import { CarPhysics, type Ground } from '../src/vehicles/carPhysics';
-import { CAR_SPECS, type CarSpec } from '../src/vehicles/catalog';
+import { CAR_CATALOG, CAR_SPECS, type CarSpec } from '../src/vehicles/catalog';
 import { type Setup, TUNING, tuned } from '../src/vehicles/tuning';
 import { wreckParts } from '../src/vehicles/wreckParts';
 
@@ -53,11 +54,16 @@ describe('a tuned car', () => {
       surface: () => 'road',
     };
     for (const spec of CAR_SPECS) {
-      let bumped = 0;
+      let bumped = 0,
+        nose = 0;
       const car = drive(tuned(spec, LIMO), ramp, 2.4, { gas: 1 }, 14, (c) => {
         bumped = Math.max(bumped, c.bumped);
+        // In the middle, where all of the car is on the ramp
+        if (c.z < 16.5) nose = c.pitch;
       });
       expect([bumped, car.z > 20], spec.id).toEqual([0, true]);
+      // It leans as the ramp does, or its nose would be inside of it.
+      expect(nose, spec.id).toBeLessThan(-0.15);
     }
   });
   it('does not drift only because its wheels spin', () => {
@@ -94,6 +100,49 @@ describe('a limousine', () => {
       expect(size(long) - size(spec), spec.id).toBeCloseTo(long.stretch!, 2);
       const [whole, pieces] = [wreckParts(spec).pieces, wreckParts(long).pieces];
       expect(Object.keys(pieces)).toEqual(Object.keys(whole));
+    }
+  });
+  it('keeps its wheels in the middle of their arches', () => {
+    for (const spec of CAR_SPECS) {
+      const long = tuned(spec, LIMO),
+        [a, b] = [spec, long].map((s) => carParts(s).shell.attributes.position),
+        r = spec.wheelRadius + CAR_CATALOG[spec.id].archGap;
+      for (const [n, axle] of axlesOf(spec).entries()) {
+        const moved = axlesOf(long)[n] - axle;
+        let corners = 0,
+          wrong = 0;
+        for (let i = 0; i < a.count; i++) {
+          if (Math.abs(a.getZ(i) - axle) > r) continue;
+          corners++;
+          if (Math.abs(b.getZ(i) - a.getZ(i) - moved) > 1e-4) wrong++;
+        }
+        expect(corners, spec.id).toBeGreaterThan(20);
+        expect(wrong, `${spec.id} ${n}`).toBe(0);
+      }
+    }
+  });
+  it('draws out its doors, but nobody who sits in it, and no seat', () => {
+    // Every triangle is as long as before, only somewhere else.
+    const longest = (g: BufferGeometry) => {
+      const at = g.attributes.position,
+        index = g.index,
+        corner = (i: number) => at.getZ(index ? index.getX(i) : i),
+        sizes: number[] = [];
+      for (let i = 0; i < (index?.count ?? at.count); i += 3) {
+        const z = [corner(i), corner(i + 1), corner(i + 2)];
+        sizes.push(Math.max(...z) - Math.min(...z));
+      }
+      return sizes;
+    };
+    for (const spec of CAR_SPECS) {
+      const long = tuned(spec, LIMO);
+      for (const [a, b] of [
+        [carParts(spec).interior, carParts(long).interior],
+        [wreckParts(spec).innards, wreckParts(long).innards],
+      ]) {
+        const [before, after] = [longest(a), longest(b)];
+        expect(Math.max(...after.map((s, i) => Math.abs(s - before[i]))), spec.id).toBeLessThan(1e-4);
+      }
     }
   });
   it('has its camera on the bonnet, and high springs lift it', () => {

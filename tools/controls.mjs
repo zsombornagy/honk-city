@@ -394,6 +394,42 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
     return seen;
   });
   assert.deepEqual(elsewhere, [true, true, true, false]);
+  // A job is driven with the parts that are paid.
+  await choose('Lightning Box', 'Test drive');
+  const atWork = await page.evaluate(() => {
+    const { bench } = window;
+    bench.run(1, undefined, false);
+    bench.startJob('pizza');
+    const { trial, spec } = bench.game.player,
+      seen = [trial === undefined, spec.power];
+    bench.endJob();
+    bench.openGarage();
+    bench.game.screens.tuning();
+    return seen;
+  });
+  assert.deepEqual(atWork, [true, usual]);
+  // The card learns once how stripes are painted, and not again for every picture.
+  // Counted when it happens: what was learned for one picture only is gone again after it.
+  await page.evaluate(() => {
+    const { prototype } = WebGL2RenderingContext,
+      { linkProgram } = prototype;
+    window.learned = 0;
+    prototype.linkProgram = function (program) {
+      window.learned++;
+      linkProgram.call(this, program);
+    };
+  });
+  const pictured = () => page.waitForFunction(() => document.querySelector('.tuned')?.src);
+  await pictured();
+  await page.evaluate(() => {
+    window.learned = 0;
+  });
+  for (const color of ['white', 'red']) {
+    await page.evaluate((id) => document.querySelector(id).click(), `#part-stripes-${color}`);
+    await pictured();
+    await page.evaluate(() => window.bench.game.screens.tuning());
+  }
+  assert.equal(await page.evaluate(() => window.learned), 0);
   await choose('Lightning Box', 'Buy it');
   const bought = await now();
   assert.deepEqual([bought.money, bought.setup], [10, 'electric']);

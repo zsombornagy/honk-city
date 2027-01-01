@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CarMesh } from '../vehicles/carMesh';
 import type { CarSpec } from '../vehicles/catalog';
+import { extraSamples } from '../vehicles/extras';
 import { shapeName } from '../vehicles/stretch';
 import type { Stage } from './stage';
 
@@ -66,6 +67,8 @@ export class Portraits {
       { scene, camera } = this.pose(spec, spec.defaultPaint),
       target = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, type: THREE.HalfFloatType }),
       before = renderer.getRenderTarget();
+    // Stripes and rims too. Every car takes its own away with it, and these stay.
+    scene.add(...extraSamples());
     // Shaders are made for the place they draw to.
     renderer.setRenderTarget(target);
     this.sample = renderer.compileAsync(scene, camera).catch(() => {});

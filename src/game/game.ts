@@ -367,6 +367,7 @@ export class Game implements GameContext {
       this.atGarage = true;
     };
     jobs.onChange = (job) => {
+      if (job) this.endTrial();
       this.thief.jobChanged(job);
       if (job) navigator.refresh();
       else navigator.clear();

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { album, PHOTOS, TIMES } from '../tools/photoList.mjs';
 
 // @ts-expect-error: a tool without types
-import { ALL_SCREENS, SIZES, screenAlbum } from '../tools/screenList.mjs';
+import { ALL_SCREENS, SIZES, screenAlbum, TAKEN } from '../tools/screenList.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const ids: string[] = PHOTOS.map((p: { id: string }) => p.id),
@@ -35,7 +35,8 @@ describe('the album of screens', () => {
   it('is the page that the list describes: npm run screens writes it', () => {
     expect(readFileSync(join(ROOT, 'docs/screens.md'), 'utf8') === screenAlbum()).toBe(true);
   });
-  it('has every picture and none too many', () => {
-    expect(readdirSync(join(ROOT, 'docs/screens')).sort()).toEqual(pictures.map((n) => `${n}.webp`).sort());
+  it('has every picture that does not wait, and none too many', () => {
+    const taken = TAKEN.flatMap((s: { id: string }) => Object.keys(SIZES).map((size) => `${s.id}_${size}.webp`));
+    expect(readdirSync(join(ROOT, 'docs/screens')).sort()).toEqual(taken.sort());
   });
 });

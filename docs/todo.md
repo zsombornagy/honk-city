@@ -148,7 +148,8 @@ Every part has a good side and a bad side. So there is no best car, only one tha
 - [x] A test drives every mix of parts around the same courses: none may win everywhere.
 - [x] Code review: 10 findings.
 - [x] All 10 fixed.
-- [~] A last look of the review, all browser tests again, and pictures.
+- [x] A second look of the review: 7 findings, all fixed.
+- [~] All browser tests again. No release waits for pictures any more: they are taken in one go at the end of this list.
 - [ ] Release.
 
 ## 2.26.0 · A city that seems alive
@@ -205,6 +206,11 @@ Said by players: the other cars do not drive like real ones, and the people coul
 
 - [ ] Load something at one station and unload it at another.
 - [ ] Code review, checks, release.
+
+## Pictures of everything, when the rest is done
+
+- [ ] Both albums in one go, also the screens that wait for theirs (`waits: true`).
+- [ ] Make it faster first: painting takes a tenth of a second, but the game is loaded again for every picture, and that takes up to half a minute.
 
 ## Ideas, not decided yet
 

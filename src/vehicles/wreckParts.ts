@@ -5,7 +5,7 @@ import { CAR_CATALOG, type CarSpec } from './catalog';
 import { CHROME } from './catalog/colors';
 import { drawSeats } from './interior';
 import { GLASS, pebble } from './loft';
-import { doughBehind, longer, plainOf, shapeName, stretchedZ } from './stretch';
+import { apart, type Dough, longer, plainOf, shapeName, stretchedZ } from './stretch';
 
 export type PieceId =
   'bonnet' | 'boot' | 'doorLeft' | 'doorRight' | 'bumperFront' | 'bumperBack' | 'mirrorLeft' | 'mirrorRight';
@@ -107,7 +107,13 @@ const filled = (g: THREE.BufferGeometry) => g.index!.count > 0;
 
 /** The same car as in `carParts`, sawn into the pieces that a crash tears off. Made once for every kind of car. */
 /** The pieces of a limousine: every place along the car moves as the whole car does. */
-function longWreck({ rest, panes, pieces, innards }: WreckParts, more: number, dough: number): WreckParts {
+function longWreck(
+  { rest, panes, pieces, innards }: WreckParts,
+  more: number,
+  dough: Dough,
+  /** Behind the seats, and in front of the luggage. */
+  middle: number,
+): WreckParts {
   const shapes = <T extends Shapes>(all: T): T =>
       Object.fromEntries(
         Object.entries(all).map(([name, g]) => [
@@ -126,7 +132,7 @@ function longWreck({ rest, panes, pieces, innards }: WreckParts, more: number, d
     pieces: Object.fromEntries(
       Object.entries(pieces).map(([id, p]) => [id, { ...shapes(p), hinge: moved(p.hinge), middle: moved(p.middle) }]),
     ),
-    innards: longer(innards, more, dough),
+    innards: apart(innards, more, middle),
   };
 }
 export function wreckParts(spec: CarSpec): WreckParts {
@@ -134,7 +140,8 @@ export function wreckParts(spec: CarSpec): WreckParts {
     known = cache.get(name);
   if (known) return known;
   if (spec.stretch) {
-    const long = longWreck(wreckParts(plainOf(spec)), spec.stretch, doughBehind(carParts(plainOf(spec)).seat.eye[2]));
+    const plain = plainOf(spec),
+      long = longWreck(wreckParts(plain), spec.stretch, carParts(spec).dough!, carParts(plain).seat.eye[2] - 0.6);
     cache.set(name, long);
     return long;
   }

@@ -5,6 +5,7 @@ import type { CarSpec } from './catalog';
 import { LOOKS, type LookGroup, lookOf } from './looks';
 import { detail } from './materials';
 import { NO_PAINT } from './splats';
+import type { PieceId, WreckParts } from './wreckParts';
 
 const lookColor = (spec: CarSpec, group: LookGroup) =>
   lookOf(LOOKS.find((s) => s.id === group)!, spec.style ?? {}).color;
@@ -41,7 +42,7 @@ function surfaceOf({ shell, cabin }: CarParts) {
 type Surface = ReturnType<typeof surfaceOf>;
 
 /** Two ribbons from the nose over the roof to the tail. They lie on the car wherever that goes. */
-function stripes(at: Surface, length: number, color: number): THREE.Mesh {
+function stripes(at: Surface, length: number, color: number): NonNullable<Extras['stripes']> {
   const pos: number[] = [],
     index: number[] = [],
     steps = Math.round(length * 14);
@@ -65,6 +66,28 @@ function stripes(at: Surface, length: number, color: number): THREE.Mesh {
   g.setIndex(index);
   g.computeVertexNormals();
   return new THREE.Mesh(g, stripePaint(color));
+}
+
+/** Cuts the stripes where the bonnet and the boot begin: each piece takes its own part along when it opens. */
+export function cutStripes(shape: THREE.BufferGeometry, pieces: WreckParts['pieces']) {
+  const at = shape.attributes.position,
+    from = shape.index!,
+    faces = new Map<PieceId | undefined, number[]>(),
+    middle = new THREE.Vector3(),
+    lids = (['bonnet', 'boot'] as const).map((id) => {
+      const box = new THREE.Box3();
+      for (const g of pieces[id]?.skins ?? [])
+        box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute));
+      return { id, box: box.expandByVector(new THREE.Vector3(0, 0.03, 0)) };
+    });
+  for (let i = 0; i < from.count; i += 3) {
+    const corners = [from.getX(i), from.getX(i + 1), from.getX(i + 2)];
+    middle.set(0, 0, 0);
+    for (const c of corners) middle.add(new THREE.Vector3(at.getX(c), at.getY(c), at.getZ(c)).divideScalar(3));
+    const lid = lids.find(({ box }) => box.containsPoint(middle))?.id;
+    faces.set(lid, [...(faces.get(lid) ?? []), ...corners]);
+  }
+  return [...faces].map(([piece, index]) => ({ piece, shape: shape.clone().setIndex(index) }));
 }
 
 const BLACK = 0x1d1f24;
@@ -179,6 +202,8 @@ export interface Extras {
   /** On the body, and on the road below the car. */
   body: THREE.Object3D[];
   road: THREE.Object3D[];
+  /** One of those on the body. It is painted on, so a dent goes through it and it opens with the bonnet. */
+  stripes?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   spins?: THREE.Object3D;
   rims?: THREE.Material;
   /** Everything here belongs to one car only. */
@@ -215,7 +240,10 @@ export function makeExtras(spec: CarSpec, parts: CarParts, paint: THREE.Material
     stripe = lookColor(spec, 'stripes'),
     neon = lookColor(spec, 'neon'),
     rims = lookColor(spec, 'rims');
-  if (stripe !== undefined) extras.body.push(stripes(at, spec.length, stripe));
+  if (stripe !== undefined) {
+    extras.stripes = stripes(at, spec.length, stripe);
+    extras.body.push(extras.stripes);
+  }
   if (wing) extras.body.push(...spoiler(wing, at, spec, paint));
   if (style.roof && style.roof !== 'usual') {
     const { things, spins } = roofThing(style.roof, at);

@@ -3,7 +3,7 @@ import { Batch } from '../graphics/batch';
 import { axlesOf, carParts } from './carParts';
 import { CAR_CATALOG, type CarSpec, type Seat } from './catalog';
 import { Cockpit } from './cockpit';
-import { type Extras, makeExtras } from './extras';
+import { cutStripes, type Extras, makeExtras } from './extras';
 import { closed } from './loft';
 import type { Surroundings } from './looseMotion';
 import {
@@ -23,6 +23,7 @@ import { NO_PAINT } from './splats';
 import { stretchedZ } from './stretch';
 import { type Crash, type Extra, type Ride, Wreck } from './wreck';
 import type { PieceId } from './wreckParts';
+import { wreckParts } from './wreckParts';
 
 export interface CarMotion {
   speed: number;
@@ -124,7 +125,7 @@ export class CarMesh {
     this.root.add(this.spot);
 
     const extras = makeExtras(spec, p, this.paint);
-    // Not with the whole car: a wing and a hat are still there after a crash.
+    // Not with the whole car: a wing and a hat are still there after a crash. Stripes get dents, so the wreck has its own.
     for (const o of extras?.body ?? []) this.body.add(o);
     this.extra = extras;
     for (const o of extras?.road ?? []) this.root.add(o);
@@ -181,7 +182,7 @@ export class CarMesh {
     // Whoever drove a broken car has got out.
     this.interior.visible = !sitting && !wreck?.broken;
     // A stripe on the windscreen would be in the way of whoever sits behind it.
-    for (const o of this.extra?.body ?? []) o.visible = !sitting;
+    for (const o of this.extra?.body ?? []) o.visible = !sitting && !(wreck && o === this.extra?.stripes);
     for (const m of this.outside) m.visible = !sitting && !wreck;
     wreck?.sitInside(sitting);
   }
@@ -208,7 +209,15 @@ export class CarMesh {
   /** `vx`, `vz` is how fast the car was: what falls off flies on. */
   crash(crash: Crash, vx: number, vz: number, around: Surroundings) {
     if (!this.wreck) {
-      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, this.extras);
+      const { stripes } = this.extra ?? {},
+        painted = stripes
+          ? cutStripes(stripes.geometry, wreckParts(this.spec).pieces).map((s) => ({
+              ...s,
+              material: stripes.material,
+              painted: true,
+            }))
+          : [];
+      this.wreck = new Wreck(this.spec, this.paint, this.brakes, around, [...this.extras, ...painted]);
       this.body.add(this.wreck.group);
       this.showParts();
     }

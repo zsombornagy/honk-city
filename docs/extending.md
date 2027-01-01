@@ -141,7 +141,7 @@ works with the horn.
 
 1. A new entry at the top of `RELEASES` in `src/rules/releases.ts`, in words for players.
 2. The same number in the package files: `npm version 1.5.0 --no-git-tag-version`. A test compares them.
-3. `npm run photos`, then `npm run screens`, so that both albums show this version.
+3. No release waits for pictures: players do not see them, and each one loads the whole game again. A new entry in the list of screens gets `waits: true`, and both albums are taken in one go when a larger plan is finished.
 4. Push to `main`, wait until it is online, then tag that commit: `git tag v1.5.0 && git push origin v1.5.0`.
 
 The number reads *big change . new things . repairs*. Everybody who has played before sees the news once, before the title
