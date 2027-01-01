@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { startPlace } from '../src/game/together/games';
 import { MatchPlay } from '../src/game/together/matchPlay';
-import { startPlace } from '../src/game/together/startPlaces';
 import { readMessage } from '../src/link/messages';
 import { BALLOON_RADIUS, balloons } from '../src/rules/balloons';
 import { aimAt, Blobs, goalOf, meets, Protection, type Target } from '../src/rules/paint';
@@ -180,8 +180,18 @@ describe('the game with paint', () => {
 });
 
 describe('a hit during a game', () => {
-  const counts = (state: object | undefined, me: number, who: number) =>
-    MatchPlay.prototype.paintCounts.call({ state, world: { me } } as never, who);
+  const anything: object = new Proxy(() => anything, { get: () => anything }),
+    counts = (state: object | undefined, me: number, who: number) => {
+      const stands = anything as never,
+        play = new MatchPlay({ sound: stands, hud: stands, save: {}, store() {} } as never, stands, stands, {
+          me,
+          gather() {},
+          ask() {},
+          nameOf: () => 'Bean',
+        } as never);
+      if (state) play.receive({ id: 1, round: 0, rules: [], yes: [], list: [], ...state } as never);
+      return play.paintCounts(who);
+    };
   it('only counts between those who play', () => {
     const state = { game: 'paint', phase: 'run', players: [0, 1] };
     expect([counts(state, 0, 1), counts(state, 0, 2), counts(state, 2, 0)]).toEqual([true, false, false]);

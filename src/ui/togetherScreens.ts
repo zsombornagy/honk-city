@@ -1,12 +1,12 @@
 import type { Trouble } from '../link/lobby';
 import { MOST_PLAYERS } from '../link/messages';
 import { GOALS_TO_WIN } from '../rules/ball';
+import { GAME_KINDS, GAMES, type GameKind } from '../rules/games';
 import { GOALS_OF_PAINT } from '../rules/paint';
 import { HIDE_SECONDS, TAG_MINUTES } from '../rules/tag';
 import { COPS_CHOICES, type CopsRules } from '../rules/together';
 import { button, choice, h, setting, tile, waitingTile } from './dom';
 
-export type GameKind = 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide';
 /** What the menu knows about playing together. */
 export interface TogetherView {
   view(): {
@@ -177,13 +177,9 @@ export function gamesScreen(together: TogetherView, back: () => void, ways: Game
     h(
       'div',
       { class: 'tiles' },
-      // Planes and the stadium are only on the island of Honk City.
-      together.planes && tile('⚽', 'Ball in the stadium', ways.ball),
-      tile('🙈', 'Hide and seek', ways.hide),
-      tile('😈', 'Tag', ways.tag),
-      tile('🚓', 'Cops and robbers', ways.cops),
-      tile('🏁', 'Race', ways.race),
-      together.planes && tile('🎨', 'Paint in the sky', ways.paint),
+      ...GAME_KINDS.filter((kind) => together.planes || !GAMES[kind].onlyHonkCity).map((kind) =>
+        tile(GAMES[kind].icon, GAMES[kind].name, ways[kind]),
+      ),
     ),
   );
 }

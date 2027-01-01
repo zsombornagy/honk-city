@@ -1,7 +1,6 @@
 import type { MatchState } from '../../link/messages';
-import { teamOf } from '../../rules/ball';
 import { COURSES } from '../../rules/jobs';
-import { type Edge, kickOff, NETWORK, route, type Stand } from '../../world/plan';
+import { type Edge, NETWORK, route, type Stand } from '../../world/plan';
 
 /** The robber is so many metres in front of the first police cars. */
 const LEAD = 34;
@@ -33,7 +32,7 @@ const rowOf = (slot: number) => Math.floor(slot / 2) * ROW,
 
 /** With paint everybody begins in the sky over Honk City, on a circle, and looks to its middle. */
 export const SKY = { around: 340, high: 170, higher: 22 };
-function inTheSky(match: MatchState, me: number): Stand {
+export function inTheSky(match: MatchState, me: number): Stand {
   const slot = Math.max(0, match.players.indexOf(me)),
     a = (slot / Math.max(1, match.players.length)) * Math.PI * 2;
   return {
@@ -45,36 +44,29 @@ function inTheSky(match: MatchState, me: number): Stand {
   };
 }
 /** All in one street. Whoever is "it" stands behind the others and looks at their backs. */
-function inTheStreet({ place, players, robber }: MatchState, me: number): Stand | undefined {
+export function behindTheOthers({ place, players, robber }: MatchState, me: number): Stand | undefined {
   const edge = NETWORK.edges[place];
   if (!edge) return undefined;
   if (me === robber) return standOn(edge, ROW, 1, 1);
   const slot = players.filter((id) => id !== robber).indexOf(me);
   return standOn(edge, ROW + LEAD - rowOf(slot), 1, sideOf(slot));
 }
-/** Both teams on their own side, looking at the ball. */
-function onTheField({ teams }: MatchState, me: number): Stand | undefined {
-  const team = teamOf(teams, me);
-  return team === undefined ? undefined : kickOff(team, Math.floor(teams.indexOf(me) / 2));
+/** Cops and robbers: the police look at the back of the robber. */
+export function behindTheRobber({ place, players, robber }: MatchState, me: number): Stand | undefined {
+  const edge = NETWORK.edges[place];
+  if (!edge) return undefined;
+  if (me === robber) return standOn(edge, ROW * 1.5 + LEAD, 1, 1);
+  const slot = players.filter((id) => id !== robber).indexOf(me);
+  return standOn(edge, ROW * 1.5 - rowOf(slot), 1, sideOf(slot));
 }
-/** Everybody has a place of their own at the start: in cops and robbers one looks at the back of the robber. */
-export function startPlace(match: MatchState, me: number): Stand | undefined {
-  if (match.game === 'paint') return inTheSky(match, me);
-  if (match.game === 'ball') return onTheField(match, me);
-  if (match.game === 'tag' || match.game === 'hide') return inTheStreet(match, me);
-  if (match.game === 'cops') {
-    const edge = NETWORK.edges[match.place];
-    if (!edge) return undefined;
-    if (me === match.robber) return standOn(edge, ROW * 1.5 + LEAD, 1, 1);
-    const slot = match.players.filter((id) => id !== match.robber).indexOf(me);
-    return standOn(edge, ROW * 1.5 - rowOf(slot), 1, sideOf(slot));
-  }
-  const course = COURSES.find((c) => c.id === match.course);
+/** In rows before the start of a course, looking to its first gate. */
+export function onTheCourse({ course: id, players }: MatchState, me: number): Stand | undefined {
+  const course = COURSES.find((c) => c.id === id);
   if (!course) return undefined;
   const { edge, s } = NETWORK.nearest(course.start),
     { x, z, dx, dz } = NETWORK.along(edge, s),
     to = route(course.start, course.gates[0])[1] ?? course.gates[0],
     way = (to.x - x) * dx + (to.z - z) * dz < 0 ? -1 : 1,
-    slot = match.players.indexOf(me);
+    slot = players.indexOf(me);
   return standOn(edge, s - way * rowOf(slot), way, sideOf(slot));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startPlace } from '../src/game/together/startPlaces';
+import { startPlace } from '../src/game/together/games';
 import { hideSeconds, hiding, SAFE, SEEK, seeks, tagMinutes } from '../src/rules/tag';
 import { type Contender, Match, prize, READY } from '../src/rules/together';
 import { NETWORK } from '../src/world/plan';
