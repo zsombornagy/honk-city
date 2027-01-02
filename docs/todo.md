@@ -336,8 +336,8 @@ Then the documents, when the code stays as it is:
 - [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much.
 - [~] How loading works, in detail: what happens in which order, what waits for what, and where the time goes. Written; the table of times is missing.
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
-- [~] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
-- [~] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.
+- [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
+- [x] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.
 - [ ] All documents once more.
 
 ## Ideas, not decided yet
