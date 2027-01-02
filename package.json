@@ -24,6 +24,7 @@
     "photos": "node tools/photos.mjs",
     "screens": "node tools/screens.mjs",
     "pictures": "node tools/pictures.mjs",
+    "layers": "node tools/layers.mjs",
     "film": "node tools/film.mjs",
     "speed": "node tools/speed.mjs",
     "frames": "node tools/frames.mjs",
