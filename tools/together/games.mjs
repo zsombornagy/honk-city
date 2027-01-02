@@ -68,6 +68,14 @@ export default async function games() {
     await until('they have a hold of it', async () => (await b.match()).held > 0.1, 25);
   });
   await check('the police need some seconds at the bumper, and then they have the robber and get coins', async () => {
+    // The round may begin anywhere, and a new place pays coins too. So this player knows all of them already.
+    await b.ask(() => {
+      const { explorer, progress } = window.bench.game;
+      progress.found = explorer.places.map(({ id }) => id);
+    });
+    await wait(0.5);
+    // The goals that this has reached are paid by now.
+    await b.ask(() => window.bench.clearToasts());
     const [poor, rich] = await Promise.all([a.money(), b.money()]);
     const chase = setInterval(async () => {
       const at = await a.me();
