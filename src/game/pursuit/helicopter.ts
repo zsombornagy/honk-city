@@ -17,7 +17,7 @@ const FOLLOWS = 4;
 const SEES = 0.6,
   LOSES = 4;
 /** How much of the light one sees in the air. */
-const BEAM = 0.13;
+const BEAM = 0.08;
 
 const beam = new THREE.MeshBasicMaterial({
     vertexColors: true,

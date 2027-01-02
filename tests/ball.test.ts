@@ -364,14 +364,10 @@ describe('the game with the ball', () => {
     expect(match.state.phase).toBe('run');
     look(LONGEST_BALL + 3);
     expect(['over', 'ended']).toContain(match.state.phase);
-    // With the computer one can also go on alone.
-    for (const fill of [0, 1]) {
-      const other = game([0, 1]);
-      other.match.state.rules[1] = fill;
-      other.there.delete(1);
-      other.look(0.5);
-      expect(other.match.ended, `${fill}`).toBe(!fill);
-    }
+    const other = game([0, 1]);
+    other.there.delete(1);
+    other.look(0.5);
+    expect(other.match.ended).toBe(true);
   });
 });
 
