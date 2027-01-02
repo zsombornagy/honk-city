@@ -293,18 +293,18 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 - [x] People run from a car that slides, and help each other up.
 - [x] Code review, checks, release.
 
-## 2.30.0 · Shops worth looking into (released)
+## 2.30.0 · Shops worth looking into
 
 - [x] Everything behind glass on the ground floor is more detailed and more realistic, and no longer like a child's drawing: all shops, the bottom floor of
   the towers, and Pizza Boing. Shelves with depth, goods that one recognizes, light.
 - [x] Every kind of shop has its own goods: books, bread, socks, fishing things. Towers have a lobby behind the glass, and Pizza Boing an oven and a counter.
+- [~] Code review, checks, release.
+
+## 2.30.1 · Beautiful or fast (released)
+
+- [x] The picture gets better again after a slow moment.
+- [x] A choice “beautiful / fast” in the menu.
 - [x] Code review, checks, release.
-
-## 2.30.1 · Beautiful or fast
-
-- [ ] The picture gets better again after a slow moment.
-- [ ] A choice “beautiful / fast” in the menu.
-- [ ] Code review, checks, release.
 
 ## 2.31.0 · The goods train
 

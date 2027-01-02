@@ -136,7 +136,7 @@ export function settingsScreen(
         },
       ),
     ),
-    save.picture === 'auto' && h('p', {}, 'The game looks for itself how beautiful it can be without stuttering.'),
+    h('p', {}, '“By itself” is as beautiful as this computer can do it without stuttering.'),
     setting(
       'Frame rate',
       choice(
