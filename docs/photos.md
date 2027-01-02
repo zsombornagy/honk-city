@@ -27,6 +27,7 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 - [What the player sees](#what-the-player-sees)
 - [Other cars](#other-cars)
 - [Jobs](#jobs)
+- [Weather](#weather)
 - [Playing together](#playing-together)
 - [Broken cars](#broken-cars)
 - [People](#people)
@@ -1199,6 +1200,29 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![Water for a house that burns](photos/job_fire_dawn.webp)](photos/job_fire_dawn.webp) | [![Water for a house that burns](photos/job_fire_day.webp)](photos/job_fire_day.webp) | [![Water for a house that burns](photos/job_fire_evening.webp)](photos/job_fire_evening.webp) | [![Water for a house that burns](photos/job_fire_night.webp)](photos/job_fire_night.webp) |
 | `job_fire_dawn` | `job_fire_day` | `job_fire_evening` | `job_fire_night` |
+
+## Weather
+
+### Rain
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Rain](photos/weather_rain_dawn.webp)](photos/weather_rain_dawn.webp) | [![Rain](photos/weather_rain_day.webp)](photos/weather_rain_day.webp) | [![Rain](photos/weather_rain_evening.webp)](photos/weather_rain_evening.webp) | [![Rain](photos/weather_rain_night.webp)](photos/weather_rain_night.webp) |
+| `weather_rain_dawn` | `weather_rain_day` | `weather_rain_evening` | `weather_rain_night` |
+
+### Fog
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Fog](photos/weather_fog_dawn.webp)](photos/weather_fog_dawn.webp) | [![Fog](photos/weather_fog_day.webp)](photos/weather_fog_day.webp) | [![Fog](photos/weather_fog_evening.webp)](photos/weather_fog_evening.webp) | [![Fog](photos/weather_fog_night.webp)](photos/weather_fog_night.webp) |
+| `weather_fog_dawn` | `weather_fog_day` | `weather_fog_evening` | `weather_fog_night` |
+
+### Ice on the road
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![Ice on the road](photos/weather_ice_dawn.webp)](photos/weather_ice_dawn.webp) | [![Ice on the road](photos/weather_ice_day.webp)](photos/weather_ice_day.webp) | [![Ice on the road](photos/weather_ice_evening.webp)](photos/weather_ice_evening.webp) | [![Ice on the road](photos/weather_ice_night.webp)](photos/weather_ice_night.webp) |
+| `weather_ice_dawn` | `weather_ice_day` | `weather_ice_evening` | `weather_ice_night` |
 
 ## Playing together
 
@@ -2374,6 +2398,13 @@ The camera, the clock and chance are fixed, so a photo only changes when the gam
 | --- | --- | --- | --- |
 | [![A station](photos/rail_station_dawn.webp)](photos/rail_station_dawn.webp) | [![A station](photos/rail_station_day.webp)](photos/rail_station_day.webp) | [![A station](photos/rail_station_evening.webp)](photos/rail_station_evening.webp) | [![A station](photos/rail_station_night.webp)](photos/rail_station_night.webp) |
 | `rail_station_dawn` | `rail_station_day` | `rail_station_evening` | `rail_station_night` |
+
+### The crane loads the waggon
+
+| Dawn | Day | Evening | Night |
+| --- | --- | --- | --- |
+| [![The crane loads the waggon](photos/rail_goods_dawn.webp)](photos/rail_goods_dawn.webp) | [![The crane loads the waggon](photos/rail_goods_day.webp)](photos/rail_goods_day.webp) | [![The crane loads the waggon](photos/rail_goods_evening.webp)](photos/rail_goods_evening.webp) | [![The crane loads the waggon](photos/rail_goods_night.webp)](photos/rail_goods_night.webp) |
+| `rail_goods_dawn` | `rail_goods_day` | `rail_goods_evening` | `rail_goods_night` |
 
 ### On the way to the bridge
 
