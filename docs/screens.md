@@ -104,6 +104,27 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | <a href="screens/menu_stop_job_computer.webp"><img src="screens/menu_stop_job_computer.webp" alt="Really stop this job?" width="520"></a> | <a href="screens/menu_stop_job_phone.webp"><img src="screens/menu_stop_job_phone.webp" alt="Really stop this job?" width="400"></a> | <a href="screens/menu_stop_job_upright.webp"><img src="screens/menu_stop_job_upright.webp" alt="Really stop this job?" width="150"></a> |
 | `menu_stop_job_computer` | `menu_stop_job_phone` | `menu_stop_job_upright` |
 
+### All games
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/menu_games_computer.webp"><img src="screens/menu_games_computer.webp" alt="All games" width="520"></a> | <a href="screens/menu_games_phone.webp"><img src="screens/menu_games_phone.webp" alt="All games" width="400"></a> | <a href="screens/menu_games_upright.webp"><img src="screens/menu_games_upright.webp" alt="All games" width="150"></a> |
+| `menu_games_computer` | `menu_games_phone` | `menu_games_upright` |
+
+### A game for one, against the computer
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/menu_ball_computer.webp"><img src="screens/menu_ball_computer.webp" alt="A game for one, against the computer" width="520"></a> | <a href="screens/menu_ball_phone.webp"><img src="screens/menu_ball_phone.webp" alt="A game for one, against the computer" width="400"></a> | <a href="screens/menu_ball_upright.webp"><img src="screens/menu_ball_upright.webp" alt="A game for one, against the computer" width="150"></a> |
+| `menu_ball_computer` | `menu_ball_phone` | `menu_ball_upright` |
+
+### The derby, before it begins
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/menu_derby_computer.webp"><img src="screens/menu_derby_computer.webp" alt="The derby, before it begins" width="520"></a> | <a href="screens/menu_derby_phone.webp"><img src="screens/menu_derby_phone.webp" alt="The derby, before it begins" width="400"></a> | <a href="screens/menu_derby_upright.webp"><img src="screens/menu_derby_upright.webp" alt="The derby, before it begins" width="150"></a> |
+| `menu_derby_computer` | `menu_derby_phone` | `menu_derby_upright` |
+
 ### Police chase
 
 | Computer | Phone | Phone, held upright |
@@ -145,6 +166,20 @@ The clock, chance and everything that moves are fixed, so a picture only changes
 | --- | --- | --- |
 | <a href="screens/menu_garage_computer.webp"><img src="screens/menu_garage_computer.webp" alt="The garage" width="520"></a> | <a href="screens/menu_garage_phone.webp"><img src="screens/menu_garage_phone.webp" alt="The garage" width="400"></a> | <a href="screens/menu_garage_upright.webp"><img src="screens/menu_garage_upright.webp" alt="The garage" width="150"></a> |
 | `menu_garage_computer` | `menu_garage_phone` | `menu_garage_upright` |
+
+### The tuning shop
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/menu_tuning_computer.webp"><img src="screens/menu_tuning_computer.webp" alt="The tuning shop" width="520"></a> | <a href="screens/menu_tuning_phone.webp"><img src="screens/menu_tuning_phone.webp" alt="The tuning shop" width="400"></a> | <a href="screens/menu_tuning_upright.webp"><img src="screens/menu_tuning_upright.webp" alt="The tuning shop" width="150"></a> |
+| `menu_tuning_computer` | `menu_tuning_phone` | `menu_tuning_upright` |
+
+### One part: what gets better, and what gets worse
+
+| Computer | Phone | Phone, held upright |
+| --- | --- | --- |
+| <a href="screens/menu_part_computer.webp"><img src="screens/menu_part_computer.webp" alt="One part: what gets better, and what gets worse" width="520"></a> | <a href="screens/menu_part_phone.webp"><img src="screens/menu_part_phone.webp" alt="One part: what gets better, and what gets worse" width="400"></a> | <a href="screens/menu_part_upright.webp"><img src="screens/menu_part_upright.webp" alt="One part: what gets better, and what gets worse" width="150"></a> |
+| `menu_part_computer` | `menu_part_phone` | `menu_part_upright` |
 
 ### The garage, further down
 

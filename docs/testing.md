@@ -168,8 +168,11 @@ copy. `npm run photos` takes them all again and writes the page; `npm run photos
 starts like this. The list is `tools/photoList.mjs` with `tools/photoListIsland.mjs` and `tools/photoListSurprises.mjs`: a new photo is one
 entry there. Never give an old name to a different photo, because people use the names to talk about them.
 
-Every scene starts with a new game, a fixed clock and fixed chance. Graphics cards still round a little differently each
-time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
+Every scene starts with a new game, a fixed clock and fixed chance. It is a new game in the same city (`bench.again`, `src/dev/again.ts`), because to load everything again takes
+half a minute on the processor, and most of that is learning the shaders. Ten screens take two minutes that way and not six. If a picture ever looks as if something of the scene before
+it was left, `FRESH=1` in front of the command loads the game for every one.
+
+Graphics cards still round a little differently each time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
 shows exactly what a change did to the picture.** Look at that list before you commit.
 
 The album is for people and agents who review the game, so it also shows what is in [surprises.md](surprises.md).
