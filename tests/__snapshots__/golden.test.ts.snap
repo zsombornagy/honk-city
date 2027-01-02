@@ -1923,6 +1923,7 @@ exports[`goals > are the same and pay the same 1`] = `
   "speed 🚀 Drive 150 km/h 40 150",
   "jump40 🦅 Jump 40 metres 60 40",
   "skyRound 💫 Fly through all rings in the sky 60 1",
+  "loads12 📦 Bring 12 loads to the right station by train 80 12",
   "trainRound 🛤️ Stop at every station in one round by train 60 1",
   "golds 🏅 Win 3 gold medals 100 3",
   "hunt5 ⏱️ Win a police chase of 5 minutes 60 5",

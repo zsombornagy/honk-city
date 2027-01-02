@@ -215,7 +215,7 @@ At each of the six stations a crane loads what this place has, and unloads what 
 
 | Goods | From | To | Mind |
 |---|---|---|---|
-| 🥚 Giant eggs | Honk Bridge | Cactus Halt | They break when somebody brakes harder than 2.9 m/s². The sign "Brake now!" comes early enough for a soft foot |
+| 🥚 Giant eggs | Honk Bridge | Cactus Halt | They break when somebody brakes harder than 2.9 m/s² for longer than a moment. Who has only a key for the brake can tap it. The sign "Brake now!" comes early enough for a soft foot |
 | 🛟 Rubber rings | Tootopolis | Lake Splosh | |
 | 🪨 Castle stones | Old Crumbleton | Cabbage Corner | Heavy: the engine has a third less strength |
 | 🌵 Cactuses | Cactus Halt | Honk Bridge | |

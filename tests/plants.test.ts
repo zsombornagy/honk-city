@@ -20,7 +20,8 @@ it('plants the same forest as ever', () => {
   const before = new Plants((x, z) => inHideout(x, z) || planCountry().taken(x, z), planCountry().trees);
   expect(print(before)).toEqual({ count: 24782, sum: -264340608 });
   // Eight of them stood where people sit at the water today. (Seventeen had to go for the larger stadium of 2.26.3, in both numbers.)
-  expect(print(plants)).toEqual({ count: 24774, sum: -565819279 });
+  // One rock lay where a crane stands now.
+  expect(print(plants)).toEqual({ count: 24773, sum: 950778798 });
 });
 
 it('has trees in groups: who stands next to a tall one is mostly tall as well', () => {
