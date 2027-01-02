@@ -636,6 +636,6 @@ somebody drives at all. Saving, the displays, the events of the browser and the 
 ## 72. Everybody may read the code, and nobody gets it for free
 
 The source is public, as a piece of work to show. A free licence such as MIT would be usual, but it cannot be taken back, and with it anybody could sell the game. The owner may want to bring it to a shop one day. So
-`LICENSE` keeps all rights, and says in plain words what is welcome: reading, learning, and running it at home.
+the [licence](../LICENSE) keeps all rights, and says in plain words what is welcome: reading, learning, and running it at home.
 **Instead of** no licence at all. By law that means nearly the same, but nobody can be sure what the owner wants.
 **Costs.** Nobody will help to build it. That can change on any day, because a free licence can always be given later.
