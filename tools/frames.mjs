@@ -1,11 +1,11 @@
 // What one picture costs in the heaviest moments of the game: npm run frames [-- names]
 // Nothing else should run meanwhile. The numbers are milliseconds, so they also show what is hidden behind 60 even
 // pictures a second: how much room is left for a slower computer.
-import { newGame, open } from './browser.mjs';
+import { CAREFUL, newGame, open } from './browser.mjs';
 import { MOMENTS } from './frameList.mjs';
 
 /** In the page. `finish` waits until the graphics card is done, so the times of both can be told apart. */
-async function measure({ id, frames }) {
+async function measure({ id, frames, before }) {
   const { set, drive } = (await import('/tools/frameList.mjs')).MOMENTS[id],
     { bench } = window,
     gl = document.querySelector('canvas').getContext('webgl2'),
@@ -16,7 +16,7 @@ async function measure({ id, frames }) {
   set(bench);
   const seen = { world: [], draw: [], card: [], all: [] };
   // The houses near by are built one by one, and new programs come to the graphics card.
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < before; i++) {
     window.each?.();
     bench.run(1 / 60, drive);
   }
@@ -47,15 +47,17 @@ async function measure({ id, frames }) {
 }
 
 const wanted = process.argv.slice(2),
+  // The processor needs up to seconds for a picture. Its numbers say nothing about a graphics card, only how much more one thing costs than another.
+  many = CAREFUL ? { frames: 12, before: 6 } : { frames: 120, before: 60 },
   names = Object.keys(MOMENTS).filter((n) => !wanted.length || wanted.some((w) => n === w || n.startsWith(`${w}_`)));
-const { page, errors, close } = await open({ width: 1920, height: 1080, init: newGame });
+const { page, errors, close } = await open({ width: 1920, height: 1080, init: newGame, sharp: 1, paints: true });
 console.log(`${'milliseconds at 1920 x 1080'.padEnd(52)}  world   draw   card    all  worst   calls  triangles`);
 for (const id of names) {
   // The first page is still untouched.
   if (id !== names[0]) await page.reload();
   await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
   const { title } = MOMENTS[id],
-    r = await page.evaluate(measure, { id, frames: 120 }),
+    r = await page.evaluate(measure, { id, ...many }),
     ms = (n) => n.toFixed(1).padStart(6);
   console.log(
     `${`${id}: ${title}`.padEnd(52)} ${ms(r.world)} ${ms(r.draw)} ${ms(r.card)} ${ms(r.all)} ${ms(r.worst)} ${String(r.calls).padStart(7)} ${r.triangles.toLocaleString('en').padStart(10)}`,

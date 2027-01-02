@@ -620,7 +620,7 @@ const weather = await page.evaluate(async () => {
   save.view = 'inside';
   bench.setWeather({ clouds: 1, rain: 1, wet: 1 });
   bench.run(1.5, () => ({ gas: 0.6 }));
-  log.wipers = bench.sitting;
+  log.wipers = bench.game.player.mesh.cockpit.wet.group.visible;
   save.view = 'chase';
   const stop = (wet) => {
     bench.setWeather({ wet });
@@ -963,10 +963,10 @@ assert(
 
 // Sounds need a real click first.
 await page.mouse.click(600, 300);
-await page.waitForFunction(() => window.bench.sounds.length >= 32, undefined, { timeout: 8000 }).catch(() => {});
+await page.waitForFunction(() => window.bench.sounds.length >= 33, undefined, { timeout: 8000 }).catch(() => {});
 const sounds = await page.evaluate(() => window.bench.sounds.length);
 say('sounds ready', sounds);
-assert.equal(sounds, 32, '31 sounds and the engine');
+assert.equal(sounds, 33, '32 sounds and the engine');
 
 // What the review of the wrecks found. The sound has to run for some of it.
 const details = await page.evaluate(() => {

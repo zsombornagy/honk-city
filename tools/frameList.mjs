@@ -6,6 +6,14 @@ export const MOMENTS = {
     set: (bench) => bench.place(-120, 75.4, Math.PI / 2, 10),
     drive: () => ({ gas: 0.4 }),
   },
+  town_rain: {
+    title: 'The same in heavy rain',
+    set: (bench) => {
+      bench.setWeather({ clouds: 1, rain: 1, wet: 1 });
+      bench.place(-120, 75.4, Math.PI / 2, 10);
+    },
+    drive: () => ({ gas: 0.4 }),
+  },
   town_night: {
     title: 'The same at night',
     set: (bench) => {
