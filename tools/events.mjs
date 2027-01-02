@@ -558,6 +558,9 @@ const drift = await page.evaluate(async () => {
   const { bench } = window,
     log = {},
     { save } = bench,
+    // On the runway, where nothing stands in the way
+    { runway } = bench.island,
+    west = { x: runway.x - 180, z: runway.z },
     chip = () => document.querySelector('.toast.chain')?.textContent ?? '',
     // From side to side with the handbrake
     dance = (seconds) => {
@@ -568,7 +571,7 @@ const drift = await page.evaluate(async () => {
     };
   bench.changeCar('bean');
   const rest = () => bench.run(2.6, () => ({ gas: 0.2 }), false);
-  bench.place(68, -200, 0, 15);
+  bench.place(west.x, west.z, Math.PI / 2, 15);
   const { money } = save;
   dance(4.8);
   log.chip = /^🌀 \d+ × [2-5]$/.test(chip());
@@ -577,7 +580,7 @@ const drift = await page.evaluate(async () => {
   log.gone = chip();
   log.best = save.stats.bestDrift > 250;
   // The same again, and into something before it is safe
-  bench.place(68, -200, 0, 15);
+  bench.place(west.x, west.z, Math.PI / 2, 15);
   const before = save.money;
   dance(3.2);
   bench.game.player.bumped.emit(6, false);

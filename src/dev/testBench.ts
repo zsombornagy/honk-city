@@ -10,7 +10,7 @@ import type { GearMode } from '../vehicles/gearbox';
 import type { PlaneId } from '../vehicles/planes';
 import { moveGrass } from '../world/grassField';
 import { moveLeaves } from '../world/greenery';
-import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, type Stand } from '../world/plan';
+import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, RUNWAY, type Stand } from '../world/plan';
 import { moveWater } from '../world/water';
 import { Friend } from './friends';
 
@@ -33,9 +33,9 @@ export class TestBench {
   get save() {
     return this.game.save;
   }
-  /** Roads, places and houses of the big island. */
+  /** Roads, places, houses and the runway of the big island. */
   get island() {
-    return { onWay, places: PLACES, country: planCountry(), land };
+    return { onWay, places: PLACES, country: planCountry(), land, runway: RUNWAY };
   }
   /** The line of the train, and any place beside it. */
   get railway() {
