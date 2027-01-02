@@ -20,7 +20,7 @@ keyboard, a game controller and a touch screen too.
 | | Why it is interesting |
 |---|---|
 | **Procedural world** | There are no model or picture files. Cars grow from [a few curves](docs/driving.md), facades are painted as colour, height and material at once, and an island with 16,000 trees follows from [one page of numbers](docs/island.md). |
-| **Hardware integration** | Real steering wheels, pedals and separate gear sticks. A browser only reports axes without names, so the game [asks and watches](docs/controls.md#a-wheel-is-not-a-gamepad) until it knows which one is the brake. |
+| **Hardware integration** | Real steering wheels, pedals and separate gear sticks. A browser only reports axes without names, so the game [asks and watches](docs/steering-wheel.md) until it knows which one is the brake. |
 | **Audio synthesis** | [Engines without recordings](docs/decisions.md#20-the-engine-is-calculated-not-recorded): cylinders fire into an exhaust pipe, sample by sample. So every car sounds different, and coughs when it is damaged. |
 | **Cars that fall apart** | Corners near a crash are pushed in, and the body is [sawn into pieces](docs/decisions.md#21-a-wreck-is-another-car-not-a-changed-one) that hang, drag and fly off. |
 | **Multiplayer** | Up to four computers in the same Wi-Fi [share one city](docs/together.md) with the same traffic, train and police, and play nine games in it, without a game server. |
@@ -64,7 +64,7 @@ That turns "it should work" into something that can be seen before anybody else 
 
 **The pedal that pressed itself.** Some pedals rest at 1 instead of 0, and Chrome reports exactly 0 until a pedal first moves, which looks like half gas with nobody
 in the car. Some wheels even put gas and brake on the same axis. Each trap became a test with a pretend device, and the setup screen now learns a pedal by watching where it comes to rest.
-Where the numbers cannot tell a foot from a rest, it says so and asks. [How a pedal is learnt](docs/controls.md#how-a-pedal-is-learnt)
+Where the numbers cannot tell a foot from a rest, it says so and asks. [How a pedal is learnt](docs/steering-wheel.md#how-a-pedal-is-learnt)
 
 **The arrows that were always right.** The first arrows on the road were laid anew from the car in every picture. Each picture was correct, and together they flickered as soon as
 somebody did not follow them exactly. No test noticed, a person did at once. Now they are nailed to the road, and a test drives badly on purpose to see that they

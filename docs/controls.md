@@ -25,72 +25,10 @@ wins. Nothing has to be switched over: somebody can help with the keyboard while
 | `aim` | Wheel and pedals as a hand on the map | `Screens.point` |
 | `fingers` | Nobody has used anything but the screen | `Game.chooseGears` |
 
-## A wheel is not a gamepad
+## The steering wheel
 
-A browser reports a wheel as numbered axes and buttons without names, and the numbers differ between models, between Windows and
-Mac, and with and without a driver. So the game does not know any wheel. It **asks and watches**: "turn left", "press the gas".
-Detectors in `src/input/bindings.ts` find the number that moved. The result, `Bindings`, is saved with the game.
-
-Things that would otherwise go wrong, all covered by `tests/bindings.test.ts` with pretend devices:
-
-| Trap | Answer |
-|---|---|
-| Pedals rest at 1 or -1, not at 0 | `rest` and `full` are learnt for each pedal |
-| Chrome says exactly 0 until an axis first moves: "gas half pressed" | 0 counts as "no news" for a pedal that rests at ±1 |
-| The first event of a pedal looks like a quick turn of a wheel | A wheel has to pass through values in the middle |
-| Gas and brake are one axis that rests in the middle and goes to two sides | Each pedal takes only its own half |
-| Nobody saw where a pedal rests, because it was pressed before its first value came | It has to come back and stay there; see below |
-| A worn pedal trembles | Standing still means within a few percent of the way, not exactly |
-| The little cross is one axis with a step for each direction | It is known by its resting value, which is outside of -1 to 1 |
-| Stick and pedals have their own USB cable | Every binding remembers its device; all devices are read together |
-| Two devices with the same name | `n` counts devices with the same name |
-| The wheel is not straight when the question comes | Only the direction of the movement counts, never the position |
-| Full lock is 450° away | `steerRange` says which part of the turn is enough |
-
-What a browser cannot do: force feedback, or making the centring spring of a wheel softer. When a wheel is heavy, only its own
-driver can change that. And when gas and brake share an axis, pressing both cancels out inside the wheel.
-
-### How a pedal is learnt
-
-This is the hardest part, because a mistake means full gas with nobody on the pedal. `PedalDetector` follows every free axis
-with a `Track`, which accepts a pedal only when all of this is true:
-
-1. It **stands still** for a quarter of a second. Time counts, not frames, so a fast screen changes nothing.
-2. It stands at **one end** of the way it has been.
-3. It came to the **other end** from somewhere. An end where the watching began proves nothing.
-4. The way between them is long enough to be a pedal and not a trembling one.
-5. It stands **near the place where it was first seen**. A foot that keeps a pedal down also stands still at an end, but far from
-   there.
-
-If only the last point fails, the numbers cannot tell a foot from a rest: somebody was very quick, or already on the pedal. Then
-`unsure` is set, the screen says "take your foot off for a moment", and after a second and a half the learning starts again
-from there.
-
-For an axis that already has one pedal and rests in the middle, `otherSide` offers the free half. Its rest is known, so a stiff
-brake that only goes half way is good enough.
-
-### The little cross
-
-The cross (D-pad) of many wheels is an axis with eight steps from -1 to 1, and a value above 1 when nobody touches it. No other
-axis ever goes there. `ButtonDetector` therefore learns a direction **when it is let go**. While driving, the two corners next to
-a direction count as well. The numbers go around in a circle: up is -1, and the corner to its left is 1.
-
-## The setup screen (`src/ui/wheelSetup.ts`)
-
-It is a list of `Step`s. Each one knows its question, how to listen (`feed`), which binding it fills (`now`) and how to empty it
-(`clear`). The same steps serve two ways:
-
-- **Start setup** asks for everything, one after the other. "No gear stick" jumps over the other gears.
-- **Change one thing** lists all controls with their numbers. What is pressed on the wheel lights up in the list. A click asks
-  only for that control. A button can do one thing, so a control that had it before is empty afterwards, and the screen says so.
-  Every change is saved at once; "Leave it as it was" brings the old one back.
-- Every device counts its buttons from 0, so a wheel and a separate gear stick both have a button 0. With more than one device the list
-  says "button 0 of the gear stick" (`where`).
-
-Below, the screen shows everything the browser receives. That is the first thing to look at when a wheel does something odd, and
-*Copy details* copies it.
-
-While a wheel is being set up only the keyboard moves through the screen, because every button of the wheel is an answer there.
+A browser reports a wheel as numbered axes and buttons without names, so the game does not know any wheel. It asks the player, and watches which number moves. How that works, and
+what becomes of the numbers on their way to the road, has a page of its own: [steering-wheel.md](steering-wheel.md).
 
 ## Keyboard, controllers, phones
 
@@ -108,7 +46,7 @@ While a wheel is being set up only the keyboard moves through the screen, becaus
 
 ## Choosing keys and buttons
 
-*Controls* in the menu has a row for each device. The wheel has the setup above. The keyboard and the controller share `ButtonSetup`
+*Controls* in the menu has a row for each device. The wheel has [its own setup](steering-wheel.md#the-setup-screen-srcuiwheelsetupts). The keyboard and the controller share `ButtonSetup`
 (`src/ui/buttonSetup.ts`): a list of everything with its key, and what is pressed lights up. A click asks for the new one.
 
 - **Two uses swap.** Taking the key of the horn for the camera gives the horn the old key of the camera. So nothing is ever left without

@@ -82,31 +82,7 @@ flowchart TD
   GAME -. "only in development" .-> BENCH["window.bench<br>for the robots"]
 ```
 
-1. `index.html` holds the loading screen with its own small style, so it shows before any script has arrived.
-2. `src/main.ts` loads the font (signs in the city are painted with it) and asks `src/rules/maps.ts` which map is played.
-   Only then it loads everything else: many files plan their part of the world while they are loaded, so the map has to be
-   known before. See [maps.md](maps.md#from-the-file-to-a-world-srcworldplanplace).
-3. `src/start.ts` creates the `Stage` first, then paints the surfaces: brick, grass, asphalt. `makeLayout()` plans the city as data.
-   `City.build()` draws it, and then the big island. It is a generator: after every few blocks it hands back control and says
-   what it has just built, so the loading bar moves and the page never freezes for long. After each step `Stage.learn()` hands the shaders of new
-   materials to the graphics card, which learns them beside the rest of the work.
-4. `new Game(stage, ui, city)` creates every system and connects them.
-5. In development only, `openTestBench` puts `window.bench` on the page. The build leaves this folder out.
-6. `game.start()` lets the graphics card prepare the last materials, saws the wrecks while it does, draws once from the outside and once through the mirror,
-   and starts the loop. Sounds load after this; nothing waits for them.
-
-### Where the time goes
-
-The corner of the loading screen lists it in small print, and the first screen keeps the list (not on small screens). `timings.done('Houses')` in
-`src/core/timings.ts` books everything since the last call under that name. Three rules came out of it:
-
-- **Nobody waits for the graphics card.** Shaders used to be handed over at the very end, and then everything stood still until they were ready.
-- **The bar gets a moment to draw only every 50 ms.** Every moment waits for the next picture of the screen, and there are dozens of steps.
-- **Cheap questions first.** Most places in the forest stay empty. `soil()` in `plants.ts` finds that out before it asks for the height of the ground.
-
-If the first script does not arrive, a few lines inside `index.html` say so and offer *Try again*, because nothing else is there to do
-it. They also speak up when nothing has happened for 25 seconds. If any later step fails, `failed()` in `src/ui/loading.ts` tells the player what is wrong instead of leaving a frozen bar. On a map from a
-file, the game goes back to Honk City instead and says why.
+The page is there at once, the world is built while one watches, and the graphics card learns its work beside that. What happens in which order, what waits for what, and where the time goes: [loading.md](loading.md).
 
 ## The game and its systems
 
