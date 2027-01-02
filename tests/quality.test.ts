@@ -61,11 +61,19 @@ describe('beautiful or fast', () => {
       expect(quality.look).toEqual(look);
     }
   });
+  it('is not slower after "fast" than the game has been by itself', () => {
+    const { quality } = makeQuality(1);
+    quality.choose('auto', 3);
+    const { sharp } = quality.look;
+    quality.choose('fast', 3);
+    expect(quality.look.sharp).toBe(sharp);
+    expect(quality.enrich()).toBe(true);
+  });
   it('does not begin again when another setting changes', () => {
     const { quality } = makeQuality(2);
-    quality.choose('auto', 0);
+    expect(quality.choose('auto', 0)).toBe(true);
     quality.simplify();
-    quality.choose('auto', 0);
+    expect(quality.choose('auto', 0)).toBe(false);
     expect(quality.step).toBe(1);
   });
 });

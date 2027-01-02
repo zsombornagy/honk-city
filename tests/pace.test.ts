@@ -83,6 +83,31 @@ describe('the pace of the pictures', () => {
     const all = later(20);
     expect(all.filter((l) => l > 0.02).length / all.length).toBeLessThan(0.02);
   });
+  it('learns also when the beauty is only too much in some places', () => {
+    // A minute in the country, where everything is easy, and a minute in the city
+    const { changes } = play(60, 2400, (level, time) => (time % 120 > 60 && !level ? 0.021 : 0.01));
+    const tries = changes.filter((t) => t < 0).length;
+    expect(tries).toBeGreaterThan(1);
+    expect(tries).toBeLessThan(8);
+  });
+  it('forgets a slow rhythm when somebody has chosen another picture', () => {
+    let work = 0.02,
+      now = 0;
+    const pace = new Pace(() => false),
+      on = (seconds: number) => {
+        for (const end = now + seconds; now < end; ) {
+          const busy = pace.next(now * 1000) === undefined ? 0 : work;
+          now += Math.max(1, Math.ceil(busy * 60 - 1e-6)) / 60;
+        }
+      };
+    on(500);
+    work = 0.008;
+    on(5);
+    expect(pace.every).toBe(2);
+    pace.judgeAgain();
+    on(5);
+    expect(pace.every).toBe(1);
+  });
   it.each([0.005, 0.011])(
     'gives the beauty up first, and not the rhythm, on a fast screen: %d s for a simple picture',
     (simple) => {

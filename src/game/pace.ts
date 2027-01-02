@@ -11,6 +11,8 @@ const WINDOW = 1.5;
 /** Gaps between two moments that are looked at together, and how often a slower screen has to be seen. */
 const GAPS = 20,
   SURE = 3;
+/** So long all has to be well until the faster rhythm is tried again. It doubles too. */
+const PATIENCE = 30;
 /** So long all has to be well until the picture may get more beautiful again. Each time that was too much, it waits twice as long. */
 const HOPE = 40;
 /** When pictures come late so soon after that, this was the reason. */
@@ -47,10 +49,12 @@ export class Pace {
   private wasLong = false;
   private extra = 0;
   private steady = 0;
-  private patience = 30;
+  private patience = PATIENCE;
   private hope = HOPE;
   /** When the picture was made more beautiful for the last time. */
   private tried = -TRIAL;
+  /** It is more beautiful now than it was after the last slow moment. */
+  private richer = false;
 
   /**
    * `simplify` makes the picture easier to draw and returns false when that is no longer possible. `enrich` takes one such step back.
@@ -61,6 +65,15 @@ export class Pace {
     private readonly enrich: () => boolean = () => false,
   ) {}
 
+  /** Somebody has chosen another picture: what was learnt about the old one does not count any more. */
+  judgeAgain() {
+    this.extra = this.badWindows = this.frames = this.late = this.span = this.steady = 0;
+    this.patience = PATIENCE;
+    this.hope = HOPE;
+    this.tried = -TRIAL;
+    this.richer = false;
+    this.choose();
+  }
   /** After a rest: the time in between does not count. */
   start(now: number) {
     this.last = this.drawn = now;
@@ -110,6 +123,13 @@ export class Pace {
     this.known = true;
     this.choose();
   }
+  /** One step simpler. When it was made more beautiful before, that was too much, here or in the next town: it takes longer until the next try. */
+  private plain() {
+    if (!this.simplify()) return false;
+    if (this.richer) this.hope *= 2;
+    this.richer = false;
+    return true;
+  }
   /** The picture has just become more beautiful, and nobody knows yet whether that was too much. */
   private get trying() {
     return this.played - this.tried < TRIAL;
@@ -145,7 +165,10 @@ export class Pace {
         this.choose();
       } else if (!this.extra && this.steady > this.hope) {
         this.steady = 0;
-        if (this.enrich()) this.tried = this.played;
+        if (this.enrich()) {
+          this.tried = this.played;
+          this.richer = true;
+        }
       }
       return;
     }
@@ -154,11 +177,10 @@ export class Pace {
     this.badWindows = 0;
     if (this.trying) {
       this.tried = -TRIAL;
-      this.hope *= 2;
-      if (this.simplify()) return;
+      if (this.plain()) return;
     }
     const next = (this.every + 1) * this.refresh;
-    if (next > STILL_FINE && (this.simplify() || share < 0.2 || next > SLOWEST)) return;
+    if (next > STILL_FINE && (this.plain() || share < 0.2 || next > SLOWEST)) return;
     this.extra++;
     this.choose();
   }

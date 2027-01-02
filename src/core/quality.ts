@@ -43,11 +43,15 @@ export class Quality {
     this.looks = looksFor(sharpest);
   }
 
-  /** `step` is where the game ended last time, so that a slow computer does not have to find it out again. */
-  choose(mode: PictureMode, step = 0) {
-    if (mode === this.mode) return;
+  /**
+   * `step` is where the game has ended by itself, so that a slow computer does not have to find it out again. Who wants it fast gets at least that.
+   * Returns false when this was the choice already.
+   */
+  choose(mode: PictureMode, step = 0): boolean {
+    if (mode === this.mode) return false;
     this.mode = mode;
-    this.go(mode === 'auto' ? step : this.best);
+    this.go(mode === 'beautiful' ? 0 : Math.max(this.best, step));
+    return true;
   }
   get look() {
     return this.looks[this.step];

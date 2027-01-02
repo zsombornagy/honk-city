@@ -51,7 +51,7 @@ flowchart TD
 After 30 calm seconds a slower rhythm is given up again, then after 60, 120 and so on: perhaps something else was busy.
 
 4. **May it be more beautiful again?** When the rhythm is as fast as it should be and 40 seconds were calm, the picture goes one step back up. A browser does not tell how busy the graphics card is, so trying is the only way to
-   find out. If pictures come late within 15 seconds after that, this was the reason: the step is taken back at once, before the rhythm is touched, and the next try waits twice as long. A change of the size is a small hitch of its own, so a computer that is at its limit
+   find out. If pictures come late within 15 seconds after that, this was the reason: the step is taken back at once, before the rhythm is touched. The next try waits twice as long, also when it was only too much later, in the next town. A change of the size is a small hitch of its own, so a computer that is at its limit
    must not try often. In this time a slower rhythm is never taken for a slower screen.
 
 ## Beautiful or fast (`Quality`)
@@ -63,7 +63,7 @@ After 30 calm seconds a slower rhythm is given up again, then after 60, 120 and 
 |---|---|---|---|
 | By itself | where it ended last time | when pictures are late | to the top |
 | Beautiful | the top | never, the rhythm gets slower instead | |
-| Fast | no dark corners, and not more points than the page has | when pictures are late | to where it began |
+| Fast | no dark corners, and not more points than the page has, or where the game has ended by itself if that is even faster | when pictures are late | to no dark corners and the points of the page |
 
 The step is kept in the save (`pictureStep`), so a slow computer does not stutter at every start until the game has found out again. On another computer with the same save it finds its way from there.
 

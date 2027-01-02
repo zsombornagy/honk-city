@@ -396,7 +396,7 @@ export class Game implements GameContext {
     this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
     this.frameRate.show(this.save.showFrames);
-    this.stage.quality.choose(this.save.picture, this.save.pictureStep);
+    if (this.stage.quality.choose(this.save.picture, this.save.pictureStep)) this.loop.judgeAgain();
     const { save, together } = this,
       hour = DAY_MODES[save.dayMode]?.hour;
     save.hour = hour ?? save.hour;

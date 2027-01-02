@@ -83,5 +83,13 @@ export function unpack(text: string): Unpacked {
   }
 }
 
-/** What this computer keeps when it gets the progress of a file: a wheel that is set up here. That of another computer may have another name. */
-export const merged = (file: Save, here: Save): Save => ({ ...file, bindings: here.bindings ?? file.bindings });
+/**
+ * What this computer keeps when it gets the progress of a file: a wheel that is set up here, because that of another computer may have another name, and how
+ * beautiful the picture can be.
+ */
+export const merged = (file: Save, here: Save): Save => ({
+  ...file,
+  bindings: here.bindings ?? file.bindings,
+  picture: here.picture,
+  pictureStep: here.pictureStep,
+});

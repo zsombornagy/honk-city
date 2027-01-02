@@ -41,6 +41,10 @@ export class GameLoop {
       this.frame(t);
     });
   }
+  /** Somebody has chosen another picture. */
+  judgeAgain() {
+    this.pace.judgeAgain();
+  }
   /** For something that changes while the game rests: a menu that opens, a car in another colour. */
   drawStill() {
     if (!this.awake) this.game.drawStill();

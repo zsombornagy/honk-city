@@ -265,5 +265,5 @@ The save is only in one browser, so a new system on the computer would take it a
 whole save stirred up and with a seal: the coins do not stand there to be changed, and a file with a wrong letter is refused instead of giving back half a game. This is no protection
 against somebody who reads the source, and need not be. A loaded save goes the same way as an old one (`migrate`, `mend`), so files from older versions work, and one from a newer
 version is refused. Before anything is replaced, the player sees both side by side, and the safe answer is selected. The last five that were replaced stay in the
-browser as `honk-city-before-` with the time; without room for that nothing is replaced. A wheel that is set up here stays, because another computer may give it another name. A page is never
+browser as `honk-city-before-` with the time; without room for that nothing is replaced. A wheel that is set up here stays, because another computer may give it another name, and so does how beautiful the picture is. A page is never
 told whether a download has arrived, so the game does not say "saved" but asks the player to look. Maps of real places are not in the file, only what was found on them.
