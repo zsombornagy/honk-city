@@ -29,8 +29,16 @@ export class Spray {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
   }
-  /** `out` is the direction to the side, one metre long; `speed` that of the car. */
-  add(x: number, y: number, z: number, out: { x: number; z: number }, car: { vx: number; vz: number }, speed: number) {
+  /** `out` is the direction to the side, one metre long; `speed` that of the car. `big`: the size of the biggest drops, a river has bigger ones than a wet road. */
+  add(
+    x: number,
+    y: number,
+    z: number,
+    out: { x: number; z: number },
+    car: { vx: number; vz: number },
+    speed: number,
+    big = 0.07,
+  ) {
     const side = 1.2 + speed * (0.12 + Math.random() * 0.2),
       keeps = 0.25 + Math.random() * 0.35;
     Object.assign(this.drops[this.next], {
@@ -41,7 +49,7 @@ export class Spray {
       vy: 1.4 + speed * (0.1 + Math.random() * 0.24),
       vz: car.vz * keeps + out.z * side,
       // Many small ones, and now and then a big one
-      size: 0.018 + Math.random() ** 3 * 0.07,
+      size: big / 4 + Math.random() ** 3 * big,
       floor: y - 0.15,
     });
     this.next = (this.next + 1) % MOST;

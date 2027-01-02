@@ -61,6 +61,7 @@ export class WeatherSystem {
         { x: fz * side, z: -fx * side },
         c,
         fast * 0.3,
+        0.03,
       );
     }
   }
