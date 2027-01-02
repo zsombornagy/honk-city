@@ -317,6 +317,22 @@ describe('the traffic of the city', () => {
         expect(d.parks).toBeUndefined();
       }
     });
+    it('comes past a player who stands half at the kerb, also from close behind', () => {
+      for (const aside of [2.1, 2.2, 2.3]) {
+        const traffic = new Traffic(1),
+          [d] = list(traffic),
+          player = wholeOf(
+            { length: 4, width: 1.9 },
+            { x: roadAt(2) + 40, y: 0, z: roadAt(3) + LANE + aside, vx: 0, vz: 0, yaw: 1.57 },
+          );
+        onStreet(d, roadAt(2) + 31.5, { speed: 0 });
+        for (let t = 0; t < 8; t += DT) {
+          traffic.update(DT, t, player);
+          expect(gapBetween(wholeOf(d.mesh.spec, { ...seen(d), vx: 0, vz: 0 }), player)).toBeGreaterThan(0.1);
+        }
+        expect(d.x, `${aside} m`).toBeGreaterThan(player.x + 8);
+      }
+    });
     it('looks before it swings out, also when it has just come past a parked car', () => {
       const traffic = new Traffic(3),
         [d, stands, comes] = list(traffic);

@@ -23,6 +23,9 @@ const LOOKS_FOR_A_WAY = 2.2,
 /** So much more room is left behind somebody who stands: one has to be able to pull out. And metres of air beside them. */
 const PULLS_OUT = 3.5,
   AIR = 0.9;
+/** Metres to the left that one drives for somebody who stands so far left of the lane and is so wide, and up to how many nobody in the other lane minds. */
+const needsFor = (off: number, r: number) => off + r + 1.1 + AIR,
+  LITTLE = 1;
 /** The other lane has to be free for so many metres behind whoever stands there, and the own one for so many. */
 const ONCOMING = 48,
   BACK_IN = 13;
@@ -262,6 +265,11 @@ export class Traffic {
     }
     return slowFor(line, EASY);
   }
+  /** Whoever stands so far to the right only needs a little room, and nobody in the other lane minds. */
+  private atKerb(d: CityDriver, body: MovingBody) {
+    const l = this.lane(d, 0);
+    return circlesOf(body).every((o) => needsFor((o.x - l.x) * l.dz - (o.z - l.z) * l.dx, o.r) < LITTLE);
+  }
   /**
    * How far to the left of its lane somebody has to drive, to get around those who `stand` in it. 0 when there is nobody, or no way: in front of a crossing, or when
    * somebody comes the other way.
@@ -285,13 +293,13 @@ export class Traffic {
     for (const o of stand.flatMap(circlesOf)) {
       const { ahead, off } = place(o);
       if (ahead < -half - o.r - 1 || ahead > 24 || Math.abs(off) > o.r + 1.3 + AIR) continue;
-      const wide = off + o.r + 1.1 + AIR;
+      const wide = needsFor(off, o.r);
       needs = Math.max(needs, wide);
-      if (wide < 1) little = Math.max(little, wide);
+      if (wide < LITTLE) little = Math.max(little, wide);
       last = Math.max(last, ahead);
     }
-    if (needs < 1) d.passes = false;
-    if (needs < 1 || d.passes) return needs;
+    if (needs < LITTLE) d.passes = false;
+    if (needs < LITTLE || d.passes) return needs;
     if (d.waiting < LOOKS_FOR_A_WAY || needs > LANE * 2 + 1.4 || left - last < ZEBRA + BACK_IN) return little;
     d.passes = [...this.list, ...players].every((o) => {
       // Who stands is no danger, and is counted above when they are in the way.
@@ -437,7 +445,7 @@ export class Traffic {
         const { aim, fast } = this.way(d),
           // Whoever goes around somebody has seen them.
           room = (o: MovingBody) =>
-            d.passes && stand.includes(o)
+            stand.includes(o) && (d.passes || this.atKerb(d, o))
               ? Infinity
               : d.behindAll(o, d.mood.room + (stand.includes(o) ? PULLS_OUT : 0));
         let want = room(car);
