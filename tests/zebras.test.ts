@@ -1,7 +1,10 @@
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { carSpec } from '../src/vehicles/catalog';
 import type { MovingBody } from '../src/world/motion';
-import { BLOCKS, CITY_HALF, PITCH, ROAD_HALF, roadAt } from '../src/world/plan';
+import { Errand, STAYS } from '../src/world/parking';
+import { People } from '../src/world/people';
+import { BLOCKS, CITY_HALF, makeLayout, PITCH, ROAD_HALF, roadAt } from '../src/world/plan';
 import { paintAt } from '../src/world/plan/crossings';
 import { Traffic } from '../src/world/traffic';
 import { Round, Zebras } from '../src/world/zebras';
@@ -129,4 +132,63 @@ describe('cars at a zebra', () => {
 it('has as much room between two streets as the rounds think', () => {
   const r = new Round(0, 0, true, 1.4, 0);
   expect(r.length).toBeCloseTo(4 * (29 - 1.7) * 2 + PITCH * 2, 5);
+});
+
+describe('people whose place the clock tells', () => {
+  const layout = makeLayout(),
+    at = (x: number, z: number): MovingBody => ({ x, y: 0, z, vx: 0, vz: 0, r: 1 }),
+    make = (zebras: Zebras, errands: readonly Errand[] = []) =>
+      new People(layout, 44, { height: () => 0 }, () => undefined, zebras, errands),
+    listOf = (people: People) =>
+      (
+        people as unknown as {
+          list: { round?: unknown; x: number; z: number; floor: number; state: string; dog?: unknown }[];
+        }
+      ).list;
+  it('hurry back on foot while somebody looks, and are in their place at once when nobody does', () => {
+    const zebras = new Zebras(4),
+      people = make(zebras),
+      who = listOf(people).find((p) => p.round === zebras.rounds[0])!;
+    zebras.update(0);
+    people.update(DT, 0, at(who.x + 5, who.z + 5));
+    // After a long flight
+    who.x += 40;
+    let last = { x: who.x, z: who.z };
+    for (let t = DT; t < 2; t += DT) {
+      zebras.update(t);
+      people.update(DT, t, at(last.x + 5, last.z + 5));
+      expect(Math.hypot(who.x - last.x, who.z - last.z)).toBeLessThan(0.3);
+      last = { x: who.x, z: who.z };
+    }
+    people.update(DT, 2, at(who.x + 300, who.z));
+    const [round] = zebras.rounds,
+      place = round.at(round.metres(zebras.time));
+    expect(Math.hypot(who.x - place.x, who.z - place.z)).toBeLessThan(1);
+  });
+  it('come back to their car also when the player is at the other end of the world', () => {
+    const car = {
+        x: 0,
+        y: 0,
+        z: 5.85,
+        yaw: Math.PI / 2,
+        parks: 10 as number | undefined,
+        mesh: { spec: carSpec('bean') },
+      },
+      errand = new Errand(car),
+      people = make(new Zebras(0), [errand]),
+      who = listOf(people).find((p) => p.round === errand)!;
+    for (let t = 0; t < 2; t += DT) people.update(DT, t, at(5, 12));
+    car.parks = STAYS - 1.6;
+    for (let t = 0; t < 1; t += DT) people.update(DT, t, at(5000, 12));
+    expect(errand.late).toBe(false);
+    expect(Math.hypot(who.x - car.x, who.z - car.z)).toBeLessThan(4);
+  });
+  it('have no dog that would be alone when they sit in their car', () => {
+    const cars = Array.from({ length: 30 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, mesh: { spec: carSpec('bean') } })),
+      people = make(
+        new Zebras(0),
+        cars.map((c) => new Errand(c)),
+      );
+    expect(listOf(people).filter((p) => p.dog && p.round)).toEqual([]);
+  });
 });

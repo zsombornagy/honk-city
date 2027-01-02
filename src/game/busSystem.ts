@@ -51,7 +51,10 @@ export class BusSystem {
         free && player.velocity < SLOW && !player.mesh.broken
           ? this.stops.findIndex((s) => Math.hypot(s.x - c.x, s.z - c.z) < AT)
           : -1;
-    if (at < 0) this.greets = true;
+    if (at < 0) {
+      this.greets = true;
+      line.missed(passengers.missed());
+    }
     const news = line.update(dt, at < 0 ? undefined : at, at < 0 ? 0 : passengers.waiting(at));
     if (!news) return;
     const { hud, sound, save } = this.game,

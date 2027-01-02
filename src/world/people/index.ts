@@ -13,14 +13,16 @@ import { Kindness, LIES, STANDS } from './kindness';
 import { dodge, fly, lowest, turnInTheAir } from './leap';
 import { Passengers } from './passengers';
 import { Rests } from './rests';
-import { squash, type Walker, way } from './walker';
+import { partHelp, squash, type Walker, way } from './walker';
 
 export { makePerson } from './crowd';
 
 /** Metres. In Honk City everybody always walks: it is not further across. */
 const ASLEEP = 800;
 /** Somebody so far from where the clock wants them is simply put there, in metres. */
-const LOST = 25;
+const LOST = 25,
+  /** Nobody sees what happens further away than this. */
+  UNSEEN = 90;
 
 /** Everybody on foot. Here is what they are in the middle of; how each of that goes is in the files beside this one. */
 export class People {
@@ -29,6 +31,10 @@ export class People {
   private readonly rests: Rests;
   private readonly crowd: Crowd;
   private readonly kindness: Kindness;
+  /** The player, the clock that all share, and whether it has just been put to another time. */
+  private eye: Point = { x: 0, z: 0 };
+  private clock = 0;
+  private jumps = false;
   /** Everybody who goes by bus. */
   readonly passengers: Passengers;
   private readonly joints: Joints;
@@ -113,6 +119,9 @@ export class People {
     solid: readonly MovingBody[] = [],
   ) {
     this.feet.solid = solid;
+    this.eye = car;
+    this.jumps = Math.abs(this.zebras.time - this.clock) > 1;
+    this.clock = this.zebras.time;
     const speed = Math.hypot(car.vx, car.vz);
     for (const p of this.list) {
       const dx = p.x - car.x,
@@ -120,6 +129,8 @@ export class People {
         d = Math.hypot(dx, dz);
       p.mesh.visible = d < SIGHT[1];
       p.time += dt;
+      // Far away nobody walks, and the clock goes on.
+      if (p.round && d > ASLEEP && p.state === 'walk') this.keepTime(p, p.round, car, true);
       if (p.round?.hidden) this.sitInCar(p, p.round);
       else p.round?.seen?.(p);
       if (p.round?.hidden || this.passengers.rides(p, car)) {
@@ -251,17 +262,20 @@ export class People {
   /** They get out at the door of their car, wherever that is by then. */
   private sitInCar(p: Walker, round: Timed) {
     const { x, y, z, yaw } = round.at(0);
+    partHelp(p);
     Object.assign(p, { state: 'walk', x, z, y, floor: y, s: 0, was: { x, z } });
     p.mesh.rotation.set(0, yaw, 0);
   }
   /** Somebody who crosses streets has no time for shop windows: where they should be is told by the clock. */
-  private keepTime(p: Walker, round: Timed) {
+  private keepTime(p: Walker, round: Timed, eye: Point, asleep = false) {
     const { time } = this.zebras;
     p.s = round.metres(time);
     p.glance = round.looks(time) ? Math.sin(((time % LOOKS) / LOOKS) * Math.PI * 2) * 1.1 : undefined;
     const at = round.at(p.s);
-    // The clock of a room is another one than the own.
-    if (Math.hypot(at.x - p.x, at.z - p.z) > LOST)
+    const seen = (o: Point) => Math.hypot(o.x - eye.x, o.z - eye.z) < UNSEEN;
+    // The clock of a room is another one than the own. And whoever was chased away for long hurries back on foot, as long as somebody looks.
+    const far = Math.hypot(at.x - p.x, at.z - p.z);
+    if (asleep || (far > LOST && (this.jumps || !(seen(p) || seen(at)))))
       Object.assign(p, { x: at.x, z: at.z, floor: at.y, was: { x: at.x, z: at.z } });
   }
   private walk(p: Walker, dt: number, time: number) {
@@ -286,7 +300,7 @@ export class People {
         return;
       }
     }
-    if (p.round) this.keepTime(p, p.round);
+    if (p.round) this.keepTime(p, p.round, this.eye);
     if (this.kindness.move(p, dt)) return;
     if ((!p.round || p.rest) && this.rests.stop(p, dt)) {
       // A car that rolls against somebody still moves them.

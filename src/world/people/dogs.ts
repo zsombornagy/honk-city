@@ -21,8 +21,10 @@ export class Dogs {
     private readonly feet: Feet,
   ) {
     const kennel = makeRng(77);
-    // Whoever has company has enough to look after.
-    this.owners = people.filter((p, i) => i % DOGS === 3 && !p.friend && !p.seat);
+    // Whoever has company has enough to look after. And nobody takes a dog into a bus or a car: it would be left alone in the street.
+    this.owners = people.filter(
+      (p, i) => i % DOGS === 3 && !p.friend && !p.seat && p.busStop === undefined && p.round?.hidden === undefined,
+    );
     for (const p of this.owners) {
       p.dog = new Dog(kennel, material);
       p.dog.group.position.set(p.x, p.floor, p.z);

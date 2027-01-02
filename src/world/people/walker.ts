@@ -50,9 +50,9 @@ export interface Walker {
   away?: Point;
   /** A bench, for somebody who sits on it. After a fright it is gone: the car may have taken it along. */
   seat?: Point & { yaw: number };
-  /** They wait at this bus stop, by its number, and what the bus has to do with them at the moment: they walk to its door, sit in it, or have got out somewhere else. */
+  /** They wait at this bus stop, by its number, and what the bus has to do with them at the moment: they walk to its door, sit in it, or have got out somewhere else. Or it left without them, and they go back. */
   busStop?: number;
-  bus?: 'boards' | 'rides' | 'there';
+  bus?: 'boards' | 'rides' | 'there' | 'back';
   goal?: Point;
   /** Seconds in which somebody on a bench still cheers. */
   glad: number;
@@ -75,6 +75,12 @@ export interface Walker {
   look: number;
 }
 
+/** Somebody is taken out of what they do: nobody helps them any longer, and they help nobody. */
+export function partHelp(p: Walker) {
+  if (p.helper?.helps === p) p.helper.helps = undefined;
+  if (p.helps?.helper === p) p.helps.helper = undefined;
+  p.helper = p.helps = p.alone = undefined;
+}
 export function squash(p: Walker, wide: number, high: number) {
   p.mesh.scale.set(wide * p.size, high * p.size, wide * p.size);
 }

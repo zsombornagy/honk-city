@@ -285,6 +285,112 @@ describe('the traffic of the city', () => {
       expect(outside).toBeGreaterThan(STAYS);
       expect(d.parks).toBeUndefined();
     });
+    /** Puts a car onto the street from the crossing (2, 3) to (3, 3). */
+    const onStreet = (d: Parking, x: number, more: object = {}) =>
+      Object.assign(d, {
+        from: [2, 3],
+        to: [3, 3],
+        next: [4, 3],
+        x,
+        z: roadAt(3) + LANE,
+        yaw: Math.PI / 2,
+        speed: 8,
+        wish: 999,
+        corner: undefined,
+        ...more,
+      });
+    const kerb = { z: roadAt(3) + LANE + ASIDE, speed: 0, spot: 36, aside: -ASIDE };
+    const list = (t: Traffic) => t.cars as unknown as Parking[];
+    it('does not pull in where the player stands, and never rolls into them', () => {
+      for (const side of [0, ASIDE]) {
+        const traffic = new Traffic(1),
+          [d] = list(traffic),
+          player = wholeOf(
+            { length: 4, width: 1.8 },
+            { x: roadAt(3) - 36, y: 0, z: roadAt(3) + LANE + side, vx: 0, vz: 0, yaw: 1.57 },
+          );
+        onStreet(d, roadAt(2) + 14, { spot: 36 });
+        for (let t = 0; t < 8; t += DT) {
+          traffic.update(DT, t, player);
+          expect(gapBetween(wholeOf(d.mesh.spec, { ...seen(d), vx: 0, vz: 0 }), player)).toBeGreaterThan(0.25);
+        }
+        expect(d.parks).toBeUndefined();
+      }
+    });
+    it('looks before it swings out, also when it has just come past a parked car', () => {
+      const traffic = new Traffic(3),
+        [d, stands, comes] = list(traffic);
+      onStreet(stands, roadAt(2) + 24, { ...kerb, spot: 48, parks: 1 });
+      onStreet(d, roadAt(2) + 20, { aside: 0.7 });
+      const player = { ...nobody, x: roadAt(2) + 42, z: roadAt(3) + LANE };
+      let most = 0;
+      for (let t = 0; t < 6; t += DT) {
+        // Somebody comes the other way all the time.
+        Object.assign(comes, {
+          from: [4, 3],
+          to: [3, 3],
+          next: [2, 3],
+          x: roadAt(2) + 62,
+          z: roadAt(3) - LANE,
+          yaw: -Math.PI / 2,
+          speed: 3,
+          wish: 999,
+          corner: undefined,
+        });
+        traffic.update(DT, t, player);
+        most = Math.max(most, d.aside);
+      }
+      expect(most).toBeLessThan(1.1);
+    });
+    it('lets players and the police come past before it swings out or drives off', () => {
+      for (const who of ['car', 'others', 'reckless']) {
+        const traffic = new Traffic(1),
+          [d] = list(traffic),
+          go = (body: typeof nobody, still: typeof nobody, t: number) =>
+            traffic.update(DT, t, who === 'car' ? body : still, who === 'reckless' ? [{ ...body, pushes: true }] : [], {
+              others: who === 'car' ? [still] : who === 'others' ? [body] : [],
+              around: [],
+              leads: true,
+            });
+        // Somebody stands in front of it, and the other lane has one who comes fast, again and again.
+        onStreet(d, roadAt(2) + 26, { speed: 0 });
+        const stands = { ...nobody, x: roadAt(2) + 36, z: roadAt(3) + LANE };
+        let most = 0;
+        for (let t = 0; t < 8; t += DT) {
+          go({ ...nobody, x: roadAt(2) + 70 - ((t * 15) % 30), z: roadAt(3) - LANE, vx: -15 }, stands, t);
+          most = Math.max(most, d.aside);
+        }
+        expect(most, `${who} comes`).toBeLessThan(0.5);
+        // At the kerb, and somebody drives up from behind
+        onStreet(d, roadAt(3) - 36, { ...kerb, parks: STAYS });
+        for (let t = 0; t < 3; t += DT)
+          go({ ...nobody, x: roadAt(3) - 50 + ((t * 12) % 8), z: roadAt(3) + LANE, vx: 12 }, nobody, t);
+        expect(d.parks, `${who} is behind`).toBe(STAYS);
+        for (let t = 0; t < 1; t += DT) go(nobody, nobody, t);
+        expect(d.parks).toBeUndefined();
+      }
+    });
+    it('does not save its wishes while another computer drives', () => {
+      const traffic = new Traffic(16);
+      for (let t = 0; t < 400; t += 1 / 10)
+        traffic.update(1 / 10, t, nobody, [], { others: [], around: [], leads: false });
+      for (let t = 0; t < 15; t += DT) traffic.update(DT, t, nobody);
+      expect(list(traffic).filter((d) => d.spot !== undefined).length).toBeLessThan(5);
+    });
+    it('drives on soon when somebody has pushed it away from the kerb', () => {
+      const traffic = new Traffic(1),
+        [d] = list(traffic);
+      onStreet(d, roadAt(3) - 36, { ...kerb, parks: 3 });
+      traffic.update(DT, 0, nobody);
+      onStreet(d, roadAt(3) - 30, { ...kerb, z: roadAt(3) + LANE - 0.5, parks: 3 });
+      let gone = 0;
+      for (let t = 0; t < 12 && !gone; t += DT) {
+        traffic.update(DT, t, nobody);
+        if (d.parks === undefined) gone = t;
+      }
+      expect(gone).toBeGreaterThan(0);
+      expect(gone).toBeLessThan(5);
+    });
     it('keeps away from bus stops, and from where the player has to go', () => {
       const stop = { x: roadAt(3) - 36, z: roadAt(3) + 11 };
       let parked = 0;

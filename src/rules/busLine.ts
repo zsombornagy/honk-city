@@ -22,6 +22,10 @@ export class BusLine {
   leave() {
     this.riders = [];
   }
+  /** The bus has left while so many were still on the way to its door. They were the last ones. */
+  missed(people: number) {
+    this.riders.splice(Math.max(0, this.riders.length - people));
+  }
   /**
    * `stop` is the one at which the bus stands at the moment, and `waiting` how many people want to get in there: not those who have just got out. First everybody gets out who has come from another stop,
    * all at once, and then the others get in, one after the other.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DriftSystem } from '../src/game/driftSystem';
 import { BREATH, Drifts, driftCoins, MOST_TIMES, slideOf, WORTH_IT } from '../src/rules/drift';
 import { keepSlides, SLIDES, slideMedal } from '../src/rules/jobs';
 import { newSave } from '../src/rules/save';
@@ -175,5 +176,17 @@ describe('the courses for drifting', () => {
   it('give gold to somebody who dances all the way', () => {
     const got = robot(speedway, 0.35, true);
     expect(slideMedal(speedway, got), `${got}`).toBe(3);
+  });
+});
+
+describe('people who run from a car that slides', () => {
+  it('stop as soon as it drives straight, although its points still wait', () => {
+    const quiet = { on: () => {} },
+      system = new DriftSystem({} as never, { bumped: quiet, dented: quiet } as never, {} as never),
+      drifts = (system as unknown as { drifts: Drifts }).drifts;
+    for (let t = 0; t < 1; t += 1 / 60) drifts.update(1 / 60, { angle: 0.6, speed: 20, grounded: true });
+    expect([drifts.worth > 0, system.slides]).toEqual([true, true]);
+    drifts.update(1 / 60, { angle: 0, speed: 20, grounded: true });
+    expect([drifts.worth > 0, system.slides]).toEqual([true, false]);
   });
 });

@@ -32,7 +32,7 @@ export class DriftSystem {
   }
   /** The car slides at this moment, and more than a little. */
   get slides() {
-    return this.drifts.worth > 0;
+    return this.drifts.sliding && this.drifts.worth > 0;
   }
   private crash() {
     const lost = this.drifts.crash();

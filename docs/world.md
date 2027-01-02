@@ -281,8 +281,8 @@ The picture shows the usual way. Whoever cheers or stares can leap or be bumped 
 
 - **Zebras:** `Round` in `zebras.ts` is a way with a timetable: three seconds at the kerb, looking to both sides, and then over the street. `Zebras.on` tells the traffic who is on a zebra, and a car stops in front of it, or does not enter the crossing when it
   would have to stop behind it. Nobody honks at that (`polite`).
-- **Going around:** whoever stands behind somebody for two seconds looks for a way past (`around` in `traffic.ts`): only when the other lane is free for 48 m, and never in front of a crossing.
-- **Parking** (`park`): at most one in every few cars, never near a bus stop, a gate, or the place where the player has to go. The car waits until its driver is back at the door, also when somebody has frightened them away.
+- **Going around:** whoever stands behind somebody for two seconds looks for a way past (`around` in `traffic.ts`): only when the other lane is free for 48 m, also of players and police, and never in front of a crossing (`passes` remembers that it has looked).
+- **Parking** (`park`): at most one in every few cars, never near a bus stop, a gate, or the place where the player has to go. The car waits until its driver is back at the door, also when somebody has frightened them away. Whoever pushes it away from the kerb makes the driver come back at once.
 - **Helping** (`kindness.ts`): whoever sees somebody fall from less than 24 m runs over, and the one who lies there waits for the hand, for six seconds at most. Then they talk about it.
 - **A car that slides** makes everybody within 13 m run away, before it is there.
 - **In a room** people on zebras and drivers of parked cars are the same for everybody, because cars stop for them. All others are only alike: nothing depends on them.

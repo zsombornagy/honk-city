@@ -8,6 +8,8 @@ export const ASIDE = ROAD_HALF - LANE - 1.15;
 export const STAYS = 36;
 const OUT = 1.5,
   BACK = STAYS - 1.5;
+/** From then on the car only waits until they are at the door. */
+export const RETURNS = BACK - 0.4;
 /** How fast they walk, in m/s, and so far along the pavement they have something to do, in metres. */
 const PACE = 1.5,
   ALONG = 9;
@@ -71,7 +73,7 @@ export class Errand implements Timed {
   /** Called for whoever is out, with the place where they really are. */
   seen({ x, z }: Point) {
     const door = this.at(0);
-    this.late = (this.car.parks ?? 0) > BACK - 0.5 && Math.hypot(x - door.x, z - door.z) > AT_DOOR;
+    this.late = (this.car.parks ?? 0) >= RETURNS && Math.hypot(x - door.x, z - door.z) > AT_DOOR;
   }
   at(s: number): Step {
     const half = this.length / 2,

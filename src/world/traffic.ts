@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, makeRng, pick } from '../core/math';
 import { ALONE, type Company, Driver, type Reckless, slowFor, type TrafficContact } from './driver';
 import { circlesOf, type MovingBody, wholeOf } from './motion';
-import { ASIDE, Errand, STAYS } from './parking';
+import { ASIDE, Errand, RETURNS, STAYS } from './parking';
 import { BLOCK_HALF, BLOCKS, type Crossing, inCity, LANE, PITCH, type Point, roadAt } from './plan';
 import { Zebras } from './zebras';
 
@@ -34,6 +34,9 @@ const DRIVES = [90, 240] as const;
 /** Somebody looks for a place so many metres before the next crossing, and this is where the places are. */
 const SEARCHES = [48, 62] as const,
   PLACES = [32, 40] as const;
+/** Somebody who stands there keeps a place for themselves, in metres from its middle. And a parked car that is pushed so far away does not stay. */
+const TAKEN = 7.5,
+  PUSHED = 1.5;
 /** No place is so near to somebody else who parks, to a bus stop, or to where the player has to go, in metres. */
 const CLEAR = 15;
 /** Nobody pulls out in front of somebody who comes from behind and is so near, in metres. */
@@ -78,6 +81,16 @@ const onCorner = ({ a, b, c }: Corner, t: number): Point => {
   return { x: a.x * p + b.x * q + c.x * r, z: a.z * p + b.z * q + c.z * r };
 };
 
+/** Anybody on the road, as far as one sees how they move: traffic, players, police. */
+interface Moves extends Point {
+  vx?: number;
+  vz?: number;
+  yaw?: number;
+  speed?: number;
+}
+/** How fast somebody drives in this direction, in m/s. */
+const along = ({ vx, vz, yaw = 0, speed = 0 }: Moves, dx: number, dz: number) =>
+  (vx ?? Math.sin(yaw) * speed) * dx + (vz ?? Math.cos(yaw) * speed) * dz;
 const placeOf = ({ x, y, z, yaw }: Driver) => ({ x, y, z, yaw });
 
 class CityDriver extends Driver {
@@ -95,6 +108,8 @@ class CityDriver extends Driver {
   polite = false;
   /** Metres to the left of its own lane, on the way around somebody. */
   aside = 0;
+  /** It has looked, the other lane was free, and now it is on the way around somebody who stands in its own. */
+  passes = false;
   /** Where it is going to stand at the kerb: metres before the crossing ahead. And for how many seconds it stands there already. */
   spot?: number;
   parks?: number;
@@ -144,11 +159,19 @@ export class Traffic {
     return this.list.map((d) => d.errand);
   }
   /** Looks for a place at the kerb when it is time, and stands there for a while. Returns how fast one may drive because of it. */
-  private park(d: CityDriver, left: number, dt: number, leads: boolean): number {
+  private park(d: CityDriver, left: number, dt: number, leads: boolean, players: readonly Moves[]): number {
+    const taken = (back: number) => {
+      const { x, z } = this.lane(d, back);
+      return players.some((o) => Math.hypot(o.x - x, o.z - z) < TAKEN);
+    };
     if (d.parks !== undefined) {
+      // Whoever drives it comes running, and then it drives off.
+      const { x, z, dx, dz } = this.lane(d, d.spot ?? 0);
+      if (Math.hypot(x - dz * ASIDE - d.x, z + dx * ASIDE - d.z) > PUSHED)
+        d.parks = Math.max(d.parks, d.errand.out ? RETURNS : STAYS);
       // Whoever has got out has to be back. Then they wait until nobody comes from behind.
       if (d.parks < STAYS) d.parks = Math.min(STAYS, d.parks + (d.errand.late ? 0 : dt));
-      else if (leads && this.list.every((o) => o === d || !this.comesBehind(o, d))) {
+      else if (leads && [...this.list, ...players].every((o) => o === d || !this.comesBehind(o, d))) {
         d.parks = d.spot = undefined;
         d.wish = lerp(...DRIVES, this.dice());
         return Infinity;
@@ -157,29 +180,30 @@ export class Traffic {
     }
     if (d.spot !== undefined) {
       const room = left - d.spot;
-      // Bumped away from it, or past it
-      if (room < -3 || d.corner) {
+      // Bumped away from it, or past it, or somebody else was faster
+      if (room < -3 || d.corner || taken(d.spot)) {
         d.spot = undefined;
         return Infinity;
       }
       if (room < 0.8 && Math.abs(d.speed) < 0.4) d.parks = 0;
       return room < 0.5 ? 0 : Math.max(0.8, slowFor(room, EASY / 2));
     }
-    d.wish -= dt;
+    // Only where the traffic is driven, or all of them would want to park when another computer takes over.
+    if (leads) d.wish -= dt;
     if (d.wish > 0 || !leads || d.corner || d.aside > 0.3 || left < SEARCHES[0] || left > SEARCHES[1]) return Infinity;
     const spot = lerp(...PLACES, this.dice()),
       { x, z } = this.lane(d, spot),
       busy = [...this.keepClear, ...(this.goal ? [this.goal] : []), ...this.list.filter((o) => o !== d && o.spot)];
     // Perhaps in the next street
-    if (busy.every((o) => Math.hypot(o.x - x, o.z - z) > CLEAR)) d.spot = spot;
+    if (!taken(spot) && busy.every((o) => Math.hypot(o.x - x, o.z - z) > CLEAR)) d.spot = spot;
     return Infinity;
   }
   /** Whether `o` drives up to `d` in the same direction. */
-  private comesBehind(o: CityDriver, d: CityDriver) {
+  private comesBehind(o: Moves, d: CityDriver) {
     const { dx, dz } = this.lane(d, 0),
       [ax, az] = [o.x - d.x, o.z - d.z],
       back = -(ax * dx + az * dz);
-    return back > -4 && back < COMES && Math.abs(ax * dz - az * dx) < 4 && o.speed > 1 && Math.cos(o.yaw - d.yaw) > 0.5;
+    return back > -4 && back < COMES && Math.abs(ax * dz - az * dx) < 4 && along(o, dx, dz) > 1;
   }
   private choose(d: CityDriver): Crossing {
     const [x, z] = d.to;
@@ -242,29 +266,36 @@ export class Traffic {
    * How far to the left of its lane somebody has to drive, to get around those who `stand` in it. 0 when there is nobody, or no way: in front of a crossing, or when
    * somebody comes the other way.
    */
-  private around(d: CityDriver, left: number, stand: readonly MovingBody[]): number {
-    if (d.corner) return 0;
+  private around(d: CityDriver, left: number, stand: readonly MovingBody[], players: readonly Moves[]): number {
+    if (d.corner) {
+      d.passes = false;
+      return 0;
+    }
     const l = this.lane(d, 0),
       half = d.mesh.spec.length / 2,
-      passes = d.aside > 0.5,
       /** Metres ahead, and to the left of the own lane. */
       place = (o: Point) => ({
         ahead: (o.x - d.x) * l.dx + (o.z - d.z) * l.dz,
         off: (o.x - l.x) * l.dz - (o.z - l.z) * l.dx,
       });
     let needs = 0,
-      last = 0;
+      last = 0,
+      // For those at the kerb a little room is enough, and nobody in the other lane minds.
+      little = 0;
     for (const o of stand.flatMap(circlesOf)) {
       const { ahead, off } = place(o);
       if (ahead < -half - o.r - 1 || ahead > 24 || Math.abs(off) > o.r + 1.3 + AIR) continue;
-      needs = Math.max(needs, off + o.r + 1.1 + AIR);
+      const wide = off + o.r + 1.1 + AIR;
+      needs = Math.max(needs, wide);
+      if (wide < 1) little = Math.max(little, wide);
       last = Math.max(last, ahead);
     }
-    // Somebody at the kerb needs only a little room, and nobody in the other lane minds.
-    if (!needs || passes || needs < 1) return needs;
-    if (d.waiting < LOOKS_FOR_A_WAY || needs > LANE * 2 + 1.4 || left - last < ZEBRA + BACK_IN) return 0;
-    const free = this.list.every((o) => {
-      if (o === d) return true;
+    if (needs < 1) d.passes = false;
+    if (needs < 1 || d.passes) return needs;
+    if (d.waiting < LOOKS_FOR_A_WAY || needs > LANE * 2 + 1.4 || left - last < ZEBRA + BACK_IN) return little;
+    d.passes = [...this.list, ...players].every((o) => {
+      // Who stands is no danger, and is counted above when they are in the way.
+      if (o === d || (players.includes(o) && Math.abs(along(o, l.dx, l.dz)) < 0.4)) return true;
       const { ahead, off } = place(o);
       return (
         ahead < -half ||
@@ -274,7 +305,7 @@ export class Traffic {
         off < -LANE
       );
     });
-    return free ? needs : 0;
+    return d.passes ? needs : little;
   }
   /** Everybody waits for people on a zebra: before the crossing ahead, and behind the one where it has just been. */
   private letsCross(d: CityDriver, left: number): number {
@@ -372,7 +403,8 @@ export class Traffic {
   ): TrafficContact | undefined {
     let contact: TrafficContact | undefined;
     const stand = [car, ...others].filter((o) => Math.hypot(o.vx, o.vz) < 0.4 && Math.abs(o.y) < 2);
-    const parked = this.list.filter((d) => d.parks !== undefined);
+    const players: readonly Moves[] = [car, ...others, ...reckless],
+      parked = this.list.filter((d) => d.parks !== undefined);
     for (const d of this.list) {
       d.settle(dt);
       if (d.dizzy > 0) d.slide(dt);
@@ -387,19 +419,27 @@ export class Traffic {
         }
         const line = this.lane(d, 0),
           left = (line.x - d.x) * line.dx + (line.z - d.z) * line.dz,
-          waits = this.park(d, left, dt, leads),
+          waits = this.park(d, left, dt, leads, players),
           kerb = d.spot !== undefined && left - d.spot < 16,
           side = kerb
             ? -ASIDE
-            : this.around(d, left, [
-                ...stand,
-                ...parked.filter((o) => o !== d).map((o) => wholeOf(o.mesh.spec, { ...placeOf(o), vx: 0, vz: 0 })),
-              ]);
+            : this.around(
+                d,
+                left,
+                [
+                  ...stand,
+                  ...parked.filter((o) => o !== d).map((o) => wholeOf(o.mesh.spec, { ...placeOf(o), vx: 0, vz: 0 })),
+                ],
+                players,
+              );
+        if (kerb) d.passes = false;
         d.aside = damp(d.aside, side, side ? 3 : 1.6, dt);
         const { aim, fast } = this.way(d),
           // Whoever goes around somebody has seen them.
           room = (o: MovingBody) =>
-            side && stand.includes(o) ? Infinity : d.behindAll(o, d.mood.room + (stand.includes(o) ? PULLS_OUT : 0));
+            d.passes && stand.includes(o)
+              ? Infinity
+              : d.behindAll(o, d.mood.room + (stand.includes(o) ? PULLS_OUT : 0));
         let want = room(car);
         for (const o of reckless) want = Math.min(want, d.behind(o, 9));
         for (const o of others) want = Math.min(want, room(o));

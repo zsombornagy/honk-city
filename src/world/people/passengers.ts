@@ -1,6 +1,6 @@
 import type { Point } from '../plan';
 import type { Feet } from './feet';
-import type { Walker } from './walker';
+import { partHelp, type Walker } from './walker';
 
 /** How fast somebody goes to the door, in m/s. */
 const BRISK = 2.4;
@@ -23,6 +23,12 @@ export class Passengers {
     const p = this.all.find((q) => q.busStop === stop && !q.bus && q.state === 'walk');
     if (p) Object.assign(p, { bus: 'boards', goal: door, rest: undefined });
     return p;
+  }
+  /** The bus has left. Whoever was still on the way to its door goes back to their place. Returns how many. */
+  missed(): number {
+    const late = this.all.filter((p) => p.bus === 'boards');
+    for (const p of late) Object.assign(p, { bus: 'back', goal: p.seat ?? p.walk.at(p.s) });
+    return late.length;
   }
   /** Out of the door, and to a place at the shelter. */
   alight(count: number, door: Point & { y: number }, places: (i: number) => Point) {
@@ -47,7 +53,10 @@ export class Passengers {
     for (const p of this.all) if (p.bus) this.home(p);
   }
   private home(p: Walker) {
-    const { x, z, y } = p.seat ? { ...p.seat, y: p.floor } : p.walk.at(p.s);
+    // The place to stand is as high as the bench stands.
+    const { y } = p.walk.at(p.s),
+      { x, z } = p.seat ?? p.walk.at(p.s);
+    partHelp(p);
     Object.assign(p, { bus: undefined, goal: undefined, x, z, floor: y, y, state: 'walk', was: { x, z } });
   }
   /** Returns true for somebody whom nobody can see. */
@@ -66,8 +75,10 @@ export class Passengers {
     const dx = goal.x - p.x,
       dz = goal.z - p.z,
       d = Math.hypot(dx, dz);
-    if (d < 0.25) {
+    // To the door it is enough to be near.
+    if (d < (p.bus === 'back' ? 0.05 : 0.25)) {
       if (p.bus === 'boards') p.bus = 'rides';
+      else if (p.bus === 'back') this.home(p);
       return { yaw: p.mesh.rotation.y, stands: true };
     }
     // Straight on: the bus itself would be in the way otherwise.

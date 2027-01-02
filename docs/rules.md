@@ -215,7 +215,7 @@ Whoever drives the bus is a bus driver (`src/rules/busLine.ts`), without any job
 
 - **Stop** beside one of them, and they get in, one after the other, up to 12. The map shows all stops with 🚏 as long as somebody drives the bus.
 - **At another stop** everybody gets out who has come from somewhere else, and pays 4 coins. Nobody pays at the stop where they got in.
-- **Not** during a job, a game or a police chase. Whoever changes the car has no passengers any more.
+- **Not** during a job, a game or a police chase. Whoever changes the car has no passengers any more. And whoever drives off while somebody is still on the way to the door leaves them behind: they walk back to the stop.
 - At a stop there are people again when the bus has been far away, and nobody sees how they got there (`src/world/people/passengers.ts`).
 
 ## Near misses

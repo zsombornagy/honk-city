@@ -29,19 +29,19 @@ describe('bus stops', () => {
   });
 });
 
-describe('the bus line', () => {
-  /** Stands somewhere for some seconds. */
-  const stand = (line: BusLine, stop: number | undefined, waiting: number, seconds = 20) => {
-    const seen = { in: 0, out: 0, coins: 0 };
-    for (let t = 0; t < seconds; t += DT) {
-      const news = line.update(DT, stop, waiting - seen.in);
-      if (news) {
-        seen[news.kind] += news.people;
-        seen.coins += news.coins;
-      }
+/** Stands somewhere for some seconds. */
+const stand = (line: BusLine, stop: number | undefined, waiting: number, seconds = 20) => {
+  const seen = { in: 0, out: 0, coins: 0 };
+  for (let t = 0; t < seconds; t += DT) {
+    const news = line.update(DT, stop, waiting - seen.in);
+    if (news) {
+      seen[news.kind] += news.people;
+      seen.coins += news.coins;
     }
-    return seen;
-  };
+  }
+  return seen;
+};
+describe('the bus line', () => {
   it('pays for everybody who gets out at another stop, and for nobody who stays', () => {
     const line = new BusLine();
     expect(stand(line, 0, 3)).toEqual({ in: 3, out: 0, coins: 0 });
@@ -69,6 +69,44 @@ describe('people at a bus stop', () => {
       (people as unknown as { list: { busStop?: number; bus?: string; x: number; z: number }[] }).list.filter(
         (p) => p.busStop === 0,
       );
+  it('go back when the bus drives off without them, and nobody pays', () => {
+    const people = make(),
+      { passengers } = people,
+      door = { x: stops[0].x + Math.sin(stops[0].yaw) * 6, z: stops[0].z + Math.cos(stops[0].yaw) * 6 };
+    wait(people, 1);
+    const count = passengers.waiting(0),
+      homes = visible(people).map(({ x, z }) => ({ x, z }));
+    for (let i = 0; i < count; i++) passengers.board(0, door);
+    wait(people, 0.4);
+    expect(passengers.missed()).toBe(count);
+    for (let t = 0; t < 8; t += DT) {
+      const before = visible(people).map(({ x, z }) => ({ x, z }));
+      people.update(DT, t, nobody);
+      visible(people).forEach((p, i) => expect(Math.hypot(p.x - before[i].x, p.z - before[i].z)).toBeLessThan(0.2));
+    }
+    visible(people).forEach((p, i) => expect(Math.hypot(p.x - homes[i].x, p.z - homes[i].z)).toBeLessThan(0.6));
+    expect(passengers.waiting(0)).toBe(count);
+    const line = new BusLine();
+    stand(line, 0, 3);
+    line.missed(2);
+    expect(line.riders).toEqual([0]);
+  });
+  it('sit as high as before when the bus is given up, and nobody goes on helping them', () => {
+    const people = make(),
+      { passengers } = people,
+      list = (people as unknown as { list: Record<string, unknown>[] }).list,
+      who = list.find((p) => p.busStop === 0 && p.seat)!,
+      other = list.find((p) => p.busStop === undefined && !p.seat)!,
+      { floor } = who;
+    wait(people, 1);
+    for (let i = passengers.waiting(0); i; i--) passengers.board(0, { x: nobody.x - 3, z: nobody.z - 3 });
+    wait(people, 8);
+    Object.assign(who, { floor: -0.3, state: 'flat', helper: other });
+    other.helps = who;
+    passengers.goHome();
+    expect(who.floor).toBe(floor);
+    expect([who.helper, other.helps]).toEqual([undefined, undefined]);
+  });
   it('wait there, walk to the door, get out at another stop, and are at home again when nobody looks', () => {
     const people = make(),
       { passengers } = people,
