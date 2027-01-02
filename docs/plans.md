@@ -14,7 +14,7 @@ Each was asked and not answered yet. Until then the game does what is written he
 | Is a test drive of 45 seconds long enough to feel a part? | 45 seconds |
 | Does it run smoothly on the old gaming laptop, also at 300 km/h on the highway? | Nobody has measured it. *Fast* in the settings helps if it stutters |
 | Is "Building with AI" in the README right? It speaks in the name of the owner | It stays as it is |
-| Shall the source become public? | No. Before that the whole history has to be searched for private things, and it needs a licence for code and pictures |
+| Which licence does the code get? | The source is public since 2 January 2027, and without a licence nobody may use it. All versions of all files, all messages and all authors were searched for private things: there are none. With a free licence like MIT anybody could also sell the game, so this waits until the owner knows whether it may go to a shop like Steam one day. |
 
 ## The pictures and the big tidying
 
@@ -32,7 +32,8 @@ progress, and `architecture.test.ts` sees every kind of import and follows it ov
 - **What goes on behind a menu** is decided in several places of `game.ts` (`playing`, `running`, `letGo`, and exceptions for rides and the wheel setup). One function without graphics could decide it: does time pass, who steers, may a
   job begin. Nothing is wrong there now, so it is done together with the next change to pausing.
 - **The list of maps reads every map completely.** Measure first with several large maps. Only if the menu is slow, keep a small list beside them.
-- **Robots before publishing:** GitHub could play the scenarios with `GRAPHICS=processor` too. Now only `npm run release` does, on the computer of the developer.
+
+It also wanted the robots to play on GitHub before publishing. They stay here: `npm run release` runs them all before it publishes anything.
 
 ## Split screen, later
 

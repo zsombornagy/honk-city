@@ -78,4 +78,32 @@ point only looks up its own place. A second map remembers where the light comes 
 
 <img src="images/layers/night_map.jpg" alt="Street lamps and shops of the whole city as spots of light, seen from above" width="420">
 
-<!-- costs -->
+## What is heavy
+
+`npm run layers -- costs` measures the picture above. Here the processor did the work of a graphics card, in 960 × 540 points, so only the shares say something, and a real card shares its time out a little
+differently. One picture had 747 draw calls and 3.7 million triangles, those of the shadows included.
+
+| Step | Share of the time |
+|---|---|
+| The scene itself | 87% |
+| The picture of the sun, for the shadows | 9% |
+| Dark corners | 4% |
+| Glow | below 1% |
+| Developing | below 1% |
+
+And so much faster is the picture without one part of the world and its shadows. The numbers add up to more than 100%, because what stands behind a house costs little, and appears when the house is gone:
+
+| Part | Saves | Draw calls | Triangles |
+|---|---|---|---|
+| Trees, bushes, grass | 38% | 45 | 811,000 |
+| Houses | 27% | 279 | 1,284,000 |
+| Ground, roads, water | 27% | 141 | 416,000 |
+| Cars | 13% | 158 | 385,000 |
+| People and things | 13% | 82 | 680,000 |
+
+- **Plants are the heaviest part** with the fewest draw calls. Leaves and blades of grass have holes, so many of them lie behind each other at the same place, and each has to be asked.
+- **Houses have the most triangles.** They are cheap all the same, because one wall covers everything behind it.
+- **The photo lab is cheap here, but not on a real card.** There the dark corners cost the most of all single things, because every point asks twelve others. So they are the first thing that goes when a computer is too slow
+  (`looksFor` in `src/core/quality.ts`), and only then the picture gets fewer points.
+
+What a picture costs on a real graphics card, in milliseconds and in seventeen places, is measured by `npm run frames`: see [smooth-frames.md](smooth-frames.md#what-one-picture-costs).

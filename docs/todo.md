@@ -329,7 +329,8 @@ First the code:
 - [x] The game in parts: menus, saving, displays, events of the browser, all cars. With tests that were not possible before.
 - [x] Buying in the garage is a rule now, with tests.
 - [x] The other large files: damage and repair of the car, the rings, the end of a race, the input, the lamps, the cockpit, and the robots for playing together. `together.ts` stays as it is, because it only connects.
-- [ ] The proof: everything has to be as it was. Unit tests are good. Next come the recording from before and after, and all robots, also with the new checks for 2.31.1.
+- [x] The proof that everything is as it was: 4,841 recorded moments are the same before and after. Only the number of the version is another one.
+- [~] All robots play the whole game once, also with the new checks for 2.31.1. They run now.
 - [x] A review of everything from the last days, in two rounds. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet.
 - [~] 2.31.1 "Fair for everybody": those five mistakes. Fixed; two are proved by unit tests, three still have to be seen in a real browser.
 - [x] A second review, by another program. Three of its five points were right and are fixed, with tests that failed before: maps and progress with the game open in two windows, and a gap in the test of the imports. The other two are in `docs/plans.md`.
@@ -338,7 +339,7 @@ First the code:
 Then the documents, when the code stays as it is:
 
 - [x] Charts: the whole project, the start, who needs whom, which menu leads where, the way of a change until it is online.
-- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Pictures and costs are there; the costs still have to go into the page.
+- [x] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much.
 - [x] How loading works, in detail: what happens in which order, what waits for what, and where the time goes.
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
 - [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
@@ -347,6 +348,7 @@ Then the documents, when the code stays as it is:
 
 ## Ideas, not decided yet
 
+- [ ] Steam, or another shop, one day. Only a thought so far. Until that is decided the code gets no free licence.
 - [ ] Derby: whoever is out can sit in the stand, look on, and throw tyres into the arena with the horn. Left out of 2.27.0, because driving on is more fun than waiting.
 - [?] More to do up there: races through the rings against the clock, dropping parcels, putting out fires from the air.
 - [?] Split screen: two players on one computer.
