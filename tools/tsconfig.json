@@ -14,5 +14,6 @@
       "/tools/*": ["./*"]
     }
   },
-  "include": [".", "../src/dev", "../src/*.d.ts"]
+  "include": [".", "../src/dev", "../src/*.d.ts"],
+  "exclude": ["todo-list"]
 }

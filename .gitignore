@@ -3,3 +3,5 @@ dist
 .DS_Store
 *.local
 maps
+# Claude Code writes its own types there
+tools/todo-list/.claude-plugin/types

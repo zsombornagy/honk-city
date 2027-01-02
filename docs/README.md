@@ -20,7 +20,9 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [rules.md](rules.md) | Jobs, goals, police, the thief, and saved games |
 | [surprises.md](surprises.md) | **Spoilers!** What is hidden in the world, and how to hide more |
 | [code-map.md](code-map.md) | Every source file and what it is for |
-| [testing.md](testing.md) | How we know that a change broke nothing, and which tool to use when |
+| [working.md](working.md) | Setting up, what the owner wants, and how a day of work and a release go. For whoever continues, also for Claude Code |
+| [testing.md](testing.md) | How we know that a change broke nothing: what every test watches, and how the tests are made |
+| [tools.md](tools.md) | The robots, cameras and recorders that Claude Code built for itself: why, how they work, and what they cannot see |
 | [extending.md](extending.md) | Recipes: a new job, car, building, block, prop, goal, button |
 | [decisions.md](decisions.md) | Why it is built this way, what else was possible, and what each choice costs |
 | [photos.md](photos.md) | What it looks like: every place, car and person at dawn, by day, in the evening and at night, each photo with a name to copy |

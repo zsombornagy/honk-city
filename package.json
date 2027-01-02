@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "A silly little city to drive around in, made for steering wheels.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
@@ -25,6 +28,8 @@
     "screens": "node tools/screens.mjs",
     "pictures": "node tools/pictures.mjs",
     "layers": "node tools/layers.mjs",
+    "charts": "node tools/charts.mjs",
+    "release": "node tools/release.mjs",
     "film": "node tools/film.mjs",
     "speed": "node tools/speed.mjs",
     "frames": "node tools/frames.mjs",

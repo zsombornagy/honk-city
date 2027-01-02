@@ -313,8 +313,32 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 
 ## Pictures of everything, when the rest is done
 
-- [ ] Both albums in one go, also the screens that wait for theirs (`waits: true`).
-- [ ] Make it faster first: painting takes a tenth of a second, but the game is loaded again for every picture, and that takes up to half a minute.
+- [x] Faster: one loaded game begins again for every picture. Ten screens take two minutes, and not six and a half.
+- [x] The album of screens is new, and the race of four has its picture again.
+- [~] The album of photos: all new, with goods, rain, fog and ice. Runs now.
+- [ ] The pictures of the README and the film.
+- [ ] Code review, checks, and into `main`.
+
+## The big tidying
+
+First the code:
+
+- [x] The menus in parts: how one moves through them, where each button leads, and every screen as a function of its own.
+- [x] The game in parts: menus, saving, displays, events of the browser, all cars. With tests that were not possible before.
+- [x] Buying in the garage is a rule now, with tests.
+- [x] The other large files: damage and repair of the car, the rings, the end of a race, the input, the lamps, the cockpit, and the robots for playing together. `together.ts` stays as it is, because it only connects.
+- [~] The proof: everything has to be as it was. Unit tests are good; the recording and the robots wait until the photos are done.
+- [~] A review of everything from the last days. The tidying is reviewed: eight findings, all in tools and documents, fixed except for the missing pictures. New: a test that lets TypeScript read the tools. A second look comes before the release.
+
+Then the documents, when the code stays as it is:
+
+- [x] Charts: the whole project, the start, who needs whom, which menu leads where, the way of a change until it is online.
+- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much.
+- [~] How loading works, in detail: what happens in which order, what waits for what, and where the time goes. Written; the table of times is missing.
+- [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
+- [~] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
+- [~] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.
+- [ ] All documents once more.
 
 ## Ideas, not decided yet
 

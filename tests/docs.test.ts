@@ -15,7 +15,9 @@ const DOCS = [
     .filter((f) => f.endsWith('.md'))
     .map((f) => `docs/${f}`),
 ];
-const FOLDERS = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).map((f) => `src/${f}`);
+const FOLDERS = ['src', 'tools'].flatMap((folder) =>
+  readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' }).map((f) => `${folder}/${f}`),
+);
 const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 /** Every word in the code, also in the tools and tests that documents speak of. */
 const CODE = new Set(
@@ -50,7 +52,8 @@ describe.each(DOCS)('%s', (doc) => {
       [...FOLDERS, ...readdirSync(join(ROOT, 'tests')), ...readdirSync(join(ROOT, 'tools'))].some(
         (f) => f === name || f.endsWith(`/${name.replace(/\/$/, '')}`),
       ) ||
-      name === 'dist/';
+      // Git ignores them, so they are not in a fresh checkout.
+      ['dist/', 'maps/'].includes(name);
     expect(names.filter((name) => !known(name))).toEqual([]);
   });
   it('only draws files in its charts that exist', () => {
@@ -136,8 +139,16 @@ describe('nothing is forgotten', () => {
       const folder = section.match(/^`(src[\w/]*)`/)?.[1];
       return [...section.matchAll(/^\| `([\w.]+)` \| \S/gm)].map((m) => `${folder}/${m[1]}`);
     });
-    const files = FOLDERS.filter((f) => /\.(ts|css)$/.test(f) && !f.endsWith('.d.ts'));
+    const files = FOLDERS.filter((f) => /^src.*\.(ts|css)$/.test(f) && !f.endsWith('.d.ts'));
     expect(map.sort()).toEqual(files.sort());
+  });
+  it('tells what every tool is for', () => {
+    const text = read('docs/tools.md'),
+      commands = Object.entries<string>(scripts).filter(([, command]) => command.includes('tools/')),
+      files = readdirSync(join(ROOT, 'tools')).filter((f) => f.endsWith('.mjs')),
+      hasCommand = (file: string) => commands.some(([, command]) => command.endsWith(`tools/${file}`));
+    expect(commands.filter(([name]) => !new RegExp(`npm run ${name}\\b`).test(text)).map(([name]) => name)).toEqual([]);
+    expect(files.filter((file) => !hasCommand(file) && !text.includes(file))).toEqual([]);
   });
   it('tells what every test watches', () => {
     const text = read('docs/testing.md');
