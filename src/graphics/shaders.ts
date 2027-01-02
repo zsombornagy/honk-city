@@ -8,6 +8,21 @@ export type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
  * number adds it here when its file is loaded. One change is seen by all materials at once.
  */
 export const EVERYWHERE: Record<string, THREE.IUniform> = {};
+/** Draws something for which these numbers are 0, whatever they are in the game at the moment. */
+export function without(names: readonly string[], draw: () => void) {
+  const before = names.map((name) => EVERYWHERE[name]?.value);
+  const set = (value: (i: number) => unknown) => {
+    names.forEach((name, i) => {
+      if (EVERYWHERE[name]) EVERYWHERE[name].value = value(i);
+    });
+  };
+  set(() => 0);
+  try {
+    draw();
+  } finally {
+    set((i) => before[i]);
+  }
+}
 let connected = false;
 /** Lets also those materials read them that nobody patches. Once, before the first picture. */
 export function connectMaterials() {

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { makeRng } from '../../core/math';
 import { Batch } from '../batch';
+import { without } from '../shaders';
+import { staysDry } from '../wetGround';
 import { album, CELL, COLUMNS, LAYERS } from './album';
 import { BAY, INTERIORS, SHOP_KINDS } from './scenes';
 
@@ -9,12 +11,18 @@ import { BAY, INTERIORS, SHOP_KINDS } from './scenes';
 const STANDS = 6.5,
   EYES = 1.55;
 
-/** Takes the photos, once. Until then there is nothing behind the glass. */
+/**
+ * Takes the photos, once. Until then there is nothing behind the glass. Every material in the game is lit by the town and the sky: without the
+ * shadows of clouds, the street lamps and the tunnels, or the shops would look for ever as it was outside when the game was loaded.
+ */
 export function photographShops(renderer: THREE.WebGLRenderer) {
+  without(['airClouds', 'townLamps', 'tunnelNear'], () => takePhotos(renderer));
+}
+function takePhotos(renderer: THREE.WebGLRenderer) {
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(),
     sun = new THREE.DirectionalLight(0xfff2dc, 2.3),
-    things = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }),
+    things = staysDry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })),
     near = 1,
     k = near / STANDS,
     // One photo at a time in here, with smooth edges. The big picture would need eight times its memory for them, and keep it.

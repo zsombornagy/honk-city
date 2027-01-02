@@ -1,9 +1,14 @@
-import type * as THREE from 'three';
+import '../src/graphics/air';
+import '../src/graphics/lamplight';
+import '../src/graphics/tunnelLight';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/math';
 import { Batch } from '../src/graphics/batch';
 import { HIGH, roomPane } from '../src/graphics/rooms';
+import { EVERYWHERE } from '../src/graphics/shaders';
 import { COLUMNS, LAYERS, ROWS } from '../src/graphics/shops/album';
+import { photographShops } from '../src/graphics/shops/pictures';
 import { INTERIORS, SHOP_KINDS } from '../src/graphics/shops/scenes';
 import { waresOf } from '../src/world/buildings/wares';
 import { makeLayout } from '../src/world/plan';
@@ -55,6 +60,47 @@ describe('the rooms behind the windows', () => {
   });
 });
 
+describe('the photos of the shops', () => {
+  it('look the same whatever the hour and the weather are, and change nothing outside', () => {
+    const light = { airClouds: 0.42, townLamps: 1, tunnelNear: 1 },
+      number = (name: string) => EVERYWHERE[name].value as number,
+      seen: number[][] = [],
+      dry: boolean[] = [];
+    for (const [name, value] of Object.entries(light)) EVERYWHERE[name].value = value;
+    let to: unknown = 'the screen';
+    const clear = new THREE.Color(0x336699),
+      renderer = {
+        autoClear: true,
+        shadowMap: { autoUpdate: false },
+        getRenderTarget: () => to,
+        setRenderTarget: (t: unknown) => {
+          to = t;
+        },
+        getClearColor: (c: THREE.Color) => c.copy(clear),
+        getClearAlpha: () => 0.5,
+        setClearColor: (c: THREE.ColorRepresentation) => clear.set(c),
+        render(scene: THREE.Object3D) {
+          const things = scene.children.find((o) => o instanceof THREE.Mesh);
+          if (!things) return;
+          seen.push(Object.keys(light).map(number));
+          dry.push('STAYS_DRY' in ((things.material as THREE.Material).defines ?? {}));
+        },
+      };
+    photographShops(renderer as unknown as THREE.WebGLRenderer);
+    expect(seen).toHaveLength(SHOP_KINDS.length * LAYERS);
+    expect(seen.every((all) => all.every((v) => v === 0))).toBe(true);
+    expect(dry).not.toContain(false);
+    expect(Object.keys(light).map(number)).toEqual(Object.values(light));
+    expect([to, renderer.autoClear, renderer.shadowMap.autoUpdate, clear.getHex()]).toEqual([
+      'the screen',
+      true,
+      false,
+      0x336699,
+    ]);
+    for (const name of Object.keys(light)) EVERYWHERE[name].value = 0;
+  });
+});
+
 describe('what a shop sells', () => {
   it('has a picture of its own: every kind has a wall, a middle and a window, and all of it is inside the frame', () => {
     for (const kind of SHOP_KINDS)
@@ -103,6 +149,30 @@ describe('what a shop sells', () => {
       'lobby',
       'cafe',
     ]);
+  });
+  it('fits also where a sign in a town says it', () => {
+    const wares = [
+      'CLOUD COFFEE',
+      'HATS OFF',
+      'YE OLDE SOCKS',
+      'CANDLES & CO',
+      'THE GRUMPY BAKER',
+      'CROOKED CLOCKS',
+      'PIE & SWORD',
+      'CHEESE CASTLE',
+      'MEGA NOODLE',
+      'HOVER SHOES',
+      'PIXEL PIZZA',
+      'ROBO PETS',
+      'GIGA GUMMIES',
+      'BUBBLE TEA LAB',
+      'THE WET DUCK',
+    ];
+    expect([1, 2, 3].map((place) => wares.map((sign) => waresOf(sign, place)).join(' '))).toEqual(
+      Array(3).fill(
+        'cafe clothes clothes household bakery household bakery grocery cafe clothes pizza toys grocery cafe cafe',
+      ),
+    );
   });
   it('is different all over the city, and the same every time', () => {
     const kinds = makeLayout()
