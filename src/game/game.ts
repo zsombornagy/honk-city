@@ -3,7 +3,6 @@ import { Sound } from '../audio/sound';
 import { DAY_MODES, passTime } from '../core/clock';
 import { type CarInput, HANDS_OFF } from '../core/controls';
 import { loudnessAt, pick } from '../core/math';
-import { shortName } from '../core/text';
 import { timings } from '../core/timings';
 import { weatherIcon } from '../core/weather';
 import { Effects, Nature } from '../effects';
@@ -12,16 +11,13 @@ import { photographShops } from '../graphics/shops/pictures';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
 import { mapTrouble } from '../rules/maps';
-import { exchange, load, onSavedElsewhere, progressOn, type Save, store, VIEWS, type View } from '../rules/save';
-import type { Learner } from '../ui/buttonSetup';
+import { load, progressOn, VIEWS, type View } from '../rules/save';
 import { FrameRate } from '../ui/frameRate';
 import { Hud } from '../ui/hud';
 import { Screens } from '../ui/screens';
-import { addTouchControls } from '../ui/touchControls';
-import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
+import { type CarId, carSpec } from '../vehicles/catalog';
 import { extraSamples } from '../vehicles/extras';
 import type { PlaneId } from '../vehicles/planes';
-import type { Setup } from '../vehicles/tuning';
 import { tunedCar } from '../vehicles/tuningShop';
 import { wreckSamples } from '../vehicles/wreck';
 import { wreckParts } from '../vehicles/wreckParts';
@@ -31,7 +27,6 @@ import { CountryTraffic } from '../world/countryTraffic';
 import { ON_THE_ROAD } from '../world/driver';
 import { addIslandColliders } from '../world/island';
 import { LooseThings } from '../world/looseThings';
-import { type MovingBody, wholeOf } from '../world/motion';
 import { People } from '../world/people';
 import {
   HONK_CITY,
@@ -39,7 +34,6 @@ import {
   type Layout,
   land,
   MAP_ID,
-  MAP_NAME,
   makeGround,
   onField,
   type PropKind,
@@ -52,19 +46,23 @@ import { Props } from '../world/props';
 import { Traffic } from '../world/traffic';
 import { Zebras } from '../world/zebras';
 import { Bowling } from './bowling';
+import { listenToBrowser } from './browserEvents';
 import { BusSystem } from './busSystem';
 import { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
+import { Dashboard } from './dashboard';
 import { DriftSystem } from './driftSystem';
 import { Explorer } from './explorer';
-import { inputSetup, type Learnt } from './inputSetup';
 import { JobDirector } from './jobDirector';
+import { Keeper } from './keeper';
 import { GameLoop } from './loop';
+import { Menus } from './menus';
 import { Moving } from './moving';
 import { Navigator } from './navigator';
 import { NearMissSystem } from './nearMissSystem';
+import { Neighbours } from './neighbours';
 import { NightLights, underground } from './nightLights';
-import { type Paintable, PaintGun } from './paintGun';
+import { PaintGun } from './paintGun';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
 import { Portraits } from './portraits';
@@ -84,8 +82,6 @@ import { WeatherSystem } from './weatherSystem';
 
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
-/** The flight over the city behind the first screen stops after so many seconds without anybody there. */
-const TITLE_SECONDS = 45;
 const OUCH = ['Whoa!', 'Hey!', 'Wheee!', 'My ice cream!', 'Boing!', 'Watch out!', 'Again! Again!'];
 
 /**
@@ -141,29 +137,18 @@ export class Game implements GameContext {
   readonly together: Together;
   /** Leaves in the wind, butterflies and birds. */
   readonly nature: Nature;
-  readonly screens: Screens;
   private readonly frameRate: FrameRate;
+  readonly menus: Menus;
+  readonly keeper: Keeper;
+  readonly dashboard: Dashboard;
+  private readonly neighbours = new Neighbours(this);
 
-  /** False in every menu. */
-  playing = false;
-  /** Open while keys or buttons are being learnt. */
-  private setup?: Learner;
-  /** The car stands at the garage: the door opens when this frame is done. */
-  private atGarage = false;
-  /** It stands at the planes. */
-  private atPlanes = false;
-  /** It stands in front of the stadium. */
-  private atStadium = false;
-  /** The game was played in another tab since, so this one must not save any more. */
-  private outdated = false;
   /** The pictures of the cars in the garage. */
   readonly portraits: Portraits;
-  private titleUntil = TITLE_SECONDS;
-  private hintPause = 0;
 
   constructor(
     readonly stage: Stage,
-    private readonly ui: HTMLElement,
+    ui: HTMLElement,
     readonly city: City,
   ) {
     this.layout = city.layout;
@@ -180,6 +165,7 @@ export class Game implements GameContext {
     this.nature = new Nature(this.ground, (x, z, r, y) => this.obstacles.hit(x, z, r, y));
     this.loose = new LooseThings(this.obstacles, city.loose, this.ground);
     this.hud = new Hud(ui, this.layout);
+    this.keeper = new Keeper(this.save, this.hud, () => this.menus?.playing);
     this.frameRate = new FrameRate(this.stage.card);
     this.hud.root.append(this.frameRate.root);
     this.people = new People(
@@ -225,14 +211,15 @@ export class Game implements GameContext {
     this.stunts = new Stunts(this, this.player);
     this.bowling = new Bowling(this);
     this.stars = new StarHunt(this, this.player);
+    this.dashboard = new Dashboard(this, this.player, this.stars);
     this.explorer = new Explorer(this, this.player, this.jobs);
     this.surprises = new Surprises(this, this.player);
     this.trial = new TestDrive(this, this.player);
     this.trial.onEnd = () => {
       // In the middle of a job or a chase nobody wants to stand in a shop.
-      if (this.garageClosed) return;
-      this.openGarage();
-      this.screens.tuning();
+      if (this.menus.garageClosed) return;
+      this.menus.openGarage();
+      this.menus.screens.tuning();
     };
     const { camera, stunts, explorer, trial } = this;
     this.moving = new Moving(this, this.player, {
@@ -253,7 +240,7 @@ export class Game implements GameContext {
       });
     this.paint = new PaintGun(this, this.player, {
       plane: () => (this.rides?.plane.aboard ? this.rides.plane.plane : undefined),
-      around: () => this.paintable,
+      around: () => this.neighbours.paintable,
       balloons: () => this.rides?.plane.balloons.targets ?? [],
       tell: (message) => this.together.tell(message),
       counts: (who) => this.together.match.paintCounts(who),
@@ -282,27 +269,39 @@ export class Game implements GameContext {
     );
     this.player.paintwork = { spots: () => this.paint.spots, clean: () => this.paint.clean() };
     this.together = new Together(this, this.togetherParts());
-    this.screens = new Screens(ui, makeScreenHost(this));
+    this.menus = new Menus(
+      this,
+      new Screens(ui, makeScreenHost(this)),
+      {
+        ...{ player: this.player, jobs: this.jobs, police: this.police, moving: this.moving },
+        ...{ trial, together: this.together, dashboard: this.dashboard },
+        applySettings: () => this.applySettings(),
+        flyOff: (id) => this.flyOff(id),
+      },
+      () => this.loop.wake(),
+    );
+    const { menus } = this;
+    menus.onPlay = () => this.keeper.tell();
     this.together.onChange = () => {
-      this.screens.togetherChanged?.();
+      menus.screens.togetherChanged?.();
       // Somebody has come: the world goes on behind this menu now. Or the last one has gone.
-      if (!this.mayRest) this.loop.wake();
-      this.hear();
+      if (!menus.mayRest) this.loop.wake();
+      menus.hear();
     };
     this.loop = new GameLoop({
-      mayRest: () => this.mayRest,
+      mayRest: () => menus.mayRest,
       // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
-      simplify: () => !!this.setup || this.changeLook(stage.quality.simplify()),
-      enrich: () => !this.setup && this.changeLook(stage.quality.enrich()),
+      simplify: () => menus.learning || this.changeLook(stage.quality.simplify()),
+      enrich: () => !menus.learning && this.changeLook(stage.quality.enrich()),
       frame: (seconds) => this.frame(seconds),
-      rest: () => this.hear(),
+      rest: () => menus.hear(),
       drawStill: () => {
         this.player.atThisMoment(() => this.showWorld(0));
         this.camera.draw();
       },
       listen: () => {
         this.input.poll(0.1);
-        this.useMenuKeys(undefined, 0.1);
+        menus.useKeys(undefined, 0.1);
         return this.input.pads.length > 0;
       },
     });
@@ -312,8 +311,8 @@ export class Game implements GameContext {
     this.camera.snap();
     this.applySettings();
     this.connectParts();
-    this.listenToBrowser();
-    this.screens.welcome();
+    listenToBrowser(this, ui);
+    menus.screens.welcome();
     const trouble = mapTrouble();
     if (trouble) this.hud.toast('🗺️ The map could not be opened', trouble, false, 8);
     this.stage.resize();
@@ -358,26 +357,6 @@ export class Game implements GameContext {
     // Long before somebody opens the garage
     void this.portraits.prepare(this.player.spec);
   }
-  /** Starts again with the progress of a file. What this game knows must not be written over it on the way out. */
-  startWith(save: Save): boolean {
-    if (!exchange(save)) return false;
-    this.outdated = true;
-    location.reload();
-    return true;
-  }
-  store() {
-    if (this.outdated) return;
-    this.notKept = !store(this.save);
-    this.tellIfNotKept();
-  }
-  private notKept = false;
-  private toldNotKept = false;
-  /** Once, and when somebody can see it: not behind a menu. */
-  private tellIfNotKept() {
-    if (!this.notKept || this.toldNotKept || !this.playing) return;
-    this.toldNotKept = true;
-    this.hud.toast('💾 This browser keeps no progress', 'You can play, but next time you start again.', false, 6);
-  }
   /** Somebody who has only fingers on a screen could not shift, and not even drive backwards. The choice itself is kept. */
   private chooseGears() {
     this.player.physics.gearbox.mode = this.input.fingers ? 'auto' : this.save.gearMode;
@@ -386,6 +365,9 @@ export class Game implements GameContext {
   private changeLook(changed: boolean) {
     if (this.save.picture === 'auto') this.save.pictureStep = this.stage.quality.step;
     return changed;
+  }
+  store() {
+    this.keeper.store();
   }
   applySettings() {
     this.chooseGears();
@@ -420,14 +402,14 @@ export class Game implements GameContext {
 
   private connectParts() {
     const { hud, sound, jobs, navigator } = this;
-    hud.menuButton.onclick = () => this.pause();
-    hud.map.onclick = () => this.openMap();
+    hud.menuButton.onclick = () => this.menus.pause();
+    hud.map.onclick = () => this.menus.openMap();
     hud.fixButton.onclick = () => this.player.repair();
     jobs.onPlane = () => {
-      this.atPlanes = true;
+      this.menus.door = 'planes';
     };
     jobs.onStadium = () => {
-      this.atStadium = true;
+      this.menus.door = 'stadium';
     };
     jobs.onTrain = (station) => {
       const { trainDriver } = this.together;
@@ -442,7 +424,7 @@ export class Game implements GameContext {
     };
     this.navigator.extraPins = () => [...(this.rides?.pins ?? []), ...this.busDriver.pins, ...this.together.pins];
     jobs.onGarage = () => {
-      this.atGarage = true;
+      this.menus.door = 'garage';
     };
     jobs.onChange = (job) => {
       if (job) this.trial.stop();
@@ -488,10 +470,10 @@ export class Game implements GameContext {
       paint: this.paint,
       ball: this.ball,
       get running() {
-        return game.running;
+        return game.menus.running;
       },
       gather: (place: Stand, flying: boolean) => this.gather(place, flying),
-      ask: (question?: Question) => this.ask(question),
+      ask: (question?: Question) => this.menus.ask(question),
       leaveRide: () => this.rides?.leave(),
       cheer: (x: number, z: number) => this.people.cheer(x, z),
     };
@@ -514,278 +496,13 @@ export class Game implements GameContext {
     if (noise === 'quack') sound.horn('duck', 0.6);
     else sound.knock(noise === 'metal');
   }
-  private listenToBrowser() {
-    const { hud, input, loop, sound } = this;
-    addEventListener('resize', () => {
-      this.stage.resize();
-      loop.drawStill();
-    });
-    addEventListener('keydown', () => {
-      this.titleUntil = this.time + TITLE_SECONDS;
-      loop.listen();
-    });
-    addEventListener('pointermove', () => {
-      if (hud.visible) return;
-      this.titleUntil = this.time + TITLE_SECONDS;
-      loop.wake();
-    });
-    // Browsers only allow sound after a click or a key.
-    input.onFirstKey = () => sound.start();
-    addEventListener('pointerdown', () => sound.start());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.pause();
-        this.store();
-      } else loop.listen();
-      this.hear();
-    });
-    // Another window came in front, for example the one that says that the time at the computer is over for today.
-    addEventListener('blur', () => this.pause());
-    // Two tabs with one save: the one that was played last is right, and the other one starts again from there.
-    const catchUp = () => {
-      if (this.outdated && !document.hidden && document.hasFocus()) location.reload();
-    };
-    onSavedElsewhere(() => {
-      this.outdated = true;
-      this.pause();
-      catchUp();
-    });
-    addEventListener('focus', catchUp);
-    document.addEventListener('visibilitychange', catchUp);
-    addEventListener('gamepadconnected', (e) => {
-      // A controller stays unknown until somebody presses a button. That press only says hello and chooses nothing.
-      if (!this.playing) {
-        input.poll(0);
-        input.forgetMenuKeys();
-      }
-      loop.listen();
-      const { id, mapping } = e.gamepad,
-        ready = mapping === 'standard' && this.save.bindings?.steer?.id !== id;
-      this.screens.devicesChanged?.();
-      hud.toast(
-        '🎮 Connected',
-        ready ? 'Ready to drive. Controls in the menu shows what its buttons do.' : shortName(id),
-      );
-    });
-    addEventListener('gamepaddisconnected', (e) => {
-      const { id } = e.gamepad,
-        wheel = this.save.bindings?.steer?.id === id;
-      this.screens.devicesChanged?.();
-      // The one in the hands of the player: its battery is empty, or somebody fell over the cable.
-      if (!wheel && input.controller !== id) return;
-      this.pause();
-      hud.toast(wheel ? '🎮 The wheel is unplugged' : '🎮 The controller is gone');
-    });
-    addTouchControls(this.ui, hud.root, input);
-  }
+  // ---- What the player wants ---------------------------------------------------------------------
 
-  // ---- Playing and menus ------------------------------------------------------------------------
-
-  /** In a menu nothing moves, so nothing is calculated or drawn. Only the title and the wheel set-up go on. */
-  private get mayRest() {
-    return !this.running && !this.setup && !this.moving.dark && (this.hud.visible || this.time > this.titleUntil);
-  }
-
-  /**
-   * Cars move. With others in the room that is so behind a menu as well: they drive on, and a car that suddenly stands like a rock in the middle of the road is
-   * strange. A plane or a train cannot roll to a stop without its driver, so there everything waits as it does alone.
-   */
-  private get running() {
-    return this.playing || (this.together.inCompany && !this.setup && !this.player.ride && this.hud.visible);
-  }
-  /**
-   * Another player asks something. It is shown at once, also over a menu or the title, and afterwards one is back where one was. Only the screens for
-   * the wheel need all keys for themselves, so there it waits until they are closed.
-   */
-  private question?: Question;
-  private askedIn: 'road' | 'menu' | 'title' = 'road';
-  private ask(question?: Question) {
-    this.question = question;
-    if (question) this.showQuestion();
-    // It is too late for an answer.
-    else if (this.screens.asking) this.afterQuestion();
-  }
-  private showQuestion() {
-    const { question, hud, input } = this;
-    if (!question || this.screens.asking) return;
-    if (this.setup) {
-      hud.toast(question.title, 'You can answer when you have closed this.', true, 6);
-      return;
-    }
-    this.askedIn = !hud.visible ? 'title' : this.playing ? 'road' : 'menu';
-    this.playing = this.mapOpen = this.garageOpen = false;
-    input.forgetMenuKeys();
-    this.screens.question({
-      ...question,
-      answer: (plays) => {
-        this.question = undefined;
-        question.answer(plays);
-        if (plays) this.play();
-        else this.afterQuestion();
-      },
-    });
-    this.hear();
-    this.loop.wake();
-  }
-  private afterQuestion() {
-    const { askedIn, screens } = this;
-    if (askedIn === 'title') screens.title();
-    else if (askedIn === 'menu' || document.hidden) screens.pause();
-    else this.play();
-    this.hear();
-  }
-  /** The sound stops with the world, whatever has stopped it. On the title and in the garage nothing moves, but one hears what one presses. */
-  private hear() {
-    const { running, garageOpen, hud } = this;
-    this.sound.pause(document.hidden || (hud.visible && !running && !garageOpen));
-  }
-  private garageOpen = false;
-  /** Whether a new driver has heard where to begin. Once is enough, also after a pause. */
-  private greeted = false;
-
-  play() {
-    this.screens.close();
-    this.setup = undefined;
-    this.input.learning = false;
-    this.playing = true;
-    this.mapOpen = this.garageOpen = false;
-    this.loop.wake();
-    this.hud.show();
-    this.sound.start();
-    this.hear();
-    // Somebody asked while the screens for the wheel were open.
-    this.showQuestion();
-    if (!this.playing) return;
-    this.tellIfNotKept();
-    if (this.save.stats.pizzas === 0 && !this.jobs.current && !this.greeted) {
-      this.greeted = true;
-      this.hud.toast(
-        HONK_CITY ? '🍕 Pizza Boing needs a driver!' : `🍕 Somebody in ${MAP_NAME} is hungry!`,
-        'Follow the red line on the round map and stop in the glowing ring.',
-        false,
-        6,
-      );
-    }
-  }
-  pause() {
-    if (!this.playing) return;
-    this.playing = false;
-    this.hear();
-    this.store();
-    this.screens.pause();
-  }
-  /** The map is open because of a button for it, and the same button closes it. */
-  private mapOpen = false;
-  openMap() {
-    if (!this.playing) return;
-    this.playing = false;
-    this.mapOpen = true;
-    this.hear();
-    this.store();
-    this.screens.map(() => this.play());
-  }
-  /** In the ring of the airport: which one shall it be? */
-  private choosePlane() {
-    this.playing = false;
-    this.hear();
-    this.player.stop();
-    this.screens.planes((id) => {
-      this.save.plane = id;
-      this.store();
-      this.play();
-      this.flyOff(id);
-    });
-  }
-  /** In front of the stadium: the game with the ball, unless one is going on already. */
-  private chooseGame() {
-    if (this.together.match.playing) return;
-    this.playing = false;
-    this.hear();
-    this.player.stop();
-    this.screens.game('ball', () => this.play());
-  }
   private flyOff(id: PlaneId) {
     this.moving.changeSeat(() => {
       this.police.leave();
       this.rides?.plane.board(id);
     });
-  }
-  /** With parts that are not paid. */
-  testDrive(setup: Setup) {
-    this.play();
-    this.trial.start(setup);
-  }
-  openGarage() {
-    this.trial.stop();
-    this.playing = false;
-    // Horns can be tried here, so the sound stays on without the engine.
-    this.garageOpen = true;
-    this.hear();
-    this.sound.hush();
-    this.store();
-    this.player.stop();
-    this.police.leave();
-    this.player.repairAtOnce();
-    // The display stays behind the garage, and nothing draws it again until the car drives out.
-    this.showPurse();
-    this.drawGears();
-    this.screens.garage();
-  }
-  /** `back` opens the screen before this one. */
-  openSetup(what: Learnt, back: () => void) {
-    const { input } = this,
-      setup = inputSetup(
-        this,
-        what,
-        () => {
-          this.setup = undefined;
-          input.learning = false;
-          back();
-          this.hear();
-          this.showQuestion();
-        },
-        () => {
-          this.applySettings();
-          this.store();
-        },
-      );
-    if (!setup) {
-      back();
-      return;
-    }
-    this.setup = setup;
-    this.hear();
-    this.loop.wake();
-    this.screens.show(setup.root, () => setup.back(), 1);
-  }
-  private updateSetup(setup: Learner, dt: number) {
-    const { input } = this,
-      // Before the answer: the key that was chosen must not move through the list that comes after it.
-      { movedBy } = setup;
-    setup.update(input, dt);
-    input.learning = setup.movedBy === 'escape';
-    this.screens.refresh();
-    if (movedBy === 'all') this.useMenuKeys();
-    else {
-      // What is still held after an answer has to be let go first.
-      input.forgetMenuKeys();
-      this.useMenuKeys(input.typedMenuKeys.filter((k) => movedBy === 'keys' || k === 'back'));
-    }
-  }
-  /** From the menu: nobody has to find the garage first. Returns why it is closed at the moment. */
-  get garageClosed(): string | undefined {
-    if (this.jobs.current) return 'after this job';
-    if (this.together.match.playing) return 'after this game';
-    if (this.player.ride) return `not in a ${this.player.ride.name}`;
-    if (this.police.police.active) return 'not in a police chase';
-    return this.moving.dark ? 'in a moment' : undefined;
-  }
-  /** A chase against the clock, or without an end. */
-  startHunt(minutes?: number) {
-    if (this.garageClosed) return;
-    this.trial.stop();
-    this.play();
-    this.police.startHunt(minutes);
   }
   /** Puts the car back on the nearest road, because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
@@ -798,7 +515,7 @@ export class Game implements GameContext {
   private gather(place: Stand, flying = false) {
     const { player, jobs, police } = this;
     // Nobody drives while another window is in front. The car is brought there all the same.
-    if (!this.playing && !document.hidden) this.play();
+    if (!this.menus.playing && !document.hidden) this.menus.play();
     this.trial.stop();
     if (jobs.current) jobs.end('Job cancelled');
     jobs.destination = undefined;
@@ -807,24 +524,11 @@ export class Game implements GameContext {
     player.repairAtOnce();
     this.moving.toTheStart(place, flying);
   }
-  private useMenuKeys(keys = this.input.menuKeys, dt = 0) {
-    // On a controller the button for the map is a direction of the cross as well, and there it has to move.
-    if (this.mapOpen && this.input.pressed.has('map') && !keys.length) {
-      this.play();
-      return;
-    }
-    this.screens.point(this.input.aim, dt);
-    this.screens.pointWithStick(this.input.pinStick, dt);
-    for (const key of keys) {
-      this.screens.key(key);
-      if (!this.screens.open) break;
-    }
-  }
   private useButtons() {
     const { pressed } = this.input,
       { player, save } = this;
-    if (pressed.has('menu')) this.pause();
-    else if (pressed.has('map')) this.openMap();
+    if (pressed.has('menu')) this.menus.pause();
+    else if (pressed.has('map')) this.menus.openMap();
     if (pressed.has('camera')) {
       const all = Object.keys(VIEWS) as View[];
       save.view = all[(all.indexOf(save.view) + 1) % all.length];
@@ -861,13 +565,13 @@ export class Game implements GameContext {
   private frame(seconds: number) {
     // Nothing was drawn for a while: the computer slept, or something stopped the browser.
     if (seconds > ASLEEP) {
-      this.pause();
+      this.menus.pause();
       return;
     }
-    if (this.setup) {
+    if (this.menus.learning) {
       this.input.poll(seconds);
       // After a pause one frame can be long, and a pedal has to be seen standing still.
-      this.updateSetup(this.setup, Math.min(seconds, 0.05));
+      this.menus.update(Math.min(seconds, 0.05));
       return;
     }
     this.advance(Math.min(seconds, 0.05));
@@ -879,14 +583,13 @@ export class Game implements GameContext {
     this.time += dt;
     const controls = this.input.poll(dt);
     this.chooseGears();
-    if (this.setup) this.updateSetup(this.setup, dt);
-    else if (this.screens.open) this.useMenuKeys(undefined, dt);
-    else {
-      if (this.playing) this.useButtons();
+    const { menus } = this;
+    if (!menus.update(dt)) {
+      if (menus.playing) this.useButtons();
       this.input.forgetMenuKeys();
     }
 
-    if (this.running && !this.moving.dark) this.updateGame(this.playing ? controls : this.letGo, dt);
+    if (menus.running && !this.moving.dark) this.updateGame(menus.playing ? controls : this.letGo, dt);
     this.player.atThisMoment(() => this.showWorld(dt));
     this.hud.updateBubbles(this.stage.camera, dt);
   }
@@ -918,7 +621,7 @@ export class Game implements GameContext {
       job = jobs.current?.definition;
 
     const body = player.outline,
-      reckless = this.recklessCars,
+      { reckless } = this.neighbours,
       { company } = together,
       closed = this.city.island.crossings?.closed;
     this.zebras.update(together.seconds ?? this.time);
@@ -945,7 +648,7 @@ export class Game implements GameContext {
       this.nearMisses.update(dt);
     }
     this.drifting.update(dt);
-    this.busDriver.update(dt, !jobs.current && !police.police.active && !match && this.playing);
+    this.busDriver.update(dt, !jobs.current && !police.police.active && !match && this.menus.playing);
     this.weather.update(dt);
     this.stars.update();
     this.explorer.update();
@@ -954,13 +657,13 @@ export class Game implements GameContext {
     if (HONK_CITY) this.ball.update(dt, performance.now() / 1000);
     this.paint.update(dt, !!controls.fire && !!plane?.aboard && !together.match.holds);
     // Behind a menu a job goes on, but none begins because the car stands in its ring.
-    jobs.update(dt, speed, this.playing);
+    jobs.update(dt, speed, this.menus.playing);
     this.navigator.update(dt);
     jobs.placeTarget();
     together.after(dt, controls.brake > 0.1 || player.repairing);
     this.claimGoals();
-    if (this.playing) this.trial.update(dt);
-    if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
+    if (this.menus.playing) this.trial.update(dt);
+    if (!ride && this.menus.playing) this.dashboard.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
     sound.place(
@@ -971,7 +674,7 @@ export class Game implements GameContext {
       },
       dt,
     );
-    if (!this.garageOpen) player.sing(speed, dt);
+    if (!this.menus.garageOpen) player.sing(speed, dt);
     player.mesh.update(
       {
         speed: c.speed,
@@ -984,51 +687,11 @@ export class Game implements GameContext {
       dt,
       this.time,
     );
-    this.showPurse();
+    this.dashboard.purse();
     hud.clock(this.hour, weatherIcon(this.weather.now));
-    // Straight up it is as fast as on the level: not what the shadow on the ground does.
-    if (ride) hud.drawPower(Math.abs(ride.pose.speed) * 3.6, ride.power, ride.dial, ride.hurry);
-    else this.drawGears();
-    if (this.atGarage && this.playing) this.openGarage();
-    else if (this.atPlanes && this.playing) this.choosePlane();
-    else if (this.atStadium && this.playing) this.chooseGame();
-    this.atGarage = this.atPlanes = this.atStadium = false;
+    this.dashboard.draw();
+    this.menus.openDoor();
   }
-  /** Also while the game waits: in the garage money is spent. */
-  showPurse() {
-    this.hud.purse(this.save.money, this.stars.found, this.stars.count);
-  }
-  private drawGears() {
-    const { wheels, gearbox } = this.player.physics,
-      { gear, rev, mode } = gearbox,
-      // Time for the next gear
-      flash = mode !== 'auto' && gear > 0 && rev > 0.92 && Math.sin(this.time * 18) > 0;
-    this.hud.drawDash(Math.abs(wheels) * 3.6, rev, gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), flash);
-  }
-  /** Cars that do not stop for anybody. */
-  /** Everything that gets paint on it: other players, and every car. */
-  private get paintable(): Paintable[] {
-    const car = ({ x, y, z }: { x: number; y: number; z: number }, thing: THREE.Object3D): Paintable => ({
-      target: { x, y: PaintGun.middle(y) - 0.5, z, r: 2.5, plain: true },
-      thing,
-    });
-    return [
-      ...this.together.paintable,
-      ...[...this.traffic.cars, ...this.countryTraffic.cars, ...this.police.police.cars, this.thief.thief.car]
-        .filter((c) => c.mesh.root.visible && c.mesh.root.parent)
-        .map((c) => car(c, c.mesh.root)),
-    ];
-  }
-  private get recklessCars() {
-    const { rides } = this,
-      cars: { x: number; y: number; z: number }[] = [
-        ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible),
-        ...this.together.reckless,
-      ];
-    // In the train the player bumps them.
-    return rides && !rides.train.aboard ? [...cars, rides.train.nose] : cars;
-  }
-
   /** On the field with the ball: there the horn is a jump, and nothing breaks. */
   private get inStadium() {
     const { x, z } = this.player.physics;
@@ -1043,19 +706,6 @@ export class Game implements GameContext {
     this.told = true;
     this.hud.toast('⬆️ Your car can jump here!', 'With the horn. And nothing gets broken on this field.', true, 5);
   }
-  /** Every car near by that stands on the ground here, from bumper to bumper: people walk around them. */
-  private get carsInTheWay(): MovingBody[] {
-    const { physics, spec, ride } = this.player,
-      all = this.together.nearCars.map((o) => o.whole),
-      add = (car: CarSpec, { x, y, z, yaw }: { x: number; y: number; z: number; yaw: number }) =>
-        all.push(wholeOf(car, { x, y, z, yaw, vx: 0, vz: 0 }));
-    if (!ride) add(spec, physics);
-    for (const d of [...this.traffic.cars, ...this.countryTraffic.cars]) if (d.mesh.root.visible) add(d.mesh.spec, d);
-    // They do not stay on the road, so their speed counts as well.
-    for (const c of [...this.police.police.cars, this.thief.thief.car, ...this.together.reckless])
-      if (c.visible) all.push(wholeOf(c.spec, { ...c, vx: Math.sin(c.yaw) * c.speed, vz: Math.cos(c.yaw) * c.speed }));
-    return all;
-  }
   private knockThingsOver(dt: number) {
     const { player } = this,
       c = player.physics,
@@ -1069,7 +719,7 @@ export class Game implements GameContext {
     this.loose.update(dt, c);
     this.people.wild = this.drifting.slides && !player.ride ? c : undefined;
     this.people.star = player.funny && player.velocity < 7 ? c : undefined;
-    this.people.update(dt, this.time, body, near, this.carsInTheWay);
+    this.people.update(dt, this.time, body, near, this.neighbours.inTheWay);
   }
   private claimGoals() {
     const goals = claim(this.save);
@@ -1081,29 +731,14 @@ export class Game implements GameContext {
     this.sound.cheer();
     this.store();
   }
-  private hintAtNeutral(gas: number, speed: number, dt: number) {
-    const { gearbox } = this.player.physics;
-    this.hintPause -= dt;
-    if (gearbox.mode === 'auto' || gearbox.gear !== 0 || gas <= 0.4 || speed >= 1 || this.hintPause >= 0) return;
-    this.hintPause = 5;
-    this.hud.toast(
-      '🕹️ The car is in neutral',
-      this.input.hasStick
-        ? 'Put the stick in 1st gear.'
-        : `Gear up: ${this.input.controllerButton('shiftUp') ?? `right paddle or the ${this.input.keyName('shiftUp')} key`}.`,
-      false,
-      3,
-    );
-  }
-
   /** Everything that moves by itself, and the camera. Also behind the title and in the still picture of a menu. */
   private showWorld(dt: number) {
     const { player, stage, time } = this,
       c = player.physics;
-    if (!this.running) {
+    if (!this.menus.running) {
       const parked = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, r: 1 };
       this.zebras.update(this.together.seconds ?? time);
-      this.people.update(dt, time, parked, [], this.carsInTheWay);
+      this.people.update(dt, time, parked, [], this.neighbours.inTheWay);
       this.traffic.update(dt, time, parked);
     }
     this.city.update(time, stage.camera.position, c);

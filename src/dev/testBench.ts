@@ -154,7 +154,7 @@ export class TestBench {
   }
   /** With `since` it has been going on for so many seconds already. */
   startHunt(minutes?: number, since = 0) {
-    this.game.startHunt(minutes);
+    this.game.menus.startHunt(minutes);
     if (since) this.game.police.police.startHunt(minutes ? minutes * 60 : Number.POSITIVE_INFINITY, 0.5, since);
   }
   /** Rooms with other computers. */
@@ -184,7 +184,7 @@ export class TestBench {
     return this.game.time;
   }
   get playing() {
-    return this.game.playing;
+    return this.game.menus.playing;
   }
   /** Seconds the car has been standing in a ring. */
   get standing() {
@@ -247,23 +247,23 @@ export class TestBench {
 
   // ---- Doing things -----------------------------------------------------------------------------
   play() {
-    this.game.play();
+    this.game.menus.play();
   }
   pause() {
-    this.game.pause();
+    this.game.menus.pause();
   }
   /** The question of another player is on the screen. */
   get asking() {
-    return this.game.screens.asking;
+    return this.game.menus.screens.asking;
   }
   showTitle() {
-    this.game.screens.title();
+    this.game.menus.screens.title();
   }
   openGarage() {
-    this.game.openGarage();
+    this.game.menus.openGarage();
   }
   openWheelSetup() {
-    this.game.openSetup('wheel', () => this.game.screens.controls(() => this.game.screens.pause()));
+    this.game.menus.openSetup('wheel', () => this.game.menus.screens.controls(() => this.game.menus.screens.pause()));
   }
   /** For a robot that did not finish: what was going on there. It happens once in a hundred drives, and never again when one looks for it. */
   get trouble() {
@@ -312,7 +312,7 @@ export class TestBench {
     return this.save.bindings;
   }
   openMap() {
-    this.game.openMap();
+    this.game.menus.openMap();
   }
   get destination() {
     return this.game.jobs.destination;

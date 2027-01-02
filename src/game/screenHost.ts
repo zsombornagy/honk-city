@@ -129,7 +129,7 @@ export function makeScreenHost(game: Game): ScreenHost {
     }),
     changed() {
       game.applySettings();
-      game.showPurse();
+      game.dashboard.purse();
       game.store();
     },
     redraw: () => game.loop.drawStill(),
@@ -140,15 +140,15 @@ export function makeScreenHost(game: Game): ScreenHost {
     picture: (spec, place) =>
       portraits.ask(tuned(spec, save.setups[spec.id]), save.colors[spec.id] ?? spec.defaultPaint, place),
     pictureOf: (spec, place, first) => portraits.ask(spec, save.colors[spec.id] ?? spec.defaultPaint, place, first),
-    testDrive: (setup) => game.testDrive(setup),
+    testDrive: (setup) => game.menus.testDrive(setup),
     honk: (id) => sound.horn(id),
     coin: () => sound.coin(3),
-    play: () => game.play(),
-    setUp: (what, back) => game.openSetup(what, back),
+    play: () => game.menus.play(),
+    setUp: (what, back) => game.menus.openSetup(what, back),
     devices: () => ({ wheel: !!save.bindings?.steer, controller: game.input.connectedController }),
-    garageClosed: () => game.garageClosed,
-    garage: () => game.openGarage(),
-    startHunt: (minutes) => game.startHunt(minutes),
+    garageClosed: () => game.menus.garageClosed,
+    garage: () => game.menus.openGarage(),
+    startHunt: (minutes) => game.menus.startHunt(minutes),
     giveUp: () => (game.police.police.hunt && !game.police.police.helpers ? () => game.police.giveUp() : undefined),
     jobName: () => jobs.current?.definition.name,
     cancelJob: () => (jobs.current && !game.together.match.playing ? () => jobs.end('Job cancelled') : undefined),
@@ -190,7 +190,7 @@ export function makeScreenHost(game: Game): ScreenHost {
       setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       return name;
     },
-    startWith: (file) => game.startWith(merged(file, save)),
+    startWith: (file) => game.keeper.startWith(merged(file, save)),
     onlyFingers: () => game.input.fingers,
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
