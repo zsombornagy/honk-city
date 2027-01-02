@@ -5,7 +5,8 @@ import { VERSION } from '../rules/releases';
 import { VIEWS, type View } from '../rules/save';
 import { GEAR_MODES, type GearMode } from '../vehicles/gearbox';
 import { button, choice, h, setting } from './dom';
-import type { ScreenHost } from './screens';
+import type { ScreenHost } from './host';
+import { page } from './page';
 
 const entries = <T extends string>(names: Record<T, string>) => Object.entries(names) as [T, string][];
 const range = (label: string, value: number, min: number, max: number, set: (v: number) => void) =>
@@ -21,23 +22,6 @@ const range = (label: string, value: number, min: number, max: number, set: (v: 
       oninput: (e: Event) => set(Number((e.target as HTMLInputElement).value)),
     }),
   );
-const panel = (title: string, back: () => void, ...inside: (Node | false)[]) =>
-  h(
-    'div',
-    { class: 'screen' },
-    h(
-      'div',
-      { class: 'panel' },
-      h(
-        'div',
-        { class: 'row', style: 'justify-content:space-between' },
-        h('h2', {}, title),
-        button('Back', back, 'main'),
-      ),
-      ...inside,
-    ),
-  );
-
 interface SettingsWays {
   news(): void;
   /** What there is to say about the file with the progress. */
@@ -65,7 +49,7 @@ export function settingsScreen(
         if (first) picked(first);
       },
     });
-  return panel(
+  return page(
     'Settings',
     back,
     setting(
@@ -190,7 +174,7 @@ export function controlsScreen(host: ScreenHost, back: () => void, again: () => 
       h('div', {}, h('b', {}, name), h('small', {}, about)),
       h('div', { class: 'row' }, ...buttons),
     );
-  return panel(
+  return page(
     'Controls',
     back,
     h('p', {}, 'Everything works at the same time. Here you can see what each button does, and choose others.'),

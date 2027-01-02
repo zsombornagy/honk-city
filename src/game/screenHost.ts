@@ -2,7 +2,7 @@ import { clockText } from '../core/text';
 import { backupName, merged, pack } from '../rules/backup';
 import { MEDAL_ICONS } from '../rules/jobs';
 import { addMap, chooseMap, knownMaps, removeMap } from '../rules/maps';
-import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/screens';
+import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/host';
 import { tuned } from '../vehicles/tuning';
 import { HONK_CITY, MAP_ID, NETWORK, type Place, type Point, pathLength, route } from '../world/plan';
 import type { Game } from './game';

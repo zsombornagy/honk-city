@@ -3,6 +3,7 @@ import { itemsOf } from '../vehicles/looks';
 import { compare, type Setup, SHELVES, SKILLS, type Skill } from '../vehicles/tuning';
 import { isFitted, ownsPart, setupOf, tunedCar, withPart } from '../vehicles/tuningShop';
 import { button, coins, h } from './dom';
+import { heading, panel } from './page';
 
 type Shelf = (typeof SHELVES)[number];
 type Item = ReturnType<typeof itemsOf>[number];
@@ -11,21 +12,7 @@ const ALL = Object.keys(SKILLS) as Skill[];
 const FELT = 0.012;
 
 const page = (title: (Node | string)[], back: () => void, backText: string, ...inside: (Node | false)[]) =>
-  h(
-    'div',
-    { class: 'screen' },
-    h(
-      'div',
-      { class: 'panel' },
-      h(
-        'div',
-        { class: 'row', style: 'justify-content:space-between' },
-        h('h2', {}, ...title),
-        button(backText, back, 'main'),
-      ),
-      ...inside,
-    ),
-  );
+  panel(heading(title, button(backText, back, 'main')), ...inside);
 interface Ways {
   back(): void;
   /** The car with these parts, into this place. What somebody looks at comes `first`, before the small pictures. */
