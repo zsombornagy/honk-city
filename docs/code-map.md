@@ -25,6 +25,7 @@ Small things that everybody may use. No graphics, no browser.
 | `controls.ts` | `CarInput`: what a driver does, no matter with which device |
 | `frames.ts` | Measures how long frames take, and makes a short name from the long one of a graphics card |
 | `math.ts` | `clamp`, `lerp`, `damp`, angles, how loud something far away is, and chance that can be repeated (`makeRng`) |
+| `quality.ts` | Beautiful or fast: the looks that the picture can have, and who chooses one |
 | `rhythm.ts` | Something that is done again and again, but not too often |
 | `signal.ts` | Tells several listeners that something happened |
 | `text.ts` | Race times as text, 1:05, and distances whose unit stays on the same line |

@@ -75,10 +75,11 @@ cannot reach, add it there first and see it fail.
 | `engine.test.ts` | Each engine: its note, its volume, no overload, enough middle notes for small speakers |
 | `sea.test.ts` | Waves come and go, without holes, bangs or a cut-off top |
 | `timings.test.ts` | The times of loading: nothing is lost, and the same name twice is added up |
-| `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; short names of graphics cards; no frame without time after a rest |
+| `pace.test.ts` | Even frames on screens from 60 to 240 Hz, with fast, slow and busy computers; the picture gets beautiful again, and tries that less and less often when it is too much; short names of graphics cards; no frame without time after a rest |
 | `police.test.ts` | How one police car drives: like a car, with room for a bend and brakes before a corner; it does not bounce off, goes around a slow car, backs out, jumps from ramps, and keeps its wheels out of the water |
 | `huntRobot.test.ts` | How hard a chase is, for a robot in a slow and in a fast car |
 | `nearMiss.test.ts` | What counts as a near miss and what does not, rows, and that nobody is paid twice for the same car |
+| `quality.test.ts` | Every look is easier to draw than the one before; what *By itself*, *Beautiful* and *Fast* may do |
 | `ring.test.ts` | The highway: one ring in one direction, exits on the right, bends and bridges for 300 km/h, and cars that reach it only with a long run-up |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |

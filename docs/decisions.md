@@ -213,8 +213,7 @@ only when nothing is left to give up and a fifth of the pictures is late, the rh
 **Why.** 45 pictures a second that take turns between one and two moments of the screen look worse than 30 even ones. A
 fast screen does not need more either: the computer stays cooler and quieter.
 **Instead of** drawing as many as possible, which is what a browser does when nobody asks for anything else.
-**Costs.** On a fast computer with a 144 Hz screen one sees 72 pictures a second, not 144. Quality that was given up only
-comes back when the page is loaded again; the faster rhythm is tried again by itself.
+**Costs.** On a fast computer with a 144 Hz screen one sees 72 pictures a second, not 144. A faster rhythm and a more beautiful picture can only be found by trying, and a try that fails is a second of late pictures.
 
 ## 30. The police see late
 

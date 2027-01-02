@@ -12,6 +12,16 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.30.1',
+    date: '2027-01-02',
+    title: 'Beautiful or fast',
+    news: [
+      { icon: '✨', text: 'After a slow moment the picture gets beautiful again by itself.' },
+      { icon: '🏎️', text: 'You decide: Settings → Picture has “Beautiful” and “Fast” now.' },
+      { icon: '🐢', text: 'On a slow computer the game remembers what works, and starts smoothly next time.' },
+    ],
+  },
+  {
     version: '2.30.0',
     date: '2027-01-02',
     title: 'Window shopping',

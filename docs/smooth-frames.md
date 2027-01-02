@@ -42,14 +42,30 @@ flowchart TD
   L["pictures are late"] --> A{"would one moment more<br>still give 45 a second?"}
   A -- yes --> S["slower rhythm"]
   A -- no --> Q{"can the picture<br>get simpler?"}
-  Q -- yes --> P["Stage.simplify():<br>no dark corners, then fewer pixels"]
+  Q -- yes --> P["Quality.simplify():<br>no dark corners, then fewer pixels"]
   Q -- no --> F{"is a fifth late, and would<br>it stay above 28?"}
   F -- yes --> S
   F -- no --> N["leave it"]
 ```
 
-After 30 calm seconds a slower rhythm is given up again, then after 60, 120 and so on: perhaps something else was busy. Quality
-that was given up stays away until the page is loaded again, because changing the size of the picture is a hitch of its own.
+After 30 calm seconds a slower rhythm is given up again, then after 60, 120 and so on: perhaps something else was busy.
+
+4. **May it be more beautiful again?** When the rhythm is as fast as it should be and 40 seconds were calm, the picture goes one step back up. A browser does not tell how busy the graphics card is, so trying is the only way to
+   find out. If pictures come late within 15 seconds after that, this was the reason: the step is taken back at once, before the rhythm is touched, and the next try waits twice as long. A change of the size is a small hitch of its own, so a computer that is at its limit
+   must not try often. In this time a slower rhythm is never taken for a slower screen.
+
+## Beautiful or fast (`Quality`)
+
+`src/core/quality.ts` has one list of looks, from the most beautiful to the fastest: everything; no dark corners; then fewer and fewer points, down to 0.7 for each one of the page. Nothing else is on the list, because only for these two it is known what they bring.
+*Settings → Picture* chooses who walks on it:
+
+| Choice | Begins at | Goes down | Goes up |
+|---|---|---|---|
+| By itself | where it ended last time | when pictures are late | to the top |
+| Beautiful | the top | never, the rhythm gets slower instead | |
+| Fast | no dark corners, and not more points than the page has | when pictures are late | to where it began |
+
+The step is kept in the save (`pictureStep`), so a slow computer does not stutter at every start until the game has found out again. On another computer with the same save it finds its way from there.
 
 Not counted: the first four seconds, one single very long frame (a jump to another town), and time in a menu. While a wheel is
 set up or buttons are chosen nothing is simplified, because nothing would draw the picture again.

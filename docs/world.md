@@ -222,8 +222,8 @@ out again. Two surfaces in *exactly* the same place flicker all the same. So eve
 Shadows cover a square of 190 m in front of the camera. It moves in whole pixels of the shadow picture, otherwise all
 edges would crawl while driving.
 
-`Pace` (`src/game/pace.ts`) counts late frames. When there are too many, `Stage.simplify` first gives up the dark corners,
-then sharpness, one step at a time. *Frame rate* in the settings shows the numbers and the name of the graphics card.
+`Pace` (`src/game/pace.ts`) counts late frames. When there are too many, `Quality` (`src/core/quality.ts`) first gives up the dark corners,
+then sharpness, one step at a time, and takes the steps back when all is well. *Picture* in the settings decides it for good, and *Frame rate* in the settings shows the numbers and the name of the graphics card.
 
 Three.js has no official way to change a part of its shaders. `patch` and `swap` in `src/graphics/shaders.ts` are the only
 door, and `swap` stops with an error when the text it looks for is gone, so an update of Three.js cannot break the picture

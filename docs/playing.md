@@ -65,6 +65,7 @@ end of a jump, stars in hidden places, and 65 goals. *Menu → Things to do* lis
 - **The tuning shop** is in the garage: engines, tyres, spoilers, springs, gears and bodies for coins, each with a good and a bad side, and stripes, rims, lights and hats that only look good. A test drive is free.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
+- **The picture stutters?** The game makes it simpler by itself, and beautiful again later. *Settings → Picture* decides it for good: *Beautiful* or *Fast*.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay
   at the time of day you like best, with sunshine for good.
 - **The weather** changes by itself: mostly sun, now and then rain that makes the roads slippery, fog in the morning, and ice in cold nights, most of all in the mountains. Jobs give you more time then, and people a bigger tip.
