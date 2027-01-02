@@ -1,4 +1,4 @@
-import { clamp } from '../core/math';
+import { clamp, damp } from '../core/math';
 
 /** What is special about some goods. */
 export type Care = 'fragile' | 'melts' | 'heavy';
@@ -33,6 +33,8 @@ const LEAST = 0.3;
 const SOFT = 2.9,
   BREAKS = 1.1;
 export const EGGS = 12;
+/** Seconds of braking that the straw evens out. */
+const STRAW = 0.6;
 /** Seconds after which the ice would be a puddle. */
 const MELTS = 420;
 /** The engine has so much less strength with stones on the waggon. */
@@ -52,6 +54,8 @@ export interface Delivery {
 /** What lies on the goods waggon, and how it is doing. Goods are counted from 0, like the stations where they come from. */
 export class Freight {
   private readonly loads = new Map<number, Load>();
+  /** How hard the train has braked in the last moment, in m/s². */
+  private felt = 0;
 
   has(goods: number) {
     return this.loads.has(goods);
@@ -77,6 +81,7 @@ export class Freight {
   }
 
   clear() {
+    this.felt = 0;
     this.loads.clear();
   }
   load(station: number): Goods {
@@ -95,9 +100,11 @@ export class Freight {
 
   /** `braking` is how fast the train gets slower, in m/s². */
   ride(dt: number, braking: number) {
+    // Eggs in straw do not mind a short push. So the number of frames makes no difference, and a brake that is only on or off can be tapped.
+    this.felt = damp(this.felt, braking, 1 / STRAW, dt);
     for (const [number, load] of this.loads) {
       const { care } = GOODS[number];
-      if (care === 'fragile') load.harm = clamp(load.harm + (Math.max(0, braking - SOFT) * BREAKS * dt) / EGGS, 0, 1);
+      if (care === 'fragile') load.harm = clamp(load.harm + (Math.max(0, this.felt - SOFT) * BREAKS * dt) / EGGS, 0, 1);
       if (care === 'melts') load.harm = clamp(load.harm + dt / MELTS, 0, 1);
     }
   }

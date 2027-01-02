@@ -5,9 +5,19 @@ import { HOOK_OVER } from '../src/vehicles/freightMesh';
 import { Train } from '../src/vehicles/train';
 import { CARS } from '../src/vehicles/trainMesh';
 import { Colliders } from '../src/world/colliders';
+import { plants } from '../src/world/island';
 import { craneWalls } from '../src/world/island/cranes';
 import { RAIL_TOP } from '../src/world/island/tracks';
-import { besideTrack, land, NETWORK, RAILWAY, WAGGON_BEHIND } from '../src/world/plan';
+import {
+  besideTrack,
+  land,
+  NETWORK,
+  onCraneGround,
+  Plants,
+  planCountry,
+  RAILWAY,
+  WAGGON_BEHIND,
+} from '../src/world/plan';
 
 vi.mock('../src/world/buildings/sign', () => ({ signMesh: () => ({}) }));
 
@@ -55,6 +65,21 @@ describe('the goods train', () => {
     expect(hard.coins).toBeGreaterThan(0);
     expect(hard.text).toMatch(/^🥚 \d+\/12$/);
     expect(hard.word).toBe(`${hard.text.slice(3).split('/')[0]} of ${EGGS} eggs are whole.`);
+  });
+  it('feels the same foot on every screen, and lets somebody with a key for the brake tap it', () => {
+    const number = numberOf('fragile'),
+      whole = (braking: (frame: number) => number, hz: number) => {
+        const freight = new Freight();
+        freight.load(number);
+        for (let frame = 0; frame < 8 * hz; frame++) freight.ride(1 / hz, braking(frame));
+        return freight.text;
+      };
+    // At 240 Hz every second frame has a whole step of the physics, and the others have none.
+    expect(whole((frame) => (frame % 2 ? 5 : 0), 240)).toBe('🥚 12/12');
+    expect(whole(() => 2.5, 60)).toBe('🥚 12/12');
+    // A third of a second on, a third of a second off
+    expect(whole((frame) => (Math.floor(frame / 20) % 2 ? 0 : 4.2), 60)).toBe('🥚 12/12');
+    expect(whole(() => 4.2, 60)).not.toBe('🥚 12/12');
   });
   it('lets ice melt by the second, and pays a little also for a puddle', () => {
     const number = numberOf('melts'),
@@ -118,12 +143,15 @@ describe('the cranes', () => {
   it('stand on flat and dry land, off the roads, and leave room for the train', () => {
     const walls = new Colliders();
     for (const w of craneWalls()) walls.add(w);
-    for (const { name, crane, stack, drop, s } of stations) {
+    for (const { name, crane, stack, drop, s, side } of stations) {
       for (const p of [crane, stack, drop]) {
         expect(Math.abs(land.height(p.x, p.z) - crane.y), name).toBeLessThan(0.3);
         expect(NETWORK.nearest(p).d, name).toBeGreaterThan(8);
         expect(walls.hit(p.x, p.z, 0.5, p.y + 0.5), name).toBeDefined();
       }
+      // Also between the crane and the rails there is no way through its foot.
+      const foot = besideTrack(track, s + 24 - WAGGON_BEHIND, -side * 4);
+      expect(walls.hit(foot.x, foot.z, 0.1, foot.y + 0.5), name).toBeDefined();
       for (let k = -40; k <= 30; k += 2) {
         const p = besideTrack(track, s + k, 0);
         expect(walls.hit(p.x, p.z, 1.5, p.y + 0.5), `${name} ${k}`).toBeUndefined();
@@ -146,18 +174,54 @@ describe('the cranes', () => {
     go(3);
     wait(0.1);
     expect(where(0).distanceTo(train.waggonPlace(0) as never)).toBeLessThan(0.01);
-    // First one down, then the other one up: a crane has only one hook.
     freight.unload(3);
-    freight.load(3);
-    wait(2);
-    expect(apart(where(3), stations[3].stack)).toBeLessThan(0.01);
-    wait(5.5);
+    wait(4);
     expect(apart(where(0), stations[3].drop)).toBeLessThan(0.01);
-    expect(where(3).distanceTo(train.waggonPlace(0) as never)).toBeLessThan(0.01);
     // When the train has gone, somebody brings new ones to their own station.
     go(4);
     wait(0.1);
     expect(apart(where(0), stations[0].stack)).toBeLessThan(0.01);
+  });
+  it.each(stations.map((_, i) => i))(
+    'first bring the old load down and then the new one up, at station %i',
+    (station) => {
+      // Both belong on the same place, and a crane has only one hook.
+      const { train, freight, go, wait, where } = standAt(goalOf(station)),
+        old = wantedAt(station);
+      freight.code = 2 ** old;
+      wait(0.1);
+      go(station);
+      wait(0.1);
+      freight.unload(station);
+      freight.load(station);
+      let closest = Infinity;
+      wait(8, () => {
+        closest = Math.min(closest, where(old).distanceTo(where(station)));
+      });
+      expect(closest).toBeGreaterThan(3);
+      expect(apart(where(old), stations[station].drop)).toBeLessThan(0.01);
+      expect(where(station).distanceTo(train.waggonPlace(placeOf(station)) as never)).toBeLessThan(0.01);
+    },
+  );
+  it('let go when the train is suddenly somewhere else', () => {
+    const { train, freight, go, wait, where } = standAt(1);
+    freight.load(1);
+    wait(1);
+    go(3);
+    let furthest = 0;
+    wait(1, () => {
+      furthest = Math.max(furthest, where(1).distanceTo(train.waggonPlace(1) as never));
+    });
+    expect(furthest).toBeLessThan(0.01);
+  });
+  it('have no plant on their ground, no field and no house', () => {
+    const on = Plants.squares().flatMap(([a, b]) => plants.plot(a, b).filter((p) => onCraneGround(p.x, p.z)));
+    expect(on).toEqual([]);
+    for (const { name, crane, stack, drop } of stations)
+      for (const p of [crane, stack, drop]) {
+        expect(onCraneGround(p.x, p.z), name).toBe(true);
+        expect(planCountry().taken(p.x, p.z), name).toBe(false);
+      }
   });
   it('do not keep a train that is in a hurry, and lose nothing', () => {
     const { train, freight, wait, where } = standAt(5);

@@ -27,7 +27,7 @@ const AT_ONCE = 110;
 
 /** What grows where. Planned once, for the eyes and for the wheels. */
 export const plants = new Plants(
-  (x, z) => inHideout(x, z) || atWaterside(x, z) || planCountry().taken(x, z),
+  (x, z) => inHideout(x, z) || atWaterside(x, z) || onCraneGround(x, z) || planCountry().taken(x, z),
   planCountry().trees,
 );
 

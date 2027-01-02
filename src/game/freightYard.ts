@@ -65,10 +65,16 @@ export class FreightYard {
         there = Math.hypot(foot.x - pose.x, foot.z - pose.z) < GONE;
       if (!item.move && aboard !== (item.at === 'waggon') && (aboard || item.at === 'waggon')) {
         if (!there) item.at = aboard ? 'waggon' : 'stack';
-        else if (!this.items.some((other) => other.move?.crane === crane)) {
+        // Both loads belong on the same place: nothing goes up while something has to come down.
+        else if (!(aboard && this.toUnload) && !this.items.some((other) => other.move?.crane === crane)) {
           item.move = { crane, from: this.placeOf(item, goods), done: 0 };
           item.at = aboard ? 'waggon' : 'drop';
         }
+      }
+      // The train can be somewhere else at once: when the player gets in, or when another computer knows better. No crane is that long.
+      if (item.move) {
+        const { x, z } = stations[item.move.crane].crane;
+        if (Math.hypot(x - pose.x, z - pose.z) > GONE) this.letGo(item);
       }
       if (item.at === 'drop' && !item.move && !there) item.at = 'stack';
       const to = this.placeOf(item, goods);
@@ -109,10 +115,18 @@ export class FreightYard {
     arm.reach(x, y + HOOK_OVER, z);
     item.mesh.add(this.ropes);
     if (k < 1) return;
+    this.letGo(item);
+    this.onDown(x, z);
+  }
+  private letGo(item: Item) {
+    const { crane } = item.move!;
     item.move = undefined;
     this.ropes.removeFromParent();
-    this.rest(crane, arm);
-    this.onDown(x, z);
+    this.rest(crane, this.arms[crane]);
+  }
+  /** Something is on the waggon that does not belong there any more. */
+  private get toUnload() {
+    return this.items.some(({ at }, goods) => at === 'waggon' && !this.freight.has(goods));
   }
   /** The hook waits over the place where the next goods stand, high enough for everybody. */
   private rest(station: number, arm: CraneArm) {

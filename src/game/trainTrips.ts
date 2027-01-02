@@ -202,9 +202,10 @@ export class TrainTrips implements Trips {
     this.people.leave(out, this.platform(-6));
     this.inside += this.waiting - out;
     if (this.loudness(this.next.ring.x, this.next.ring.z, 90) > 0) sound.door();
-    // Whoever drives it on another computer tells us what happens to the goods.
-    const delivery = this.elsewhere ? undefined : this.freight.unload(this.at),
-      loaded = this.elsewhere ? undefined : this.freight.load(this.at);
+    // When somebody drives it on another computer, that one says what happens to the goods.
+    const mine = this.aboard || !this.elsewhere,
+      delivery = mine ? this.freight.unload(this.at) : undefined,
+      loaded = mine ? this.freight.load(this.at) : undefined;
     if (this.aboard) this.pay(out, off, loaded, delivery);
     this.at = (this.at + 1) % RAILWAY!.stations.length;
     this.prepareStation();

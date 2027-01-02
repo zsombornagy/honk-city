@@ -50,6 +50,8 @@ export {
   besideTrack,
   type CarOnRails,
   CRANE_OUT,
+  CRANE_SLAB,
+  onCraneGround,
   onTrack,
   PLATFORM,
   PLATFORM_HALF,

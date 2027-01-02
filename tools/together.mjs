@@ -1647,13 +1647,13 @@ const tests = {
       const [rolls, stuck, later, again] = await ask(async () => {
         const { bench } = window,
           pose = bench.train.pose,
-          drive = (s) => window.friend.show({ x: 0, z: 0, ride: 'train', train: [s, 20, 1] }),
+          drive = (s) => window.friend.show({ x: 0, z: 0, ride: 'train', train: [s, 20, 1, 9] }),
           pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000)),
           at = () => [pose.s, pose.speed];
         bench.play();
         drive(300);
         bench.run(0.5, undefined, false);
-        const rolls = at();
+        const rolls = [...at(), bench.freight.code];
         // Real time: nobody hears anything for longer than a second.
         await pause(1.3);
         bench.run(0.1, undefined, false);
@@ -1667,6 +1667,8 @@ const tests = {
         return [rolls, stuck, later, again];
       });
       assert.ok(rolls[0] > 305 && rolls[1] === 20, `${rolls}`);
+      // Eggs and cactuses ride along on both computers.
+      assert.equal(rolls[2], 9);
       assert.equal(stuck[1], 0);
       assert.deepEqual(later, stuck);
       assert.ok(again[0] > later[0] + 5, `${again}`);

@@ -3,7 +3,7 @@ import { Batch } from '../../graphics/batch';
 import { surface } from '../../graphics/textures';
 import type { Collider } from '../colliders';
 import { metal, plain } from '../materials';
-import { CRANE_OUT, RAILWAY, type Stand, type TrainStation } from '../plan';
+import { CRANE_OUT, CRANE_SLAB, RAILWAY, type Stand, type TrainStation } from '../plan';
 import { wallBetween } from './bridges';
 
 const CONCRETE = 0xb9b4a8,
@@ -12,11 +12,10 @@ const CONCRETE = 0xb9b4a8,
   STRIPE = 0x2a2c30;
 /** The turning head of a crane is so many metres over the rails: higher than every chimney. */
 const HEAD = 6.6;
+/** Radius of the foot of the mast. */
+const FOOT = 0.75;
 /** The jib is so long when nothing is pushed out. */
 const JIB = 5.2;
-/** The slab on which the crane stands and the goods wait: half of its length along the rails, and from where to where it goes away from them. */
-const SLAB = { long: 7.6, from: 2.9, to: 8.6 };
-
 /** What does not move of the cranes: a slab beside the rails, and a mast on it. */
 export function makeCranes(): THREE.Object3D[] {
   const stone = new Batch(),
@@ -26,10 +25,18 @@ export function makeCranes(): THREE.Object3D[] {
     for (const b of [stone, solid, steel]) b.origin(crane.x, crane.y, crane.z, crane.yaw);
     // Seen along the rails the slab is on the other side of the platform: to the left of them where that is on the right.
     const out = (metres: number) => side * (metres - CRANE_OUT);
-    stone.box(CONCRETE, SLAB.to - SLAB.from, 1.3, SLAB.long * 2, out((SLAB.from + SLAB.to) / 2), -1.22, 0);
+    stone.box(
+      CONCRETE,
+      CRANE_SLAB.to - CRANE_SLAB.from,
+      1.3,
+      CRANE_SLAB.long * 2,
+      out((CRANE_SLAB.from + CRANE_SLAB.to) / 2),
+      -1.22,
+      0,
+    );
     for (let i = 0; i < 19; i++)
-      solid.box(i % 2 ? YELLOW : STRIPE, 0.18, 0.012, 0.8, out(SLAB.from + 0.12), 0.08, (i - 9) * 0.8);
-    solid.cylinder(YELLOW, 0.62, 0.75, 0.5, 0, 0.08, 0, 20).cylinder(YELLOW, 0.24, 0.32, HEAD - 0.9, 0, 0.5, 0, 16);
+      solid.box(i % 2 ? YELLOW : STRIPE, 0.18, 0.012, 0.8, out(CRANE_SLAB.from + 0.12), 0.08, (i - 9) * 0.8);
+    solid.cylinder(YELLOW, 0.62, FOOT, 0.5, 0, 0.08, 0, 20).cylinder(YELLOW, 0.24, 0.32, HEAD - 0.9, 0, 0.5, 0, 16);
     steel.cylinder(IRON, 0.42, 0.42, 0.3, 0, HEAD - 0.45, 0, 20);
     // Steps up the mast
     for (let i = 0; i < 13; i++) steel.box(IRON, 0.36, 0.04, 0.04, 0, 0.9 + i * 0.4, -0.38);
@@ -38,9 +45,10 @@ export function makeCranes(): THREE.Object3D[] {
 }
 /** Nobody drives through a crane, or through what waits beside it. */
 export function craneWalls(): Collider[] {
-  return RAILWAY!.stations.map(({ stack, drop, crane }) => {
-    return wallBetween(stack.x, stack.z, drop.x, drop.z, 1.3, crane.y - 1, crane.y + 2);
-  });
+  return RAILWAY!.stations.flatMap(({ stack, drop, crane }) => [
+    wallBetween(stack.x, stack.z, drop.x, drop.z, 1.3, crane.y - 1, crane.y + 2),
+    { x: crane.x, z: crane.z, hw: FOOT, hd: FOOT, r: FOOT, low: crane.y - 1, high: crane.y + HEAD },
+  ]);
 }
 
 /** The part of a crane that turns: a jib that gets longer, and a hook on a rope. */

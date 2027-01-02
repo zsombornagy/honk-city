@@ -53,6 +53,8 @@ export function besideTrack(track: Road, s: number, out: number): Stand {
 /** Metres from `from` to `to` in the direction of the line, always between nothing and once around. */
 export const aheadOnTrack = ({ length }: Road, from: number, to: number) => (((to - from) % length) + length) % length;
 
+/** The slab on which a crane stands: half of its length along the rails, and from where to where it goes away from them. */
+export const CRANE_SLAB = { long: 7.6, from: 2.9, to: 8.6 };
 /** On the slab beside the rails. */
 const lifted = (at: Stand): Stand => ({ ...at, y: at.y + 0.08 });
 /** The railway with its stations, or nothing on a map without one. */
@@ -98,6 +100,18 @@ function plan() {
   };
 }
 export const RAILWAY = plan();
+/** Here a crane works: nothing grows on its slab, or so close beside it that it would lean over the goods. */
+export function onCraneGround(x: number, z: number): boolean {
+  const { long, from, to } = CRANE_SLAB,
+    AROUND = 2;
+  return !!RAILWAY?.stations.some(({ crane, side }) => {
+    const dx = x - crane.x,
+      dz = z - crane.z,
+      along = dx * Math.sin(crane.yaw) + dz * Math.cos(crane.yaw),
+      out = (dx * Math.cos(crane.yaw) - dz * Math.sin(crane.yaw)) * side + CRANE_OUT;
+    return Math.abs(along) < long + AROUND && out > from && out < to + AROUND;
+  });
+}
 
 /** A car that may stand on the rails, with its real size. */
 export interface CarOnRails extends Point {
