@@ -1538,7 +1538,8 @@ const tests = {
           { x, z } = bench.car,
           row = (i) => [x + 5 * i, 0, z + 12, 0, 6, 0],
           say = (cars) => {
-            window.friend.say({ kind: 'police', t: performance.now() / 1000, howls: true, cars });
+            const more = { howls: true, spikes: [], flyer: [] };
+            window.friend.say({ kind: 'police', t: performance.now() / 1000, cars, ...more });
             bench.run(0.05, undefined, false);
           },
           squad = () =>

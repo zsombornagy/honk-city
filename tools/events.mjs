@@ -522,8 +522,11 @@ const stars = await page.evaluate(async () => {
   bench.place(68, -210, 0, 14);
   const { money } = bench.save;
   bench.startHunt(undefined, 300);
-  for (let i = 0; i < 25 && !(police.helicopter.visible && police.block.there); i++)
+  for (let i = 0; i < 25 && !(police.helicopter.visible && police.block.there); i++) {
     bench.run(1, () => ({ gas: bench.car.speed < 14 ? 0.6 : 0 }), false);
+    // So slowly nobody gets away from four cars, and this is not about that.
+    police.caught = 0;
+  }
   log.there = [police.level, police.helicopter.visible, bench.save.stats.topLevel];
   // Spikes right in front of the car
   const { x, y, z, yaw } = bench.car;
