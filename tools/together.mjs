@@ -645,7 +645,8 @@ const tests = {
             if (!window.bench.police.hunt) return;
             const { x, z } = window.bench.car,
               [first] = window.bench.police.chasers;
-            window.bench.police.caught = 0.99;
+            // So near that the next moment does it, however short it is
+            window.bench.police.caught = 0.999;
             first.place(x + 2.6, z, 0);
             first.visible = true;
           };

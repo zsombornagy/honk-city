@@ -42,7 +42,9 @@ const drive = (ids) => async (page) => {
       const { job } = bench,
         robot = bench.racer(0.9);
       let seconds = 0,
-        still = 0;
+        still = 0,
+        tries = 0,
+        since = 0;
       while (bench.job === job && seconds < 900) {
         // A rescue from the water fades the screen, and that takes real time. Without a break here it would never come.
         while (bench.rescuing) await new Promise((next) => setTimeout(next, 50));
@@ -53,6 +55,14 @@ const drive = (ids) => async (page) => {
         if (still > 4) {
           const turned = -robot(bench).steer || 0.6;
           bench.run(1.8, () => ({ brake: 1, gas: 0, steer: turned }), false);
+          // Behind a fence that does not help, however often: then along it for a while, each time further and to the other side.
+          if (seconds - since > 40) tries = 0;
+          since = seconds;
+          if (++tries > 2) {
+            const side = tries % 2 ? 1 : -1;
+            bench.run(1.2, () => ({ gas: 0.7, brake: 0, steer: side }), false);
+            bench.run(tries, () => ({ gas: 0.7, brake: 0, steer: 0 }), false);
+          }
           still = 0;
         }
         if (bench.damage > 0.9) bench.fix();
