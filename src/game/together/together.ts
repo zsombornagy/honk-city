@@ -499,8 +499,8 @@ export class Together implements TogetherView, GamesView {
       { state } = match;
     if (!state || !match.bots.length) return;
     const people = state.players.flatMap((id) => {
-        const { physics: c, velocity, damage } = parts.player;
-        if (id === players.me) return [{ id, x: c.x, z: c.z, vx: c.vx, vz: c.vz, speed: velocity, damage }];
+        const { physics: c, groundSpeed: speed, damage } = parts.player;
+        if (id === players.me) return [{ id, x: c.x, z: c.z, vx: c.vx, vz: c.vz, speed, damage }];
         const o = players.get(id);
         return o ? [{ id, x: o.x, z: o.z, ...o.velocity, speed: o.speed, damage: o.state?.damage ?? 0 }] : [];
       }),
@@ -576,7 +576,7 @@ export class Together implements TogetherView, GamesView {
         car: this.game.save.car,
         paint: player.paint,
         body: bumperOf(player.spec, player.physics),
-        speed: player.velocity,
+        speed: player.groundSpeed,
         paused: players.resting,
         swims: own.swims,
         grabbed: this.grabbed,

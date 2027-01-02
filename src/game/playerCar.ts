@@ -86,7 +86,7 @@ export class PlayerCar {
     return this.game.save.colors[this.spec.id] ?? this.spec.defaultPaint;
   }
   /** Speed over the ground in m/s, also sideways. */
-  get velocity() {
+  get groundSpeed() {
     return Math.hypot(this.physics.vx, this.physics.vz);
   }
   /** 0 is new, 1 is broken: the car stops until somebody presses the button. */
@@ -439,7 +439,7 @@ export class PlayerCar {
       hit = loose.knock(thing, c);
     if (!hit) return;
     if (hit.falls && !this.ride) {
-      const speed = this.velocity;
+      const speed = this.groundSpeed;
       c.vx *= TREE.keeps;
       c.vz *= TREE.keeps;
       // Not a `bump`: that would swallow the crash into the house behind the tree, and shake every pizza in a wood.

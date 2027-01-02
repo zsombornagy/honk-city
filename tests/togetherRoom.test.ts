@@ -93,7 +93,7 @@ function computer() {
         player: {
           physics,
           spec: CAR_SPECS[0],
-          velocity: 0,
+          groundSpeed: 0,
           damage: 0,
           paint: 0xf2553d,
           setup: {},

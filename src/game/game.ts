@@ -273,8 +273,13 @@ export class Game implements GameContext {
       this,
       new Screens(ui, makeScreenHost(this)),
       {
-        ...{ player: this.player, jobs: this.jobs, police: this.police, moving: this.moving },
-        ...{ trial, together: this.together, dashboard: this.dashboard },
+        player: this.player,
+        jobs: this.jobs,
+        police: this.police,
+        moving: this.moving,
+        trial,
+        together: this.together,
+        dashboard: this.dashboard,
         applySettings: () => this.applySettings(),
         flyOff: (id) => this.flyOff(id),
       },
@@ -607,7 +612,7 @@ export class Game implements GameContext {
     // In a plane or a train there are neither jobs nor police, and the car waits.
     const { ride } = player;
     // Whoever is caught has nothing to steer until the police are done.
-    if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
+    if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.groundSpeed < 1 };
     const { together } = this;
     this.weather.read(together.sky ?? { ...save, passes: save.dayMode === 'passes' });
     controls = together.control(controls);
@@ -617,7 +622,7 @@ export class Game implements GameContext {
     together.before(dt);
     this.mindStadium();
     player.drive(controls, dt);
-    const speed = player.velocity,
+    const speed = player.groundSpeed,
       job = jobs.current?.definition;
 
     const body = player.outline,
@@ -668,7 +673,9 @@ export class Game implements GameContext {
     const c = player.physics;
     sound.place(
       {
-        ...{ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night },
+        sea: seaside(c.x, c.z),
+        town: inBigTown(c.x, c.z) ? 1 : 0,
+        night: this.stage.light.night,
         // In a tunnel one hears nothing of it, and with a roof over the ears less.
         rain: this.weather.rains * (player.view === 'inside' ? 0.6 : 1),
       },
@@ -718,7 +725,7 @@ export class Game implements GameContext {
     for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
     this.people.wild = this.drifting.slides && !player.ride ? c : undefined;
-    this.people.star = player.funny && player.velocity < 7 ? c : undefined;
+    this.people.star = player.funny && player.groundSpeed < 7 ? c : undefined;
     this.people.update(dt, this.time, body, near, this.neighbours.inTheWay);
   }
   private claimGoals() {

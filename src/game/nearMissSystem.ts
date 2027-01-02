@@ -32,7 +32,7 @@ export class NearMissSystem {
   update(dt: number) {
     const { player } = this,
       { x, y, z, vx, vz, yaw } = player.physics,
-      speed = player.velocity,
+      speed = player.groundSpeed,
       own = wholeOf(player.spec, { x, y, z, vx, vz, yaw }),
       // Which way it really drives, also in a slide
       [fx, fz] = speed > 1 ? [vx / speed, vz / speed] : [Math.sin(yaw), Math.cos(yaw)],

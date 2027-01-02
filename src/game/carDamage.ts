@@ -44,7 +44,7 @@ interface DamagedCar {
   readonly paint: number;
   readonly around: Surroundings;
   /** Speed over the ground in m/s. */
-  readonly velocity: number;
+  readonly groundSpeed: number;
   /** Nothing breaks. */
   readonly tough: boolean;
   /** The derby runs. */
@@ -201,7 +201,7 @@ export class CarDamage {
       return;
     }
     // Over the ground, whichever way: backwards and sideways count as well.
-    if (this.car.velocity > MEND_BELOW) {
+    if (this.car.groundSpeed > MEND_BELOW) {
       this.game.hud.toast('🐢 Slow down to fix the car!', 'It has to be slower than 30 km/h.', false, 2);
       return;
     }
@@ -277,8 +277,8 @@ export class CarDamage {
     if (!wreck) return;
     const knock = wreck.takeKnock();
     if (knock > 1.5) sound.knock(true, Math.min(1, knock * 0.12));
-    if (this.car.velocity < 3 || c.airborne || !wreck.scratching(SCRATCH)) return;
-    this.scrape = Math.min(1, this.car.velocity / 15);
+    if (this.car.groundSpeed < 3 || c.airborne || !wreck.scratching(SCRATCH)) return;
+    this.scrape = Math.min(1, this.car.groundSpeed / 15);
     if (Math.random() < 0.6) effects.debris.spark(SCRATCH.x, c.y + 0.12, SCRATCH.z, c.vx, c.vz);
   }
   /** What the repair button says, or nothing when there is nothing to do. */

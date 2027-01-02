@@ -48,7 +48,7 @@ export class BusSystem {
     }
     const c = player.physics,
       at =
-        free && player.velocity < SLOW && !player.mesh.broken
+        free && player.groundSpeed < SLOW && !player.mesh.broken
           ? this.stops.findIndex((s) => Math.hypot(s.x - c.x, s.z - c.z) < AT)
           : -1;
     if (at < 0) {
