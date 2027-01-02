@@ -356,7 +356,7 @@ Then the documents, when the code stays as it is:
 ## 2.31.3 The goal counts
 
 - [x] The findings of a fourth review: most are fixed, each fix for players with a test. What was left out, and why, is in `docs/plans.md`.
-- [~] The robots for maps, menus and playing together.
+- [x] The robots for maps, menus, jobs and playing together.
 - [ ] More reviews and wishes, then the code review and the release.
 
 ## Ideas, not decided yet
