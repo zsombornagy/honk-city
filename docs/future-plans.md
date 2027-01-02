@@ -42,7 +42,7 @@ Small things that look wrong: the purse and the job text overlap by a few pixels
 - **300 km/h on the highway** on that laptop: is it smooth while the land is laid and traffic appears?
 - **Below 20 pictures per second** the game runs slower than real time, race clocks as well, because `src/game/game.ts`
   takes at most 50 ms per frame. That protects the physics. Change it only if somebody notices.
-- **The download** is about 1.5 MB of scripts (500 kB packed), nearly all in one file. Splitting it further helps only if the
+- **The download** is about 1.7 MB of scripts (580 kB packed), nearly all in one file. Splitting it further helps only if the
   download turns out to be the slow part, and not the building of the city.
 
 ## In the code
