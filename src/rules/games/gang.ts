@@ -4,8 +4,11 @@ import { type Contender, type GameDefinition, GameReferee, numbers, oneOf } from
 /** Minutes until the gang has got away for good. The first is what most will want. */
 export const GANG_MINUTES = [5, 3, 10] as const;
 export const gangMinutes = ([v]: readonly number[]) => oneOf(GANG_MINUTES, v);
-/** A friend frees somebody who was stopped: so near, in metres from car to car, for so many seconds. */
-export const RESCUE = { metres: 3, seconds: 1.5 };
+/**
+ * A friend frees somebody who was stopped: so near, in metres from car to car, for so many seconds. They have to come from somewhere: two who only park side by side would free each
+ * other for ever.
+ */
+export const RESCUE = { metres: 3, seconds: 1.5, from: 25 };
 
 /**
  * All of them flee together, each from police of their own. Whether somebody is stopped or free again is known to their own computer, which drives those police. The

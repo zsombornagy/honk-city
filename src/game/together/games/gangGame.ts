@@ -18,6 +18,8 @@ export class GangGame extends GameView {
   private stopped = false;
   /** Seconds for which a friend has been near. */
   private helped = 0;
+  /** Friends who were somewhere else since then. */
+  private readonly away = new Set<number>();
   /** Who was stopped at the last look. */
   private were: number[] = [];
 
@@ -53,10 +55,11 @@ export class GangGame extends GameView {
     if (chase.arrest && !this.stopped) {
       this.stopped = true;
       this.helped = 0;
+      this.away.clear();
       this.sound.pop();
       this.hud.toast('👮 They have you!', 'Wait until a friend drives up to you.', true, 4);
     }
-    if (this.stopped && !chase.arrest) this.wait(dt);
+    if (this.stopped) this.wait(dt, !chase.arrest);
     for (const id of state.found)
       if (id !== this.me && !this.were.includes(id))
         this.hud.toast(`🆘 They have the ${world.nameOf(id)}!`, 'Drive up close, and they are free again.', true, 3);
@@ -73,19 +76,19 @@ export class GangGame extends GameView {
     );
     if (!this.stopped) warn(game, player.physics, chase.caught, world.police());
   }
-  private wait(dt: number) {
+  /** `may`: the police have said what they had to say. */
+  private wait(dt: number, may: boolean) {
     const { contenders } = this.seat.world,
-      own = contenders.find((c) => c.id === this.me),
-      friend = contenders.some(
-        (c) =>
-          c !== own &&
-          !c.stopped &&
-          !c.paused &&
-          !!own &&
-          Math.abs(c.body.y - own.body.y) < LEVEL &&
-          gapBetween(c.body, own.body) < RESCUE.metres,
-      );
-    this.helped = friend ? this.helped + dt : 0;
+      own = contenders.find((c) => c.id === this.me);
+    if (!own) return;
+    let friend = false;
+    for (const c of contenders) {
+      if (c === own || c.stopped || c.paused) continue;
+      const gap = gapBetween(c.body, own.body);
+      if (gap > RESCUE.from) this.away.add(c.id);
+      if (this.away.has(c.id) && gap < RESCUE.metres && Math.abs(c.body.y - own.body.y) < LEVEL) friend = true;
+    }
+    this.helped = friend && may ? this.helped + dt : 0;
     if (this.helped < RESCUE.seconds) return;
     this.stopped = false;
     this.sound.fanfare();

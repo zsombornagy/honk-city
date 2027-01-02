@@ -623,6 +623,9 @@ const tests = {
         });
       const before = await stars(a);
       const at = await b.ask(() => ({ x: window.bench.car.x, z: window.bench.car.z, yaw: window.bench.car.yaw }));
+      // They have to come from somewhere.
+      await a.ask(({ x, z, yaw }) => window.bench.place(x - Math.sin(yaw) * 60, z - Math.cos(yaw) * 60, yaw), at);
+      await wait(0.6);
       await a.ask(({ x, z, yaw }) => window.bench.place(x + Math.cos(yaw) * 3.2, z - Math.sin(yaw) * 3.2, yaw), at);
       await until('b is free', async () => !(await stopped(b)), 10);
       await until('a knows', async () => (await a.match())?.found.length === 0, 4);

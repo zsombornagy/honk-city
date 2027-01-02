@@ -33,7 +33,7 @@ function look(
 
 describe('somebody who was stopped', () => {
   /** Seconds until a friend who stands beside or above them has freed them, or 9 when nobody does. */
-  const free = (up: number, gap = 1) => {
+  const free = (up: number, gap = 1, comes = true) => {
     const silent = new Proxy({}, { get: () => () => {} }),
       chase = { caught: 1, level: 1, arrest: {} as unknown },
       me = member(0),
@@ -45,8 +45,12 @@ describe('somebody who was stopped', () => {
         world: { me: 0, contenders: [me, friend], nameOf: () => 'Blue Bean', police: () => [], chase },
       } as never),
       { state } = start([0, 1]);
+    const { x } = friend.body;
+    if (comes) friend.body = { ...friend.body, x: x + 60 };
     view.show(state, DT);
     expect(view.progress.stopped).toBe(true);
+    view.show(state, DT);
+    friend.body = { ...friend.body, x };
     chase.arrest = undefined;
     chase.caught = 0;
     let t = 0;
@@ -59,6 +63,9 @@ describe('somebody who was stopped', () => {
   it('is freed by a friend who comes close', () => {
     expect(free(0)).toBeCloseTo(RESCUE.seconds, 0);
     expect(free(0, 6)).toBeGreaterThan(8);
+  });
+  it('is not freed by somebody who has only parked beside them: two of them could go on like that for ever', () => {
+    expect(free(0, 1, false)).toBeGreaterThan(8);
   });
   it('is not freed from the bridge above', () => {
     expect(free(7)).toBeGreaterThan(8);

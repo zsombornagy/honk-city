@@ -554,7 +554,7 @@ Everybody against everybody in the stadium (`src/rules/games/derby.ts`, `derbyGa
 Everybody flees, each from police of their own (`src/rules/games/gang.ts`, `gangGame.ts`).
 
 1. The police of each player are driven by the computer of that player, as in every chase. With `stops` they also decide by themselves when they have somebody.
-2. Whoever is stopped says so (`stopped` in `car`) and cannot drive. A friend who is close for a second and a half frees them (`RESCUE`). That, too, is seen by the computer of the one who is stopped, so there is never a question who is right.
+2. Whoever is stopped says so (`stopped` in `car`) and cannot drive. A friend who comes from more than 25 m away and stays close for a second and a half frees them (`RESCUE`). Two who only park side by side would free each other for ever. That, too, is seen by the computer of the one who is stopped, so there is never a question who is right.
 3. The referee only looks whether anybody is still on the way. When nobody is, or the time is up, it is over, and all get the same coins, because the last one has driven for the others as well.
 4. Who opens a menu while all others are stopped wins no time: the clock stands.
 5. The stars count from the start of the game and not from the last rescue, or being caught would be a way to get rid of the helicopter.
