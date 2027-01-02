@@ -14,7 +14,6 @@ Each was asked and not answered yet. Until then the game does what is written he
 | Is a test drive of 45 seconds long enough to feel a part? | 45 seconds |
 | Does it run smoothly on the old gaming laptop, also at 300 km/h on the highway? | Nobody has measured it. *Fast* in the settings helps if it stutters |
 | Is "Building with AI" in the README right? It speaks in the name of the owner | It stays as it is |
-| Which licence does the code get? | The source is public since 2 January 2027, and without a licence nobody may use it. All versions of all files, all messages and all authors were searched for private things: there are none. With a free licence like MIT anybody could also sell the game, so this waits until the owner knows whether it may go to a shop like Steam one day. |
 
 ## The pictures and the big tidying
 

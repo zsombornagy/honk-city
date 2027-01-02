@@ -118,6 +118,8 @@ npm run verify     # robots play the whole game (first: npx playwright install c
 
 Designed and directed by [Zsombor Nagy](https://zsombor42.dev), code written by Claude Code.
 
+**This game.** All rights reserved. Read the code, learn from it, and run it on your own computer; please ask before you publish, sell or reuse it: [LICENSE](LICENSE).
+
 **Maps.** Maps of real places are made from data of [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
 contributors, under the ODbL. None is part of this repository.
 

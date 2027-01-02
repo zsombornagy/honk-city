@@ -334,6 +334,7 @@ First the code:
 - [x] A review of everything from the last days, in two rounds. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet.
 - [~] 2.31.1 "Fair for everybody": those five mistakes. Fixed; two are proved by unit tests, three still have to be seen in a real browser.
 - [x] A second review, by another program. Three of its five points were right and are fixed, with tests that failed before: maps and progress with the game open in two windows, and a gap in the test of the imports. The other two are in `docs/plans.md`.
+- [x] The source is public. All versions of all files, all messages and all authors were searched for private things: there are none. And there is a `LICENSE` now: everybody may read and try the code, and asks before using it for more.
 - [ ] A last look at the whole change, and the release.
 
 Then the documents, when the code stays as it is:
@@ -348,7 +349,7 @@ Then the documents, when the code stays as it is:
 
 ## Ideas, not decided yet
 
-- [ ] Steam, or another shop, one day. Only a thought so far. Until that is decided the code gets no free licence.
+- [ ] Steam, or another shop, one day. Only a thought so far. Because of it the licence keeps all rights.
 - [ ] Derby: whoever is out can sit in the stand, look on, and throw tyres into the arena with the horn. Left out of 2.27.0, because driving on is more fun than waiting.
 - [?] More to do up there: races through the rings against the clock, dropping parcels, putting out fires from the air.
 - [?] Split screen: two players on one computer.

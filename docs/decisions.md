@@ -629,6 +629,13 @@ things, and because one of them could not be tested: to ask "does a question of 
 Now a screen is a function that gets what it shows and returns an element. `Screens` says which button leads where, `Menu` how one moves through any screen, and `Menus` in `src/game` whether
 somebody drives at all. Saving, the displays, the events of the browser and the list of all cars are parts of their own as well. By the same rule the damage of the car left
 `playerCar.ts`, and the rings and the end of a race left `jobDirector.ts`. `together.ts` is as long and stayed: it only connects parts that exist already.
-**Proof.** The recording of about 5,000 moments of the game is the same before and after, with every menu in it ([tools.md](tools.md#the-recorder)). Only the number of the version and its news differ.
+**Proof.** The recording of about 5,000 moments of the game is the same before and after, with every menu in it ([tools.md](tools.md#the-recorder)). Only the number of the version differs.
 **Instead of** a framework for user interfaces: a menu is drawn once and then waits. There is nothing to keep up to date, apart from the room, which simply draws itself again.
 **Costs.** Somebody who looks for a button reads two files: what it says is in the function, and where it leads in `screens.ts`.
+
+## 72. Everybody may read the code, and nobody gets it for free
+
+The source is public, as a piece of work to show. A free licence such as MIT would be usual, but it cannot be taken back, and with it anybody could sell the game. The owner may want to bring it to a shop one day. So
+`LICENSE` keeps all rights, and says in plain words what is welcome: reading, learning, and running it at home.
+**Instead of** no licence at all. By law that means nearly the same, but nobody can be sure what the owner wants.
+**Costs.** Nobody will help to build it. That can change on any day, because a free licence can always be given later.
