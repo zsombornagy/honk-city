@@ -21,6 +21,13 @@ import {
   WAGGON_BEHIND,
 } from '../src/world/plan';
 
+vi.mock('../src/effects/marker', () => ({
+  Marker: class {
+    group = { visible: true };
+    set() {}
+    update() {}
+  },
+}));
 vi.mock('../src/world/buildings/sign', () => ({ signMesh: () => ({}) }));
 
 const all = GOODS.map((_, i) => i);
