@@ -88,13 +88,39 @@ const facing = (p, yaw, far, up, at, turn = 0.5, fov = 40) => ({
 /** Only people near the player are drawn. The nearest is the first. */
 const people = ({ people, car }) =>
   people.toSorted((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z));
+/** How much room is left around the line from the camera to what it looks at, in metres. Cars, posts and trees stand in the way, and so do walls. */
+const room = ({ traffic, layout }, { from: [ax, , az], at: [bx, , bz] }) => {
+  const long = (bx - ax) ** 2 + (bz - az) ** 2,
+    // What stands right beside the person is no obstacle, it is the place.
+    past = ({ x, z }, thick) => {
+      const part = Math.min(0.75, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / long));
+      return Math.hypot(ax + (bx - ax) * part - x, az + (bz - az) * part - z) - thick;
+    },
+    // A house that looks east or west has its width along z.
+    wall = ({ x, z, w, d, facing }) => {
+      const [wide, deep] = facing % 2 ? [d, w] : [w, d];
+      return Math.max(Math.abs(x - ax) - wide / 2, Math.abs(z - az) - deep / 2) - 1.5;
+    };
+  return Math.min(
+    ...traffic.map((c) => past(c, 2.6)),
+    ...layout.props.map((p) => past(p, p.kind === 'shelter' ? 2 : 0.6)),
+    ...layout.trees.map((t) => past(t, 1.5)),
+    ...layout.buildings.map(wall),
+  );
+};
+/** The first of these views with nothing in front of it, or the one with the most room. People and cars stand somewhere else whenever the city changes. */
+const free = (bench, views) =>
+  views.find((v) => room(bench, v) > 0) ?? views.toSorted((a, b) => room(bench, b) - room(bench, a))[0];
 /** The next stop of a job, seen from behind the car, from the other side of the road. */
 const atStop =
   (far, up, at, aside = 0.5) =>
   (bench) => {
     const { x, z } = bench.job.stop.spot,
       { yaw } = bench.car;
-    return facing({ x, z }, yaw + Math.PI, far, up, at, aside, 55);
+    return free(
+      bench,
+      [aside, -aside, 0.15, 0.8].map((turn) => facing({ x, z }, yaw + Math.PI, far, up, at, turn, 55)),
+    );
   };
 const drive = (bench, seconds, control = {}) => bench.run(seconds, () => control, false);
 const standStill = (bench, car = 'bean') => {
@@ -728,7 +754,13 @@ export const GROUPS = [
               `person_${n + 1}`,
               {
                 title: `Person ${n + 1}`,
-                look: (bench) => facing(people(bench)[n], people(bench)[n].yaw, 3.9, 1.8, 1.2, 0.35),
+                look: (bench) => {
+                  const who = people(bench)[n];
+                  return free(
+                    bench,
+                    [0.35, -0.35, 0.8, -0.8, 0].map((turn) => facing(who, who.yaw, 3.9, 1.8, 1.2, turn)),
+                  );
+                },
               },
             ]),
           ),

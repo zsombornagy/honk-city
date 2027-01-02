@@ -838,14 +838,7 @@ export const SCREENS = [
           const { x, y, z } = bench.skyRing,
             { plane } = bench,
             yaw = Math.atan2(x - plane.x, z - plane.z);
-          Object.assign(plane, {
-            x: x - Math.sin(yaw) * 130,
-            y,
-            z: z - Math.cos(yaw) * 130,
-            speed: 40,
-            flying: true,
-          });
-          plane.point(yaw);
+          bench.fly({ x: x - Math.sin(yaw) * 130, y, z: z - Math.cos(yaw) * 130, yaw, speed: 40 });
           bench.run(0.6, () => ({ lift: 0 }), false);
           now(bench);
         },
@@ -855,10 +848,8 @@ export const SCREENS = [
         set: (bench) => {
           played(bench);
           bench.boardPlane();
-          const [{ target }] = bench.game.rides.plane.balloons.targets,
-            { plane } = bench;
-          Object.assign(plane, { x: target.x - 9, y: target.y - 4, z: target.z - 120, speed: 40, flying: true });
-          plane.point(0.07);
+          const [{ target }] = bench.game.rides.plane.balloons.targets;
+          bench.fly({ x: target.x - 9, y: target.y - 4, z: target.z - 120, yaw: 0.07, speed: 40 });
           bench.run(0.5, () => ({ lift: 0, fire: true }), false);
           now(bench, () => ({ lift: 0, fire: true }));
         },

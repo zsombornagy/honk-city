@@ -179,6 +179,18 @@ Every scene starts with a new game, a fixed clock and fixed chance. It is a new 
 half a minute on the processor, and most of that is learning the shaders. Ten screens take two minutes that way and not six. If a picture ever looks as if something of the scene before
 it was left, `FRESH=1` in front of the command loads the game for every one.
 
+**Take the whole album on a computer with a real graphics card.** There it needs about four minutes, and on the processor 52. The reason is the painting alone: the city stays loaded, but the processor
+needs about three seconds for each of the 1,388 pictures. On a fresh computer:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run photos
+```
+
+Then commit `docs/photos` and `docs/photos.md` on a branch of their own, because a push to `main` publishes the game. The first time on another computer more files change than usual.
+For a few photos the processor is fast enough: give their names.
+
 Graphics cards still round a little differently each time, so the tool compares each photo with the old one and keeps the old file when nobody could see a difference. **So git
 shows exactly what a change did to the picture.** Look at that list before you commit.
 
@@ -249,6 +261,10 @@ Three things came out of looking for the reason:
 - **Only one browser at a time** draws with the card (`MOST_BROWSERS`).
 
 On a computer of its own none of this is needed.
+
+**A tool that paints should paint only what somebody will see.** `bench.run(seconds, control)` paints once at its end, and `bench.run(seconds, control, false)` does not. In a loop of small steps that
+is the difference between 16 minutes and two: so long `npm run pictures` needed for ten pictures, because it painted every step of a jump. And a measured time only counts when the picture is
+really there: the browser hands the work over and goes on at once, so ask for a pixel (`readPixels`) before you stop the clock.
 
 ## Working and releasing
 

@@ -256,7 +256,6 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 - [x] A big review of all changes since 2.22, not version by version but as a whole. Three mistakes found and mended.
 - [x] Files that had grown too large are one file for each thing now: parts on cars, people, and three systems out of `game.ts`. What both kinds of drivers had twice is there once.
 - [x] The documents compared with the code and corrected. Tests now hold the names and numbers in them.
-- [ ] README: new pictures and a new film, together with the album at the very end.
 - [x] Nothing that a player notices.
 
 ## 2.28.0 · Police with five levels (released)
@@ -315,9 +314,10 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 
 - [x] Faster: one loaded game begins again for every picture. Ten screens take two minutes, and not six and a half.
 - [x] The album of screens is new, and the race of four has its picture again.
-- [~] The album of photos: all new, with goods, rain, fog and ice. Runs now.
-- [ ] The pictures of the README and the film.
-- [ ] Code review, checks, and into `main`.
+- [x] The album of photos: all 1,388 are new, with goods, rain, fog and ice. Looked through by day and by night.
+- [ ] Six of them are framed badly (a tree, a post or a parked car in front) and are taken again from a better place: `bridge_west`, `nature_beach`, `job_child`, `person_2`, `person_3`, `person_4`.
+- [~] The pictures of the README and the film. They run now.
+- [ ] Into `main`, together with the tidying below.
 
 ## The big tidying
 
@@ -327,13 +327,15 @@ First the code:
 - [x] The game in parts: menus, saving, displays, events of the browser, all cars. With tests that were not possible before.
 - [x] Buying in the garage is a rule now, with tests.
 - [x] The other large files: damage and repair of the car, the rings, the end of a race, the input, the lamps, the cockpit, and the robots for playing together. `together.ts` stays as it is, because it only connects.
-- [~] The proof: everything has to be as it was. Unit tests are good; the recording and the robots wait until the photos are done.
-- [~] A review of everything from the last days. Two rounds are done. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet: fixed, with tests, as 2.31.1 "Fair for everybody". A last look comes before the release.
+- [ ] The proof: everything has to be as it was. Unit tests are good. Next come the recording from before and after, and all robots, also with the new checks for 2.31.1.
+- [x] A review of everything from the last days, in two rounds. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet.
+- [~] 2.31.1 "Fair for everybody": those five mistakes. Fixed; two are proved by unit tests, three still have to be seen in a real browser.
+- [ ] A last look at the whole change, and the release.
 
 Then the documents, when the code stays as it is:
 
 - [x] Charts: the whole project, the start, who needs whom, which menu leads where, the way of a change until it is online.
-- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much.
+- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Written, and the tool for it is there; its pictures and the costs are missing.
 - [~] How loading works, in detail: what happens in which order, what waits for what, and where the time goes. Written; the table of times is missing.
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
 - [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.

@@ -78,8 +78,7 @@ const station = (title, number, from, at, fov = 55) => ({
 /** High over the bay, on the way to the city. */
 const inTheAir = (bench, kind) => {
   bench.boardPlane(kind);
-  Object.assign(bench.plane, { x: 330, y: 150, z: 420, speed: 60, flying: true });
-  bench.plane.point(-2.5);
+  bench.fly({ x: 330, y: 150, z: 420, yaw: -2.5, speed: 60 });
   bench.run(1.2, () => ({ lift: 0 }), false);
 };
 export const ISLAND_GROUPS = [

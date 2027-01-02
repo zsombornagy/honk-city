@@ -18,13 +18,13 @@ Each was asked and not answered yet. Until then the game does what is written he
 
 ## The pictures and the big tidying
 
-Two working branches: `album` has the new photos, `tidy` comes from it and has everything else. When the photos are done:
+Two working branches: `album` has the new photos and the game as it was before the tidying. `tidy` has everything, also those photos. What is left:
 
-1. Three photos are framed badly and get another place for the camera: `bridge_west` (a tree in front), `nature_beach` (only grass), `job_child` (a post).
-2. `npm run pictures` and `npm run film`, look at them, and bring `album` into `tidy`.
+1. Six photos are framed badly and get another place for the camera: `bridge_west` (a tree in front), `nature_beach` (only grass), `job_child` and `person_3` (a post), `person_2` and `person_4` (a parked car).
+2. `npm run pictures` and `npm run film`, and look at them.
 3. The proof that the tidied game is the same: `npm run record` on `album`, `npm run record -- compare` on `tidy`, both with the same `RECORDS` folder. Then all robots.
 4. `npm run layers` makes the pictures and the shares for [rendering.md](rendering.md), and [loading.md](loading.md) gets its table of times.
-5. A code review, and a release without anything new for players.
+5. A last code review, and the release of 2.31.1 "Fair for everybody".
 
 ## Split screen, later
 

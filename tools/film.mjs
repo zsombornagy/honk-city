@@ -57,7 +57,7 @@ const SCENES = {
       bench.changeCar('bean');
       bench.setHour(18.6);
       bench.boardPlane();
-      Object.assign(bench.plane, { x: 330, z: 120, y: 75, yaw: -Math.PI / 2, speed: 44, vy: 0, flying: true });
+      bench.fly({ x: 330, y: 75, z: 120, yaw: -Math.PI / 2, speed: 44 });
       bench.run(0.5, () => ({ gas: 0.6 }), false);
     },
     drive: () => ({ gas: 0.6, steer: -0.25 }),
@@ -84,6 +84,14 @@ await page.evaluate(() => {
       bend = Math.atan2(Math.sin(turn), Math.cos(turn));
     return { gas: car.speed < 15 ? 0.8 : 0.1, steer: Math.max(-1, Math.min(1, -bend * 2.2)) };
   };
+});
+
+// Every beginning once without a picture: a mistake in the last scene shows at once, and not after minutes of painting.
+for (const name of names) await page.evaluate(`(${SCENES[name].set})(window.bench)`);
+await page.evaluate(() => {
+  window.bench.again();
+  window.bench.save.stats.pizzas = 1;
+  window.bench.play();
 });
 
 const frames = [];

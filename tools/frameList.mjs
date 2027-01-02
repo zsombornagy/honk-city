@@ -129,14 +129,14 @@ export const MOMENTS = {
     title: 'Low over the city by plane',
     set: (bench) => {
       bench.boardPlane();
-      Object.assign(bench.plane, { x: -300, z: 40, y: 60, yaw: Math.PI / 2, speed: 40, vy: 0, flying: true });
+      bench.fly({ x: -300, y: 60, z: 40, yaw: Math.PI / 2, speed: 40 });
     },
   },
   plane_high: {
     title: 'High over the island by plane',
     set: (bench) => {
       bench.boardPlane();
-      Object.assign(bench.plane, { x: 100, z: 300, y: 220, yaw: Math.PI, speed: 40, vy: 0, flying: true });
+      bench.fly({ x: 100, y: 220, z: 300, yaw: Math.PI, speed: 40 });
     },
   },
   train: {

@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { open } from './browser.mjs';
 
 const { page, errors, close } = await open({ width: 1600, height: 900, sharp: 1, paints: true });
+// Only `shot` paints. Without a graphics card one picture takes seconds, so nothing is painted on the way there: that is the `false` of every `run`.
 const shot = async (path, still = false) => {
   await page.waitForTimeout(120);
   if (!still) await page.evaluate(() => window.bench.draw());
@@ -15,9 +16,11 @@ const clean = () => page.evaluate(() => window.bench.clearToasts());
 
 // A little before the evening: warm light and long shadows.
 await hour(17.2);
-await page.evaluate(() => window.bench.run(4));
-// Others see it as the preview of a link: buttons cannot be pressed there, and a version number is soon wrong.
-const buttons = await page.addStyleTag({ content: '.title .stack, .title .credit { display: none !important; }' });
+await page.evaluate(() => window.bench.run(4, undefined, false));
+// Others see it as the preview of a link: buttons cannot be pressed there, a version number is soon wrong, and nobody asks how long loading took.
+const buttons = await page.addStyleTag({
+  content: '.title .stack, .title .credit, .timings { display: none !important; }',
+});
 await shot('public/cover.jpg');
 await buttons.evaluate((style) => style.remove());
 
@@ -27,7 +30,7 @@ await page.evaluate(() => {
   bench.save.stars = [1, 2, 3];
   bench.play();
   bench.startJob('pizza');
-  window.bench.run(7, window.bench.autopilot);
+  window.bench.run(7, window.bench.autopilot, false);
 });
 await clean();
 await shot('docs/images/pizza.jpg');
@@ -39,12 +42,12 @@ const far = await page.evaluate(() => {
   bench.save.stats.pizzas = 1;
   bench.car.place(244, -100, 0);
   let t = 0;
-  while (!(bench.car.airborne && bench.car.airTime > 0.45) && t++ < 1200) window.bench.run(1 / 60, () => ({ gas: 1 }));
+  while (!(bench.car.airborne && bench.car.airTime > 0.45) && t++ < 1200) bench.run(1 / 60, () => ({ gas: 1 }), false);
   return { y: bench.car.y, v: bench.car.speed };
 });
 await clean();
 await shot('docs/images/jump.jpg');
-await page.evaluate(() => window.bench.run(3, () => ({ gas: 0 })));
+await page.evaluate(() => window.bench.run(3, () => ({ gas: 0 }), false));
 console.log('jump', far, await page.evaluate(() => window.bench.save.stats.bestJump));
 
 await page.evaluate(() => {
@@ -53,7 +56,7 @@ await page.evaluate(() => {
   bench.car.place(bench.layout.taxiStand.x - 30, bench.layout.taxiStand.z, Math.PI / 2);
   bench.save.stats.taxi = 1;
   bench.startJob('taxi');
-  window.bench.run(9, window.bench.autopilot);
+  window.bench.run(9, window.bench.autopilot, false);
 });
 await clean();
 await shot('docs/images/taxi.jpg');
@@ -65,8 +68,8 @@ await page.evaluate(() => {
   bench.changeCar('bean');
   bench.car.place(-40, 72 + 3.4, Math.PI / 2);
   bench.startJob('pizza');
-  window.bench.run(3, () => ({ gas: 0.8 }));
-  window.bench.run(0.35, () => ({ gas: 0.5, steer: 0.3 }));
+  window.bench.run(3, () => ({ gas: 0.8 }), false);
+  window.bench.run(0.35, () => ({ gas: 0.5, steer: 0.3 }), false);
 });
 await clean();
 await shot('docs/images/inside.jpg');
@@ -85,7 +88,7 @@ await page.evaluate(() => {
     c = bench.car;
   p.place(c.x + 2.2, c.z - 9, c.yaw - 0.12);
   p.speed = 17;
-  bench.run(0.05);
+  bench.run(0.05, undefined, false);
   bench.lookFrom(
     [c.x + Math.sin(c.yaw + 0.75) * 6.5, 2.1, c.z + Math.cos(c.yaw + 0.75) * 6.5],
     [(c.x + p.x) / 2, 1, (c.z + p.z) / 2],
@@ -101,7 +104,7 @@ await page.evaluate(() => {
   bench.place(150, 219.4, Math.PI / 2);
   bench.run(2.5, () => ({ gas: 0.8 }), false);
   bench.setHour(20.4);
-  bench.run(0.05);
+  bench.run(0.05, undefined, false);
 });
 await clean();
 await shot('docs/images/night.jpg');
@@ -119,7 +122,7 @@ const onIsland = async (name, road, part, h, car, seconds = 1.2, speed = 14) => 
     [road, part, h, car, seconds, speed],
   );
   // The houses near by are built one by one.
-  for (let i = 0; i < 40; i++) await page.evaluate(() => window.bench.run(0.005));
+  for (let i = 0; i < 40; i++) await page.evaluate(() => window.bench.run(0.005, undefined, false));
   await clean();
   await shot(`docs/images/${name}.jpg`);
 };
@@ -132,7 +135,7 @@ await page.evaluate(() => {
   bench.save.money = 450;
   bench.save.cars = ['bean', 'wagon', 'pickup'];
   bench.openGarage();
-  window.bench.run(0.1);
+  window.bench.run(0.1, undefined, false);
 });
 await page.waitForFunction(() => [...document.querySelectorAll('.card img')].every((i) => i.src));
 await shot('docs/images/garage.jpg');

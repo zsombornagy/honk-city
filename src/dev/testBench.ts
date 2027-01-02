@@ -121,6 +121,11 @@ export class TestBench {
   get plane() {
     return this.game.rides!.plane.plane.pose;
   }
+  /** Puts the plane into the air, level and already fast. Its direction cannot be set as a number from outside: it follows from where the nose points. */
+  fly({ x, y, z, yaw = 0, speed }: { x: number; y: number; z: number; yaw?: number; speed: number }) {
+    Object.assign(this.plane, { x, y, z, speed, flying: true });
+    this.plane.point(yaw);
+  }
   /** How far the plane leans in the picture. */
   get planeLean() {
     return this.game.rides!.plane.plane.root.rotation.z;
