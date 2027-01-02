@@ -432,7 +432,9 @@ describe('people and somebody who drives like mad', () => {
   const souls = (people: People) => (people as unknown as { list: Soul[] }).list;
   const between = (a: Soul, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
   it('run over to whoever fell, wait until they are there, and talk about it', () => {
-    const people = makePeople(),
+    // Between the two there is a kerb, as soon as it is known where they are.
+    let kerb = (_x: number, _z: number) => 0;
+    const people = new People(layout, 60, { height: (x, z) => kerb(x, z) }, (x, z, r, y) => obstacles.hit(x, z, r, y)),
       /** Somebody who walks, and a second one a few metres away who is not in the way of the car. */
       look = () => {
         const free = souls(people).filter((p) => p.state === 'walk' && !p.seat && !p.friend);
@@ -454,8 +456,10 @@ describe('people and somebody who drives like mad', () => {
       car = { ...nobody, x: a.x - ux * 1.2, z: a.z - uz * 1.2, vx: ux * 9, vz: uz * 9, r: 1.3 };
     let least = 99,
       lay = 0,
+      deep = 0,
       talks = false,
       helped = false;
+    kerb = (x, z) => ((x - b.x) * ux + (z - b.z) * uz > d / 2 ? 0.14 : 0);
     people.update(DT, 0, { ...car, vx: 0, vz: 0 });
     for (let t = 0; t < 14; t += DT) {
       people.update(DT, t, t < 0.05 ? car : { ...car, x: car.x + 14, z: car.z + 14, vx: 0, vz: 0 });
@@ -463,6 +467,8 @@ describe('people and somebody who drives like mad', () => {
         if (p.state === 'flat') lay += DT;
         if (!p.helper) continue;
         helped = true;
+        const { x, z, floor } = p.helper as Soul & { floor: number };
+        deep = Math.max(deep, kerb(x, z) - floor);
         least = Math.min(least, between(p, p.helper));
         // Nobody stands up before the hand is there.
         if (p.state === 'flat' && p.time > 0.75) expect(between(p, p.helper)).toBeLessThan(1.5);
@@ -470,6 +476,8 @@ describe('people and somebody who drives like mad', () => {
       talks ||= helped && souls(people).some((p) => p.rest?.does === 'talk' && !p.helps);
     }
     expect([helped, talks]).toEqual([true, true]);
+    // Up the kerb with the step, and not through it
+    expect(deep).toBeLessThan(0.03);
     expect(least).toBeLessThan(1.3);
     expect(lay).toBeLessThan(9);
     // Afterwards everybody goes their own way again.

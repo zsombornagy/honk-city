@@ -311,7 +311,7 @@ export class People {
     if (d > 0.5 || p.free < 1) {
       yaw = this.feet.stepTo(p, at.x, at.z, d > 0.5 ? 2.6 : p.pace, dt);
       hurry = d > 0.5 ? 1.6 : 1;
-      p.floor = damp(p.floor, d > 1.2 ? this.feet.floorAt(p) : at.y, 14, dt);
+      this.feet.stand(p, d > 1.2 ? this.feet.floorAt(p) : at.y, dt);
     } else {
       const x = damp(p.x, at.x, 8, dt),
         z = damp(p.z, at.z, 8, dt);
@@ -320,7 +320,7 @@ export class People {
         p.x = x;
         p.z = z;
       }
-      p.floor = damp(p.floor, at.y, 14, dt);
+      this.feet.stand(p, at.y, dt);
     }
     const w = time * p.pace * 6 * hurry + p.phase;
     r.set(0.06 + Math.sin(w * 2) * 0.05, r.y + wrapAngle(yaw - r.y) * Math.min(1, dt * 6), Math.sin(w) * 0.17, 'XYZ');

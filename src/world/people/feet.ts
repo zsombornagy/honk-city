@@ -1,4 +1,4 @@
-import { clamp } from '../../core/math';
+import { clamp, damp } from '../../core/math';
 import type { Contact, MovingBody } from '../motion';
 import { slabAt } from '../walks';
 import type { Walker } from './walker';
@@ -19,6 +19,10 @@ export class Feet {
   ) {}
   floorAt(p: Walker) {
     return Math.max(this.ground.height(p.x, p.z, p.floor + 1), slabAt(p.x, p.z) ?? -Infinity);
+  }
+  /** Down from a kerb one comes softly. Up it goes at once, or the feet would be in it for a moment. */
+  stand(p: Walker, y: number, dt: number) {
+    p.floor = Math.max(y, damp(p.floor, y, 14, dt));
   }
   /** The car that is less than an arm's length from this place, and the way out of there. */
   carAt(x: number, z: number, floor: number): Contact | undefined {

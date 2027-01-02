@@ -1,4 +1,4 @@
-import { damp, wrapAngle } from '../../core/math';
+import { wrapAngle } from '../../core/math';
 import type { Point } from '../plan';
 import type { Feet } from './feet';
 import { squash, type Walker } from './walker';
@@ -103,7 +103,7 @@ export class Kindness {
       p.x += wall.nx * wall.depth;
       p.z += wall.nz * wall.depth;
     }
-    p.floor = damp(p.floor, this.feet.floorAt(p), 14, dt);
+    this.feet.stand(p, this.feet.floorAt(p), dt);
     this.turn(p, yaw, dt);
   }
   private turn(p: Walker, yaw: number, dt: number) {
