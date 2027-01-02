@@ -1,4 +1,6 @@
 import type { HornId } from '../audio/sound';
+import type { CarSpec } from '../vehicles/catalog';
+import type { Save } from './save';
 
 /** Paint is free. */
 export const PAINTS = [
@@ -23,3 +25,24 @@ export const HORNS: { id: HornId; name: string; price: number }[] = [
   { id: 'truck', name: '🚛 Truck', price: 40 },
   { id: 'trumpet', name: '🎺 Trumpet', price: 60 },
 ];
+
+/** What happened to somebody who wanted a thing: it was paid, it was theirs already, or it costs too much. */
+export type Deal = 'bought' | 'own' | undefined;
+function get<T>(save: Save, mine: T[], thing: T, price: number): Deal {
+  if (mine.includes(thing)) return 'own';
+  if (save.money < price) return undefined;
+  save.money -= price;
+  mine.push(thing);
+  return 'bought';
+}
+/** Drives this car from now on, and buys it before if that is needed and possible. */
+export function takeCar(save: Save, { id, price }: Pick<CarSpec, 'id' | 'price'>): Deal {
+  const deal = get(save, save.cars, id, price);
+  if (deal) save.car = id;
+  return deal;
+}
+export function takeHorn(save: Save, { id, price }: (typeof HORNS)[number]): Deal {
+  const deal = get(save, save.horns, id, price);
+  if (deal) save.horn = id;
+  return deal;
+}

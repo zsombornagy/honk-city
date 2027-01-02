@@ -49,12 +49,11 @@ Small things that look wrong: the purse and the job text overlap by a few pixels
 
 | Idea | When |
 |---|---|
-| Move buying and choosing in the garage from `src/ui/screens.ts` into the rules, with tests: exactly enough money, one coin too few, the same horn twice | With the next change to the shop |
 | Keep `src/rules/save.ts` pure, and put `localStorage` and the event between tabs into a small adapter | When saves go anywhere else than the browser |
 | A test that holds the place of every island star by its number. The stars of the city are already in `golden.test.ts` | Before the next stars |
 | Play whole rounds of every job at many levels in a unit test, and a clear error when a job wants more places than there are | With the next job |
 | Teach `architecture.test.ts` to see dynamic imports, imports without names, and graphics that arrive through another file | When one slips through |
-| Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Game.mayRest`, `ScreenHost.changed()`, `Moving.land()` | When working on that code anyway |
+| Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Menus.mayRest`, `ScreenHost.changed()`, `Moving.land()` | When working on that code anyway |
 | Run the checks for pull requests as well, and decide on a licence for code and pictures | Before the source becomes public. Look through the whole history for private things first |
 | A smooth edge where a dirt road meets steep ground: on the Summit Track the snow cuts into it in the shape of its triangles | When working on `roadMeshes.ts` or `terrain.ts` |
 | A short test in a real browser on GitHub: title, drive, pause, repair, reload | When it is clear that the graphics work there reliably |

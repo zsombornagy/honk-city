@@ -63,7 +63,7 @@ place it leaves out goals that are `onlyInHonkCity`.
 ## The garage
 
 A car or horn is bought once and stays. Paint is free. Prices of cars are in the catalog (`price`), those of horns in
-`src/rules/shop.ts`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Game.garageClosed` says why the
+`src/rules/shop.ts`, and so is buying itself: `takeCar` and `takeHorn`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Menus.garageClosed` says why the
 second one is shut during a job, a chase or a rescue; otherwise it would be a way out of a chase.
 
 25 cars cost from nothing to 2200 coins, and one job pays 10 to 60. So there is always one that is nearly affordable, and one
@@ -221,6 +221,15 @@ At each of the six stations a crane loads what this place has, and unloads what 
 | 🌵 Cactuses | Cactus Halt | Honk Bridge | |
 | 🧊 Lake ice | Lake Splosh | Tootopolis | It melts by the second, and is gone after seven minutes |
 | 🥬 Cabbages | Cabbage Corner | Old Crumbleton | |
+
+```mermaid
+stateDiagram-v2
+  [*] --> beside: waits at the crane
+  beside --> waggon: the train stops here<br>3 seconds on the hook
+  waggon --> waggon: eggs break, ice melts
+  waggon --> there: three stations further<br>15 coins, or less
+  there --> beside: nobody looks any more
+```
 
 - **Always three stations further.** So the three places on the waggon are always enough, and nobody has to choose what to leave behind.
 - **15 coins** for a load that arrives as it should. Broken eggs and melted ice bring less, but never less than a third of it. 12 loads are a goal.

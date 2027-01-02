@@ -53,6 +53,11 @@ describe.each(DOCS)('%s', (doc) => {
       name === 'dist/';
     expect(names.filter((name) => !known(name))).toEqual([]);
   });
+  it('only draws files in its charts that exist', () => {
+    const charts = [...text.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n'),
+      names = [...charts.matchAll(/[\w/]+\.(?:ts|mjs|html)\b/g)].map((m) => m[0]);
+    expect(names.filter((name) => ![...FOLDERS, 'index.html'].some((f) => `/${f}`.endsWith(`/${name}`)))).toEqual([]);
+  });
   it('only mentions folders of the code that exist', () => {
     const names = [...text.matchAll(/`(src\/[\w/]+)`/g)].map((m) => m[1]);
     expect(names.filter((name) => !existsSync(join(ROOT, name)))).toEqual([]);

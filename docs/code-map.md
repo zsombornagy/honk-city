@@ -501,20 +501,26 @@ What the player reads and presses.
 |---|---|
 | `buttonSetup.ts` | Shows and changes the keys, or the buttons of a controller |
 | `dom.ts` | Makes elements of the page in one line |
+| `garageScreen.ts` | Cars, paint and horns |
 | `gameScreens.ts` | The list of all games, and one screen for each: who plays, how, and start |
 | `frameRate.ts` | The box with the frame rate and the graphics card |
+| `host.ts` | What the menus need from the game: one interface, and the rows that they show |
 | `hud.ts` | Everything on the screen while driving |
+| `listScreens.ts` | Lists: things to do, goals, surprises, planes, and how long a police chase shall be |
 | `loading.ts` | The loading screen, and what it says when something fails |
 | `loadingTimes.ts` | The small table with the times of loading, in the corner of the loading screen and of the first screen |
-| `mapScreen.ts` | The big map with names |
-| `page.ts` | A screen with a heading and a way back |
+| `mainScreens.ts` | The first screen, the pause, and what is new |
+| `mapScreen.ts` | The picture of the big map with names |
+| `menu.ts` | One screen at a time, and the way through it without a mouse |
+| `page.ts` | What screens are made of: a panel, a heading with a way back, a question with answers, a line of a list |
 | `rows.ts` | Which button is above or below another one |
-| `screens.ts` | All menus, and moving through them without a mouse |
+| `screens.ts` | All menus: which button leads where |
 | `settingsScreens.ts` | The screens *Settings* and *Controls* |
 | `style.css` | How it all looks, also on phones |
 | `togetherScreens.ts` | The room: who is there, and its number |
 | `tuningScreens.ts` | The tuning shop: all shelves, and one part with its bars |
 | `touchControls.ts` | Buttons for phones and tablets |
+| `travelScreens.ts` | The map with its places and its pin, and the list of all maps |
 | `wheelSetup.ts` | Learns a wheel, as a whole or one control at a time |
 | `mapPins.ts` | Pins on the small map, and how they make room for each other |
 | `worldMap.ts` | Paints the map that both maps use |
@@ -526,16 +532,21 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | File | What for |
 |---|---|
 | `bowling.ts` | Counts pins |
+| `browserEvents.ts` | What the browser tells on its own: windows, tabs, controllers that come and go |
 | `cameraRig.ts` | All views, looking around, and the mirror |
 | `context.ts` | What every system may use |
+| `dashboard.ts` | What the displays show of the car and the purse, and the hint for somebody in neutral |
 | `explorer.ts` | Finds places on the island |
 | `game.ts` | Creates and connects the parts, and decides their order |
 | `inputSetup.ts` | Which screen teaches the wheel, the controller or the keys, and what happens with the answers |
 | `jobDirector.ts` | Runs jobs in the street |
+| `keeper.ts` | Writes the progress into the browser, and notices another tab, a file, or a browser that keeps nothing |
 | `leash.ts` | How far the camera is behind the car, when houses are in the way |
 | `loop.ts` | Calls the game for each frame, or lets it rest |
+| `menus.ts` | Is somebody driving, or which menu is open? And so whether the world moves and is heard |
 | `moving.ts` | Puts the player somewhere else, or into something else, while the screen is dark: rescue, map, train, start of a game |
 | `navigator.ts` | The way to the next stop: on the maps, and as arrows on the road |
+| `neighbours.ts` | All cars of the world in one place, for everybody who asks: who is reckless, who gets paint, who stands in the way |
 | `nightLights.ts` | Every lamp that shines at night |
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
 | `passengers.ts` | People who get in and out |

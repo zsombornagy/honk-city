@@ -618,3 +618,14 @@ The train has an open waggon with three places, and each of the six stations has
 Also instead of a job with a list to choose from: then the train would stand at a menu.
 **The third coach had to go** for it. A longer train would be longer than its platforms.
 **Costs.** On the first two stops only something is loaded, and the first coins for goods come at the third.
+
+## 71. Menus are functions, and one class knows which one is open
+
+`screens.ts` had grown to 1,270 lines and `game.ts` to 1,130. We do not split files only because they are long ([future-plans.md](future-plans.md)). These two were split because each did several
+things, and because one of them could not be tested: to ask "does a question of another player lead back to the map?" one needed the whole game in a browser.
+
+Now a screen is a function that gets what it shows and returns an element. `Screens` says which button leads where, `Menu` how one moves through any screen, and `Menus` in `src/game` whether
+somebody drives at all. Saving, the displays, the events of the browser and the list of all cars are parts of their own as well.
+**Proof.** The recording of about 5,000 moments of the game is the same before and after, with every menu in it ([testing.md](testing.md#recordings-proof-for-a-refactor)), and so is the album of screens.
+**Instead of** a framework for user interfaces: a menu is drawn once and then waits. There is nothing to keep up to date, apart from the room, which simply draws itself again.
+**Costs.** Somebody who looks for a button reads two files: what it says is in the function, and where it leads in `screens.ts`.

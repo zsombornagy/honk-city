@@ -1,4 +1,4 @@
-import { HORNS, PAINTS } from '../rules/shop';
+import { HORNS, PAINTS, takeCar, takeHorn } from '../rules/shop';
 import { CAR_SPECS } from '../vehicles/catalog';
 import { topSpeed } from '../vehicles/topSpeed';
 import { button, coins, h } from './dom';
@@ -16,11 +16,6 @@ export function garageScreen(host: ScreenHost, { out, tuning, again }: GarageWay
   const s = host.save;
   const paint = s.colors[s.car] ?? CAR_SPECS.find((c) => c.id === s.car)?.defaultPaint;
   const tooDear = (own: boolean, price: number) => String(!own && s.money < price);
-  const buy = (price: number, f: () => void) => {
-    s.money -= price;
-    host.coin();
-    f();
-  };
   return panel(
     heading(['Greasy Garage · ', coins(s.money)], button('Drive out', out, 'main')),
     h('h3', {}, 'Cars'),
@@ -39,17 +34,9 @@ export function garageScreen(host: ScreenHost, { out, tuning, again }: GarageWay
             // It can still be looked at: with a wheel or a controller one would otherwise never get to it.
             'aria-disabled': tooDear(own, c.price),
             onclick: again(() => {
-              if (!own && s.money < c.price) return;
-              const take = () => {
-                s.car = c.id;
-                host.changeCar();
-              };
-              if (own) take();
-              else
-                buy(c.price, () => {
-                  s.cars.push(c.id);
-                  take();
-                });
+              const deal = takeCar(s, c);
+              if (deal === 'bought') host.coin();
+              if (deal) host.changeCar();
             }),
           },
           picture,
@@ -101,10 +88,9 @@ export function garageScreen(host: ScreenHost, { out, tuning, again }: GarageWay
             class: `btn ${s.horn === o.id ? 'on' : ''}`,
             'aria-disabled': tooDear(own, o.price),
             onclick: again(() => {
-              if (!own && s.money < o.price) return;
-              if (!own) buy(o.price, () => s.horns.push(o.id));
-              s.horn = o.id;
-              host.honk(o.id);
+              const deal = takeHorn(s, o);
+              if (deal === 'bought') host.coin();
+              if (deal) host.honk(o.id);
             }),
           },
           own ? o.name : `${o.name} · `,

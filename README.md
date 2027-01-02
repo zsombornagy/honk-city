@@ -29,6 +29,21 @@ keyboard, a game controller and a touch screen too.
 
 Three.js draws it, TypeScript and Vite build it. There is no game engine and no physics library.
 
+```mermaid
+flowchart LR
+  PLAN["the plan<br>a map of letters, lists of numbers,<br>or a real village"] --> WORLD["the world<br>roads, houses, traffic, people"]
+  INPUT["wheel, keys,<br>controller, touch"] --> CAR["physics<br>120 steps a second"]
+  WORLD <--> CAR
+  CAR --> RULES["rules<br>jobs, goals, police, games"]
+  WORLD --> RULES
+  RULES --> SHOWN["picture, sound, menus"]
+  OTHERS["other players"] <-- WebRTC --> WORLD
+  ROBOTS["robots that test it"] -.-> INPUT
+  ROBOTS -.->|look at| SHOWN
+```
+
+[More charts](docs/architecture.md): the layers, the systems, the way through a frame.
+
 ## Building with AI
 
 I decided what the game should be, played it, and said what was wrong with it. Claude Code wrote the code, the tests and the documents.
@@ -38,7 +53,7 @@ What made that work for more than a small demo was not one good prompt, but the 
 job, car or building is one file and one line in a list. Every larger decision is [written down](docs/decisions.md) with what else was possible and what it costs,
 because an AI that starts a new session remembers nothing of the last one.
 
-**Nets against regressions.** More than 1,600 unit tests run in seconds. Before the big refactor, a tool recorded about 5,000 moments of the game: positions, money, sounds,
+**Nets against regressions.** More than 1,800 unit tests run in seconds. Before the big refactor, a tool recorded about 5,000 moments of the game: positions, money, sounds,
 pictures. Afterwards it played them again and compared. It found distances on the screen that were a quarter of a second old, which no unit test had looked at. Every release gets a
 code review first, and a bug is only fixed when a test was seen failing because of it.
 
