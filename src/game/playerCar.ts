@@ -821,6 +821,8 @@ export class PlayerCar {
     );
   }
   /** Puts the model where the physics is. */
+  /** How hard it rains on the car. */
+  rainOn = 0;
   pose(dt: number, sitting: boolean) {
     if (this.ride) {
       this.ride.show(this.physics, this.stepTime, dt);

@@ -494,7 +494,7 @@ export class JobDirector {
     if (record) progress.times[course.id] = time;
     const next =
       medal < 3 &&
-      `${medal ? 'The next medal is' : 'Bronze is'} under ${clockText(medalTime(course, job.feelsLike, (medal + 1) as Medal))}`;
+      `${medal ? 'The next medal is' : 'Bronze is'} under ${clockText(medalTime(course, job.length, (medal + 1) as Medal) + job.extra)}`;
     hud.toast(
       `${MEDAL_ICONS[medal] || '🏁'} ${clockText(time)}${record && best ? ' Your best time!' : ''}`,
       next || 'Gold!',
@@ -568,7 +568,7 @@ export class JobDirector {
       return;
     }
     hud.showJob(title, this.stopText(stop), {
-      time: job.left / job.limit,
+      time: job.left / (job.limit + job.extra),
       care: job.care,
       icon: job.fragile ? definition.fragile!.icon : undefined,
     });
@@ -579,8 +579,8 @@ export class JobDirector {
         next = slideMedal(course, got) + 1;
       return `${Math.round(got / 10) * 10} points${next > 3 ? ` · ${MEDAL_ICONS[3]}` : ` · ${MEDAL_ICONS[next]} for ${course.points[3 - next]}`}`;
     }
-    const medal = medalFor(course, job.length, job.time);
-    return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.feelsLike, medal))}` : 'keep going!'}`;
+    const medal = medalFor(course, job.length, job.time - job.extra);
+    return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.length, medal) + job.extra)}` : 'keep going!'}`;
   }
   private stopText({ task, spot }: Stop) {
     if (task === 'hose' && this.spraying) return 'Hold still, the water is on!';

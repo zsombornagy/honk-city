@@ -30,8 +30,8 @@ export class Job {
   index = 0;
   time = 0;
   limit = 1;
-  /** So much longer everything takes in this weather, as a factor from 1 on. The worst of it counts, until the next stop. */
-  slower = 1;
+  /** Seconds that slippery roads have cost. They are given back: for the clock, and for the medals. */
+  extra = 0;
   /** 1 is untouched, 0 is pizza soup or a very dizzy passenger. */
   care = 1;
   earned = 0;
@@ -60,24 +60,22 @@ export class Job {
     this.startClock();
   }
 
-  /** Metres for the clock: in bad weather each of them counts for more. */
-  get feelsLike() {
-    return this.length * this.slower;
-  }
-  /** The weather on the road now. When it gets worse, there is more time at once. */
-  mind(slower: number) {
-    if (slower <= this.slower + 0.01) return;
-    this.limit = Math.round((this.limit * slower) / this.slower);
-    this.slower = slower;
+  /** So long on a road on which everything takes `slower` times as long as on a dry one. */
+  mind(slower: number, dt: number) {
+    this.extra += dt * (1 - 1 / slower);
   }
   get stop() {
     return this.stops[this.index];
   }
   get left() {
-    return Math.max(0, this.limit - this.time);
+    return Math.max(0, this.limit + this.extra - this.time);
   }
   get done() {
     return this.index >= this.stops.length;
+  }
+  /** How bad the roads were: 0 for dry ones, and nearly 1 for nothing but ice. */
+  private get hardship() {
+    return this.extra ? (2 * this.extra) / Math.max(1, this.time) : 0;
   }
   /** True while something on board minds every bump. */
   get fragile() {
@@ -144,11 +142,9 @@ export class Job {
     return sum;
   }
   private startClock() {
-    this.time = 0;
+    this.time = this.extra = 0;
     if (this.definition.timeLimit) this.limit = this.definition.timeLimit(this);
     else if (this.stop) this.limit = Math.round(pathLength(route(this.from, this.stop.spot)) / STOP_SPEED + STOP_SPARE);
-    // For the next stop the weather is asked again.
-    if (!this.definition.timeLimit) this.slower = 1;
   }
 
   update(dt: number) {
@@ -163,7 +159,7 @@ export class Job {
   arrive(): Arrival {
     const { definition, stop, care } = this,
       inTime = this.left > 0,
-      timeLeft = this.left / this.limit;
+      timeLeft = this.left / (this.limit + this.extra);
     const careful = definition.fragile ? care > 0.95 : true;
     const distance = pathLength(route(this.from, stop.spot)),
       last = this.index === this.stops.length - 1;
@@ -177,7 +173,7 @@ export class Job {
       distance,
       last,
       // Whoever comes through rain and ice has earned more.
-      tip: () => Math.round(((inTime ? 3 + timeLeft * 9 : 0) + (careful ? 5 : care * 3)) * (1 + (this.slower - 1) * 2)),
+      tip: () => Math.round(((inTime ? 3 + timeLeft * 9 : 0) + (careful ? 5 : care * 3)) * (1 + this.hardship)),
       comment: (lines) => pick(care < 0.5 ? lines.shaken : inTime ? lines.good : lines.late, this.rng),
       say: (lines) => pick(lines, this.rng),
     };

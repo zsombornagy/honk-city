@@ -582,3 +582,14 @@ Points for drifting grow for everybody to see, and they are lost if the car touc
 **Medals are for points and not for seconds,** on courses of their own. A robot that pulls once in each bend gets bronze, and one that dances gets gold; a test holds both.
 **Few coins outside of a course.** One can drift everywhere and all day long, and it must not be the best way to get rich.
 **Instead of** points for being fast through a bend. That is what races are for.
+
+## 67. Nobody chooses the weather
+
+Rain, fog and ice come and go by themselves, with a pattern, and the sun shines most of the time.
+**Why.** Weather in a menu is a switch that one tries once. Weather that comes is something that happens to everybody, and with others there is no question whose choice counts.
+**How.** The whole weather is worked out from one number, the day, and the hour. So nothing has to be sent but that number, every computer sees the same rain, and a test can look at 400 days in a moment.
+**A job gives back the time that the road has cost,** second by second. First it was one factor for the whole job. But only a part of a mountain road is frozen, and with a factor for the worst moment a gold medal would have been a present. A robot drives the same bends dry, wet
+and frozen, and the numbers come from there: on ice it needs nearly twice as long, and not 1.4 times, as first guessed.
+**More tip,** because whoever goes out in such weather has earned it. The prizes of races stay the same.
+**Stop the clock, and the sun stays.** It was first planned that the weather stands still with it. But then somebody who stops it in the rain would have rain for ever, and no way out of it that one could find.
+**Costs.** Wet ground is one more question for every dot of the picture, also when the sun shines.

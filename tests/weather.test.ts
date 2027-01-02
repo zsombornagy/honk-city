@@ -4,10 +4,11 @@ import { passTime } from '../src/core/clock';
 import { makeRng } from '../src/core/math';
 import { FINE, iceAt, slowerBy, type Weather, weatherAt, weatherIcon } from '../src/core/weather';
 import { WeatherSystem } from '../src/game/weatherSystem';
-import { JOBS, Job } from '../src/rules/jobs';
+import { JOBS, Job, medalTime } from '../src/rules/jobs';
 import { CarPhysics, steerFor } from '../src/vehicles/carPhysics';
 import { type CarSpec, carSpec } from '../src/vehicles/catalog';
 import { tuned } from '../src/vehicles/tuning';
+import { wiperAt } from '../src/vehicles/wetGlass';
 import { makeGround, makeLayout, NETWORK, TUNNEL_HEIGHT } from '../src/world/plan';
 
 const DAYS = 400,
@@ -129,7 +130,7 @@ describe('a slippery road', () => {
     expect(worse('rough', 0, 1)).toBeLessThan(0.85);
     expect(worse('hard', 0, 1)).toBeGreaterThan(1.1);
   });
-  it('gives jobs as much more time as a careful driver needs', () => {
+  it('takes a careful driver so much longer as the clock gives back', () => {
     /** Ten corners with straight pieces between them, as fast as the tyres allow. */
     const lap = (wet: number, ice: number) => {
       const spec = carSpec('bean'),
@@ -202,7 +203,7 @@ describe('what the player notices', () => {
       minded: number[] = [],
       system = new WeatherSystem(
         { ground, hud: { toast: (text: string) => said.push(text) } } as never,
-        { physics: { x: 0, y: 0, z: 0 } } as never,
+        { physics: { x: 0, y: 0, z: 0, speed: 0 } } as never,
         { current: { mind: (v: number) => minded.push(v) } } as never,
       );
     return { said, ground, minded, system };
@@ -212,7 +213,7 @@ describe('what the player notices', () => {
     for (const rain of [0, 0.6, 1, 0.7, 0.3, 0.9, 0, 0.8]) {
       system.forced = { ...FINE, rain };
       system.read({ hour: 9, day: 0, passes: true });
-      system.update();
+      system.update(0.1);
     }
     expect(said).toEqual(['🌧️ Rain!', '🌧️ Rain!']);
   });
@@ -225,22 +226,41 @@ describe('what the player notices', () => {
     system.read({ day, hour, passes: false });
     expect(ground.weather.now).toBe(FINE);
   });
-  it('is more time for a job when the weather gets bad, and more tip', () => {
+  it('gives a job the time back that a slippery road has cost, and more tip', () => {
     const layout = makeLayout(),
       pizza = JOBS.find((j) => j.id === 'pizza')!,
-      make = () => new Job(pizza, { layout, from: { x: 0, z: 0 }, rng: makeRng(3) }),
-      [dry, wet] = [make(), make()];
-    wet.mind(slowerBy(0, 1));
-    // It does not get worse by getting better.
-    wet.mind(1);
-    expect(wet.limit / dry.limit).toBeCloseTo(1.4, 1);
-    for (const job of [dry, wet]) job.time = 5;
-    expect(wet.arrive().tip).toBeGreaterThan(dry.arrive().tip * 1.4);
+      /** Ten seconds on such a road. */
+      drive = (definition: (typeof JOBS)[number], ice: number) => {
+        const job = new Job(definition, { layout, from: { x: 0, z: 0 }, rng: makeRng(3) });
+        for (let t = 0; t < 10; t += 0.1) {
+          job.update(0.1);
+          job.mind(slowerBy(0, ice), 0.1);
+        }
+        return job;
+      },
+      [dry, icy] = [0, 1].map((ice) => drive(pizza, ice));
+    expect(dry.extra).toBe(0);
+    expect(icy.left - dry.left).toBeCloseTo(10 * (1 - 1 / slowerBy(0, 1)), 1);
+    expect(icy.arrive().tip).toBeGreaterThan(dry.arrive().tip * 1.4);
+    // For the next house it begins again.
+    expect(icy.extra).toBe(0);
+    // Medals: nobody is too late because of the ice.
     const course = JOBS.find((j) => j.course && !j.course.points)!,
-      [fast, slow] = [0, 1].map(() => new Job(course, { layout, from: { x: 0, z: 0 } }));
-    slow.mind(slowerBy(1, 0));
-    expect(slow.limit).toBeGreaterThan(fast.limit * 1.1);
-    expect(slow.feelsLike).toBeCloseTo(fast.length * slowerBy(1, 0), 3);
+      medal = (ice: number) => {
+        const job = drive(course, 0),
+          gold = medalTime(course.course!, job.length, 3);
+        job.index = job.stops.length - 1;
+        job.time = gold + 5;
+        job.extra = ice * 20;
+        job.arrive();
+        return job.medal;
+      };
+    expect([medal(0), medal(1)]).toEqual([2, 3]);
+  });
+  it('moves the wipers once there and back, and softly at both ends', () => {
+    expect([wiperAt(0), wiperAt(1)].map((v) => Math.round(v * 100))).toEqual([7, 7]);
+    expect(wiperAt(0.5)).toBeGreaterThan(1.6);
+    expect(wiperAt(0.02) - wiperAt(0)).toBeLessThan((wiperAt(0.27) - wiperAt(0.25)) / 4);
   });
   it('sounds like rain: never silent, never too loud, and without a click where it begins again', () => {
     const rate = 24000,

@@ -192,6 +192,23 @@ Whoever slides gets points (`src/rules/drift.ts`), shown while they grow.
 **Courses for drifting** (`SLIDES`) are races where nobody looks at the clock: the medals are for points (`points` in `courses.ts`). A slide only counts there while the car comes nearer to the next gate (`DriftSystem`): no points, no multiplier and no time for the chain. Otherwise turning around in one place would
 be the easiest way to gold. Bronze is for one pull at the handbrake in each bend, and gold for whoever swings from side to side on the way as well. A robot in `tests/drift.test.ts` holds that.
 
+## Weather
+
+Nobody chooses it. It follows from the day and the hour (`src/core/weather.ts`), and `day` in the save counts the days.
+
+| | How often | When | On the road |
+|---|---|---|---|
+| Sun | Most of the time, and the whole first day | | As ever |
+| Rain | Nearly every second day, for 2 to 4 minutes | Between 9 and 20 o'clock. Clouds gather before it, and the road dries slowly after it. Often there is a rainbow | 76% of the hold, and 88% on grass |
+| Fog | One morning in three | From 4 to 9 o'clock, in the valleys and by the sea. Above about 100 m one looks down on it | As ever, but one sees only 100 to 200 m |
+| Ice | One night in four, and in the mountains more than every second one | From midnight until the sun has melted it, at about 8 o'clock | 42% of the hold |
+
+- **Tunnels are dry,** and meadows do not freeze.
+- **Tyres** are good or bad at it: racing tyres in the rain, monster tyres and bath soap on ice.
+- **Everybody slows down:** traffic, police, and the drivers of the computer (`careful`).
+- **A job gets its time back.** On a slippery road the clock gives back what a careful driver loses there (`slowerBy`, `Job.mind`): a sixth of the time in the rain, and nearly half of it on ice. So no medal is out of reach. And people give a bigger tip.
+- **Who stops the clock** in the settings has sunshine for good.
+
 ## Near misses
 
 Whoever passes another car very closely and very fast gets coins (`src/rules/nearMiss.ts`). It is decided when the other car is completely behind, by the closest moment.

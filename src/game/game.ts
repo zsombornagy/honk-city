@@ -906,7 +906,7 @@ export class Game implements GameContext {
       this.nearMisses.update(dt);
     }
     this.drifting.update(dt);
-    this.weather.update();
+    this.weather.update(dt);
     this.stars.update();
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);

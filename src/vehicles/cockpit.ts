@@ -6,6 +6,7 @@ import { patch } from '../graphics/shaders';
 import type { CarSpec, Seat } from './catalog';
 import { crackWeb } from './cracks';
 import { pebble } from './loft';
+import { WetGlass } from './wetGlass';
 
 const SOFT = 0x23252b,
   LIGHT = 0x3a3d45,
@@ -28,6 +29,8 @@ export interface CockpitState {
   time: number;
   /** 0 is new, 1 is broken. */
   damage: number;
+  /** Drops on the windscreen, 0 to 1. */
+  rain?: number;
 }
 
 /** The mirror hangs so far on the way from the eye to the windscreen. */
@@ -67,6 +70,7 @@ export class Cockpit {
   private drawn = '';
   /** Cracks in the windscreen: a few after a crash, many when the car is broken. */
   private crack: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private wet: WetGlass;
   private arm = new THREE.Group();
   private visor = new THREE.Group();
   /** Jumps out of the steering wheel when the car breaks, and gets limp after a moment. */
@@ -295,6 +299,7 @@ export class Cockpit {
     this.crack.position.set(0, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
     this.crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);
     this.crack.visible = false;
+    this.wet = new WetGlass(seat);
     this.airbag = new THREE.Mesh(
       pebble(0.34, 0.3, 0.2, 2.4),
       new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 }),
@@ -319,6 +324,7 @@ export class Cockpit {
     column.add(this.airbag);
     this.group.add(
       this.crack,
+      this.wet.group,
       soft.mesh(matt, false)!,
       metal.mesh(shiny, false)!,
       new THREE.Mesh(painted.geometry()!, paint),
@@ -351,6 +357,7 @@ export class Cockpit {
     this.arm.rotation.z = -this.droop * 0.42 + this.swing * this.droop * 0.35;
     this.arm.rotation.x = this.droop * 0.12;
     this.visor.rotation.x = -this.droop * 1.25 + this.swing * this.droop * 0.3;
+    this.wet.update(s.rain ?? 0, s.time, dt);
     this.crack.visible = s.damage > 0.22;
     this.crack.material.map = cracks(broken ? 3 : s.damage > 0.5 ? 2 : 1);
     this.inflate(broken, dt);

@@ -29,6 +29,7 @@ Small things that everybody may use. No graphics, no browser.
 | `signal.ts` | Tells several listeners that something happened |
 | `text.ts` | Race times as text, 1:05, and distances whose unit stays on the same line |
 | `timings.ts` | Where the time goes while loading: the names of the steps and how long they took |
+| `weather.ts` | What the weather is on which day at which hour, and how much longer everything takes then |
 
 ## `src/link`
 
@@ -61,6 +62,7 @@ How things are drawn. Knows nothing about cars or cities.
 | `standStill.ts` | For things that never move again: Three.js need not work out their place before every picture |
 | `textures.ts` | Paints brick, asphalt, grass and the other surfaces when the game loads |
 | `tunnelLight.ts` | Makes it dark in the tunnel and bright at its lamps |
+| `wetGround.ts` | Water, puddles and ice on everything that looks up, for all materials at once |
 
 ## `src/graphics/people`
 
@@ -83,6 +85,7 @@ What one hears.
 | `engineModel.ts` | The engine itself, cylinder by cylinder |
 | `engineSound.ts` | Connects the engine to the speakers and to the car |
 | `rotor.ts` | One second of a helicopter, calculated |
+| `rain.ts` | Four seconds of rain, calculated |
 | `sea.ts` | Calculates a calm sea of 27 seconds that has no beginning and no end |
 | `sound.ts` | All other sounds: recordings, sounds made in code, volumes, pause |
 
@@ -149,6 +152,7 @@ What was put onto a car in the tuning shop. Every part feels where the car is, s
 | `onTop.ts` | Spoilers, and funny things on the roof |
 | `stripes.ts` | Two stripes from the nose to the tail |
 | `surface.ts` | Feels where the body of a car is, from above, from the side and from the front |
+| `wetGlass.ts` | The windscreen from inside when it rains: drops, and two wipers |
 | `wheels.ts` | Tyres and rims that do not look like the usual ones |
 
 ## `src/vehicles/catalog`
@@ -394,6 +398,7 @@ What lives and drifts around the player. See [world.md](world.md#life-in-the-air
 | `birds.ts` | Birds that sit on the ground until a car comes, and flocks in the sky |
 | `butterflies.ts` | Butterflies over meadows |
 | `drift.ts` | Leaves, seeds, sand and snowflakes in the wind |
+| `rain.ts` | Streaks of rain around the camera |
 | `places.ts` | What animals know about the land and the player |
 | `wings.ts` | Many small things with two wings in one draw call |
 
@@ -515,6 +520,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
 | `driftSystem.ts` | Counts the drift points of the player, shows them and pays for them |
+| `weatherSystem.ts` | The weather of this moment: onto the roads, into the display, and time for jobs |
 | `nearMissSystem.ts` | Looks at every car that is passed, and pays for near misses |
 | `danger.ts` | Shows somebody who is chased how near the end is |
 | `portraits.ts` | Paints the pictures of the cars in the garage |

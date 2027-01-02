@@ -85,6 +85,7 @@ cannot reach, add it there first and see it fail.
 | `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
 | `drift.test.ts` | Points for drifting: what counts, chains, what a crash takes. A robot with a real car gets bronze for one pull in each bend, gold for dancing, and nothing without the handbrake |
+| `weather.test.ts` | The pattern of 400 days: mostly sun, nothing comes suddenly, the same for everybody who knows the day. Wet and frozen roads: ways to stop, bends, which tyres are good for what, and that a job gets back the time which a robot loses on them. Dry tunnels, ice where it is high, and how rain sounds |
 | `driftDuel.test.ts` | Who wins the duel, when it ends, on which courses; coins and medals for drift points, and that nobody gets them by turning around in one place |
 | `gang.test.ts` | The getaway gang: paid the same, over when all are stopped, no time to win in a menu |
 | `tag.test.ts` | Tag goes on with a touch and not back at once; hide and seek gives time to hide, and whoever is found seeks as well; both are fair when somebody leaves or has a break |

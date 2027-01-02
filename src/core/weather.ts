@@ -85,11 +85,13 @@ export const MOUNTAINS = [55, 80] as const;
 export const iceAt = ({ ice, iceUp }: Weather, y: number): number =>
   lerp(ice, Math.max(ice, iceUp), clamp((y - MOUNTAINS[0]) / (MOUNTAINS[1] - MOUNTAINS[0]), 0, 1));
 
+const WET_COSTS = 0.18,
+  ICE_COSTS = 0.95;
 /**
- * So much longer everything takes in this weather, as a factor from 1 on. Nobody should lose a medal to the rain: jobs and races give that much more time.
- * `tests/weather.test.ts` lets a robot drive a course and compares.
+ * So much longer a careful driver needs on such a road, as a factor from 1 on. Nobody should lose a medal to the rain, so the clock of a job gives that time back.
+ * Not guessed: in `tests/weather.test.ts` a robot drives the same bends on dry, wet and frozen roads.
  */
-export const slowerBy = (wet: number, ice: number) => 1 + Math.max(wet * 0.12, ice * 0.4);
+export const slowerBy = (wet: number, ice: number) => 1 + Math.max(wet * WET_COSTS, ice * ICE_COSTS);
 
 /** For the display. Nothing when the sky looks as it does at this hour anyway. */
 export function weatherIcon({ rain, fog, clouds, bow, iceUp, ice }: Weather): string | undefined {

@@ -265,6 +265,7 @@ export class CameraRig {
         rev: c.gearbox.rev,
         gear: c.gearbox.gear,
         sway: c.yawRate * c.speed,
+        rain: player.rainOn,
         time,
         damage: player.damage,
       },
