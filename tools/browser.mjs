@@ -60,7 +60,7 @@ export async function runParts(
   };
   await Promise.all(Array.from({ length: Math.min(atOnce, most) }, worker));
   await server.close();
-  return codes.every((code) => code === 0);
+  return codes.length === parts.length && codes.every((code) => code === 0);
 }
 
 /** For `init`: nothing is saved, and chance is the same every time, a number that depends only on the time in the game. */

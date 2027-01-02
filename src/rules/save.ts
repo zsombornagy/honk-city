@@ -464,18 +464,24 @@ const KEPT = 5;
  * False when there is no room for that. Then nothing has changed.
  */
 export function exchange(other: Save, now = Date.now()): boolean {
+  const before = `${KEY}-before-`,
+    copy = `${before}${now}`;
   try {
-    const here = localStorage.getItem(KEY),
-      before = `${KEY}-before-`;
-    if (here) localStorage.setItem(`${before}${now}`, here);
-    const old = Object.keys(localStorage)
-      .filter((key) => key.startsWith(before))
-      .sort((a, b) => Number(a.slice(before.length)) - Number(b.slice(before.length)));
-    for (const key of old.slice(0, -KEPT)) localStorage.removeItem(key);
+    const here = localStorage.getItem(KEY);
+    if (here) localStorage.setItem(copy, here);
+    if (!store(other)) {
+      localStorage.removeItem(copy);
+      return false;
+    }
   } catch {
     return false;
   }
-  return store(other);
+  // Only now: as long as it could still go wrong, every older one may be needed.
+  const old = Object.keys(localStorage)
+    .filter((key) => key.startsWith(before))
+    .sort((a, b) => Number(a.slice(before.length)) - Number(b.slice(before.length)));
+  for (const key of old.slice(0, -KEPT)) localStorage.removeItem(key);
+  return true;
 }
 /** False when the browser keeps nothing, as in some private windows. One can play all the same. */
 export function store(s: Save): boolean {

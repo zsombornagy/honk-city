@@ -231,6 +231,9 @@ export class BotCars {
     // Every computer has a clock of its own: with the old one the news of the next leader would all seem to be late.
     if (from !== this.from) for (const bot of this.bots) bot.track = new Track();
     this.from = from;
+    // Fast news may overtake each other. Then everything in the older one is wrong by now, also the damage.
+    const late = this.bots.some(({ track }) => track.known && t <= track.newest);
+    if (late) return;
     this.came = now;
     for (const [i, bot] of this.bots.entries()) {
       if (!cars[i]) continue;
@@ -238,7 +241,7 @@ export class BotCars {
       bot.track.receive({ t, x, y, z, vx: Math.sin(yaw) * speed, vy: 0, vz: Math.cos(yaw) * speed, yaw, turn }, now);
       bot.car.speed = speed;
       const before = bot.damage;
-      bot.damage = damage[i] ?? 0;
+      bot.damage = damage[i] ?? before;
       // It is at the start again.
       if (!bot.damage && before) this.toTheStart(bot);
       if (before < 1 && bot.damage >= 1) this.breakDown(bot);

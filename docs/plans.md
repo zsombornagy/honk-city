@@ -26,6 +26,17 @@ progress, and `architecture.test.ts` sees every kind of import and follows it ov
 
 It also wanted the robots to play on GitHub before publishing. They stay here: `npm run release` runs them all before it publishes anything.
 
+## From a third review
+
+It read 2.31.1 and had 14 findings, nearly all of them right. Fixed in 2.31.2: coins that were only kept at the next save, older copies of the progress, the choice of a newer map file, map files with a word of their own, late
+news of computer drivers, cars left over from a larger room, two moves at the same time, sounds that started twice, and a release that could go on after something had changed. Left out, and why:
+
+- **Two tabs that save in the same millisecond.** The game looks right before it writes. Locks or another database would mean moving the progress of every player, for something that nobody will ever see.
+- **Player number 100.** A room would need a hundred people who come and go in one evening.
+- **The old game behind `bench.again`** still listens to the window. Only tools use that, and nobody resizes their windows. Worth doing when a tool behaves strangely.
+- **Drawing that throws an error.** Then there is no picture any more, and a tidy state behind it helps nobody.
+- **Larger rebuilds** (one place that decides what goes on behind a menu, screens that cannot change the progress, seeing and being there as two things): each together with the next feature that needs it.
+
 ## Split screen, later
 
 Only after several computers have been played with for a while. It draws the world twice, and the old laptop was never measured. What has to change:

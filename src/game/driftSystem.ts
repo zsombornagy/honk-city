@@ -95,6 +95,7 @@ export class DriftSystem {
       `🌀 ${points} points${record ? ', your best drift!' : ''}`,
       coins ? `+${coins} ${coins === 1 ? 'coin' : 'coins'}` : 'The next bend multiplies them!',
     );
+    this.game.store();
   }
   private show() {
     const { worth, times, points, patience } = this.drifts;

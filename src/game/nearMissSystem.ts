@@ -65,5 +65,6 @@ export class NearMissSystem {
     stats.missRow = Math.max(stats.missRow, row);
     sound.whoosh(row);
     hud.streak(row > 1 ? `🔥 Near miss × ${row}!` : '😮 Near miss!', `+${coins} ${coins === 1 ? 'coin' : 'coins'}`);
+    this.game.store();
   }
 }

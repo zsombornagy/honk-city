@@ -12,6 +12,22 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.31.2',
+    date: '2027-01-02',
+    title: 'Every coin counts',
+    news: [
+      {
+        icon: '🪙',
+        text: 'Coins for near misses, drifts and bus rides are kept at once, even if the computer goes off right after.',
+      },
+      {
+        icon: '🏟️',
+        text: 'Playing together: dents of computer drivers never disappear again because a message came late.',
+      },
+      { icon: '🚗', text: 'No lost cars stay on the roads when you go from a big game into a smaller one.' },
+    ],
+  },
+  {
     version: '2.31.1',
     date: '2027-01-02',
     title: 'Fair for everybody',

@@ -87,15 +87,18 @@ describe('progress that is replaced', () => {
   const kept = new Map<string, string>();
   afterEach(() => {
     kept.clear();
+    fullFor = '';
     vi.unstubAllGlobals();
   });
+  /** There is no room for this one. */
+  let fullFor = '';
   /** `room` is how many things fit into this browser. */
   const browser = (room = 100) => {
     const storage = {
       getItem: (key: string) => kept.get(key) ?? null,
       removeItem: (key: string) => kept.delete(key),
       setItem(key: string, value: string) {
-        if (!kept.has(key) && kept.size >= room) throw new Error('full');
+        if (key === fullFor || (!kept.has(key) && kept.size >= room)) throw new Error('full');
         kept.set(key, value);
       },
     };
@@ -120,6 +123,14 @@ describe('progress that is replaced', () => {
     browser();
     for (let i = 0; i < 9; i++) exchange({ ...newSave(), money: i }, i + 1);
     expect(coins()).toEqual([3, 4, 5, 6, 7]);
+  });
+  it('loses no older copy when there is room for a copy but not for the progress itself', () => {
+    browser();
+    for (let i = 0; i < 6; i++) exchange({ ...newSave(), money: i }, i + 1);
+    const before = new Map(kept);
+    fullFor = 'honk-city';
+    expect(exchange({ ...newSave(), money: 99 }, 1000)).toBe(false);
+    expect(kept).toEqual(before);
   });
   it('stays as it is when there is no room for a copy', () => {
     browser(1);

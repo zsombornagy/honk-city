@@ -118,7 +118,12 @@ describe('drift points of the player', () => {
       job = { definition: { course: SLIDES[0] }, stop: {}, points: 0, sliding: 0 },
       way: { left?: number } = { left: 500 },
       system = new DriftSystem(
-        { save, sound: silent, hud: { chain: vi.fn(), streak: (text: string) => said.push(text) } } as never,
+        {
+          save,
+          store() {},
+          sound: silent,
+          hud: { chain: vi.fn(), streak: (text: string) => said.push(text) },
+        } as never,
         { bumped, dented: new Signal(), physics } as never,
         { current: course ? job : undefined, wayTo: () => way.left } as never,
       ),

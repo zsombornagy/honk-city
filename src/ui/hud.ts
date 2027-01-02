@@ -267,11 +267,15 @@ export class Hud {
     this.cover.classList.toggle('hidden', !text);
     if (this.cover.textContent !== text) this.cover.textContent = text;
   }
+  private blinks = 0;
   async blink(middle: () => void) {
     this.fade.classList.add('on');
+    this.blinks++;
     await new Promise((r) => setTimeout(r, 420));
     middle();
-    this.fade.classList.remove('on');
+    this.blinks--;
+    // Another one may have begun meanwhile, and it still needs the dark.
+    if (!this.blinks) this.fade.classList.remove('on');
   }
 
   drawMap(x: number, z: number, yaw: number, path: Point[], pins: MapPin[]) {

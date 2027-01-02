@@ -211,3 +211,32 @@ describe('two players who touch in a derby', () => {
     expect(harmless([1, 2])).toBe(true);
   });
 });
+
+describe('news of computer drivers', () => {
+  const seats = [{ id: 100, model: 'bean', paint: 1, start: { x: 50, y: 0, z: 100, yaw: 0 }, icon: '' }],
+    news = (t: number, damage: number, speed: number) => ({
+      kind: 'bots' as const,
+      ...{ t, cars: [[30, 0, 20, 0, speed, 0]], damage: [damage] },
+    });
+  const crew = () => {
+    const bots = new BotCars(
+      { stage: { scene: new Group() }, effects: { puffs: { add: nothing } } } as never,
+      {} as never,
+    );
+    bots.fill(seats as never, 1);
+    return bots;
+  };
+  it('that come late change nothing', () => {
+    const bots = crew();
+    bots.receive(1, news(2, 0.8, 14), 10);
+    bots.receive(1, news(1, 0, 4), 11);
+    bots.receive(1, news(2, 0, 4), 12);
+    expect(bots.fighters[0].damage).toBe(0.8);
+  });
+  it('count from a new leader, whose clock may be behind', () => {
+    const bots = crew();
+    bots.receive(1, news(200, 0.5, 14), 10);
+    bots.receive(2, news(3, 0.6, 14), 11);
+    expect(bots.fighters[0].damage).toBe(0.6);
+  });
+});

@@ -23,7 +23,8 @@ const TOOLS = [
   ],
   /** Computers that talk to each other as fast as the clock goes: they need the processor for themselves. */
   ALONE = ['together'],
-  AT_ONCE = Number(process.env.AT_ONCE ?? 4);
+  /** At least one, or nothing would run and everything would look good. */
+  AT_ONCE = Math.max(1, Math.floor(Number(process.env.AT_ONCE ?? 4)) || 1);
 const wanted = process.argv.slice(2),
   unknown = wanted.filter((name) => ![...TOOLS, ...ALONE].includes(name));
 if (unknown.length) {

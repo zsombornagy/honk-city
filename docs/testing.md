@@ -118,7 +118,7 @@ Whole maps are checked for what would make them impossible: a road that is too s
 | File | Watches |
 |---|---|
 | `traffic.test.ts` | Ten minutes of traffic that flows, and nobody drives through anybody: calm cars, bumped ones, and the police. They go around somebody who stands in the lane, and park at the kerb |
-| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; they stay in line at a barrier; others wait for the nose of a long car |
+| `countryTraffic.test.ts` | Drivers on the island keep to their road, also after a junction; they stay in line at a barrier; others wait for the nose of a long car; no cars of an older room stay on the road |
 | `zebras.test.ts` | People cross on zebras, at the same second on every computer, and no car drives into them |
 | `bus.test.ts` | There is room for every bus stop, people get in and out, and only who comes from another stop pays |
 | `people.test.ts` | People go around a car on the pavement, and never through it; they run from a car that slides, and help each other up |
@@ -145,7 +145,7 @@ Robots play many rounds without a picture, and count who wins.
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
 | `ball.test.ts` | The stadium is flat, closed and can be reached; the ball rolls, bounces, never leaves the field, and is a goal only in the hole |
 | `derby.test.ts` | Who is out, who has won and what it pays; where eight cars stand; how much a hit breaks; whom a driver of the computer goes for, and that it never wants into a wall |
-| `derbyFight.test.ts` | The computer fights alone, with real physics and walls but without pictures: nobody leaves the field, nobody is out at once, and a derby ends in good time |
+| `derbyFight.test.ts` | The computer fights alone, with real physics and walls but without pictures: nobody leaves the field, nobody is out at once, and a derby ends in good time. News that come late change nothing |
 | `paint.test.ts` | Blobs of paint hit what is in front of them and jump over nobody, help for whoever aims nearly right, and the game to ten hits with two, three and four players |
 | `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `weather.test.ts` | The pattern of 400 days: mostly sun, nothing comes suddenly, the same for everybody who knows the day. Wet and frozen roads: ways to stop, bends, which tyres are good for what, and that a job gets back the time which a robot loses on them. Dry tunnels, ice where it is high, and how rain sounds |
@@ -169,6 +169,8 @@ Robots play many rounds without a picture, and count who wins.
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
 | `menus.test.ts` | Which menu is open and where one is afterwards: doors of rings, questions of others, the map button; when the world rests and is silent. And keeping the progress when the browser is full or a file has replaced it |
+| `moving.test.ts` | Two moves behind the dark screen at the same time: nobody drives before the last one is over |
+| `payouts.test.ts` | Coins that somebody has seen are kept at once: near misses, drifts and the bus |
 | `rows.test.ts` | Up and down in a menu: the nearest button in the next row, and the same column again after a wide one |
 | `menuWords.test.ts` | Distances keep their unit, and buttons of two devices with the same number say whose they are |
 | `mapPins.test.ts` | Pins on the small map: beside each other, the goal in its true place, the police beside the arrow of the player, no jumps |

@@ -87,12 +87,25 @@ async function twoTabs() {
       b.chooseMap('x');
       seen.newest = long(await b.chosenMap());
     }
+    {
+      const [a, b] = await begin();
+      await b.addMap(read(two));
+      b.chooseMap('x');
+      await a.giveUpMap(new Error('no room'));
+      seen.still = localStorage.getItem('honk-city-map');
+    }
+    {
+      const { id } = await (await begin())[0].addMap(read({ ...other, map: 'a note of somebody' }));
+      seen.listed = (await (await import(`/src/rules/maps.ts?tab=${n++}`)).knownMaps()).some((m) => m.id === id);
+    }
     return seen;
   }, text);
   check('a map that fails does not take away the one that another tab has chosen', result.chosen === 'y', result);
   check('and its own older file is back', result.mended === 0, result);
   check('a map that works does not throw away what the file of another tab still needs', result.safe === 0, result);
   check('a map that fails does not throw away a newer file', result.newest === 2, result);
+  check('nor the choice of that newer file', result.still === 'x', result);
+  check('a map with a word of its own in the file is still in the list', result.listed, result);
   await close();
 }
 

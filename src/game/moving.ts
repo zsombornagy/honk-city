@@ -24,18 +24,29 @@ interface Parts {
 export class Moving {
   /** The screen is dark, and nobody drives. */
   dark = false;
+  /** Which move is the last one. The start of a game does not wait for the one before it. */
+  private last = 0;
 
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
     private readonly parts: Parts,
   ) {}
+  /** Makes the screen dark and does it then. Nobody drives before the last move is over. */
+  private behind(move: () => void) {
+    this.dark = true;
+    this.last++;
+    const mine = this.last;
+    return this.game.hud.blink(() => {
+      move();
+      if (mine === this.last) this.dark = false;
+    });
+  }
   /** From the car into something else, or back, behind a dark screen. */
   changeSeat(change: () => void) {
     if (this.dark) return;
     this.parts.trial.stop();
-    this.dark = true;
-    void this.game.hud.blink(() => {
+    void this.behind(() => {
       change();
       this.land();
     });
@@ -43,10 +54,9 @@ export class Moving {
   /** Onto the nearest road. */
   rescue() {
     if (this.dark) return;
-    this.dark = true;
     // Not only when it is over: a slow screen would be time enough to bring the points home.
     this.parts.drifting.drop();
-    void this.game.hud.blink(() => {
+    void this.behind(() => {
       const c = this.player.physics;
       if (!atHonkCity(c.x, c.z)) {
         const { edge, s } = NETWORK.nearest(c),
@@ -84,8 +94,7 @@ export class Moving {
   /** From the map to a place that was found. */
   jumpTo({ x, y, z, yaw }: Stand, brought = false) {
     if (this.dark) return;
-    this.dark = true;
-    void this.game.hud.blink(() => {
+    void this.behind(() => {
       // The screen may have been dark already because this player was just getting into the train.
       if (brought && this.player.ride) this.parts.rides()?.leave();
       this.player.physics.place(x, z, yaw, y + 0.3);
@@ -99,6 +108,5 @@ export class Moving {
     this.parts.camera.snap();
     this.parts.stunts.forgetJump();
     this.parts.drifting.drop();
-    this.dark = false;
   }
 }

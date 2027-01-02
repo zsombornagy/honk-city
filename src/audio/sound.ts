@@ -104,6 +104,8 @@ export class Sound {
         else this.shots.set(n, b);
       }),
     );
+    // It comes here twice when somebody has clicked before the files were asked for, and a loop that is replaced would never be silent again.
+    if (this.loops.has('waves')) return;
     const rate = 24000;
     for (const [name, sound] of [
       ['waves', seaSound(rate, makeRng(5))],

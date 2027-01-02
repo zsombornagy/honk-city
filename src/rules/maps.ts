@@ -26,6 +26,7 @@ interface Before {
   map: PlaceMap;
 }
 const beforeOf = (id: string) => `${id}~before`;
+const isBefore = (m: PlaceMap | Before): m is Before => m.id.endsWith(beforeOf(''));
 /**
  * The map that this tab is trying out, as it was in the database. Another tab may choose another map meanwhile, or put a newer file in the place of this one, and then what happens here
  * says nothing about that.
@@ -66,7 +67,7 @@ async function use<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => 
 export async function knownMaps(): Promise<KnownMap[]> {
   try {
     const all = await use<(PlaceMap | Before)[]>('readonly', (s) => s.getAll());
-    return all.flatMap((m) => ('map' in m ? [] : [known(m)])).sort((a, b) => a.name.localeCompare(b.name));
+    return all.flatMap((m) => (isBefore(m) ? [] : [known(m)])).sort((a, b) => a.name.localeCompare(b.name));
   } catch {
     return [];
   }
@@ -123,25 +124,27 @@ export async function keepMap() {
     return kept;
   }).catch(() => {});
 }
-/** Puts back what the map has replaced. Says whether there was something. */
-async function bringBack(id: string): Promise<boolean> {
-  let back = false;
-  await use<Before | undefined>('readwrite', (s) => {
-    const kept: IDBRequest<Before | undefined> = s.get(beforeOf(id));
-    kept.onsuccess = () => {
-      const { result } = kept;
-      if (!result) return;
-      const now = s.get(id);
-      now.onsuccess = () => {
-        if (!isTried(now.result)) return;
-        s.put(result.map);
+/** Puts back what the map has replaced. Says whether there was something, or that a newer file is there by now: that one deserves a try of its own. */
+async function bringBack(id: string): Promise<'back' | 'nothing' | 'newer'> {
+  let result: 'back' | 'nothing' | 'newer' = 'nothing';
+  await use<unknown>('readwrite', (s) => {
+    const now: IDBRequest<unknown> = s.get(id);
+    now.onsuccess = () => {
+      if (!isTried(now.result)) {
+        result = 'newer';
+        return;
+      }
+      const kept: IDBRequest<Before | undefined> = s.get(beforeOf(id));
+      kept.onsuccess = () => {
+        if (!kept.result) return;
+        s.put(kept.result.map);
         s.delete(beforeOf(id));
-        back = true;
+        result = 'back';
       };
     };
-    return kept;
+    return now;
   });
-  return back;
+  return result;
 }
 
 /** The map to play from the next time the page is loaded. Without an id it is Honk City. */
@@ -166,11 +169,12 @@ export async function chosenMap(): Promise<PlaceMap | undefined> {
 export async function giveUpMap(error: unknown) {
   console.error(error);
   try {
-    const id = tried?.id;
+    const id = tried?.id,
+      why = error instanceof Error ? error.message : 'Something is wrong with it.',
+      before = id ? await bringBack(id).catch(() => 'nothing') : 'nothing';
+    if (before === 'newer') return;
     if (localStorage.getItem(CHOSEN) === id) chooseMap();
-    const why = error instanceof Error ? error.message : 'Something is wrong with it.',
-      back = !!id && (await bringBack(id).catch(() => false));
-    sessionStorage.setItem(TROUBLE, back ? `${why} The one you had before is back.` : why);
+    sessionStorage.setItem(TROUBLE, before === 'back' ? `${why} The one you had before is back.` : why);
   } catch {
     /* a browser that keeps nothing has no maps either */
   }

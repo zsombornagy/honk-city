@@ -85,5 +85,6 @@ export class BusSystem {
       `Thank you, bus driver! +${news.coins} coins`,
     );
     this.greets = false;
+    this.game.store();
   }
 }

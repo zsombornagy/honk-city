@@ -31,6 +31,8 @@ if (git('tag', '-l', tag)) stop(`${tag} is online already`);
 if (spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD']).status !== 0)
   stop('main has something that is not in here: merge it first');
 lookForPrivateWords();
+// What is tested now is what goes online, whatever somebody does here meanwhile.
+const commit = git('rev-parse', 'HEAD');
 run('npm', 'run', '-s', 'check');
 run('npm', 'test');
 run('npm', 'run', '-s', 'build');
@@ -39,7 +41,8 @@ if (dry) {
   console.log(`${tag} "${title}" is ready.`);
   process.exit(0);
 }
-const commit = git('rev-parse', 'HEAD');
+if (git('rev-parse', 'HEAD') !== commit || git('status', '--porcelain'))
+  stop('something has changed here while the tests were running');
 git('push', 'origin', `${commit}:refs/heads/main`);
 console.log(`${tag} is on its way.`);
 followMain();
@@ -66,6 +69,8 @@ function lookForPrivateWords() {
 
 /** The folder in which `main` is open, if there is one, gets the new version as well. */
 function followMain() {
+  if (spawnSync('git', ['merge-base', '--is-ancestor', 'main', commit]).status !== 0)
+    return console.log('The branch main here has something of its own: bring it up to date by hand.');
   const folder = git('worktree', 'list', '--porcelain')
     .split('\n\n')
     .find((w) => w.includes('\nbranch refs/heads/main'))

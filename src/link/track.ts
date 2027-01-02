@@ -48,6 +48,10 @@ export class Track {
   get known() {
     return !!this.last;
   }
+  /** The time of the last news, on the clock of whoever sent it. */
+  get newest() {
+    return this.last?.t ?? -Infinity;
+  }
   /** Returns false for news that is older than what is known already. */
   receive(news: Moment, now: number): boolean {
     if (this.last && news.t <= this.last.t) return false;

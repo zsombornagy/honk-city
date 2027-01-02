@@ -137,6 +137,8 @@ export class CountryTraffic {
   }
   follow(rows: readonly number[][]) {
     this.grow(rows.length);
+    // Left over from a larger room, or from playing alone: the other one does not know these.
+    for (const d of this.list.slice(rows.length)) if (!d.parked) this.park(d);
     rows.forEach((row, i) => {
       const d = this.list[i],
         [id, way, s] = row.slice(9),

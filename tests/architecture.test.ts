@@ -72,7 +72,11 @@ describe('the layers of the code', () => {
   it('only uses what is below', () => {
     const wrong = imports
       .filter((i) => i.from.startsWith('.') && i.file.includes('/'))
-      .filter((i) => LAYERS.indexOf(inside(i).split('/')[0]) > LAYERS.indexOf(i.file.split('/')[0]));
+      .filter((i) => {
+        const [to, from] = [inside(i), i.file].map((file) => LAYERS.indexOf(file.split('/')[0]));
+        // `main.ts` and `start.ts` are in no folder, and stand above all of them.
+        return to < 0 || to > from;
+      });
     expect(wrong.map((i) => `${i.file} uses ${inside(i)}`)).toEqual([]);
   });
   it('has no circles between files', () => {

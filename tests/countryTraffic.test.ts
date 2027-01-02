@@ -255,3 +255,19 @@ describe('at a junction of the island', () => {
     expect(said.length).toBeLessThanOrEqual(2);
   });
 });
+
+describe('the roads of somebody else', () => {
+  it('hold no cars that the other one does not have', () => {
+    const mine = new CountryTraffic(36),
+      theirs = new CountryTraffic(36),
+      at = onWay('Seagull Road', 0.5);
+    for (let i = 0; i < 300; i++) theirs.update(1 / 10, at as never, true as never, [] as never);
+    const rows = theirs.pack(),
+      last = rows.find((row) => row.length);
+    expect(last).toBeDefined();
+    mine.follow([...Array.from({ length: 35 }, () => []), last!]);
+    expect(mine.cars).toHaveLength(1);
+    mine.follow(Array.from({ length: 24 }, () => []));
+    expect(mine.cars).toHaveLength(0);
+  });
+});

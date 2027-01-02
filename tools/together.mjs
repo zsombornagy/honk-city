@@ -21,7 +21,7 @@ const PARTS = [
 ];
 const [part] = process.argv.slice(2);
 /** Each one is a file in `tools/together`. They paint nothing, and time passes in them as on the clock: with more at once the processor is too slow for that. */
-const AT_ONCE = Number(process.env.PARTS ?? 3);
+const AT_ONCE = Math.max(1, Math.floor(Number(process.env.PARTS ?? 3)) || 1);
 if (!part)
   process.exit((await runParts(process.argv[1], PARTS, { atOnce: AT_ONCE, most: CAREFUL ? AT_ONCE : 1 })) ? 0 : 1);
 if (![...PARTS, 'speed'].includes(part)) {

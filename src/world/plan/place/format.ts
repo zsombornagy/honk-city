@@ -114,10 +114,11 @@ export function readPlace(data: unknown): PlaceMap {
     need(
       typeof r.name === 'string' &&
         r.name.length < 200 &&
-        r.kind in ROADS &&
+        Object.hasOwn(ROADS, r.kind) &&
         isNode(r.from) &&
         isNode(r.to) &&
         isLine(r.via, r.from === r.to ? 2 : 0) &&
+        (r.oneWay === undefined || typeof r.oneWay === 'boolean') &&
         (r.over === undefined ||
           (Array.isArray(r.over) && r.over.every((o) => isSpot(o.from) && isSpot(o.to) && isNumber(o.rise, 20)))),
       'A road of the map is damaged.',
@@ -132,7 +133,7 @@ export function readPlace(data: unknown): PlaceMap {
       [b.x, b.z, b.yaw].every((v) => isNumber(v)) &&
         [b.w, b.d].every((v) => isNumber(v, 1000) && v > 0) &&
         ['house', 'shed', 'hall'].includes(b.kind) &&
-        (b.use === undefined || b.use in USES) &&
+        (b.use === undefined || Object.hasOwn(USES, b.use)) &&
         (b.levels === undefined || isNumber(b.levels, 200)) &&
         isText(b.name) &&
         isText(b.address),
