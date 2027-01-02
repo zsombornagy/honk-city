@@ -3,22 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## Rain, ice and fog (2.29.1)
-
-**Said:** it was an idea for players who want a challenge, and is wanted now: weather that changes how a car drives, for whoever finds the sun too easy.
-**Decided:** nobody chooses the weather in a menu. It changes by itself with some logic, the sun shines most of the time, and everything else comes and passes. So there is no question whose choice counts when several play.
-**The pattern:** mostly sun; now and then clouds gather, it rains for some minutes, and it clears up, sometimes with a rainbow. Fog early in the morning by the water and in the valleys, until the sun is higher. Ice only in the mountains and in cold nights, until the
-morning sun. Everything changes slowly: one sees it coming, and the road gets wet and dry bit by bit.
-**Place in the order:** after the drift points, because both are about tyres that do not hold. On ice everybody drifts.
-**How:** `CarPhysics` has one table with the grip of each ground (`UNDER_WHEEL`). Weather is a factor on top of it: rain about 0.75 on roads, ice about 0.35. Tyres of the tuning shop get a meaning each: racing tyres are bad in the rain, monster
-tyres good on snow, bath soap is hopeless on ice. The light comes from `daylight.ts` and the haze from `air.ts`, so fog and grey skies are numbers there. Rain itself is drops near the camera and rings on puddles, never thousands of single things.
-**Together:** the weather comes from the clock of the game and a number that the world has, so every computer that knows the time of day knows the weather as well. Only the number has to be sent.
-**Jobs:** none of them can be lost, whoever is late only gets a smaller tip and fewer stars. But the time of a job comes from its distance alone (`Job.limit`), and the medals of a race from speeds on a dry road (`medalTime`): on ice gold could be out of reach.
-**Suggested:** a little more time in bad weather, so that gold stays possible, and some more coins for whoever is brave.
-**Mind:** the other cars have real tyres as well now, so they have to drive more slowly, or there are crashes everywhere. Wet asphalt that shines costs the graphics card something: to be measured on the old laptop. When somebody has stopped the time of day, the weather stands still
-as well. Tests and photos need a fixed weather, and that is sun.
-**Open:** more time, more coins, or both for a job in bad weather?
-
 ## More life in the city (2.29.2)
 
 **Said:** first for later, then wanted for sure. It began with "the people could look and behave more realistically" and "the other cars are not driving realistically"; the first half of that is released (2.26.0 to 2.26.2).

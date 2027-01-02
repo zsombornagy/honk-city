@@ -273,16 +273,16 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 - [x] Together: a drift duel on the same course at the same time, with the points of all on the screen.
 - [x] Code review, checks, release.
 
-## 2.29.1 · Rain, ice and fog
+## 2.29.1 · Rain, ice and fog (released)
 
 Weather that comes and passes by itself, as in the real world, and changes how a car drives. Mostly the sun shines.
 
-- [~] Rain: wet roads hold less, and brakes need longer. Puddles splash, and wipers go in the view from inside.
-- [~] Ice: one slides at every bend. Only up in the mountains, and in cold nights until the morning sun.
-- [~] Fog: early in the morning, by the water and in the valleys. One sees only the next hundred metres, and lights become important.
-- [~] It follows a pattern that one can see coming: clouds gather, it rains for some minutes, and the road dries again. Nothing to choose in a menu.
-- [~] Everybody in a room has the same weather, and the other cars drive more carefully as well.
-- [ ] Code review, checks, release.
+- [x] Rain: wet roads hold less, and brakes need longer. Puddles splash, and wipers go in the view from inside.
+- [x] Ice: one slides at every bend. Only up in the mountains, and in cold nights until the morning sun.
+- [x] Fog: early in the morning, by the water and in the valleys. One sees only the next hundred metres, and lights become important.
+- [x] It follows a pattern that one can see coming: clouds gather, it rains for some minutes, and the road dries again. Nothing to choose in a menu.
+- [x] Everybody in a room has the same weather, and the other cars drive more carefully as well.
+- [x] Code review, checks, release.
 
 ## 2.29.2 · More life in the city
 
