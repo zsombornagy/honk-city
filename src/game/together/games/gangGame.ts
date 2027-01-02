@@ -3,7 +3,7 @@ import type { MatchState } from '../../../link/messages';
 import { LEVEL } from '../../../rules/games/game';
 import { RESCUE } from '../../../rules/games/gang';
 import { huntReward, starsOf } from '../../../rules/hunt';
-import { gapBetween } from '../../../world/motion';
+import { gapBetween, type MovingBody } from '../../../world/motion';
 import { warn } from '../../danger';
 import { BY_LEVEL } from '../../pursuit/police';
 import { inRows } from '../startPlaces';
@@ -11,8 +11,8 @@ import { GameView } from './game';
 
 /** Seconds until the police are there, at the start and after a friend has come. */
 const HEAD_START = 6;
-/** Seconds beside a friend without any effect until somebody is told what to do. */
-const PUZZLED = 2.5;
+/** Seconds beside a friend without any effect until somebody is told what to do. Longer than the police talk (6 s) and the rescue takes: a hint before that would send helpers away. */
+const PUZZLED = 8;
 
 /** Everybody flees from police of their own, and frees whoever was stopped. */
 export class GangGame extends GameView {
@@ -90,11 +90,15 @@ export class GangGame extends GameView {
     );
     if (!this.stopped) warn(game, player.physics, Math.max(chase.caught, chase.found), world.police());
   }
-  /** At the bumper of somebody who waits for help. */
+  /** At the bumper of this one, and not on the bridge above. */
+  private touches(a: MovingBody, b: MovingBody) {
+    return gapBetween(a, b) < RESCUE.metres && Math.abs(a.y - b.y) < LEVEL;
+  }
+  /** Close to somebody who waits for help. */
   private standsBeside(): boolean {
     const { contenders } = this.seat.world,
       own = contenders.find((c) => c.id === this.me);
-    return !!own && contenders.some((c) => c !== own && c.stopped && gapBetween(c.body, own.body) < RESCUE.metres);
+    return !!own && contenders.some((c) => c !== own && c.stopped && this.touches(c.body, own.body));
   }
   /** `may`: the police have said what they had to say. */
   private wait(dt: number, may: boolean) {
@@ -108,12 +112,7 @@ export class GangGame extends GameView {
         from = this.stood.get(c.id);
       if (!from) this.stood.set(c.id, { x, z });
       else if (Math.hypot(x - from.x, z - from.z) > RESCUE.moves) this.came.add(c.id);
-      if (
-        this.came.has(c.id) &&
-        gapBetween(c.body, own.body) < RESCUE.metres &&
-        Math.abs(c.body.y - own.body.y) < LEVEL
-      )
-        friend = true;
+      if (this.came.has(c.id) && this.touches(c.body, own.body)) friend = true;
     }
     this.helped = friend && may ? this.helped + dt : 0;
     if (this.helped < RESCUE.seconds) return;

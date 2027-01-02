@@ -104,10 +104,15 @@ describe('somebody who was stopped', () => {
     chase.found = 0;
     friend.stopped = true;
     state.found = [1];
-    for (let t = 0; t < 1; t += DT) view.show(state, DT);
+    // The police may need 6 s to say what they have to say, and then it takes another 1.5 s: until then nobody has done anything wrong.
+    for (let t = 0; t < 7.5; t += DT) view.show(state, DT);
     expect(shown.at(-1)?.[1]).toMatch(/needs you/);
-    for (let t = 0; t < 3; t += DT) view.show(state, DT);
+    for (let t = 0; t < 2; t += DT) view.show(state, DT);
     expect(shown.at(-1)?.[1]).toMatch(/Back off/);
+    // On a bridge above them it would be no help to come again.
+    friend.body = { ...friend.body, y: 7 };
+    for (let t = 0; t < 12; t += DT) view.show(state, DT);
+    expect(shown.at(-1)?.[1]).toMatch(/needs you/);
   });
   it('is not freed from the bridge above', () => {
     expect(free(7)).toBeGreaterThan(8);
