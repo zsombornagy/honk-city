@@ -51,6 +51,23 @@ const CONTROLLER_MENU: Record<number, MenuKey> = {
   14: 'left',
   15: 'right',
 };
+/** The same for the keyboard, whatever the keys do on the road. */
+const MENU_TYPED: Record<string, MenuKey> = {
+  ShiftTab: 'prev',
+  Tab: 'next',
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  Enter: 'ok',
+  NumpadEnter: 'ok',
+  Space: 'ok',
+  Escape: 'back',
+};
 /** These also work on a wheel that calls itself a controller. */
 const CROSS_AND_BACK = [1, 12, 13, 14, 15];
 const MENU_BUTTONS: Action[] = ['menuUp', 'menuDown', 'menuOk'];
@@ -317,23 +334,49 @@ export class Input {
     out.fire = this.isDown('handbrake') || touch.horn;
     out.handbrake = this.isDown('horn');
   }
+
+  // ---- Once in every frame ----------------------------------------------------------------------
+
+  /** All devices at the same time. The strongest signal wins, so nobody has to choose one. */
   poll(dt: number): CarInput {
-    const pads = readPads();
+    const pads = readPads(),
+      controllers = this.controllersIn(pads),
+      menu = new Set<MenuKey>(this.cross.pressed(pads)),
+      held = new Set<string>();
     this.pads = pads;
-    const sets: Bindings[] = [];
-    if (this.bindings) sets.push(this.bindings);
-    const controllers = this.controllersIn(pads);
-    for (const p of controllers) {
-      sets.push(standardBindings(p, this.buttonChoices));
-      if (inUse(p)) this.controller = p.id;
-    }
+    this.noticeHands(pads, controllers);
+    const out = this.readKeys(dt);
+    this.lookAround();
+    this.takeTyped();
+    Object.assign(this.aim, { x: 0, y: 0 });
+    Object.assign(this.pinStick, { x: 0, y: 0 });
+    if (this.bindings) this.readBindings(pads, this.bindings, undefined, out, menu, held);
+    for (const pad of controllers)
+      this.readBindings(pads, standardBindings(pad, this.buttonChoices), pad, out, menu, held);
+    this.held = held;
+    // The cross is a cross on a wheel as well, but its axes are not sticks.
+    for (const pad of pads) if (pad.standard) this.readStandard(pad, controllers.includes(pad), menu);
+    this.holdMenuKeys(menu, dt);
+    this.look.turn = clamp(this.look.turn, -1, 1);
+    out.shiftUp = this.pressed.has('shiftUp');
+    out.shiftDown = this.pressed.has('shiftDown');
+    out.steer = clamp(out.steer, -1, 1);
+    return out;
+  }
+
+  /** What is the player holding now? For the names of the buttons, and because fingers have nothing to change gears with. */
+  private noticeHands(pads: PadFrame[], controllers: PadFrame[]) {
+    for (const p of controllers) if (inUse(p)) this.controller = p.id;
     const touched = Object.values(this.touch).some(Boolean),
       own = this.ownMoved(pads);
     if (touched) this.fingers = true;
     else if (own || this.typed.length || controllers.some(inUse)) this.fingers = false;
     const other = own || this.typed.length || this.tapped.length || touched;
     if (other || !controllers.some((p) => p.id === this.controller)) this.controller = undefined;
+  }
 
+  /** Keys, and the buttons on the screen of a phone. They only know all or nothing, so steering with them is smoothed. */
+  private readKeys(dt: number): CarInput {
     const k = (code: string) => this.keys.has(code),
       t = this.touch;
     const dir =
@@ -349,111 +392,103 @@ export class Input {
       shiftUp: false,
       shiftDown: false,
     };
-
     if (this.pilot) this.pilotKeys(out);
+    return out;
+  }
+  /** Keys that are held, and how far the world was dragged since the last frame. */
+  private lookAround() {
     const { look } = this;
     Object.assign(look, this.drag);
     this.drag.x = this.drag.y = 0;
     look.turn = Number(this.isDown('lookRight')) - Number(this.isDown('lookLeft'));
     look.lift = 0;
     look.back = this.isDown('lookBack');
-
+  }
+  /** Everything that was typed or tapped since the last frame. */
+  private takeTyped() {
     this.pressed.clear();
     this.menuKeys = [];
     for (const a of this.tapped) this.pressed.add(a);
     this.tapped = [];
     for (const code of this.typed) {
       for (const use of this.usesOf(code)) if (isAction(use)) this.pressed.add(use);
-      if (code === 'ShiftTab') this.menuKeys.push('prev');
-      if (code === 'Tab') this.menuKeys.push('next');
-      if (/^(ArrowUp|KeyW)$/.test(code)) this.menuKeys.push('up');
-      if (/^(ArrowDown|KeyS)$/.test(code)) this.menuKeys.push('down');
-      if (/^(ArrowLeft|KeyA)$/.test(code)) this.menuKeys.push('left');
-      if (/^(ArrowRight|KeyD)$/.test(code)) this.menuKeys.push('right');
-      if (/^(Enter|NumpadEnter|Space)$/.test(code)) this.menuKeys.push('ok');
-      if (code === 'Escape') {
-        this.pressed.add('menu');
-        this.menuKeys.push('back');
-      }
+      const key = MENU_TYPED[code];
+      if (key) this.menuKeys.push(key);
+      if (code === 'Escape') this.pressed.add('menu');
     }
     this.typedKeys = this.typed;
     this.typed = [];
     this.typedMenuKeys = [...this.menuKeys];
+  }
 
-    const now = new Set<string>(),
-      menu = new Set<MenuKey>(this.cross.pressed(pads));
-    Object.assign(this.aim, { x: 0, y: 0 });
-    Object.assign(this.pinStick, { x: 0, y: 0 });
-    const edge = (id: string, down: boolean) => {
-      if (down) now.add(id);
-      return down && !this.held.has(id);
-    };
-    sets.forEach((b, i) => {
-      const own = b === this.bindings,
-        turned = readSteer(pads, b.steer, own ? this.steerRange : 1),
-        steer = own ? turned : stickSteer(turned);
-      if (Math.abs(steer) > Math.abs(out.steer)) out.steer = steer;
-      out.gas = Math.max(out.gas, readPedal(pads, b.gas));
-      out.brake = Math.max(out.brake, readPedal(pads, b.brake));
-      out.clutch = Math.max(out.clutch, readPedal(pads, b.clutch));
-      out.stick ??= readStick(pads, b.gears);
-      out.handbrake ||= readButton(pads, b.actions.handbrake);
-      if (this.pilot) {
-        const gas = readPedal(pads, b.gas),
-          brake = readPedal(pads, b.brake);
-        out.fire ||= readButton(pads, b.actions.horn);
-        // The pedals of a wheel move the nose. A controller has a stick for that, and its triggers are the power.
-        if (own) out.lift = stronger(out.lift, gas - brake);
-        else {
-          out.lift = stronger(out.lift, stickSteer(controllers[i - (sets.length - controllers.length)]?.axes[1] ?? 0));
-          out.boost = stronger(out.boost, gas - brake);
-        }
-      }
-      look.turn += Number(readButton(pads, b.actions.lookRight)) - Number(readButton(pads, b.actions.lookLeft));
-      look.back ||= readButton(pads, b.actions.lookBack);
-      if (own)
-        Object.assign(this.aim, {
-          x: readSteer(pads, b.steer) / this.steerRange,
-          y: readPedal(pads, b.brake) - readPedal(pads, b.gas),
-        });
-      // A button that was chosen for menus means only that there, whatever else it does while driving.
-      const chosen = MENU_BUTTONS.map((a) => b.actions[a]).filter((c) => c !== undefined);
-      if (chosen.some((c) => c.kind === 'hat' && readButton(pads, c))) for (const d of CROSS_MOVES) menu.delete(d);
-      const taken = (a: Action) => !MENU_BUTTONS.includes(a) && chosen.some((c) => same(c, b.actions[a]));
-      for (const a of ACTIONS) {
-        const down = readButton(pads, b.actions[a]);
-        if (edge(`${i}${a}`, down)) this.pressed.add(a);
-        const does = MENU_ACTIONS[a];
-        if (own && down && does && !taken(a)) menu.add(does);
-      }
-    });
-    // The cross is a cross on a wheel as well, but its axes are not sticks.
-    for (const p of pads.filter((p) => p.standard)) {
-      const [x = 0, y = 0, across = 0, up = 0] = controllers.includes(p) ? p.axes : [];
-      if (Math.hypot(across, up) > 0.2) Object.assign(this.pinStick, { x: across, y: up });
-      if (Math.abs(across) > 0.2) look.turn += across;
-      if (Math.abs(up) > 0.2) look.lift = up;
-      if (y < -0.6) menu.add('up');
-      if (y > 0.6) menu.add('down');
-      if (x < -0.6) menu.add('left');
-      if (x > 0.6) menu.add('right');
-      const { menu: open } = chosen(BUTTONS, this.buttonChoices),
-        // Means what it was chosen for, and not the usual thing as well: that would be two steps for one press.
-        own = MENU_BUTTONS.map((a) => this.bindings?.actions[a]);
-      p.buttons.forEach((v, i) => {
-        if (v <= 0.5 || !(controllers.includes(p) || CROSS_AND_BACK.includes(i))) return;
-        if (own.some((c) => c?.kind === 'button' && c.index === i && c.id === p.id && c.n === p.n)) return;
-        // What opens the menu closes it as well.
-        const does = CONTROLLER_MENU[i] ?? (i === open && 'back');
-        if (does) menu.add(does);
-      });
+  /**
+   * A wheel that was set up, or a `controller` with its usual buttons. `held` collects what is down, so that the next frame knows what is new; `menu` what it would mean
+   * in a menu.
+   */
+  private readBindings(
+    pads: PadFrame[],
+    b: Bindings,
+    controller: PadFrame | undefined,
+    out: CarInput,
+    menu: Set<MenuKey>,
+    held: Set<string>,
+  ) {
+    const { look } = this,
+      gas = readPedal(pads, b.gas),
+      brake = readPedal(pads, b.brake),
+      steer = controller ? stickSteer(readSteer(pads, b.steer)) : readSteer(pads, b.steer, this.steerRange);
+    out.steer = stronger(out.steer, steer);
+    out.gas = Math.max(out.gas, gas);
+    out.brake = Math.max(out.brake, brake);
+    out.clutch = Math.max(out.clutch, readPedal(pads, b.clutch));
+    out.stick ??= readStick(pads, b.gears);
+    out.handbrake ||= readButton(pads, b.actions.handbrake);
+    if (this.pilot) {
+      out.fire ||= readButton(pads, b.actions.horn);
+      // The pedals of a wheel move the nose. A controller has a stick for that, and its triggers are the power.
+      if (controller) {
+        out.lift = stronger(out.lift, stickSteer(controller.axes[1] ?? 0));
+        out.boost = stronger(out.boost, gas - brake);
+      } else out.lift = stronger(out.lift, gas - brake);
     }
-    this.holdMenuKeys(menu, dt);
-    look.turn = clamp(look.turn, -1, 1);
-    this.held = now;
-    out.shiftUp = this.pressed.has('shiftUp');
-    out.shiftDown = this.pressed.has('shiftDown');
-    out.steer = clamp(out.steer, -1, 1);
-    return out;
+    look.turn += Number(readButton(pads, b.actions.lookRight)) - Number(readButton(pads, b.actions.lookLeft));
+    look.back ||= readButton(pads, b.actions.lookBack);
+    if (!controller) Object.assign(this.aim, { x: readSteer(pads, b.steer) / this.steerRange, y: brake - gas });
+    // A button that was chosen for menus means only that there, whatever else it does while driving.
+    const chosen = MENU_BUTTONS.map((a) => b.actions[a]).filter((c) => c !== undefined);
+    if (chosen.some((c) => c.kind === 'hat' && readButton(pads, c))) for (const d of CROSS_MOVES) menu.delete(d);
+    const taken = (a: Action) => !MENU_BUTTONS.includes(a) && chosen.some((c) => same(c, b.actions[a])),
+      device = controller ? `${controller.id}#${controller.n}` : 'wheel';
+    for (const a of ACTIONS) {
+      if (!readButton(pads, b.actions[a])) continue;
+      const id = `${device} ${a}`,
+        does = MENU_ACTIONS[a];
+      held.add(id);
+      if (!this.held.has(id)) this.pressed.add(a);
+      if (!controller && does && !taken(a)) menu.add(does);
+    }
+  }
+
+  /** What every device that calls itself a controller has in the same place. `whole` is false for a wheel that says so: only its cross counts, and back. */
+  private readStandard(p: PadFrame, whole: boolean, menu: Set<MenuKey>) {
+    const { look } = this,
+      [x = 0, y = 0, across = 0, up = 0] = whole ? p.axes : [];
+    if (Math.hypot(across, up) > 0.2) Object.assign(this.pinStick, { x: across, y: up });
+    if (Math.abs(across) > 0.2) look.turn += across;
+    if (Math.abs(up) > 0.2) look.lift = up;
+    if (y < -0.6) menu.add('up');
+    if (y > 0.6) menu.add('down');
+    if (x < -0.6) menu.add('left');
+    if (x > 0.6) menu.add('right');
+    const { menu: open } = chosen(BUTTONS, this.buttonChoices),
+      // Means what it was chosen for, and not the usual thing as well: that would be two steps for one press.
+      own = MENU_BUTTONS.map((a) => this.bindings?.actions[a]);
+    p.buttons.forEach((v, i) => {
+      if (v <= 0.5 || !(whole || CROSS_AND_BACK.includes(i))) return;
+      if (own.some((c) => c?.kind === 'button' && c.index === i && c.id === p.id && c.n === p.n)) return;
+      // What opens the menu closes it as well.
+      const does = CONTROLLER_MENU[i] ?? (i === open && 'back');
+      if (does) menu.add(does);
+    });
   }
 }

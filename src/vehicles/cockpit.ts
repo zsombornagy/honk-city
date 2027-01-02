@@ -46,6 +46,10 @@ export function mirrorPlace({ eye: [x, y, z], roof, header }: Seat) {
   return new THREE.Vector3(x * (1 - NEAR), y + Math.tan(up) * far * NEAR, z + far * NEAR);
 }
 
+/** Where the dashboard ends, towards the driver whose eyes are at `z`. */
+const dashboardFace = (z: number) => z + 0.6;
+/** What does not move becomes three meshes: one for each material. */
+type Parts = Record<'soft' | 'metal' | 'painted', Batch>;
 /**
  * What the driver sees: dashboard, working gauges, steering wheel, gear stick, and a mirror that shows
  * the road behind. Pillars, roof and doors are the car's own shell seen from the inside.
@@ -79,15 +83,54 @@ export class Cockpit {
   private droop = 0;
 
   constructor(spec: CarSpec, seat: Seat, paint: THREE.Material) {
-    const eye = new THREE.Vector3(...seat.eye),
-      { cowl, cowlY, half, roof, header, belt } = seat;
-    this.eye = eye;
-    const soft = new Batch(),
-      metal = new Batch(),
-      painted = new Batch();
+    this.eye = new THREE.Vector3(...seat.eye);
+    this.gauges.width = 640;
+    this.gauges.height = 256;
+    this.gaugeMap = new THREE.CanvasTexture(this.gauges);
+    this.gaugeMap.colorSpace = THREE.SRGBColorSpace;
+    const parts: Parts = { soft: new Batch(), metal: new Batch(), painted: new Batch() },
+      radio = this.addDashboard(seat, parts),
+      dial = this.addGauges(seat, parts),
+      column = this.addWheel(parts);
+    this.addStick(parts);
+    this.addMirror(seat, parts);
+    this.addDice(mirrorPlace(seat));
+    this.duck = makeDuck(seat);
+    this.crack = makeCrack(seat);
+    this.wet = new WetGlass(seat);
+    this.airbag = makeAirbag();
+    column.add(this.airbag);
+    const { soft, metal, painted } = parts;
+    this.group.add(
+      this.crack,
+      this.wet.group,
+      soft.mesh(matt, false)!,
+      metal.mesh(shiny, false)!,
+      new THREE.Mesh(painted.geometry()!, paint),
+      radio,
+      dial,
+      column,
+      this.stick,
+      this.arm,
+      this.visor,
+      this.charm,
+      this.duck,
+    );
+    this.group.traverse((o) => {
+      o.castShadow = o.receiveShadow = false;
+    });
+    this.mirrorCamera.position.set(0, seat.roof - 0.02, -spec.length / 2 - 0.1);
+    this.mirrorCamera.lookAt(0, seat.roof - 0.35, -spec.length / 2 - 6);
+    this.group.add(this.mirrorCamera);
+    this.draw({ angle: 0, kmh: 0, top: 140, rev: 0, gear: 1, sway: 0, time: 0, damage: 0 });
+  }
 
-    // Dashboard: padded top, a band in the colour of the car, a dark lower half
-    const face = eye.z + 0.6,
+  // ---- Building it ------------------------------------------------------------------------------
+
+  /** Padded top, a band in the colour of the car, a dark lower half. Returns the radio, which shines on its own. */
+  private addDashboard({ cowl, cowlY, half, belt }: Seat, { soft, metal, painted }: Parts) {
+    const { eye } = this,
+      face = dashboardFace(eye.z),
       depth = cowl - face + 0.1,
       mid = (cowl + face) / 2;
     soft.add(pebble(half * 2, 0.12, depth, 7), SOFT, 0, cowlY - 0.05, mid);
@@ -134,25 +177,28 @@ export class Cockpit {
     for (const s of [-1, 1])
       soft.add(pebble(0.09, 0.08, 1.7, 6), LIGHT, s * half, Math.max(cowlY - 0.03, belt - 0.02), eye.z);
 
-    // Gauges behind the wheel
+    return radio;
+  }
+  /** Behind the steering wheel. */
+  private addGauges({ cowlY }: Seat, { soft }: Parts) {
+    const { eye } = this;
     // Always so far below the eyes. In a van the dashboard is much lower, and there they stand on a foot: on the dashboard nobody could read them.
     const gy = eye.y - 0.225,
       gz = eye.z + 0.6,
       foot = gy - cowlY;
     soft.add(pebble(0.44, 0.2, 0.24, 5), SOFT, eye.x, gy, gz + 0.085);
     if (foot > 0.05) soft.box(SOFT, 0.2, foot + 0.1, 0.12, eye.x, cowlY - 0.05, gz + 0.1);
-    this.gauges.width = 640;
-    this.gauges.height = 256;
-    this.gaugeMap = new THREE.CanvasTexture(this.gauges);
-    this.gaugeMap.colorSpace = THREE.SRGBColorSpace;
     const dial = new THREE.Mesh(
       new THREE.PlaneGeometry(0.38, 0.152),
       new THREE.MeshBasicMaterial({ map: this.gaugeMap }),
     );
     dial.position.set(eye.x, gy, gz - 0.042);
     dial.rotation.set(-0.16, Math.PI, 0, 'YXZ');
-
-    // Steering wheel
+    return dial;
+  }
+  /** Returns the column, at which the wheel turns and the airbag sits. */
+  private addWheel({ soft }: Parts) {
+    const { eye } = this;
     const rim = new Batch(),
       r = 0.185;
     rim.add(new THREE.TorusGeometry(r, 0.0165, 14, 56), 0x17181c);
@@ -199,8 +245,11 @@ export class Cockpit {
       eye.z + 0.56,
       Math.PI / 2 + 0.38,
     );
-
-    // Gear stick on the middle console
+    return column;
+  }
+  /** On the middle console. */
+  private addStick({ soft }: Parts) {
+    const { eye } = this;
     const knob = new Batch();
     knob.cylinder(CHROME, 0.007, 0.01, 0.22, 0, 0, 0, 10).ball(0x17181c, 0.032, 0, 0.24, 0, 18);
     this.stick.add(knob.mesh(shiny, false)!);
@@ -208,8 +257,11 @@ export class Cockpit {
     soft
       .add(pebble(0.2, 0.1, 0.5, 6), SOFT, eye.x - 0.36, eye.y - 0.53, eye.z + 0.47)
       .add(new THREE.ConeGeometry(0.06, 0.1, 14), 0x121317, eye.x - 0.36, eye.y - 0.45, eye.z + 0.47);
-
-    // Mirror, sun visors, and dice that swing with every corner
+  }
+  /** And the sun visors. */
+  private addMirror(seat: Seat, { soft }: Parts) {
+    const { eye } = this,
+      { half, roof, header } = seat;
     const at = mirrorPlace(seat),
       glass = new THREE.Mesh(
         new THREE.PlaneGeometry(0.27, 0.08),
@@ -239,6 +291,9 @@ export class Cockpit {
       this.visor.add(visor.mesh(matt, false)!);
       this.visor.position.set(-eye.x, roof - 0.035, header + 0.075);
     }
+  }
+  /** They hang below the mirror and swing with every corner. */
+  private addDice(at: THREE.Vector3) {
     const dice = canvasTexture(64, 64, (c) => {
       c.fillStyle = '#f2553d';
       c.fillRect(0, 0, 64, 64);
@@ -275,74 +330,9 @@ export class Cockpit {
     }
     this.charm.position.set(at.x, at.y - 0.045 * NEAR, at.z);
     this.charm.scale.setScalar(NEAR);
-
-    // A passenger who never complains
-    const d = new Batch();
-    d.add(new THREE.SphereGeometry(0.04, 16, 12).scale(1, 0.8, 1.25), 0xffd23e, 0, 0.03, 0)
-      .ball(0xffd23e, 0.026, 0, 0.078, -0.028, 14)
-      .add(new THREE.ConeGeometry(0.011, 0.024, 10), 0xff8a2b, 0, 0.074, -0.06, -Math.PI / 2);
-    for (const s of [-1, 1]) d.ball(0x15161a, 0.005, s * 0.013, 0.086, -0.05, 8);
-    this.duck = d.mesh(matt, false)!;
-    this.duck.position.set(-half * 0.3, cowlY + 0.012, face + 0.13);
-
-    const slope = Math.hypot(roof - cowlY, cowl - header);
-    this.crack = new THREE.Mesh(
-      new THREE.PlaneGeometry(half * 1.8, slope * 0.95),
-      patch(
-        new THREE.MeshBasicMaterial({ map: cracks(1), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
-        'cracks',
-        dimAtNight,
-      ),
-    );
-    this.crack.position.set(0, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
-    this.crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);
-    this.crack.visible = false;
-    this.wet = new WetGlass(seat);
-    this.airbag = new THREE.Mesh(
-      pebble(0.34, 0.3, 0.2, 2.4),
-      staysDry(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 })),
-    );
-    this.airbag.visible = false;
-    const oops = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.17, 0.085),
-      new THREE.MeshBasicMaterial({
-        transparent: true,
-        map: canvasTexture(256, 128, (c) => {
-          c.fillStyle = '#8f8878';
-          c.font = `700 74px ${FONT}`;
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          c.fillText('OOPS!', 128, 68);
-        }),
-      }),
-    );
-    oops.position.set(0, 0.09, -0.098);
-    oops.rotation.set(-0.5, Math.PI, 0, 'YXZ');
-    this.airbag.add(oops);
-    column.add(this.airbag);
-    this.group.add(
-      this.crack,
-      this.wet.group,
-      soft.mesh(matt, false)!,
-      metal.mesh(shiny, false)!,
-      new THREE.Mesh(painted.geometry()!, paint),
-      radio,
-      dial,
-      column,
-      this.stick,
-      this.arm,
-      this.visor,
-      this.charm,
-      this.duck,
-    );
-    this.group.traverse((o) => {
-      o.castShadow = o.receiveShadow = false;
-    });
-    this.mirrorCamera.position.set(0, roof - 0.02, -spec.length / 2 - 0.1);
-    this.mirrorCamera.lookAt(0, roof - 0.35, -spec.length / 2 - 6);
-    this.group.add(this.mirrorCamera);
-    this.draw({ angle: 0, kmh: 0, top: 140, rev: 0, gear: 1, sway: 0, time: 0, damage: 0 });
   }
+
+  // ---- While driving ----------------------------------------------------------------------------
 
   update(s: CockpitState, dt: number) {
     const broken = s.damage >= 1;
@@ -516,4 +506,56 @@ function cracks(stage: 1 | 2 | 3): THREE.CanvasTexture {
     crackMaps.set(stage, map);
   }
   return map;
+}
+
+/** A passenger who never complains. */
+function makeDuck({ cowlY, half, eye: [, , z] }: Seat) {
+  const d = new Batch();
+  d.add(new THREE.SphereGeometry(0.04, 16, 12).scale(1, 0.8, 1.25), 0xffd23e, 0, 0.03, 0)
+    .ball(0xffd23e, 0.026, 0, 0.078, -0.028, 14)
+    .add(new THREE.ConeGeometry(0.011, 0.024, 10), 0xff8a2b, 0, 0.074, -0.06, -Math.PI / 2);
+  for (const s of [-1, 1]) d.ball(0x15161a, 0.005, s * 0.013, 0.086, -0.05, 8);
+  const duck = d.mesh(matt, false)!;
+  duck.position.set(-half * 0.3, cowlY + 0.012, dashboardFace(z) + 0.13);
+  return duck;
+}
+/** Lies in the windscreen, and is only seen after a crash. */
+function makeCrack({ cowl, cowlY, half, roof, header }: Seat) {
+  const slope = Math.hypot(roof - cowlY, cowl - header);
+  const crack = new THREE.Mesh(
+    new THREE.PlaneGeometry(half * 1.8, slope * 0.95),
+    patch(
+      new THREE.MeshBasicMaterial({ map: cracks(1), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+      'cracks',
+      dimAtNight,
+    ),
+  );
+  crack.position.set(0, (roof + cowlY) / 2, (header + cowl) / 2 - 0.02);
+  crack.rotation.x = -Math.atan2(cowl - header, roof - cowlY);
+  crack.visible = false;
+  return crack;
+}
+function makeAirbag() {
+  const airbag = new THREE.Mesh(
+    pebble(0.34, 0.3, 0.2, 2.4),
+    staysDry(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 })),
+  );
+  airbag.visible = false;
+  const oops = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.17, 0.085),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      map: canvasTexture(256, 128, (c) => {
+        c.fillStyle = '#8f8878';
+        c.font = `700 74px ${FONT}`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('OOPS!', 128, 68);
+      }),
+    }),
+  );
+  oops.position.set(0, 0.09, -0.098);
+  oops.rotation.set(-0.5, Math.PI, 0, 'YXZ');
+  airbag.add(oops);
+  return airbag;
 }
