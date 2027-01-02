@@ -259,12 +259,12 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 - [ ] README: new pictures and a new film, together with the album at the very end.
 - [x] Nothing that a player notices.
 
-## 2.28.0 · Police with five levels
+## 2.28.0 · Police with five levels (released)
 
 - [x] The longer one gets away, the higher the level, and the more coins: more cars, faster cars, road blocks, spikes on the road, and a helicopter with a searchlight. And a chase without an end.
 - [x] Together: all players flee as one gang, and whoever gets away last brings the coins for all. Who was caught can be freed.
 - [x] Cops and robbers with the same levels, if one chooses them. Players who are the police honk for a road block. The helicopter comes by itself with the fifth star.
-- [~] Code review, checks, release.
+- [x] Code review, checks, release.
 
 ## 2.29.0 · Drift points
 
