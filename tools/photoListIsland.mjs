@@ -111,7 +111,7 @@ export const ISLAND_GROUPS = [
           bridge_north_road: road('On the North Bridge', 'North Bridge', 0.1, { ahead: 70, aimUp: 5 }),
           bridge_east: view('East Bridge', [262, 5, -222], [325, 16, -144]),
           bridge_east_road: road('On the East Bridge', 'East Bridge', 0.03, { ahead: 70, aimUp: 6 }),
-          bridge_west: view('West Bridge', [-265, 5, 222], [-330, 12, 144]),
+          bridge_west: view('West Bridge', [-262, 7, 196], [-330, 12, 144]),
           bridge_west_road: road('On the West Bridge', 'West Bridge', 0.03, { ahead: 70, aimUp: 6 }),
           bridge_river: view('Over the river', [590, 13, -500], [533, 2, -562]),
           bridge_canyon: view('Canyon Bridge from the side', [860, 6, -1462], [764, -4, -1506]),

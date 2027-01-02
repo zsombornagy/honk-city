@@ -362,7 +362,7 @@ export const GROUPS = [
               return { from: [b.x + 12, 3, b.z + 15], at: [b.x, 2.4, b.z], fov: 50 };
             },
           },
-          nature_beach: { title: 'Beach and waves', look: () => ({ from: [246, 2.4, 60], at: [272, 0, 20], fov: 60 }) },
+          nature_beach: { title: 'Beach and waves', look: () => ({ from: [286, 2.6, 68], at: [298, 0, 18], fov: 60 }) },
           nature_rocks: {
             title: 'Rocks in the water',
             look: () => ({ from: [262, 2.6, 100], at: [274, 0, 78], fov: 55 }),
