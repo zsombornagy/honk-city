@@ -266,8 +266,9 @@ const hunt = await page.evaluate(() => {
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
   log.lost = save.stats.hunts === hunts && save.stats.caught === caught + 1;
-  // Stars and a clock that runs would be nonsense beside "Got you!".
-  log.told = document.querySelector('.job').classList.contains('hidden');
+  // Stars and a clock that runs would be nonsense beside "Got you!". After "Found you!" the police leave at once, and then it says "Free driving" already.
+  const card = document.querySelector('.job');
+  log.told = card.classList.contains('hidden') || !/🚨/.test(card.textContent);
   // The police stay for a moment, and they stand in the ring of the garage.
   bench.run(6, () => ({ handbrake: true }), false);
   log.stopped = bench.playing && !bench.police.active;
@@ -686,6 +687,62 @@ assert.deepEqual(weather, {
     extra: true,
     stopped: [0, '☀️'],
   },
+});
+
+// The bus: people get in at one stop, and pay at the next one. And somebody who parks is not in their car.
+const streets = await page.evaluate(() => {
+  const { bench } = window,
+    { save } = bench,
+    log = {},
+    stops = bench.layout.props.filter((p) => p.kind === 'shelter'),
+    car = bench.spec.id,
+    // Beside the kerb in front of the shelter, as a bus stands there
+    at = (s) => bench.place(s.x + Math.sin(s.yaw) * 6.4, s.z + Math.cos(s.yaw) * 6.4, s.yaw + Math.PI / 2, 0);
+  if (bench.job) bench.endJob();
+  bench.changeCar('bus');
+  const { money } = save,
+    { riders } = save.stats;
+  at(stops[0]);
+  bench.run(8);
+  log.in = save.money === money && save.stats.riders === riders;
+  at(stops[3]);
+  bench.run(3);
+  const paid = save.stats.riders - riders;
+  log.people = paid > 1 && save.money - money === paid * 4;
+  // Without the bus nobody gets in.
+  bench.changeCar('bean');
+  at(stops[0]);
+  bench.run(6);
+  at(stops[3]);
+  bench.run(3);
+  log.onlyBus = save.stats.riders === riders + paid;
+  const [d] = bench.traffic,
+    // The middle of a street, far from the next crossing
+    x = -36,
+    z = 5.85;
+  bench.place(x + 30, z - 9, -1.57, 0);
+  Object.assign(d, { from: [2, 3], to: [3, 3], next: [4, 3], x, z, yaw: Math.PI / 2, speed: 0, corner: undefined });
+  Object.assign(d, { spot: 36, parks: 0, aside: -2.45 });
+  bench.run(10);
+  const e = d.errand.at(d.errand.metres());
+  log.walks = bench.walkers.some((p) => Math.hypot(p.x - e.x, p.z - e.z) < 0.7);
+  log.stands = Math.hypot(d.x - x, d.z - z) < 0.3;
+  const sits = () => d.mesh.interior.geometry.drawRange.count === Infinity;
+  log.empty = !sits();
+  bench.run(45);
+  log.drives = d.parks === undefined && sits();
+  bench.changeCar(car);
+  return log;
+});
+say('streets', streets);
+assert.deepEqual(streets, {
+  in: true,
+  people: true,
+  onlyBus: true,
+  walks: true,
+  stands: true,
+  empty: true,
+  drives: true,
 });
 
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.

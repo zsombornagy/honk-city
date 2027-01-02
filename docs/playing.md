@@ -30,7 +30,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 64 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 65 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -59,6 +59,8 @@ end of a jump, stars in hidden places, and 64 goals. *Menu → Things to do* lis
 - **Police chase:** *Menu → Games → Police chase* starts one against the clock, from 1 to 15 minutes, or one that goes on as long as you can get away. Nobody comes unless you ask. Two or three at
   your bumper stop you. The longer it goes on, the more stars you have: more cars, then road blocks (there is always a gap), spikes in your lane, and at five stars a helicopter. Its light finds you, but not in a tunnel.
 - **Drifting** pays, too: steer into a bend and pull the handbrake. Points grow with the angle and the speed, each bend to the other side multiplies them, and whoever touches something loses them. Three courses (🌀) have medals for it.
+- **The bus** has stops all over Honk City (🚏 on the map while you drive it). Stop there, people get in, and they pay at the next stop.
+- **People** cross the streets on zebras, and the other cars wait for them. You don't have to, they leap back, but it is nice of you.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
 - **The tuning shop** is in the garage: engines, tyres, spoilers, springs, gears and bodies for coins, each with a good and a bad side, and stripes, rims, lights and hats that only look good. A test drive is free.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button

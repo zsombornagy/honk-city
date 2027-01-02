@@ -20,6 +20,7 @@ import {
   tumbling,
   walking,
 } from '../../graphics/people/pose';
+import { LIES } from './kindness';
 import type { Walker } from './walker';
 
 /** Nearer than this people have joints, and so many of them at most. Further away one sees no knee. They keep them for a little longer, or somebody at the edge would change all the time. */
@@ -65,7 +66,7 @@ export class Joints {
     mesh.visible = true;
     // With joints nobody has to hop and sway to look alive.
     mesh.position.copy(p.mesh.position);
-    if ((p.state === 'walk' && !p.seat) || p.state === 'stare') mesh.position.y = p.floor;
+    if ((p.state === 'walk' && !(p.seat && !p.bus)) || p.state === 'stare') mesh.position.y = p.floor;
     if (flat) mesh.rotation.copy(p.mesh.rotation);
     else mesh.rotation.set(0, yaw, 0);
     mesh.scale.setScalar(p.size);
@@ -86,7 +87,7 @@ export class Joints {
     p.pose = p.from && p.mix < 1 ? between(p.from, pose, p.mix * p.mix * (3 - 2 * p.mix)) : pose;
     const turn = wrapAngle(Math.atan2(-dx, -dz) - yaw),
       sees = (does === 'walk' || does === 'stand') && d < LOOKS && Math.abs(turn) < 1.9;
-    p.look = damp(p.look, sees ? clamp(turn, -1.1, 1.1) : 0, 5, dt);
+    p.look = damp(p.look, p.glance ?? (sees ? clamp(turn, -1.1, 1.1) : 0), 5, dt);
     p.body.phone.visible = does === 'phone' || does === 'photo';
     const [nod, tilt, side] = p.pose.head;
     p.body.hold({ ...p.pose, head: [nod, tilt, side * (sees ? 0.3 : 1) + p.look] });
@@ -113,9 +114,12 @@ function act(p: Walker, own: number, pace: number): [does: string, Pose] {
     case 'tumble':
       return ['tumble', tumbling(p.time)];
     case 'flat':
-      return p.time < 0.7 ? ['lie', lying()] : ['rise', crouching()];
+      return p.time <= LIES ? ['lie', lying()] : ['rise', crouching()];
   }
-  if (p.seat) return p.glad ? ['sitcheer', { ...sitting(own), arms: cheering(own, 0).arms }] : ['sit', sitting(own)];
+  if (p.seat && !p.bus)
+    return p.glad ? ['sitcheer', { ...sitting(own), arms: cheering(own, 0).arms }] : ['sit', sitting(own)];
+  // A hand for whoever lies there
+  if (p.helps && pace < 0.6) return ['give', crouching()];
   if (p.rest) {
     const { does } = p.rest;
     return [does, { talk: talking, look: looking, phone: phoning, photo: photographing }[does](own)];

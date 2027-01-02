@@ -81,6 +81,9 @@ export class CarMesh {
   private readonly lining: Lining[] = [];
   private readonly outside: THREE.Object3D[] = [];
   private readonly interior: THREE.Mesh;
+  /** The inside with somebody at the wheel. All cars of a kind share it. */
+  private readonly taken: THREE.BufferGeometry;
+  private empty?: THREE.BufferGeometry;
   private readonly spot: THREE.Mesh;
   private readonly seat: Seat;
   /** What was put onto it in the tuning shop. */
@@ -127,6 +130,7 @@ export class CarMesh {
     put(p.plates, plateMaterial());
     this.interior = new THREE.Mesh(p.interior, detail);
     this.body.add(this.interior);
+    this.taken = p.interior;
     this.spot = new THREE.Mesh(new THREE.PlaneGeometry(spec.width * 1.75, spec.length * 1.6), underneath());
     this.spot.name = NO_PAINT;
     this.spot.rotation.x = -Math.PI / 2;
@@ -166,6 +170,17 @@ export class CarMesh {
     this.root.add(this.body);
   }
 
+  /** Somebody parks it, and nobody sits at the wheel. */
+  set driverless(yes: boolean) {
+    if (yes && !this.empty) {
+      const { attributes, index, userData } = this.taken;
+      this.empty = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(attributes)) this.empty.setAttribute(name, a);
+      this.empty.setIndex(index);
+      this.empty.setDrawRange(0, userData.empty);
+    }
+    this.interior.geometry = yes && this.empty ? this.empty : this.taken;
+  }
   /** The inside is only built when somebody wants to sit there. */
   get cockpit(): Cockpit {
     if (!this.inside) {

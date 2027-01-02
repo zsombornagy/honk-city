@@ -63,6 +63,8 @@ export interface WorldState {
   day: number;
   /** False when somebody has stopped the clock at an hour they like. */
   passes: boolean;
+  /** Seconds that everybody counts together, for people on zebras. */
+  beat: number;
   /** Which choice of the referee this is, see `SkyMessage`. */
   choice: number;
   /** One row of numbers for each car, see `Driver.pack`. */
@@ -290,8 +292,8 @@ const full =
     Array.isArray(v) && v.length ? check(v) : undefined;
 /** x, y, z, yaw, speed, and how it slides: seconds, speed along x and z, spin. Then where it is on its way. */
 const DRIVER = [metres, metres, metres, angle, speed, within(10), speed, speed, angle],
-  /** The three next crossings. */
-  CITY = row(...DRIVER, ...Array<Check>(6).fill(within(1000))),
+  /** The three next crossings, and where it parks, for how many seconds already. */
+  CITY = row(...DRIVER, ...Array<Check>(8).fill(within(1000))),
   /** Road, direction, and metres along it. */
   COUNTRY = row(...DRIVER, count, within(1), metres),
   /** x, y, z, yaw, speed, turn */
@@ -361,6 +363,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     hour: within(24),
     day: count,
     passes: yesOrNo,
+    beat: seconds,
     choice: count,
     city: list(CITY, MOST_TRAFFIC),
     country: list(COUNTRY, MOST_TRAFFIC),

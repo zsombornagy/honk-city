@@ -32,6 +32,8 @@ export class SharedWorld {
   hour = 12;
   day = 0;
   passes = true;
+  /** Seconds that go on also when the clock is stopped: people on zebras follow them. */
+  beat = 0;
   /** Counts how often the referee has chosen a time of day. A newer choice wins. */
   private choice = 0;
   private pause = 0;
@@ -42,8 +44,8 @@ export class SharedWorld {
   constructor(private readonly parts: Parts) {}
 
   /** The room is open, with the sky of whoever has opened it. */
-  begin(hour: number, passes: boolean, day: number) {
-    Object.assign(this, { hour, day, passes, leads: true, last: -Infinity, choice: 0 });
+  begin(hour: number, passes: boolean, day: number, beat = 0) {
+    Object.assign(this, { hour, day, passes, beat, leads: true, last: -Infinity, choice: 0 });
     // Bumps from before are nobody's business.
     for (const [, cars] of this.owned) for (const car of cars) car.takePush();
   }
@@ -95,6 +97,7 @@ export class SharedWorld {
     const { traffic, countryTraffic, train } = this.parts;
     traffic.follow(state.city);
     countryTraffic.follow(state.country);
+    this.beat = state.beat;
     // The leader may not have heard yet that the referee has chosen another time of day.
     if (state.choice >= this.choice) this.setSky(state);
     // Whoever sits in it knows better than the leader, who may not even have heard of that yet.
@@ -133,6 +136,7 @@ export class SharedWorld {
   }
 
   update(dt: number) {
+    this.beat += dt;
     if (this.passes) passTime(this, dt);
   }
   /** What the others have to hear now, if anything. */
@@ -147,6 +151,7 @@ export class SharedWorld {
       hour: short(this.hour, 4),
       day: this.day,
       passes: this.passes,
+      beat: short(this.beat),
       choice: this.choice,
       city: traffic.pack(),
       country: countryTraffic.pack(),

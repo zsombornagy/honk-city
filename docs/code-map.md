@@ -209,6 +209,7 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `looseThings.ts` | Trees, stones, cacti and rails that fly away when a car hits them, and come back later |
 | `materials.ts` | Materials that take their colours from the corners |
 | `motion.ts` | What people, things and cars know about a moving car |
+| `parking.ts` | Somebody who gets out of a car at the kerb, has something to do, and comes back |
 | `propKinds.ts` | The list of things that can be knocked over |
 | `props.ts` | Knocks them over and puts them back when nobody looks |
 | `roads.ts` | Asphalt, lines, wear and pavements of the city |
@@ -216,6 +217,7 @@ What is in the city, drawn and moving. See [world.md](world.md).
 | `traffic.ts` | Drivers in the city |
 | `walks.ts` | The ways that people walk |
 | `water.ts` | Waves and foam |
+| `zebras.ts` | People who walk around two blocks and cross the street, always at the same second for everybody who plays together |
 
 ## `src/world/people`
 
@@ -228,7 +230,9 @@ Everybody on foot.
 | `feet.ts` | Where somebody can stand and go: on the ground, around cars, and not through houses |
 | `index.ts` | What everybody is in the middle of, for each picture |
 | `joints.ts` | Bodies with joints for those who are near by, and which pose they are in |
+| `kindness.ts` | Who runs over to somebody that fell, and gives them a hand |
 | `leap.ts` | Out of the way of a car, through the air, and over the ground |
+| `passengers.ts` | Who waits at a bus stop, gets in, and gets out at another one |
 | `rests.ts` | What people stop for: a talk, a shop window, the phone, a photo of a funny car |
 | `walker.ts` | Everything that is known about one of them |
 
@@ -311,6 +315,7 @@ The city as data. No graphics, so it can be tested in a moment.
 | File | What for |
 |---|---|
 | `blocks.ts` | What stands on each kind of block |
+| `busStops.ts` | Where there is room for a shelter at the kerb |
 | `chart.ts` | What the maker of a world has to know about its nature |
 | `cityRoads.ts` | The grid of roads and the way through it |
 | `gardens.ts` | Bushes and paths around houses |
@@ -408,6 +413,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 
 | File | What for |
 |---|---|
+| `busLine.ts` | Who gets in and out of the bus, and what they pay |
 | `drift.ts` | What a drift is, its points, how a chain multiplies them, and what it pays |
 | `goals.ts` | Goals and their rewards |
 | `hunt.ts` | The police chase from the menu: how long, and what it pays |
@@ -519,6 +525,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
+| `busSystem.ts` | Lets people get in and out of a bus that the player drives, and pays for them |
 | `driftSystem.ts` | Counts the drift points of the player, shows them and pays for them |
 | `weatherSystem.ts` | The weather of this moment: onto the roads, into the display, and time for jobs |
 | `nearMissSystem.ts` | Looks at every car that is passed, and pays for near misses |

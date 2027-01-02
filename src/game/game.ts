@@ -49,7 +49,9 @@ import {
 import { PROPS } from '../world/propKinds';
 import { Props } from '../world/props';
 import { Traffic } from '../world/traffic';
+import { Zebras } from '../world/zebras';
 import { Bowling } from './bowling';
+import { BusSystem } from './busSystem';
 import { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
 import { DriftSystem } from './driftSystem';
@@ -103,7 +105,9 @@ export class Game implements GameContext {
   time = 0;
 
   readonly player: PlayerCar;
-  readonly traffic = new Traffic(HONK_CITY ? 16 : 0);
+  /** Who crosses the streets of Honk City, and where. */
+  readonly zebras = new Zebras(HONK_CITY ? 24 : 0);
+  readonly traffic: Traffic;
   readonly countryTraffic = new CountryTraffic(18);
   readonly people: People;
   readonly props: Props;
@@ -113,6 +117,7 @@ export class Game implements GameContext {
   readonly thief: ThiefSystem;
   private readonly nearMisses: NearMissSystem;
   private readonly drifting: DriftSystem;
+  private readonly busDriver: BusSystem;
   readonly weather: WeatherSystem;
   readonly navigator: Navigator;
   readonly loop: GameLoop;
@@ -161,6 +166,11 @@ export class Game implements GameContext {
     readonly city: City,
   ) {
     this.layout = city.layout;
+    const gates = [this.layout.garage, this.layout.fireStation, this.layout.hospital, this.layout.policeStation];
+    this.traffic = new Traffic(HONK_CITY ? 16 : 0, this.zebras, [
+      ...this.layout.props.filter((p) => p.kind === 'shelter'),
+      ...gates.map((b) => b.stop),
+    ]);
     this.portraits = new Portraits(this.stage);
     this.ground = makeGround(this.layout);
     this.effects = new Effects(this.ground);
@@ -171,8 +181,13 @@ export class Game implements GameContext {
     this.hud = new Hud(ui, this.layout);
     this.frameRate = new FrameRate(this.stage.card);
     this.hud.root.append(this.frameRate.root);
-    this.people = new People(this.layout, HONK_CITY ? 60 : 0, this.ground, (x, z, r, y) =>
-      this.obstacles.hit(x, z, r, y),
+    this.people = new People(
+      this.layout,
+      HONK_CITY ? 44 : 0,
+      this.ground,
+      (x, z, r, y) => this.obstacles.hit(x, z, r, y),
+      this.zebras,
+      this.traffic.errands,
     );
     this.props = new Props([...this.layout.props, ...planCountry().props], (x, z, y) =>
       Math.max(this.ground.height(x, z, y), this.ground.waterLevel(x, z)),
@@ -197,6 +212,12 @@ export class Game implements GameContext {
     this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
     this.nearMisses = new NearMissSystem(this, this.player, traffic);
     this.drifting = new DriftSystem(this, this.player, this.jobs);
+    this.busDriver = new BusSystem(
+      this,
+      this.player,
+      this.people.passengers,
+      this.layout.props.filter((p) => p.kind === 'shelter'),
+    );
     this.weather = new WeatherSystem(this, this.player, this.jobs);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
@@ -403,7 +424,7 @@ export class Game implements GameContext {
         this.rides?.train.board(station);
       });
     };
-    this.navigator.extraPins = () => [...(this.rides?.pins ?? []), ...this.together.pins];
+    this.navigator.extraPins = () => [...(this.rides?.pins ?? []), ...this.busDriver.pins, ...this.together.pins];
     jobs.onGarage = () => {
       this.atGarage = true;
     };
@@ -427,7 +448,7 @@ export class Game implements GameContext {
     };
     this.props.onKnock = (kind) => this.knock(kind);
     this.props.onGone = ({ kind, x, z }) => {
-      if (kind === 'bench') this.people.benchGone(x, z);
+      if (kind === 'bench' || kind === 'shelter') this.people.benchGone(x, z);
     };
     this.traffic.onHonk = this.countryTraffic.onHonk = (x, z) => {
       const loud = this.loudness(x, z);
@@ -884,6 +905,8 @@ export class Game implements GameContext {
       reckless = this.recklessCars,
       { company } = together,
       closed = this.city.island.crossings?.closed;
+    this.zebras.update(together.seconds ?? this.time);
+    this.traffic.goal = jobs.current?.stop.spot;
     for (const contact of [
       this.traffic.update(dt, this.time, body, reckless, company),
       this.countryTraffic.update(dt, this.time, body, reckless, player.physics.yaw, closed, company),
@@ -906,6 +929,7 @@ export class Game implements GameContext {
       this.nearMisses.update(dt);
     }
     this.drifting.update(dt);
+    this.busDriver.update(dt, !jobs.current && !police.police.active && !match && this.playing);
     this.weather.update(dt);
     this.stars.update();
     this.explorer.update();
@@ -1027,6 +1051,7 @@ export class Game implements GameContext {
     if (keep < 0.96) player.shake = Math.max(player.shake, 0.25);
     for (const o of near) this.obstacles.hit(o.x, o.z, o.r, o.y + 0.5, (thing) => this.loose.knock(thing, o));
     this.loose.update(dt, c);
+    this.people.wild = this.drifting.slides && !player.ride ? c : undefined;
     this.people.star = player.funny && player.velocity < 7 ? c : undefined;
     this.people.update(dt, this.time, body, near, this.carsInTheWay);
   }
@@ -1061,6 +1086,7 @@ export class Game implements GameContext {
       c = player.physics;
     if (!this.running) {
       const parked = { x: c.x, y: c.y, z: c.z, vx: 0, vz: 0, r: 1 };
+      this.zebras.update(this.together.seconds ?? time);
       this.people.update(dt, time, parked, [], this.carsInTheWay);
       this.traffic.update(dt, time, parked);
     }

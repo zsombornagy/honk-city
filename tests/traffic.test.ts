@@ -4,7 +4,9 @@ import { wrapAngle } from '../src/core/math';
 import { PoliceCar } from '../src/game/pursuit/policeCar';
 import { Colliders } from '../src/world/colliders';
 import { Driver } from '../src/world/driver';
-import { LANE, roadAt } from '../src/world/plan';
+import { gapBetween, wholeOf } from '../src/world/motion';
+import { ASIDE, type Errand, STAYS } from '../src/world/parking';
+import { KERB, LANE, type Point, ROAD_HALF, roadAt } from '../src/world/plan';
 import { Traffic } from '../src/world/traffic';
 import { inside } from './fixtures/shape';
 
@@ -32,17 +34,23 @@ describe('the traffic of the city', () => {
     const traffic = new Traffic(16);
     let worst = 0,
       metres = 0,
+      seconds = 0,
       longest = 0;
     for (let t = 0; t < 600; t += DT) {
       traffic.update(DT, t, nobody);
       worst = Math.max(worst, deepest(traffic.cars));
       for (const c of traffic.cars) {
-        metres += (c.speed * DT) / 16;
         longest = Math.max(longest, c.waiting);
+        // Whoever stands at the kerb does so on purpose.
+        if ((c as unknown as { spot?: number }).spot !== undefined) continue;
+        metres += c.speed * DT;
+        seconds += DT;
       }
     }
     expect(worst).toBeLessThan(0.5);
-    expect(metres / 600).toBeGreaterThan(7);
+    expect(metres / seconds).toBeGreaterThan(7);
+    // Most of them drive.
+    expect(seconds / 600).toBeGreaterThan(11);
     expect(longest).toBeLessThan(6);
   });
   it('moves as cars do and not as if on rails', () => {
@@ -127,6 +135,187 @@ describe('the traffic of the city', () => {
     expect(longest).toBeLessThan(0.5);
     expect(comes.z).toBeLessThan(roadAt(3));
   });
+  describe('behind somebody who stands in the lane', () => {
+    /** One car comes up behind a parked one in the middle of a street, perhaps another one from the front. */
+    const meet = (oncoming: boolean, size = { length: 4.2, width: 1.9 }) => {
+      const traffic = new Traffic(oncoming ? 2 : 1),
+        [comes, other] = traffic.cars as unknown as Record<string, unknown>[],
+        z = roadAt(3) + LANE,
+        parked = wholeOf(size, { x: roadAt(2) + 38, y: 0, z, vx: 0, vz: 0, yaw: Math.PI / 2 }),
+        line = { from: [2, 3], to: [3, 3], next: [4, 3], x: roadAt(2) + 8, z, yaw: Math.PI / 2, speed: 9 };
+      Object.assign(comes, line);
+      let least = 99,
+        passed = 0,
+        meets = 99;
+      for (let t = 0; t < 30 && !passed; t += DT) {
+        // Somebody who never gets any further, at the other side
+        if (other)
+          Object.assign(other, {
+            from: [4, 3],
+            to: [3, 3],
+            next: [2, 3],
+            x: roadAt(3) - 12,
+            z: roadAt(3) - LANE,
+            yaw: -Math.PI / 2,
+            speed: 3,
+          });
+        traffic.update(DT, t, parked);
+        const [c] = traffic.cars,
+          whole = wholeOf(c.mesh.spec, { ...seen(c), vx: 0, vz: 0 });
+        least = Math.min(least, gapBetween(whole, parked));
+        if (other)
+          meets = Math.min(
+            meets,
+            gapBetween(whole, wholeOf(traffic.cars[1].mesh.spec, { ...seen(traffic.cars[1]), vx: 0, vz: 0 })),
+          );
+        if (c.x > parked.x + size.length / 2 + 14) passed = t;
+      }
+      return { passed, least, meets, z: traffic.cars[0].z - z };
+    };
+    it('goes around them after a moment, and back into its lane', () => {
+      for (const size of [
+        { length: 3.5, width: 1.7 },
+        { length: 9.6, width: 2.4 },
+      ]) {
+        const { passed, least, z } = meet(false, size);
+        expect(passed, `${size.length}`).toBeGreaterThan(4);
+        expect(least, `${size.length}`).toBeGreaterThan(0.25);
+        expect(Math.abs(z), `${size.length}`).toBeLessThan(1);
+      }
+    });
+    it('waits as long as somebody comes the other way', () => {
+      expect(meet(true).passed).toBe(0);
+    });
+  });
+  describe('at the kerb', () => {
+    type Parking = Driver & { parks?: number; spot?: number; wish: number; aside: number; errand: Errand };
+    const run = (count: number, seconds: number, each: (cars: Parking[], t: number) => void, keep: Point[] = []) => {
+      const traffic = new Traffic(count, undefined, keep),
+        cars = traffic.cars as unknown as Parking[];
+      for (let t = 0; t < seconds; t += DT) {
+        traffic.update(DT, t, nobody);
+        each(cars, t);
+      }
+      return traffic;
+    };
+    it('parks beside its lane, stays for a while, and drives on', () => {
+      let begins = 0,
+        ends = 0;
+      const was = new Map<Parking, number | undefined>(),
+        off = (v: number) => Math.min(...Array.from({ length: 7 }, (_, i) => Math.abs(v - roadAt(i))));
+      run(16, 400, (cars) => {
+        for (const d of cars) {
+          const before = was.get(d);
+          if (before === undefined && d.parks !== undefined) begins++;
+          if (before !== undefined && d.parks === undefined) ends++;
+          was.set(d, d.parks);
+          // It stands straight and close to the kerb, and not on the pavement.
+          if (d.parks !== undefined && d.parks > 1 && d.parks < STAYS) {
+            const side = Math.abs(Math.sin(d.yaw)) > 0.5 ? off(d.z) : off(d.x);
+            expect(side + d.mesh.spec.width / 2).toBeLessThan(ROAD_HALF + 0.05);
+            expect(side).toBeGreaterThan(LANE + 1.6);
+          }
+        }
+      });
+      expect(begins).toBeGreaterThan(8);
+      expect(ends).toBeGreaterThan(begins - 8);
+    });
+    it('lets nobody wait behind it: they come past without a touch', () => {
+      const traffic = new Traffic(2),
+        [stands, comes] = traffic.cars as unknown as (Parking & Record<string, unknown>)[],
+        line = { from: [2, 3], to: [3, 3], next: [4, 3], z: roadAt(3) + LANE, yaw: Math.PI / 2 };
+      Object.assign(stands, {
+        ...line,
+        x: roadAt(3) - 36,
+        z: roadAt(3) + LANE + ASIDE,
+        speed: 0,
+        spot: 36,
+        parks: 2,
+        aside: -ASIDE,
+      });
+      Object.assign(comes, { ...line, x: roadAt(2) + 4, speed: 8, wish: 999 });
+      let least = 99,
+        passed = 0;
+      for (let t = 0; t < 12 && !passed; t += DT) {
+        traffic.update(DT, t, nobody);
+        const [a, b] = [stands, comes].map((d) => wholeOf(d.mesh.spec, { ...seen(d), vx: 0, vz: 0 }));
+        least = Math.min(least, gapBetween(a, b));
+        if (comes.x > stands.x + 10) passed = t;
+      }
+      expect(passed).toBeGreaterThan(0);
+      expect(passed).toBeLessThan(8);
+      expect(least).toBeGreaterThan(0.3);
+    });
+    it('has nobody in it while somebody walks along the pavement, and waits for them', () => {
+      const traffic = new Traffic(1),
+        [d] = traffic.cars as unknown as (Parking & Record<string, unknown>)[],
+        { errand } = d;
+      Object.assign(d, {
+        from: [2, 3],
+        to: [3, 3],
+        next: [4, 3],
+        x: roadAt(3) - 36,
+        z: roadAt(3) + LANE + ASIDE,
+        yaw: Math.PI / 2,
+        speed: 0,
+        spot: 36,
+        parks: 0,
+        aside: -ASIDE,
+      });
+      let last: { x: number; z: number } | undefined,
+        far = 0,
+        outside = 0;
+      for (let t = 0; t < STAYS + 20; t += DT) {
+        traffic.update(DT, t, nobody);
+        if (errand.out) {
+          const at = errand.at(errand.metres());
+          // On the street as one sees it, and then on top of the pavement
+          expect(at.y).toBeGreaterThanOrEqual(at.z > roadAt(3) + ROAD_HALF + 0.3 ? KERB : 0.1);
+          expect(at.y).toBeLessThanOrEqual(KERB);
+          if (last) expect(Math.hypot(at.x - last.x, at.z - last.z)).toBeLessThan(0.3);
+          last = at;
+          far = Math.max(far, at.x - d.x);
+          outside += DT;
+          // Somebody has frightened them away: they are somewhere else.
+          errand.seen(t < STAYS + 12 ? { x: d.x + 9, z: d.z + 9 } : at);
+        }
+        if (t < STAYS + 11) expect(d.parks).toBeDefined();
+      }
+      expect(far).toBeGreaterThan(7);
+      expect(outside).toBeGreaterThan(STAYS);
+      expect(d.parks).toBeUndefined();
+    });
+    it('keeps away from bus stops, and from where the player has to go', () => {
+      const stop = { x: roadAt(3) - 36, z: roadAt(3) + 11 };
+      let parked = 0;
+      // Everybody goes the same way all the time.
+      const traffic = new Traffic(1, undefined, [stop]),
+        [d] = traffic.cars as unknown as (Parking & Record<string, unknown>)[];
+      for (const goal of [undefined, { x: roadAt(4) - 36, z: roadAt(3) + LANE }, null]) {
+        const to = goal ? 4 : 3;
+        traffic.goal = goal ?? undefined;
+        if (goal === null) (traffic as unknown as { keepClear: unknown[] }).keepClear = [];
+        Object.assign(d, {
+          from: [to - 1, 3],
+          to: [to, 3],
+          next: [to + 1, 3],
+          x: roadAt(to - 1) + 8,
+          z: roadAt(3) + LANE,
+          yaw: Math.PI / 2,
+          speed: 8,
+          wish: 0,
+          spot: undefined,
+          parks: undefined,
+          aside: 0,
+          corner: undefined,
+        });
+        for (let t = 0; t < 6; t += DT) traffic.update(DT, t, nobody);
+        if (d.spot !== undefined) parked++;
+        if (goal !== null) expect(d.spot).toBeUndefined();
+      }
+      expect(parked).toBe(1);
+    });
+  });
   it('says with its indicator where it turns, before it does', () => {
     const traffic = new Traffic(16),
       said = traffic.cars.map((c) => ({ side: 0, since: 0, yaw: c.yaw }));
@@ -179,12 +368,13 @@ describe('the traffic of the city', () => {
         from: [2, 3],
         to: [3, 3],
         next: [4, 3],
-        x: roadAt(3) - 40,
+        x: roadAt(3) - 30,
         z: roadAt(3) + LANE,
         yaw: Math.PI / 2,
         speed: 0,
       });
-      const parked = { ...nobody, x: roadAt(3) - 30, z: roadAt(3) + LANE };
+      // So near to the crossing that there is no way around
+      const parked = { ...nobody, x: roadAt(3) - 20, z: roadAt(3) + LANE };
       let now = 0;
       traffic.onHonk = () => {
         at ??= now;

@@ -103,6 +103,14 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.stats.goals, 5],
   },
   {
+    id: 'riders25',
+    onlyInHonkCity: true,
+    icon: '🚏',
+    title: 'Take 25 people along with the bus',
+    reward: 60,
+    progress: (s) => [s.stats.riders, 25],
+  },
+  {
     id: 'balloons10',
     onlyInHonkCity: true,
     icon: '🎈',

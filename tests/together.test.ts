@@ -1356,10 +1356,40 @@ describe('traffic that another computer drives', () => {
     }
     expect(worst).toBeLessThan(1.5);
   });
+  it('comes through a message as it is, also a car that parks', () => {
+    const traffic = new Traffic(16);
+    let parked = 0;
+    for (let i = 0; i < 200 * 30; i++) {
+      traffic.update(1 / 30, i / 30, nobody);
+      if (i % 30) continue;
+      const city = traffic.pack(),
+        m = { kind: 'world', t: 1, hour: 9, day: 3, passes: true, beat: 5, choice: 1, city, country: [], train: [] };
+      expect(readMessage(JSON.parse(JSON.stringify(m)))).toMatchObject({ city: JSON.parse(JSON.stringify(city)) });
+      parked += city.filter((row) => row[16] > 0).length;
+    }
+    expect(parked).toBeGreaterThan(20);
+  });
+  it('shows the others who parks, and whoever got out', () => {
+    const [here, there] = [new Traffic(16), new Traffic(16)];
+    let out = 0;
+    for (let i = 0; i < 260 * 30; i++) {
+      here.update(1 / 30, i / 30, nobody);
+      there.update(1 / 30, i / 30, nobody, [], { others: [], around: [], leads: false });
+      if (i % 3 === 0) there.follow(JSON.parse(JSON.stringify(here.pack())));
+      here.errands.forEach((e, n) => {
+        const o = there.errands[n];
+        if (!e.out || !o.out) return;
+        out++;
+        const [a, b] = [e.at(e.metres()), o.at(o.metres())];
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.8);
+      });
+    }
+    expect(out).toBeGreaterThan(300);
+  });
   it('does not believe a car in the middle of nowhere', () => {
     const t = new Traffic(2),
       before = JSON.stringify(t.pack());
-    t.follow([[], [1, 2, 3], Array(15).fill(99), Array(15).fill(0.5)]);
+    t.follow([[], [1, 2, 3], Array(17).fill(99), Array(17).fill(0.5)]);
     expect(JSON.stringify(t.pack())).toBe(before);
     const c = new CountryTraffic(2);
     c.follow([Array(12).fill(1e6), [1]]);

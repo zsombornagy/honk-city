@@ -71,6 +71,12 @@ export function interiorGeometry(spec: CarSpec, seat: Seat): THREE.BufferGeometr
   );
   b.add(pebble(0.24, 0.065, 0.03, 5), 0x15161a, 0, roof - 0.13, seat.header - 0.06);
 
-  b.ready(driver(spec, seat, wheelY - y, wheelZ - z));
-  return b.geometry()!;
+  const person = driver(spec, seat, wheelY - y, wheelZ - z),
+    corners = (g: THREE.BufferGeometry) => g.index?.count ?? g.attributes.position.count,
+    part = corners(person);
+  b.ready(person);
+  const all = b.geometry()!;
+  // The driver is the last part, and without it the car is empty.
+  all.userData.empty = corners(all) - part;
+  return all;
 }

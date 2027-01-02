@@ -12,6 +12,18 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.29.2',
+    date: '2027-01-02',
+    title: 'The next stop',
+    news: [
+      { icon: '🚏', text: 'Bus stops in Honk City! Drive the bus, let people get in, and bring them to another stop.' },
+      { icon: '🦓', text: 'People cross the streets on zebras. They look to both sides, and the other cars wait.' },
+      { icon: '🅿️', text: 'Cars park at the kerb. Somebody gets out, has something to do, and comes back.' },
+      { icon: '↩️', text: 'Are you standing in the way? The other cars go around you now, when nobody comes.' },
+      { icon: '🤝', text: 'People run away from a car that slides, and help each other up.' },
+    ],
+  },
+  {
     version: '2.29.1',
     date: '2027-01-02',
     title: 'Bring an umbrella',

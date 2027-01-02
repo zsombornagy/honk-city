@@ -593,3 +593,12 @@ and frozen, and the numbers come from there: on ice it needs nearly twice as lon
 **More tip,** because whoever goes out in such weather has earned it. The prizes of races stay the same.
 **Stop the clock, and the sun stays.** It was first planned that the weather stands still with it. But then somebody who stops it in the rain would have rain for ever, and no way out of it that one could find.
 **Costs.** Wet ground is one more question for every dot of the picture, also when the sun shines. Painted by the processor, where every dot counts, a street in town takes 4% longer than before, and 16% in heavy rain (`npm run frames`, 2 January 2027).
+
+## 68. People on a zebra have a timetable
+
+Whoever crosses a street in Honk City is where the clock says, to the second, and goes on even when nobody is there to see it.
+**Why.** In a room only the cars are sent, and every computer has people of its own. That was never a problem, because nothing depended on them. But a car that stops for somebody has to have a reason that everybody sees.
+**How.** The room shares its seconds (`seconds` in `src/game/together/together.ts`), and a round over two zebras is a sum of parts with a length and a time. So one number brings all 24 people to the same place. The driver of a parked car works alike, with the seconds since the car stopped.
+**Instead of** sending people as well: 24 of them, many times a second, for something that one can work out.
+**Players do not have to stop.** People see them coming and leap back, as they always did. A rule that costs something would make every drive through the city slow, and somebody who stops does it because it is nice.
+**Costs.** Somebody on a round cannot stop for a talk or a shop window. Others do that.

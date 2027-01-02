@@ -284,14 +284,14 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 - [x] Everybody in a room has the same weather, and the other cars drive more carefully as well.
 - [x] Code review, checks, release.
 
-## 2.29.2 · More life in the city
+## 2.29.2 · More life in the city (released)
 
-- [ ] Bus stops with a shelter, and people who wait there. Somebody who drives the bus can pick them up.
-- [ ] Zebras that people cross: they look first, and cars wait for them. Whoever drives on makes them leap back.
-- [ ] Cars go around somebody who stands in the way, instead of waiting for ever.
-- [ ] Places to park along the streets: a car stops there, somebody gets out and walks away, and another one gets in.
-- [ ] People run from a car that slides, and help each other up.
-- [ ] Code review, checks, release.
+- [x] Bus stops with a shelter, and people who wait there. Somebody who drives the bus can pick them up.
+- [x] Zebras that people cross: they look first, and cars wait for them. Whoever drives on makes them leap back.
+- [x] Cars go around somebody who stands in the way, instead of waiting for ever.
+- [x] Places to park along the streets: a car stops there, somebody gets out, has something to do, and comes back.
+- [x] People run from a car that slides, and help each other up.
+- [x] Code review, checks, release.
 
 ## 2.30.0 · Shops worth looking into
 

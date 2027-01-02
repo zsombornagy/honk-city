@@ -1,5 +1,6 @@
 import { makeRng } from '../../core/math';
 import { BLOCK_KINDS } from './blocks';
+import { shelters } from './busStops';
 import {
   BLOCK_HALF,
   CITY_HALF,
@@ -217,6 +218,7 @@ export function honkCityLayout(): Layout {
 
   const found = complete(landmarks),
     { stop } = found.pizzeria;
+  props.push(...shelters(blocks, { buildings, props, trees }));
   return {
     blocks,
     buildings,

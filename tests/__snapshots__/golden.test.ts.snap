@@ -1895,6 +1895,7 @@ exports[`goals > are the same and pay the same 1`] = `
   "escape 🚨 Police chase: shake them off 25 1",
   "fly1 ✈️ Fly the plane at the airport 20 1",
   "goals5 ⚽ Push the big ball into a goal of the stadium five times 30 5",
+  "riders25 🚏 Take 25 people along with the bus 60 25",
   "balloons10 🎈 Hit ten balloons with paint from a plane 30 10",
   "painted25 🎨 Paint 25 blots on cars and planes from the air 30 25",
   "train1 🚂 Stop the train at a station 20 1",
@@ -5251,8 +5252,8 @@ exports[`the city stays where it is > has the same buildings, things, trees and 
     "da127d78",
   ],
   "props": [
-    402,
-    "bb25631",
+    411,
+    "18c4c2de",
   ],
   "ramps": [
     [

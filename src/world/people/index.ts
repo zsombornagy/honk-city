@@ -3,11 +3,15 @@ import { damp, wrapAngle } from '../../core/math';
 import { SEAT } from '../../graphics/people/pose';
 import type { Contact, MovingBody } from '../motion';
 import type { Layout, Point } from '../plan';
+import type { Timed } from '../walks';
+import { LOOKS, Zebras } from '../zebras';
 import { Crowd, material, SIGHT } from './crowd';
 import { Dogs } from './dogs';
 import { FAR_ROUND, Feet } from './feet';
 import { Joints } from './joints';
+import { Kindness, LIES, STANDS } from './kindness';
 import { dodge, fly, lowest, turnInTheAir } from './leap';
+import { Passengers } from './passengers';
 import { Rests } from './rests';
 import { squash, type Walker, way } from './walker';
 
@@ -15,6 +19,8 @@ export { makePerson } from './crowd';
 
 /** Metres. In Honk City everybody always walks: it is not further across. */
 const ASLEEP = 800;
+/** Somebody so far from where the clock wants them is simply put there, in metres. */
+const LOST = 25;
 
 /** Everybody on foot. Here is what they are in the middle of; how each of that goes is in the files beside this one. */
 export class People {
@@ -22,6 +28,9 @@ export class People {
   private readonly feet: Feet;
   private readonly rests: Rests;
   private readonly crowd: Crowd;
+  private readonly kindness: Kindness;
+  /** Everybody who goes by bus. */
+  readonly passengers: Passengers;
   private readonly joints: Joints;
   private readonly dogs: Dogs;
   onOuch: (x: number, y: number, z: number, hit: boolean) => void = () => {};
@@ -32,10 +41,15 @@ export class People {
     count: number,
     ground: { height(x: number, z: number, y?: number): number },
     wall: (x: number, z: number, r: number, y: number) => Contact | undefined,
+    private readonly zebras = new Zebras(0),
+    /** Whoever gets out of a car that parks. */
+    errands: readonly Timed[] = [],
   ) {
     this.feet = new Feet(ground, wall);
     this.rests = new Rests(this.feet);
-    this.crowd = new Crowd(layout, count, this.group, ground, () => this.rests.first());
+    this.kindness = new Kindness(this.feet);
+    this.crowd = new Crowd(layout, count, this.group, ground, () => this.rests.first(), [...zebras.rounds, ...errands]);
+    this.passengers = new Passengers(this.list, this.feet);
     this.joints = new Joints(this.crowd.faces, material, this.group);
     this.dogs = new Dogs(this.list, this.group, material, this.feet);
   }
@@ -45,6 +59,11 @@ export class People {
   /** A car that one does not see every day, when it is not too fast for a picture. */
   set star(car: Point | undefined) {
     this.rests.star = car;
+  }
+
+  /** The car of the player, as long as it slides. */
+  set wild(car: (Point & { y: number }) | undefined) {
+    this.kindness.wild = car;
   }
 
   /** A car has taken the bench along that stood here. */
@@ -101,6 +120,13 @@ export class People {
         d = Math.hypot(dx, dz);
       p.mesh.visible = d < SIGHT[1];
       p.time += dt;
+      if (p.round?.hidden) this.sitInCar(p, p.round);
+      else p.round?.seen?.(p);
+      if (p.round?.hidden || this.passengers.rides(p, car)) {
+        p.mesh.visible = false;
+        this.joints.giveBack(p);
+        continue;
+      }
       // Whoever is out of sight in another town may stand still.
       if (d > ASLEEP && p.state === 'walk') {
         this.joints.giveBack(p);
@@ -166,6 +192,7 @@ export class People {
             } else {
               p.state = 'flat';
               p.time = 0;
+              this.kindness.call(p, this.list);
               // The shortest way to lie down
               r.x = wrapAngle(r.x);
               r.z = wrapAngle(r.z);
@@ -173,12 +200,16 @@ export class People {
           }
           break;
         case 'flat':
-          // Lies there for a moment, then springs up again.
-          r.x = damp(r.x, p.time < 0.7 ? Math.PI / 2 : 0, 10, dt);
+          // Lies there for a moment, or until somebody reaches a hand, then springs up again.
+          p.time = this.kindness.lies(p, dt);
+          r.x = damp(r.x, p.time <= LIES ? Math.PI / 2 : 0, 10, dt);
           r.z = damp(r.z, 0, 8, dt);
           p.y = lowest(p);
-          squash(p, 1, 1 + (p.time > 0.7 ? Math.sin(p.time * 26) * 0.2 * Math.max(0, 1.7 - p.time) : 0));
-          if (p.time > 1.7) this.goBack(p);
+          squash(p, 1, 1 + (p.time > LIES ? Math.sin(p.time * 26) * 0.2 * Math.max(0, STANDS - p.time) : 0));
+          if (p.time > STANDS) {
+            this.goBack(p);
+            this.kindness.thank(p);
+          }
           break;
       }
       if (p.state === 'tumble' || p.state === 'flat') {
@@ -217,9 +248,31 @@ export class People {
       }
     }
   }
+  /** They get out at the door of their car, wherever that is by then. */
+  private sitInCar(p: Walker, round: Timed) {
+    const { x, y, z, yaw } = round.at(0);
+    Object.assign(p, { state: 'walk', x, z, y, floor: y, s: 0, was: { x, z } });
+    p.mesh.rotation.set(0, yaw, 0);
+  }
+  /** Somebody who crosses streets has no time for shop windows: where they should be is told by the clock. */
+  private keepTime(p: Walker, round: Timed) {
+    const { time } = this.zebras;
+    p.s = round.metres(time);
+    p.glance = round.looks(time) ? Math.sin(((time % LOOKS) / LOOKS) * Math.PI * 2) * 1.1 : undefined;
+    const at = round.at(p.s);
+    // The clock of a room is another one than the own.
+    if (Math.hypot(at.x - p.x, at.z - p.z) > LOST)
+      Object.assign(p, { x: at.x, z: at.z, floor: at.y, was: { x: at.x, z: at.z } });
+  }
   private walk(p: Walker, dt: number, time: number) {
     const m = p.mesh,
-      r = m.rotation;
+      r = m.rotation,
+      goes = this.passengers.move(p, dt);
+    if (goes) {
+      r.set(0, r.y + wrapAngle(goes.yaw - r.y) * Math.min(1, dt * 8), 0, 'XYZ');
+      p.y = p.floor;
+      return squash(p, 1, 1);
+    }
     if (p.seat) {
       if (this.feet.solid.length && this.feet.carAt(p.seat.x, p.seat.z, p.floor)) this.getUp(p);
       else {
@@ -233,7 +286,9 @@ export class People {
         return;
       }
     }
-    if (this.rests.stop(p, dt)) {
+    if (p.round) this.keepTime(p, p.round);
+    if (this.kindness.move(p, dt)) return;
+    if ((!p.round || p.rest) && this.rests.stop(p, dt)) {
       // A car that rolls against somebody still moves them.
       const car = this.feet.carAt(p.x, p.z, p.floor);
       if (car) this.feet.stepTo(p, p.x + car.nx, p.z + car.nz, 1.5, dt);
@@ -249,7 +304,7 @@ export class People {
     const d = Math.hypot(at.x - p.x, at.z - p.z),
       taken = this.feet.solid.length > 0 && !!this.feet.carAt(at.x, at.z, at.y);
     // Nobody can stand where a car is, so the place to walk to is behind it.
-    if (d <= 0.5 || (taken && d < FAR_ROUND)) {
+    if (!p.round && (d <= 0.5 || (taken && d < FAR_ROUND))) {
       p.s += p.dir * p.pace * (taken ? 2 : 1) * dt;
       at = way(p);
     }

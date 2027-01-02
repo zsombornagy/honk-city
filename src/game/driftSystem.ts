@@ -30,6 +30,10 @@ export class DriftSystem {
     this.drifts.crash();
     if (this.job) this.job.sliding = 0;
   }
+  /** The car slides at this moment, and more than a little. */
+  get slides() {
+    return this.drifts.worth > 0;
+  }
   private crash() {
     const lost = this.drifts.crash();
     // Behind the last gate everything is safe already.

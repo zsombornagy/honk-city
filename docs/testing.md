@@ -8,7 +8,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm test` | Rules, physics, plan, bindings, saves, layers | 1 s | yes |
 | `npm run build` | Types, and that it can be built | 2 s | yes |
 | `npm run playtest` | Every job of the city can be finished in the real game (parcels, eggs and hikers are in `island`); a pretend wheel can be set up and drives | 10 s | no |
-| `npm run events` | Ball in the stadium for one alone. Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
+| `npm run events` | Ball in the stadium for one alone. Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, the bus and its passengers, a parked car whose driver is out, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, changing a key and a button, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
 | `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, a file that is ready too late does not stop the drive, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
@@ -96,7 +96,7 @@ cannot reach, add it there first and see it fail.
 | `ball.test.ts` | The stadium is flat, closed and can be reached; the ball rolls, bounces, never leaves the field, and is a goal only in the hole |
 | `ford.test.ts` | Every car gets through the river, slowly and without swimming; lake, sea and pond are shallow near the shore, with the wheels under water, and deep further out; no way through the narrowest strait |
 | `thief.test.ts` | When the thief is hit: hard, or pushed along for two seconds |
-| `traffic.test.ts` | Ten minutes of traffic that flows, and nobody drives through anybody: calm cars, bumped ones, and the police |
+| `traffic.test.ts` | Ten minutes of traffic that flows, and nobody drives through anybody: calm cars, bumped ones, and the police. They go around somebody who stands in the lane, and park at the kerb |
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away, and trees that fall over and stay lying: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
@@ -119,7 +119,9 @@ cannot reach, add it there first and see it fail.
 | `audience.test.ts` | Fans sit near to their goal, jump for their own team only, and sit down again |
 | `dog.test.ts` | Dogs have their paws on the ground and are no larger than dogs |
 | `visibleParts.test.ts` | Engines, iron and tape sit on every car where one sees them, and the test drive says what is tried |
-| `people.test.ts` | People go around a car on the pavement, and never through it |
+| `people.test.ts` | People go around a car on the pavement, and never through it; they run from a car that slides, and help each other up |
+| `zebras.test.ts` | People cross on zebras, at the same second on every computer, and no car drives into them |
+| `bus.test.ts` | There is room for every bus stop, people get in and out, and only who comes from another stop pays |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
 | `surprises.test.ts` | **Spoilers!** Room for every hiding place, blocks that fly, fall and come back, cats that always get away, news that give nothing away; they notice the ends of a long car |
 | `derby.test.ts` | Who is out, who has won and what it pays; where eight cars stand; how much a hit breaks; whom a driver of the computer goes for, and that it never wants into a wall |

@@ -73,7 +73,7 @@ const car = (more: Partial<CarState> = {}): CarState => ({
 });
 
 /** A car of the traffic: where it is, how fast, how it slides, and its three next crossings. */
-const CAR_ROW = [10, 0, 20, 1.5, 8, 0, 0, 0, 0, 1, 2, 1, 3, 2, 3];
+const CAR_ROW = [10, 0, 20, 1.5, 8, 0, 0, 0, 0, 1, 2, 1, 3, 2, 3, -1, -1];
 const match = {
   kind: 'match',
   id: 1,
@@ -116,6 +116,7 @@ describe('messages from other computers', () => {
         hour: 9,
         day: 3,
         passes: true,
+        beat: 5,
         choice: 1,
         city: [CAR_ROW],
         country: [[]],
@@ -154,6 +155,7 @@ describe('messages from other computers', () => {
         hour: 9,
         day: 3,
         passes: true,
+        beat: 5,
         choice: 1,
         city: [CAR_ROW.map(String)],
         country: [],
@@ -165,6 +167,7 @@ describe('messages from other computers', () => {
         hour: 9,
         day: 3,
         passes: true,
+        beat: 5,
         choice: 1,
         city: Array(61).fill(CAR_ROW),
         country: [],
@@ -200,6 +203,7 @@ describe('messages from other computers', () => {
           hour: 9,
           day: 3,
           passes: true,
+          beat: 5,
           choice: 1,
           city: [row],
           country: [],

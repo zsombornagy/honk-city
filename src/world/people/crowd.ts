@@ -4,8 +4,8 @@ import { dissolve } from '../../graphics/dissolve';
 import { Body } from '../../graphics/people/body';
 import { personShape } from '../../graphics/people/personShape';
 import { JOINTS, type Joint, sitting } from '../../graphics/people/pose';
-import { type Layout, type Prop, planCountry } from '../plan';
-import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Walk } from '../walks';
+import { KERB, type Layout, type Prop, planCountry } from '../plan';
+import { blockWalk, COUNTRY_RNG, countryWalks, slabAt, type Timed, type Walk } from '../walks';
 import type { Walker } from './walker';
 
 /** Between these distances people disappear. */
@@ -39,6 +39,7 @@ export class Crowd {
     private readonly ground: { height(x: number, z: number, y?: number): number },
     /** Seconds until somebody stops for the first time. */
     private readonly first: () => number,
+    rounds: readonly Timed[] = [],
   ) {
     const rng = makeRng(7),
       faces = (detailed: boolean) => Array.from({ length: FACES }, (_, i) => personShape(makeRng(i + 1), detailed)),
@@ -50,9 +51,14 @@ export class Crowd {
       this.add(blockWalk(layout.blocks[(i * 5 + 3) % layout.blocks.length]), rng() * 220, rng);
       if (i % PAIRS === 1) this.pair();
     }
+    for (const round of rounds) {
+      this.add(round, round.metres(0), rng);
+      Object.assign(this.list.at(-1)!, { round, dir: 1 });
+    }
     const free = COUNTRY_RNG();
     for (const walk of countryWalks()) this.add(walk, free() * walk.length, free);
     this.fillBenches([...layout.props, ...planCountry().props]);
+    this.fillShelters(layout.props);
   }
   private add(walk: Walk, s: number, rng: Rng) {
     const face = this.list.length % FACES,
@@ -107,28 +113,54 @@ export class Crowd {
       sits = new Map<number, THREE.BufferGeometry>();
     for (const b of props) {
       if (b.kind !== 'bench' || rng() < 0.5) continue;
-      const y = Math.max(this.ground.height(b.x, b.z, b.y), slabAt(b.x, b.z) ?? -Infinity),
-        aside = (rng() - 0.5) * 0.9,
-        place = (ahead: number) => ({
-          x: b.x + Math.cos(b.yaw) * aside + Math.sin(b.yaw) * ahead,
-          z: b.z - Math.sin(b.yaw) * aside + Math.cos(b.yaw) * ahead,
-        }),
-        front = { ...place(0.9), y, yaw: b.yaw };
-      this.add({ length: 1, at: () => front }, 0, rng);
-      const p = this.list.at(-1)!,
-        seat = { ...place(-0.02), yaw: b.yaw };
-      // From afar a shape that sits is enough, and everybody with this face shares it.
-      let shape = sits.get(p.face);
-      if (!shape) {
-        const body = new Body(this.stiff[p.face], material);
-        body.hold(sitting(0));
-        shape = body.frozen(Object.keys(JOINTS) as Joint[]);
-        body.dispose();
-        sits.set(p.face, shape);
-      }
-      p.mesh.geometry = shape;
-      Object.assign(p, { seat, dir: 1, x: seat.x, z: seat.z, was: { x: seat.x, z: seat.z } });
-      p.mesh.rotation.y = seat.yaw;
+      this.sit(b, (rng() - 0.5) * 0.9, rng, sits);
     }
+  }
+  /** On a bench, so far to the side of its middle. */
+  private sit(b: Prop, aside: number, rng: Rng, sits: Map<number, THREE.BufferGeometry>, behind = 0) {
+    const y = Math.max(this.ground.height(b.x, b.z, b.y), slabAt(b.x, b.z) ?? -Infinity),
+      place = (ahead: number) => ({
+        x: b.x + Math.cos(b.yaw) * aside + Math.sin(b.yaw) * ahead,
+        z: b.z - Math.sin(b.yaw) * aside + Math.cos(b.yaw) * ahead,
+      }),
+      front = { ...place(0.9), y, yaw: b.yaw };
+    this.add({ length: 1, at: () => front }, 0, rng);
+    const p = this.list.at(-1)!,
+      seat = { ...place(-0.02 - behind), yaw: b.yaw };
+    // From afar a shape that sits is enough, and everybody with this face shares it.
+    let shape = sits.get(p.face);
+    if (!shape) {
+      const body = new Body(this.stiff[p.face], material);
+      body.hold(sitting(0));
+      shape = body.frozen(Object.keys(JOINTS) as Joint[]);
+      body.dispose();
+      sits.set(p.face, shape);
+    }
+    p.mesh.geometry = shape;
+    Object.assign(p, { seat, dir: 1, x: seat.x, z: seat.z, was: { x: seat.x, z: seat.z } });
+    p.mesh.rotation.y = seat.yaw;
+  }
+  /** At every bus stop one sits and one or two stand, and look where the bus is. */
+  private fillShelters(props: readonly Prop[]) {
+    const rng = makeRng(59),
+      sits = new Map<number, THREE.BufferGeometry>();
+    props
+      .filter((b) => b.kind === 'shelter')
+      .forEach((b, busStop) => {
+        this.sit(b, -0.5 - rng() * 0.3, rng, sits, 0.16);
+        this.list.at(-1)!.busStop = busStop;
+        for (let i = 0, n = 1 + Math.floor(rng() * 2); i < n; i++) {
+          const aside = 0.5 + i * 0.85 + rng() * 0.2,
+            ahead = 0.1 + rng() * 0.5,
+            at = {
+              x: b.x + Math.cos(b.yaw) * aside + Math.sin(b.yaw) * ahead,
+              z: b.z - Math.sin(b.yaw) * aside + Math.cos(b.yaw) * ahead,
+              y: KERB,
+              yaw: b.yaw + (rng() - 0.5) * 0.9,
+            };
+          this.add({ length: 1, at: () => at }, 0, rng);
+          Object.assign(this.list.at(-1)!, { busStop, dir: 1 });
+        }
+      });
   }
 }

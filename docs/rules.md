@@ -209,6 +209,15 @@ Nobody chooses it. It follows from the day and the hour (`src/core/weather.ts`),
 - **A job gets its time back.** On a slippery road the clock gives back what a careful driver loses there (`slowerBy`, `Job.mind`): a sixth of the time in the rain, and nearly half of it on ice. So no medal is out of reach. And people give a bigger tip, in every job (`Job.arrive`).
 - **Who stops the clock** in the settings has sunshine for good.
 
+## The bus line
+
+Whoever drives the bus is a bus driver (`src/rules/busLine.ts`), without any job from the menu. There are shelters all over Honk City, where people wait.
+
+- **Stop** beside one of them, and they get in, one after the other, up to 12. The map shows all stops with 🚏 as long as somebody drives the bus.
+- **At another stop** everybody gets out who has come from somewhere else, and pays 4 coins. Nobody pays at the stop where they got in.
+- **Not** during a job, a game or a police chase. Whoever changes the car has no passengers any more.
+- At a stop there are people again when the bus has been far away, and nobody sees how they got there (`src/world/people/passengers.ts`).
+
 ## Near misses
 
 Whoever passes another car very closely and very fast gets coins (`src/rules/nearMiss.ts`). It is decided when the other car is completely behind, by the closest moment.

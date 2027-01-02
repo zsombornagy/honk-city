@@ -46,6 +46,8 @@ export type PropKind =
   | 'lamp'
   | 'mailbox'
   | 'bench'
+  // Where the bus stops
+  | 'shelter'
   | 'crate'
   | 'duck'
   | 'pin'

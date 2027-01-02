@@ -3,13 +3,17 @@ import type { Body } from '../../graphics/people/body';
 import type { Dog } from '../../graphics/people/dog';
 import type { Pose } from '../../graphics/people/pose';
 import type { Point } from '../plan';
-import type { Walk } from '../walks';
+import type { Timed, Walk } from '../walks';
 
 /** `jump` out of the way and `stare` after the car, or `tumble` after a bump and lie `flat` for a moment. */
 export type State = 'walk' | 'jump' | 'stare' | 'tumble' | 'flat' | 'cheer';
 export interface Walker {
   mesh: THREE.Mesh;
   walk: Walk;
+  /** Somebody who crosses streets or has parked a car: where they are follows from the time, so that everybody sees them at the same place. */
+  round?: Timed;
+  /** They look to both sides before they go: how far the head is turned, in radians. */
+  glance?: number;
   /** Position along the walk, in metres. */
   s: number;
   dir: 1 | -1;
@@ -37,8 +41,19 @@ export interface Walker {
   leads: boolean;
   beside: number;
   dog?: Dog;
+  /** Who lies there and is helped by them, and who comes to help them, for how many seconds already. */
+  helps?: Walker;
+  helper?: Walker;
+  alone?: number;
+  /** Seconds in which they still run from a car that slides, and where to. */
+  flees?: number;
+  away?: Point;
   /** A bench, for somebody who sits on it. After a fright it is gone: the car may have taken it along. */
   seat?: Point & { yaw: number };
+  /** They wait at this bus stop, by its number, and what the bus has to do with them at the moment: they walk to its door, sit in it, or have got out somewhere else. */
+  busStop?: number;
+  bus?: 'boards' | 'rides' | 'there';
+  goal?: Point;
   /** Seconds in which somebody on a bench still cheers. */
   glad: number;
   /** Seconds since the last picture of a funny car. */

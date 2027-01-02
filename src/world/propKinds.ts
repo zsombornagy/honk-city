@@ -226,6 +226,40 @@ export const PROPS: Record<PropKind, PropDefinition> = {
       }
     },
   },
+  shelter: {
+    radius: 1.2,
+    slows: 0.12,
+    sound: 'metal',
+    lift: 0.7,
+    spin: 0.5,
+    draw: (b) => {
+      const frame = 0x2f3a46,
+        pane = 0xa9cfe0;
+      for (const x of [-1.6, 1.6]) for (const z of [-0.55, 0.55]) b.soft(frame, 0.08, 2.3, 0.08, x, 0, z, 0.02);
+      // The roof hangs over a little in front, and the rain runs off behind.
+      b.add(new THREE.BoxGeometry(3.6, 0.09, 1.6), 0xf2553d, 0, 2.37, 0.08, 0.06);
+      b.add(new THREE.BoxGeometry(3.64, 0.14, 0.06), 0xfff4e0, 0, 2.38, 0.88, 0.06);
+      // Panes behind and at one side, light enough to look like glass
+      for (const x of [-0.79, 0.79]) b.soft(pane, 1.46, 1.5, 0.03, x, 0.5, -0.57, 0.01);
+      b.soft(pane, 0.03, 1.5, 0.96, -1.6, 0.5, 0, 0.01);
+      b.box(frame, 0.06, 1.9, 0.05, 0, 0.3, -0.57).box(frame, 3.2, 0.05, 0.05, 0, 2.02, -0.57);
+      // A bench for two
+      for (let i = 0; i < 3; i++) b.soft(0xb5753f, 1.9, 0.045, 0.13, -0.5, 0.44, -0.08 - i * 0.145, 0.015);
+      for (const x of [-1.3, 0.3]) b.soft(frame, 0.06, 0.43, 0.34, x, 0, -0.22);
+      // The plan of the buses, and a round sign that one sees from afar
+      b.soft(0xfff4e0, 0.5, 0.7, 0.03, 1.1, 0.95, -0.53, 0.01);
+      for (let i = 0; i < 4; i++) b.box(i ? 0x6b7684 : 0xf2553d, 0.36, 0.03, 0.01, 1.1, 1.5 - i * 0.13, -0.51);
+      b.cylinder(frame, 0.035, 0.035, 3, 1.95, 0, 0.55, 8);
+      b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 28), 0xffc93c, 1.95, 2.95, 0.55, Math.PI / 2);
+      for (const s of [-1, 1]) {
+        // A bus on it, from both sides
+        const z = 0.55 + s * 0.03;
+        b.box(0x1f2a44, 0.36, 0.2, 0.01, 1.95, 2.87, z).box(0xfff4e0, 0.3, 0.07, 0.01, 1.95, 2.97, z + s * 0.004);
+        for (const x of [-0.1, 0.1])
+          b.add(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 12), 0x1f2a44, 1.95 + x, 2.86, z, Math.PI / 2);
+      }
+    },
+  },
   crate: {
     radius: 0.55,
     slows: 0.02,

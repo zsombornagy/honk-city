@@ -8,6 +8,7 @@ import {
   land,
   type Point,
   planCountry,
+  ROAD_HALF,
   TOWN_WALL,
   TOWNS,
   townAt,
@@ -23,6 +24,23 @@ export interface Walk {
   /** Metres until one is back at the start. */
   length: number;
   at(s: number): Step;
+}
+/** Height of the asphalt as one sees it. */
+const ROAD_TOP = 0.1;
+/** Where feet are in a street of the city, so many metres from its middle: down from the kerb and up again within half a metre. */
+export const streetTop = (off: number) =>
+  KERB + (ROAD_TOP - KERB) * clamp((ROAD_HALF + 0.25 - Math.abs(off)) / 0.5, 0, 1);
+
+/** A walk on which a clock says where somebody is, and not their own feet: so everybody who plays together sees them at the same place. */
+export interface Timed extends Walk {
+  /** Metres since the beginning, at this moment. */
+  metres(time: number): number;
+  /** They stand at the kerb and look to both sides. */
+  looks(time: number): boolean;
+  /** Nobody is there at the moment: they sit in a car. */
+  readonly hidden?: boolean;
+  /** Where they really are, after a fright for example. */
+  seen?(at: Point): void;
 }
 const around = (s: number, length: number) => ((s % length) + length) % length;
 

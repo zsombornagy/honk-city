@@ -101,11 +101,11 @@ describe('the bodies with joints', () => {
 
 describe('people with something to do', () => {
   type Busy = { x: number; z: number; does?: string; friend?: Busy; mesh: { rotation: { y: number } }; state: string };
-  const watch = (seconds: number, each: (list: Busy[], t: number) => void) => {
+  const watch = (seconds: number, each: (list: Busy[], t: number) => void, alone?: number) => {
     const people = makePeople(),
       list = (people as unknown as { list: Busy[] }).list,
-      // Where two live who walk together
-      pair = list.find((p) => p.friend)!,
+      // Where two live who walk together, or somebody who walks alone
+      pair = alone === undefined ? list.find((p) => p.friend)! : list.filter((p) => !p.friend)[alone],
       here = { ...nobody, x: pair.x + 12, z: pair.z + 12 };
     for (let t = 0; t < seconds; t += DT) {
       people.update(DT, t, here);
@@ -205,7 +205,7 @@ describe('people with something to do', () => {
     let wentOn = 0,
       talks = 0,
       faces = 0;
-    watch(150, (list) => {
+    const count = (list: Busy[]) => {
       for (const p of list) {
         if (!p.does) continue;
         seen.set(p.does, (seen.get(p.does) ?? 0) + DT);
@@ -220,7 +220,10 @@ describe('people with something to do', () => {
           if (turn > 0.9) faces++;
         }
       }
-    });
+    };
+    watch(100, count);
+    // Whoever walks alone looks into windows, and not every street has some.
+    for (const alone of [0, 5, 8]) watch(100, count, alone);
     for (const does of ['talk', 'look', 'phone']) expect(seen.get(does) ?? 0, does).toBeGreaterThan(2);
     expect(wentOn).toBeGreaterThan(2);
     // All but the moment in which they turn to each other
@@ -272,6 +275,7 @@ describe('somebody with a dog', () => {
 
 describe('benches and funny cars', () => {
   type Sitter = {
+    busStop?: number;
     seat?: { x: number; z: number; yaw: number };
     does?: string;
     x: number;
@@ -284,7 +288,7 @@ describe('benches and funny cars', () => {
   const listOf = (people: People) => (people as unknown as { list: Sitter[] }).list;
   it('have people on them, who sit the way the bench looks, until a car comes', () => {
     const people = makePeople(),
-      sitters = listOf(people).filter((p) => p.seat),
+      sitters = listOf(people).filter((p) => p.seat && p.busStop === undefined),
       [who] = sitters;
     expect(sitters.length).toBeGreaterThan(5);
     const benches = layout.props.filter((p) => p.kind === 'bench');
@@ -410,5 +414,80 @@ describe('what a car does to people who have something to do', () => {
     other.people.star = { x: other.who.x + 5, z: other.who.z };
     other.pass(0.3);
     expect(other.who.rest).toBeUndefined();
+  });
+});
+
+describe('people and somebody who drives like mad', () => {
+  interface Soul {
+    x: number;
+    z: number;
+    state: string;
+    time: number;
+    seat?: unknown;
+    friend?: unknown;
+    helps?: Soul;
+    helper?: Soul;
+    rest?: { does: string };
+  }
+  const souls = (people: People) => (people as unknown as { list: Soul[] }).list;
+  const between = (a: Soul, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+  it('run over to whoever fell, wait until they are there, and talk about it', () => {
+    const people = makePeople(),
+      /** Somebody who walks, and a second one a few metres away who is not in the way of the car. */
+      look = () => {
+        const free = souls(people).filter((p) => p.state === 'walk' && !p.seat && !p.friend);
+        for (const a of free) {
+          const b = free.find((q) => q !== a && between(a, q) > 4 && between(a, q) < 11);
+          if (b) return { a, b };
+        }
+        return undefined;
+      };
+    let met = look();
+    for (let t = 0; t < 300 && !met; t += DT) {
+      people.update(DT, t, { ...nobody, x: 0, z: 0 });
+      met = look();
+    }
+    const { a, b } = met!,
+      d = between(a, b),
+      [ux, uz] = [(a.x - b.x) / d, (a.z - b.z) / d],
+      // From the side of the other one, and away from them
+      car = { ...nobody, x: a.x - ux * 1.2, z: a.z - uz * 1.2, vx: ux * 9, vz: uz * 9, r: 1.3 };
+    let least = 99,
+      lay = 0,
+      talks = false,
+      helped = false;
+    people.update(DT, 0, { ...car, vx: 0, vz: 0 });
+    for (let t = 0; t < 14; t += DT) {
+      people.update(DT, t, t < 0.05 ? car : { ...car, x: car.x + 14, z: car.z + 14, vx: 0, vz: 0 });
+      for (const p of souls(people)) {
+        if (p.state === 'flat') lay += DT;
+        if (!p.helper) continue;
+        helped = true;
+        least = Math.min(least, between(p, p.helper));
+        // Nobody stands up before the hand is there.
+        if (p.state === 'flat' && p.time > 0.75) expect(between(p, p.helper)).toBeLessThan(1.5);
+      }
+      talks ||= helped && souls(people).some((p) => p.rest?.does === 'talk' && !p.helps);
+    }
+    expect([helped, talks]).toEqual([true, true]);
+    expect(least).toBeLessThan(1.3);
+    expect(lay).toBeLessThan(9);
+    // Afterwards everybody goes their own way again.
+    expect(souls(people).filter((p) => p.helps || p.helper || p.state !== 'walk')).toEqual([]);
+  });
+  it('run away from a car that slides before it is there, and come back later', () => {
+    const people = makePeople(),
+      who = souls(people).find((p) => !p.seat)!,
+      home = { x: who.x, z: who.z },
+      // It stands still as it turns, so nobody has to leap.
+      car = { ...nobody, x: who.x + 6, z: who.z + 2 };
+    people.update(DT, 0, car);
+    people.wild = car;
+    for (let t = 0; t < 2; t += DT) people.update(DT, t, car);
+    expect(between(who, car)).toBeGreaterThan(9);
+    people.wild = undefined;
+    for (let t = 0; t < 12; t += DT) people.update(DT, t, car);
+    expect(between(who, home)).toBeLessThan(25);
+    expect(who.state).toBe('walk');
   });
 });
