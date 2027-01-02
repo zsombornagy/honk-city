@@ -1176,7 +1176,7 @@ describe('what others hear of the own car', () => {
         },
         own = new OwnCar(game, player as never);
       own.honks = 3;
-      return own.state(9, { resting, braking: false }, [100, 20, 1], progress);
+      return own.state(9, { resting, braking: false }, [100, 20, 1, 5], progress);
     };
   it('passes at the door of the other computer', () => {
     for (const ride of ['', 'train', 'plane'])
