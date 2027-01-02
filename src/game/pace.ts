@@ -97,8 +97,8 @@ export class Pace {
     const change = found / this.refresh;
     if (!this.known || change < 0.85) this.refresh = found;
     else if (Math.abs(change - 1) < 0.05) this.refresh += (found - this.refresh) * 0.2;
-    else if (change > 1 && found < 0.021) {
-      // Another screen, or a laptop that saves its battery. Longer gaps than that are a slow computer.
+    else if (change > 1 && found < 0.021 && !this.trying) {
+      // Another screen, or a laptop that saves its battery. Longer gaps than that are a slow computer, and after more beauty was tried it is that.
       const { slower } = this;
       slower.seen = Math.abs(found / slower.refresh - 1) < 0.05 ? slower.seen + 1 : 1;
       slower.refresh = found;
@@ -109,6 +109,10 @@ export class Pace {
     this.slower.seen = 0;
     this.known = true;
     this.choose();
+  }
+  /** The picture has just become more beautiful, and nobody knows yet whether that was too much. */
+  private get trying() {
+    return this.played - this.tried < TRIAL;
   }
   private choose() {
     this.every = Math.max(1, Math.floor(WISH / this.refresh)) + this.extra;
@@ -148,7 +152,7 @@ export class Pace {
     this.steady = 0;
     if (++this.badWindows < 2 && share < 0.5) return;
     this.badWindows = 0;
-    if (this.played - this.tried < TRIAL) {
+    if (this.trying) {
       this.tried = -TRIAL;
       this.hope *= 2;
       if (this.simplify()) return;
