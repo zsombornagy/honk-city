@@ -1,6 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { GOALS } from '../src/rules/goals';
+import { JOBS } from '../src/rules/jobs';
+import { CAR_SPECS } from '../src/vehicles/catalog';
+import { PLANES } from '../src/vehicles/planes';
 
 /** Documents that name things which are gone are worse than none. */
 const ROOT = resolve(import.meta.dirname, '..');
@@ -13,6 +17,21 @@ const DOCS = [
 ];
 const FOLDERS = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).map((f) => `src/${f}`);
 const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+/** Every word in the code, also in the tools and tests that documents speak of. */
+const CODE = new Set(
+  ['src', 'tests', 'tools']
+    .flatMap((folder) =>
+      readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
+        .filter((f) => /\.(ts|mjs)$/.test(f) && f !== 'docs.test.ts')
+        .map((f) => readFileSync(join(ROOT, folder, f), 'utf8')),
+    )
+    .join('\n')
+    .match(/[A-Za-z_$][\w$]*/g),
+);
+/** Documents about what is there. The lists of ideas and the albums speak of other things as well. */
+const TODAY = DOCS.filter((d) => !/todo|plans|photos|screens/.test(d));
+/** Examples of names in a text about names. */
+const EXAMPLES = ['onSomething', 'solidManager'];
 /** What GitHub makes of a heading. */
 const anchor = (heading: string) =>
   heading
@@ -50,6 +69,52 @@ describe.each(DOCS)('%s', (doc) => {
   it('only uses commands that exist', () => {
     const names = [...text.matchAll(/npm run (?:-s )?([\w-]+)/g)].map((m) => m[1]);
     expect(names.filter((name) => !scripts[name])).toEqual([]);
+  });
+});
+
+describe.each(TODAY)('%s today', (doc) => {
+  const text = readFileSync(join(ROOT, doc), 'utf8').replace(/```[\s\S]*?```/g, '');
+
+  it('only speaks of names that are in the code', () => {
+    const names = [...text.matchAll(/`([\w$.]+)(?:\([^`]*\))?`/g)]
+      .filter((m) => !/\.(ts|mjs|json|md)$/.test(m[1]))
+      .flatMap((m) => m[1].split('.'))
+      // Only what can be nothing but a name: twoWords or LOUD_ONES.
+      .filter((w) => /[a-z][A-Z]|^[A-Z][A-Z_]{3,}$/.test(w));
+    expect(names.filter((w) => !CODE.has(w) && !EXAMPLES.includes(w))).toEqual([]);
+  });
+});
+
+describe('numbers', () => {
+  const WORDS = [
+    'no',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+  ];
+  const races = JOBS.filter((j) => j.course).length,
+    jobs = JOBS.length - races;
+  it.each<[string, RegExp, number]>([
+    ['README.md', /(\w+) jobs, from/, jobs],
+    ['README.md', /(\w+) cars with a tuning shop/, CAR_SPECS.length],
+    ['README.md', /(\w+) planes with/, PLANES.length],
+    ['docs/playing.md', /(\w+) jobs start/, jobs],
+    ['docs/playing.md', /(\w+) races with medals/, races],
+    ['docs/playing.md', /(\w+) goals/, GOALS.length],
+    ['docs/rules.md', /(\w+) cars cost/, CAR_SPECS.length],
+    ['docs/rules.md', /to (\w+) coins, and one job/, Math.max(...CAR_SPECS.map((c) => c.price))],
+  ])('in %s: %s', (doc, sentence, many) => {
+    const word = readFileSync(join(ROOT, doc), 'utf8').match(sentence)?.[1].toLowerCase();
+    expect([String(many), WORDS[many]]).toContain(word);
   });
 });
 

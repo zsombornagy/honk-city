@@ -17,7 +17,7 @@ How a wheel, a pedal or a key becomes one of its numbers is told in [controls.md
 
 ## Physics (`src/vehicles/carPhysics.ts`)
 
-An arcade car in about 160 lines instead of a physics library:
+An arcade car in one file instead of a physics library:
 
 - Speed is split into **forward** and **sideways**. The gearbox pushes forward; the tyres remove sideways speed, but only
   up to a limit. What is left is a slide. The handbrake lowers the limit.

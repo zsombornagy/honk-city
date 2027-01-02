@@ -92,7 +92,10 @@ frame. What the parts do is in the parts.
 | `policeSystem.ts`, `thiefSystem.ts` | Bring the cars from `pursuit/` into the game: messages, sounds, rewards |
 | `navigator.ts` | The way to the next stop: line and pins on the map, arrows on the road |
 | `nightLights.ts` | Street lamps, shop windows, headlights, police lights and fire: what shines at night |
-| `stunts.ts`, `bowling.ts`, `starHunt.ts` | Things to do without a job |
+| `stunts.ts`, `bowling.ts`, `starHunt.ts`, `nearMissSystem.ts` | Things to do without a job |
+| `stadiumBall.ts`, `paintGun.ts` | The ball in the stadium, and blobs of paint: for one alone as well as in a game with others |
+| `testDrive.ts` | A drive with parts that are not paid |
+| `moving.ts` | Puts the player somewhere else while the screen is dark: back to the road, a place on the map, into the plane or the train, the start of a game |
 | `rides.ts` | What is driven instead of the car: `planeTrips.ts` with `skyRound.ts`, and `trainTrips.ts`. See [driving.md](driving.md#the-plane) |
 | `explorer.ts` | Which places of the island were found |
 | `surprises.ts` | What is found without being announced: messages, coins, the mail at night |
@@ -106,7 +109,7 @@ effects and time. It holds **services, not systems**. A system that needs anothe
 constructor:
 
 ```ts
-new Navigator(game, player, jobs, camera, police)
+new Navigator(game, player, jobs, police)
 ```
 
 So the block of `new …` lines in `Game` is the complete list of who depends on whom.

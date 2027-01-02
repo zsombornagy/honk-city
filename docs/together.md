@@ -11,7 +11,7 @@ Why it is built like this, and what else was possible, is in [together-decisions
 5. [Who owns what](#who-owns-what)
 6. [Showing what is somewhere else](#showing-what-is-somewhere-else)
 7. [Touching each other](#touching-each-other)
-8. [The two games](#the-games)
+8. [The games](#the-games)
 9. [One frame, and one beat](#one-frame-and-one-beat)
 10. [When something goes wrong](#when-something-goes-wrong)
 11. [Trust and privacy](#trust-and-privacy)
@@ -38,7 +38,7 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
 | **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
-| **Match** | One game: cops and robbers, a race, paint, ball, tag, or hide and seek |
+| **Match** | One game: cops and robbers, a race, paint, ball, demolition derby, tag, or hide and seek |
 | **Bot** | A car in the stadium that the computer drives, because there are not four people |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
@@ -462,14 +462,15 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 | What | Where |
 |---|---|
 | Messages that are broken, invented or too large; who is let in and who hears what; the way in, with *Stop* and late answers; tracks with late and lost messages | `tests/link.test.ts` |
-| Both games from start to end, the referee, places at the start, who leads, bumps, the own car as a message, traffic on two computers, the clock | `tests/together.test.ts` |
+| Cops and robbers and the race from start to end, the referee, places at the start, who leads, bumps, the own car as a message, traffic on two computers, the clock | `tests/together.test.ts` |
+| The other games: their rules, and what the cars of the computer do | `tests/paint.test.ts`, `tests/ball.test.ts`, `tests/tag.test.ts`, `tests/derby.test.ts`, `tests/derbyFight.test.ts` |
 | The real `Together` as the referee, and friends who join, finish, leave, wish and get stuck in any order between two looks | `tests/togetherRoom.test.ts` |
 | Real browsers with a PeerJS server on this computer: everything above in the real game | `npm run together` |
 | Playing alone is unchanged | `npm run record -- compare` |
 
 ```bash
 npm run together            # two and four browsers
-npm run together -- games   # one part: meet, share, games, four, care, moments or menus
+npm run together -- games   # one part: meet, share, games, paint, ball, derby, tag, four, care, moments or menus
 npm run together -- speed   # what three cars in sight cost
 ```
 

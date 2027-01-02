@@ -11,7 +11,8 @@ can take a 3D game: from procedural world generation and vehicle physics to hard
 ![A short film: delivering pizza, a mountain road, the view from the driver's seat, a crash, and the island from a plane](docs/images/film.webp)
 
 There are ten jobs, from pizza and taxi to rescuing ducks and catching the sock thief. There are races with medals, ten giant
-bowling pins at the end of a jump, a police chase for whoever asks for one, 25 cars with a tuning shop, three planes with paint guns, a stadium for playing ball with cars, and nothing to install. It is made for steering wheels, and works with a
+bowling pins at the end of a jump, a police chase for whoever asks for one, 25 cars with a tuning shop, and three planes with paint guns.
+In the stadium cars play ball, or fight until only one still drives, against friends or against the computer. There is nothing to install. It is made for steering wheels, and works with a
 keyboard, a game controller and a touch screen too.
 
 ## Engineering highlights
@@ -22,7 +23,7 @@ keyboard, a game controller and a touch screen too.
 | **Hardware integration** | Real steering wheels, pedals and separate gear sticks. A browser only reports axes without names, so the game [asks and watches](docs/controls.md#a-wheel-is-not-a-gamepad) until it knows which one is the brake. |
 | **Audio synthesis** | [Engines without recordings](docs/decisions.md#20-the-engine-is-calculated-not-recorded): cylinders fire into an exhaust pipe, sample by sample. So every car sounds different, and coughs when it is damaged. |
 | **Cars that fall apart** | Corners near a crash are pushed in, and the body is [sawn into pieces](docs/decisions.md#21-a-wreck-is-another-car-not-a-changed-one) that hang, drag and fly off. |
-| **Multiplayer** | Up to four computers in the same Wi-Fi [share one city](docs/together.md) with the same traffic, train and police, without a game server. |
+| **Multiplayer** | Up to four computers in the same Wi-Fi [share one city](docs/together.md) with the same traffic, train and police, and play seven games in it, without a game server. |
 | **Real-world maps** | One command turns a real village from OpenStreetMap into [a map to drive in](docs/maps.md). |
 | **Automated playtesting** | [Robot drivers](docs/testing.md) finish the jobs in the real game, set up a pretend wheel, and play together in up to four browsers. |
 
@@ -37,7 +38,7 @@ What made that work for more than a small demo was not one good prompt, but the 
 job, car or building is one file and one line in a list. Every larger decision is [written down](docs/decisions.md) with what else was possible and what it costs,
 because an AI that starts a new session remembers nothing of the last one.
 
-**Nets against regressions.** More than 1,400 unit tests run in seconds. Before the big refactor, a tool recorded about 5,000 moments of the game: positions, money, sounds,
+**Nets against regressions.** More than 1,600 unit tests run in seconds. Before the big refactor, a tool recorded about 5,000 moments of the game: positions, money, sounds,
 pictures. Afterwards it played them again and compared. It found distances on the screen that were a quarter of a second old, which no unit test had looked at. Every release gets a
 code review first, and a bug is only fixed when a test was seen failing because of it.
 

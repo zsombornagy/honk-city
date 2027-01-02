@@ -24,7 +24,7 @@ stateDiagram-v2
 `JobDefinition` in `types.ts` is the list of everything a job can be. Most fields are optional. `pizza.ts` is the best
 example to read: it fits on one page.
 
-The director never asks "is this the pizza job?". It asks for properties: `fragile`, `chat`, `mayDriveFast`, `course`,
+The director never asks "is this the pizza job?". It asks for properties: `fragile`, `chat`, `siren`, `course`,
 `chasesThief`. A stop has a `task`, which says what counts as an arrival:
 
 | Task | Arrived when | Used by |
@@ -66,7 +66,7 @@ A car or horn is bought once and stays. Paint is free. Prices of cars are in the
 `src/rules/shop.ts`. There are two ways in: the blue ring in the city, and *Cars* in the menu. `Game.garageClosed` says why the
 second one is shut during a job, a chase or a rescue; otherwise it would be a way out of a chase.
 
-Twenty-two cars cost from nothing to 1200 coins, and one job pays 10 to 60. So there is always one that is nearly affordable, and one
+25 cars cost from nothing to 2200 coins, and one job pays 10 to 60. So there is always one that is nearly affordable, and one
 to dream of. Cars differ in more than speed: grass does not slow down some, and heavy ones push traffic aside. The three goals
 for collectors (`cars4`, `cars10`, `carsAll`) count what is in `save.cars`; a new car makes the last one longer for those who have not
 reached it yet.
@@ -74,6 +74,9 @@ reached it yet.
 The speed on a card is driven, not read from the gears (`topSpeed` in `src/vehicles/topSpeed.ts`): the air stops most cars before the
 last gear ends. After every choice the garage is drawn again, at the same place and with the same button selected. The paint that is
 on the car has a check mark. A car that still has the paint it came with, in a colour that is not for sale, gets a sentence instead.
+
+**The tuning shop** is behind a button in the garage (`src/vehicles/tuningShop.ts`, with the parts in `tuning.ts`). A part is paid once, belongs to one car, and can be taken off and put on again for free. What
+is tried on a test drive (`src/game/testDrive.ts`) is never saved. Why no part is simply better: [decision 58](decisions.md#58-every-part-of-the-tuning-shop-has-a-bad-side).
 
 `Portraits` in `src/game/portraits.ts` paints the pictures of the cars, see
 [decisions.md](decisions.md#36-the-garage-paints-its-own-pictures-of-the-cars).

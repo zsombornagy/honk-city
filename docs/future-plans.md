@@ -18,7 +18,6 @@ help, and which moment do they want again? That says more than any list.
 
 | Idea | Why |
 |---|---|
-| A goods train, with something to load at one station and to unload at another | When somebody has gone around with the passengers often enough |
 | Two players on one screen, side by side | When playing on several computers has been tried. The city is drawn twice, so first measure how slow that is |
 | The referee says yes to each guest, or closes the door when all are there | Today the four digits are enough, for people in one home. Needed before anybody plays in a large or unknown network |
 | Playing together with friends in other houses | Needs a helper on the internet that passes everything on, and longer room numbers. Not before somebody asks for it |
@@ -26,7 +25,6 @@ help, and which moment do they want again? That says more than any list.
 | Better pictures again after a slow moment | Quality goes down when frames are slow, and stays down until the page is loaded again |
 | Maps drawn by hand besides Honk City, and ramps, pins or parcels on real places | When somebody has played on a real place for a while: see what is missing there |
 | Garages with names, one for each player | If people who share a computer quarrel about coins and paint. Until then one garage is part of the fun |
-| A choice “beautiful / fast” in the menu | Only if a computer really struggles; see “Measure first” |
 
 Small things that look wrong: the purse and the job text overlap by a few pixels at a width of about 820.
 
@@ -35,7 +33,7 @@ Small things that look wrong: the purse and the job text overlap by a few pixels
 - **On a gaming laptop that is some years old:** time until one can drive, the first crash, the first look from
   inside, Old Crumbleton in the evening, the mountain. So far everything was measured on one computer.
 - **Playing together in a real Wi-Fi:** it works (January 2027, in one home, without any helper). Still to look at: do cars of others move evenly? Is cops and robbers with three police cars fair? The numbers are at
-  the top of `src/rules/together.ts`. For ten minutes with every computer as the referee once: driving in traffic, a chase at night, a race, a menu and a small window on the
+  the top of `src/rules/games/cops.ts`. For ten minutes with every computer as the referee once: driving in traffic, a chase at night, a race, a menu and a small window on the
   computer of the referee, a computer that sleeps, and somebody who leaves and comes back.
 - **The browser tools before a release** run on this computer and not on GitHub, which only checks, tests and builds. A short one there would need a machine that can draw 3D.
 - **With real things:** a steering wheel with its own stick, a phone in the hand, small speakers.
@@ -44,7 +42,7 @@ Small things that look wrong: the purse and the job text overlap by a few pixels
 - **300 km/h on the highway** on that laptop: is it smooth while the land is laid and traffic appears?
 - **Below 20 pictures per second** the game runs slower than real time, race clocks as well, because `src/game/game.ts`
   takes at most 50 ms per frame. That protects the physics. Change it only if somebody notices.
-- **The download** is about 1 MB of scripts (300 kB packed), nearly all in one file. Splitting it further helps only if the
+- **The download** is about 1.5 MB of scripts (500 kB packed), nearly all in one file. Splitting it further helps only if the
   download turns out to be the slow part, and not the building of the city.
 
 ## In the code
@@ -56,7 +54,7 @@ Small things that look wrong: the purse and the job text overlap by a few pixels
 | A test that holds the place of every island star by its number. The stars of the city are already in `golden.test.ts` | Before the next stars |
 | Play whole rounds of every job at many levels in a unit test, and a clear error when a job wants more places than there are | With the next job |
 | Teach `architecture.test.ts` to see dynamic imports, imports without names, and graphics that arrive through another file | When one slips through |
-| Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Game.mayRest`, `ScreenHost.changed()`, `Game.land()` | When working on that code anyway |
+| Clearer names: `PlayerCar.velocity` (it is a speed, without direction), `Game.time`, `Game.mayRest`, `ScreenHost.changed()`, `Moving.land()` | When working on that code anyway |
 | Run the checks for pull requests as well, and decide on a licence for code and pictures | Before the source becomes public. Look through the whole history for private things first |
 | A smooth edge where a dirt road meets steep ground: on the Summit Track the snow cuts into it in the shape of its triangles | When working on `roadMeshes.ts` or `terrain.ts` |
 | A short test in a real browser on GitHub: title, drive, pause, repair, reload | When it is clear that the graphics work there reliably |

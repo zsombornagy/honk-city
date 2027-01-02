@@ -164,7 +164,7 @@ made of them.
 - **The documents are right.** Read what `docs/` says about the part you changed, and correct it in the same commit. A new file
   gets a line in [code-map.md](code-map.md), a new test one in [testing.md](testing.md#unit-tests-tests). A choice with another
   sensible answer gets an entry in [decisions.md](decisions.md). Something from [future-plans.md](future-plans.md) that is done
-  is deleted there.
+  is deleted there, and what is planned stands in [todo.md](todo.md) and [plans.md](plans.md) instead.
 - **A test can fail.** It was seen failing without the change, or it does not count.
 - **The layers hold.** Rules without graphics, no circles, systems that ask for each other by name.
 - **Comments say why**, in simple words. What the code does, the code says.
@@ -183,6 +183,6 @@ Where today's design would need to change first:
 |---|---|
 | A bigger city | `BLOCKS` and `MAP`. Then hide or load blocks by distance, as the towns of the island do: Honk City itself is always there |
 | Honk City twice | `makeLayout()` reads `MAP` directly, as do `blockAt` and the measures in `grid.ts`. Turn them into a parameter |
-| One job for several players | The job runs on each computer alone. Its stops and clock would have to belong to the referee, like the games in `src/rules/together.ts` |
+| One job for several players | The job runs on each computer alone. Its stops and clock would have to belong to the referee, like the games in `src/rules/games` |
 | Other languages | Texts are in the definitions and in `src/ui`. Replace them with keys |
 | Stories | A `JobDefinition` that depends on the save: `startsAt` and `plan` get the layout only, so pass the save as well |

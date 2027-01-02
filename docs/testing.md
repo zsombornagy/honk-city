@@ -15,7 +15,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, one of three planes, through all rings in the sky, a loop with the real key, over a tower, against it and onto a roof, under a bridge, a roll, a landing on the runway and one on the lake, balloons and cars painted, and back into the car, also in the middle of the air | 20 s | no |
 | `npm run train` | A whole trip by train: into the ring, once around the island with every stop, past a station, back into the car. Then the train that drives itself: a car on the rails, a car against a coach, barriers, and traffic that waits | 30 s | no |
-| `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, both games to the end, somebody who disappears, the internet that disappears, and single moments: a hit right after a menu has opened, the selected tile when somebody comes in, a train whose driver is stuck, a broken message, shapes that would stay on the graphics card. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
+| `npm run together` | Two and then four browsers in one room: finding each other, a wrong number, the same traffic, train and police on both screens, bumps, every game to its end, somebody who disappears, the internet that disappears, and single moments: a hit right after a menu has opened, the selected tile when somebody comes in, a train whose driver is stuck, a broken message, shapes that would stay on the graphics card. With a PeerJS server on this computer, so it needs no internet. `-- speed` measures three cars in sight | 60 s | no |
 | `npm run calm` | Along nine roads nothing pops up, nothing flickers on the ground or from the air, and the camera behind the car never jumps, and never shows a house from inside | 35 s | no |
 | `npm run record -- compare` | **Nothing at all changed** | 20 s | no |
 | `node tools/studio.mjs look script.js out.png` | A quick look while one works: the game stays open, so a picture takes 3 seconds. Only after a change of the code it takes 40, because the processor has to learn all shaders again | 3 s | no |
@@ -42,7 +42,7 @@ cannot reach, add it there first and see it fail.
 | File | Watches |
 |---|---|
 | `architecture.test.ts` | Layers, circles, no graphics in the rules, and nothing that stops an older browser from reading the code |
-| `docs.test.ts` | Files, links and commands named in these documents exist, and every source file is in the [map](code-map.md) and every test in this table |
+| `docs.test.ts` | Files, links, commands and names of the code in these documents exist, the numbers of cars, jobs and goals are right, and every source file is in the [map](code-map.md) and every test in this table |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, versions that never existed, controls of a wheel that cannot work, chosen keys that cannot be used, a browser that refuses to store |
 | `backup.test.ts` | A file gives back all the progress, is refused when a letter was changed, and never takes a wheel away |
