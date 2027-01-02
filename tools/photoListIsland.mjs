@@ -518,6 +518,19 @@ export const ISLAND_GROUPS = [
       },
       {
         set: (bench) => {
+          bench.boardTrain(5);
+          for (const goods of [3, 4]) bench.freight.load(goods);
+          bench.run(1, undefined, false);
+        },
+        photos: {
+          rail_goods: {
+            title: 'The crane loads the waggon',
+            look: ({ train }) => facing(train.waggonPlace(1), train.pose.yaw, 14, 4, 1.4, 2.2, 55),
+          },
+        },
+      },
+      {
+        set: (bench) => {
           bench.boardTrain(0);
           bench.run(20, () => ({ gas: 1 }), false);
         },

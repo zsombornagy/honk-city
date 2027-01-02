@@ -541,6 +541,21 @@ export const GROUPS = [
     ],
   },
   {
+    name: 'Weather',
+    scenes: [
+      ['weather_rain', 'Rain', { clouds: 1, rain: 1, wet: 1 }],
+      ['weather_fog', 'Fog', { fog: 1 }],
+      ['weather_ice', 'Ice on the road', { ice: 1, iceUp: 1 }],
+    ].map(([id, title, weather]) => ({
+      set: (bench) => {
+        bench.setWeather(weather);
+        bench.place(X, Z + 3.4, Math.PI / 2);
+        bench.run(1, undefined, false);
+      },
+      photos: { [id]: { title } },
+    })),
+  },
+  {
     name: 'Playing together',
     scenes: [
       {
