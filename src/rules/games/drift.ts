@@ -31,7 +31,10 @@ class DriftReferee extends GameReferee {
   override left(id: number, gates: number) {
     const { phase, list } = this.state,
       points = list.find(([who]) => who === id)?.[1];
-    if (phase === 'run' && gates >= FINISHED && points !== undefined) this.gone.set(id, points);
+    if (phase !== 'run' || gates < FINISHED || points === undefined) return;
+    this.gone.set(id, points);
+    // Nobody may have looked since they were through.
+    this.first ??= this.state.clock;
   }
   /** As in a race: who is through may have left, and whoever is still there gets a result. */
   override abandoned(dt: number, all: readonly Contender[]) {

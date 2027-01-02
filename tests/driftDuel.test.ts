@@ -63,6 +63,15 @@ describe('a drift duel', () => {
     fast.match.left(0, FINISHED);
     fast.match.update(DT, [driver(1, fast.scores[1])]);
     expect([fast.match.state.phase, prize(fast.match.state, 1)]).toEqual(['over', 0]);
+    // Of three, the other two have their last chance and no more.
+    const three = duel({ points: 800 }, { points: 300 }, { points: 100 }),
+      rest = [1, 2].map((id) => driver(id, three.scores[id]));
+    three.look(1);
+    three.match.left(0, FINISHED);
+    for (let t = 0; t < LAST_CHANCE - 2; t += DT) three.match.update(DT, rest);
+    expect(three.match.state.phase).toBe('run');
+    for (let t = 0; t < 4; t += DT) three.match.update(DT, rest);
+    expect(three.match.state.phase).toBe('over');
     // Whoever gives up on the way has not played.
     const quits = duel({ points: 800 }, { points: 300 });
     quits.look(1);
