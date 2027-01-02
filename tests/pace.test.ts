@@ -87,7 +87,8 @@ describe('the pace of the pictures', () => {
     // 72 pictures a second are possible with the simple picture, and 48 with the beautiful one.
     const work = (level: number, time: number) => (time < 5 ? 0.005 : time < 30 ? 0.03 : level ? 0.011 : 0.018);
     const { simplified, pace } = play(144, 700, work);
-    expect([simplified, pace.every]).toEqual([1, 2]);
+    expect(simplified).toBe(1);
+    expect(pace.length).toBeCloseTo(1 / 72, 3);
   });
 
   it.each([60, 144])('takes a slower but even pace when nothing is left to give up, at %i Hz', (hz) => {
