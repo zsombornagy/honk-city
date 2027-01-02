@@ -78,7 +78,7 @@ export default async function moments() {
         { power } = bench.game.player.spec;
       bench.play();
       bench.endJob();
-      bench.game.testDrive({ engine: 'big' });
+      bench.game.menus.testDrive({ engine: 'big' });
       return power;
     });
     const now = () => ask(() => [window.bench.game.player.trial !== undefined, window.bench.game.player.spec.power]);

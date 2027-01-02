@@ -44,6 +44,7 @@ cannot reach, add it there first and see it fail.
 |---|---|
 | `architecture.test.ts` | Layers, circles, no graphics in the rules, and nothing that stops an older browser from reading the code |
 | `docs.test.ts` | Files, links, commands and names of the code in these documents exist, the numbers of cars, jobs and goals are right, and every source file is in the [map](code-map.md) and every test in this table |
+| `tools.test.ts` | Tools only use what the game still has: TypeScript reads them, and a name that was moved or taken away is an error |
 | `golden.test.ts` | Fixed numbers: the plan of the city, drives with each car, pay of every job, an old save |
 | `save.test.ts` | Migration steps, broken and damaged saves, versions that never existed, controls of a wheel that cannot work, chosen keys that cannot be used, a browser that refuses to store |
 | `backup.test.ts` | A file gives back all the progress, is refused when a letter was changed, and never takes a wheel away |
@@ -150,7 +151,7 @@ and every tool that was given a folder for pictures. `verify` builds the game fi
 
 ## The test bench
 
-Tools never reach into the game. In development `window.bench` (`src/dev/testBench.ts`) is the one door:
+In development `window.bench` (`src/dev/testBench.ts`) is the door for tools:
 
 ```js
 bench.play();
@@ -163,7 +164,8 @@ bench.save.money;
 `bench.autopilot` is a driver that finds the way by itself. You can use all of this in the console of the browser while you
 work on something: `bench.place(0, 0, 0)`, `bench.changeCar('monster')`, `bench.setHour(21)`.
 
-Because the bench is the only door, the inside of the game can be rebuilt without touching the tools.
+For most things the bench has a word, and then the inside of the game can be rebuilt without touching the tools. For the rest there is `bench.game`, the running game itself. Tools are plain JavaScript, so a moved
+name used to show up only when that tool ran, perhaps weeks later. Now `tests/tools.test.ts` lets TypeScript read all tools and fails when one uses something that the game no longer has.
 
 ## The photo album
 

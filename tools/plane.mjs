@@ -100,7 +100,6 @@ await shot('ready');
 
 const round = await page.evaluate(() => {
   const money = bench.save.money,
-    places = bench.save.maps?.length,
     first = bench.skyRing;
   let seconds = 0,
     rings = 0,
@@ -124,7 +123,7 @@ const round = await page.evaluate(() => {
     }
   }
   bench.draw();
-  return { rings, seconds: Math.round(seconds), money: bench.save.money - money, police, low: Math.round(low), places };
+  return { rings, seconds: Math.round(seconds), money: bench.save.money - money, police, low: Math.round(low) };
 });
 console.log('        around the island', JSON.stringify(round));
 check('it flies through all rings, once around the island', round.rings === 11 && round.money >= 60, round);

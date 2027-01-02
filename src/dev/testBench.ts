@@ -25,11 +25,11 @@ export interface Pixels {
 export type Control = (bench: TestBench) => Partial<CarInput>;
 
 /**
- * The one door through which tools control the running game (development only). Tools never touch the insides
- * of the game, so the insides are free to change.
+ * The door through which tools control the running game (development only). Where it has no word for something, a tool may
+ * reach for `bench.game`: `tests/tools.test.ts` notices when that has moved.
  */
 export class TestBench {
-  constructor(private readonly game: Game) {}
+  constructor(readonly game: Game) {}
 
   // ---- What there is ----------------------------------------------------------------------------
   get save() {
@@ -192,6 +192,11 @@ export class TestBench {
   }
   get damage() {
     return this.game.player.damage;
+  }
+  /** What is broken on the car, to break more of it. */
+  get harm() {
+    // biome-ignore lint/complexity/useLiteralKeys: only so a tool gets at it. For everybody else it stays private.
+    return this.game.player['harm'];
   }
   get fixing() {
     return this.game.player.repairing;

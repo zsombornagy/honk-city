@@ -366,7 +366,7 @@ export class Traffic {
     };
   }
 
-  get cars(): readonly Driver[] {
+  get cars(): readonly CityDriver[] {
     return this.list;
   }
 

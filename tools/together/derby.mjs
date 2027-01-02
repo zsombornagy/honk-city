@@ -50,7 +50,7 @@ export default async function derby() {
   });
   await check('landing on the roof of a friend hurts the friend', async () => {
     await a.ask(() => {
-      window.bench.game.player.damage = 0;
+      window.bench.harm.amount = 0;
     });
     await until(
       'a hit from above',
@@ -72,7 +72,7 @@ export default async function derby() {
   });
   await check('whoever is out stands at the gate with a whole car, and the last one wins', async () => {
     await a.ask(() => {
-      window.bench.game.player.damage = 1;
+      window.bench.harm.amount = 1;
     });
     await until('out', async () => (await b.match()).list.some(([who]) => who === 0), 4);
     await until(

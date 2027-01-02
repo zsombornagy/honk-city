@@ -55,4 +55,4 @@ New here? Read architecture.md, then the recipe in extending.md that is closest 
 | Room, referee | Computers that play together, and the one that opened the room |
 | Leader | The computer that drives the traffic for everybody at the moment |
 | System | A class in `src/game` that looks after one part of the running game |
-| Bench | The test bench: the only way for tools to reach into the running game |
+| Bench | The test bench: how tools reach into the running game |

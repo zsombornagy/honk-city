@@ -71,6 +71,10 @@ describe.each(DOCS)('%s', (doc) => {
     });
     expect(wrong.map((m) => m[0])).toEqual([]);
   });
+  it('only shows pictures that exist', () => {
+    const wrong = [...text.matchAll(/(?:src|href)="(?!https?:)([^"#]+)"/g)].map((m) => m[1]);
+    expect(wrong.filter((file) => !existsSync(join(ROOT, dirname(doc), file)))).toEqual([]);
+  });
   it('only uses commands that exist', () => {
     const names = [...text.matchAll(/npm run (?:-s )?([\w-]+)/g)].map((m) => m[1]);
     expect(names.filter((name) => !scripts[name])).toEqual([]);

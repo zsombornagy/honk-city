@@ -112,6 +112,8 @@ Playing together changes nothing about that: everybody keeps their own save ([46
 
 **Why.** The tools used to read private fields of the game. Every rename broke them, so nobody wanted to rename anything.
 **Costs.** A new thing to test may need a new line in `testBench.ts`.
+**Later.** Tools reached past the bench all the same, and the big tidying broke six of them while every unit test was green. Forbidding it would have meant a method for every small question. Now they may use `bench.game`, and
+`tests/tools.test.ts` lets TypeScript read the tools, so a rename that breaks one is known within a second.
 
 ## 17. Recordings as the proof for a refactor
 

@@ -640,4 +640,4 @@ Only for development; the build leaves it out.
 | `again.ts` | A new game in the city of the old one, so that an album need not load everything for each picture |
 | `friends.ts` | Players who only pretend to be there, for photos and measurements |
 | `index.ts` | Puts `window.bench` on the page |
-| `testBench.ts` | The one door for tools. See [testing.md](testing.md#the-test-bench) |
+| `testBench.ts` | The door for tools. See [testing.md](testing.md#the-test-bench) |

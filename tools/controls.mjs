@@ -435,7 +435,7 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
       seen = [bench.playing, bench.riding, trial === undefined, mesh.root.visible];
     bench.game.rides.leave();
     bench.openGarage();
-    bench.game.screens.tuning();
+    bench.game.menus.screens.tuning();
     return seen;
   });
   assert.deepEqual(elsewhere, [true, true, true, false]);
@@ -449,7 +449,7 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
       seen = [trial === undefined, spec.power];
     bench.endJob();
     bench.openGarage();
-    bench.game.screens.tuning();
+    bench.game.menus.screens.tuning();
     return seen;
   });
   assert.deepEqual(atWork, [true, usual]);
@@ -472,13 +472,13 @@ await check('the tuning shop: a test drive is free and ends by itself, and a par
   for (const color of ['white', 'red']) {
     await page.evaluate((id) => document.querySelector(id).click(), `#part-stripes-${color}`);
     await pictured();
-    await page.evaluate(() => window.bench.game.screens.tuning());
+    await page.evaluate(() => window.bench.game.menus.screens.tuning());
   }
   assert.equal(await page.evaluate(() => window.learned), 0);
   // What was earned on the way, such as for the first flight, is not the question here.
   await page.evaluate(() => {
     window.bench.save.money = 130;
-    window.bench.game.screens.tuning();
+    window.bench.game.menus.screens.tuning();
   });
   await choose('Lightning Box', 'Buy it');
   const bought = await now();
@@ -1430,7 +1430,7 @@ await check('on phones the chosen time of a chase, the room and the coins are in
       await p.evaluate((minutes) => {
         window.bench.play();
         window.bench.pause();
-        const { screens } = window.bench.game;
+        const { screens } = window.bench.game.menus;
         screens.huntMinutes = minutes;
         screens.hunt(() => {});
       }, minutes);
@@ -1457,7 +1457,7 @@ await check('the news of an old version is in sight, and keys lead back to the t
   await page.evaluate(() => {
     window.bench.play();
     window.bench.pause();
-    window.bench.game.screens.news(() => {});
+    window.bench.game.menus.screens.news(() => {});
     const all = [...document.querySelectorAll('.panel .row:last-child button')];
     all.at(-1).click();
   });

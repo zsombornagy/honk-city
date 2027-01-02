@@ -153,6 +153,7 @@ assert(!alone.after[0] && alone.after[1] === 0 && alone.after[2], 'afterwards no
 const derby = await page.evaluate(async () => {
   const bench = window.bench,
     { player, together, save } = bench.game,
+    { harm } = bench,
     log = {},
     press = (text) =>
       [...document.querySelectorAll('.screen button')].find((b) => b.textContent.includes(text)).click(),
@@ -180,14 +181,14 @@ const derby = await page.evaluate(async () => {
   log.bots = together.bots.cars.length;
   log.whole = player.damage;
   player.repair();
-  player.crash({ speed: 20, nx: 1, nz: 0, car: true });
+  harm.crash({ speed: 20, nx: 1, nz: 0, car: true });
   // A wall spares nobody from the next hit, and the gearbox is no reason to be out.
-  player.damage = player.spared = 0;
-  player.crash({ speed: 7, nx: 0, nz: 1 });
+  harm.amount = harm.spared = 0;
+  harm.crash({ speed: 7, nx: 0, nz: 1 });
   log.wall = player.damage;
-  player.crash({ speed: 20, nx: 1, nz: 0, car: true });
+  harm.crash({ speed: 20, nx: 1, nz: 0, car: true });
   log.hurt = player.damage;
-  for (let i = 0; i < 12; i++) player.wearGears();
+  for (let i = 0; i < 12; i++) harm.wearGears();
   log.gears = player.damage === log.hurt;
   log.ball = bench.game.ball.mesh.visible;
   player.repair();
@@ -203,7 +204,7 @@ const derby = await page.evaluate(async () => {
   together.bots.hurt(bot, 15, 1, 0);
   log.out = await until(() => state().list.some(([who]) => who === bot.seat.id), 2);
   const { money } = save;
-  player.damage = 1;
+  harm.amount = 1;
   log.over = await until(() => state()?.phase === 'over' || !state(), 5);
   log.place = state()?.list.findIndex(([who]) => who === together.players.me) + 1;
   log.coins = save.money - money;
@@ -858,7 +859,7 @@ const mending = await page.evaluate(() => {
     { player } = bench.game,
     press = (speed) => {
       bench.place(-219.4, -150, 0, speed);
-      player.damage = 0.5;
+      bench.harm.amount = 0.5;
       player.repair();
       return bench.fixing;
     },
@@ -982,7 +983,7 @@ const around = await page.evaluate(() => {
     was = [police.visible, thief.car.visible],
     friend = bench.friend(),
     { x, y, z } = bench.car,
-    at = (c) => game.carsInTheWay.find((o) => Math.hypot(o.x - c.x, o.z - c.z) < 0.5);
+    at = (c) => game.neighbours.inTheWay.find((o) => Math.hypot(o.x - c.x, o.z - c.z) < 0.5);
   police.place(x + 12, z, 0, y);
   thief.car.place(x - 12, z, 0, y);
   police.visible = thief.car.visible = true;

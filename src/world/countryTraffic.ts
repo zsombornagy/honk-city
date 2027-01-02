@@ -127,7 +127,7 @@ export class CountryTraffic {
     return this.list.filter((d) => !d.parked);
   }
   /** All of them, also those that are not there at the moment: the number of a car is its place in this list. */
-  get everyCar(): readonly Driver[] {
+  get everyCar(): readonly CountryDriver[] {
     return this.list;
   }
 

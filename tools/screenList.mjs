@@ -816,7 +816,7 @@ export const SCREENS = [
         set: (bench) => {
           played(bench);
           bench.run(0.1);
-          bench.game.choosePlane();
+          bench.game.menus.choosePlane();
         },
       },
       ride_plane_begins: {
