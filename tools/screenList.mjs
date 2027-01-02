@@ -185,7 +185,7 @@ const GAME = {
   cars: [],
   list: [],
 };
-const match = async (bench, game, { runs = 74, ...more }, phase = 'run') => {
+const match = async (bench, game, { runs = 74, ...more } = {}, phase = 'run') => {
   const state = {
     ...GAME,
     game,
