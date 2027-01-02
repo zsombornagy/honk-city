@@ -11,6 +11,7 @@ import type { PlaneId } from '../vehicles/planes';
 import { moveGrass } from '../world/grassField';
 import { moveLeaves } from '../world/greenery';
 import { besideTrack, land, onWay, PLACES, planCountry, RAILWAY, RUNWAY, type Stand } from '../world/plan';
+import { slabAt } from '../world/walks';
 import { moveWater } from '../world/water';
 import { Friend } from './friends';
 
@@ -100,6 +101,10 @@ export class TestBench {
   }
   look(id: number) {
     return this.game.people.inspect(id)[0];
+  }
+  /** How high the ground is that one sees there: the slab of a pavement, or the land. */
+  pavement(x: number, z: number) {
+    return Math.max(slabAt(x, z) ?? -Infinity, land.open(x, z));
   }
   /** A chase in which the first car comes at once. */
   callPolice() {

@@ -667,7 +667,8 @@ const people = await page.evaluate(() => {
       if (i < 20) Object.assign(bench.car, { vx: Math.sin(yaw) * 14, vz: Math.cos(yaw) * 14 });
       bench.tick();
       const now = bench.look(p.id);
-      if (Math.hypot(now.x - p.x, now.z - p.z) < 1.2) sunk = Math.max(sunk, p.floor - now.floor);
+      // What lies under them there, and not where they stood before: beside a street one rolls a little downhill.
+      sunk = Math.max(sunk, bench.pavement(now.x, now.z) - now.floor);
     }
   }
   return { states, deepest, furthest, sunk };
