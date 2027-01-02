@@ -27,11 +27,14 @@ if (errors.length) console.error('errors', errors);
 await close();
 process.exit(errors.length ? 1 : 0);
 
-function print({ passes, parts, all }) {
-  const share = (ms) => `${Math.round((ms / all.ms) * 100)}%`.padStart(5);
-  console.log(`\nOne picture: ${all.calls} draw calls, ${all.triangles.toLocaleString('en')} triangles`);
-  for (const [name, ms] of Object.entries(passes)) console.log(`${share(ms)}  ${name}`);
-  console.log('\nWhat is missing when this part is left out');
+function print({ steps, parts, all }) {
+  const share = (ms) => (ms < all.ms / 100 ? 'below 1%' : `${Math.round((ms / all.ms) * 100)}%`).padStart(9),
+    rest = all.ms - Object.values(steps).reduce((a, b) => a + Math.max(0, b), 0);
+  console.log(
+    `\nOne picture: ${Math.round(all.ms)} ms, ${all.calls} draw calls, ${all.triangles.toLocaleString('en')} triangles`,
+  );
+  for (const [name, ms] of Object.entries({ 'The scene itself': rest, ...steps })) console.log(`${share(ms)}  ${name}`);
+  console.log('\nSo much less when this part is left out, with its shadows');
   for (const { name, calls, triangles, ms } of parts)
     console.log(
       `${share(ms)}  ${name.padEnd(28)} ${String(calls).padStart(5)} ${triangles.toLocaleString('en').padStart(10)}`,

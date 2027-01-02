@@ -85,9 +85,11 @@ const facing = (p, yaw, far, up, at, turn = 0.5, fov = 40) => ({
   at: [p.x, at, p.z],
   fov,
 });
-/** Only people near the player are drawn. The nearest is the first. */
+/** Only people near the player are drawn. The nearest is the first. Whoever sits in a car is no picture of a person. */
 const people = ({ people, car }) =>
-  people.toSorted((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z));
+  people
+    .filter((p) => !p.drives)
+    .toSorted((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z));
 /** How much room is left around the line from the camera to what it looks at, in metres. Cars, posts and trees stand in the way, and so do walls. */
 const room = ({ traffic, layout }, { from: [ax, , az], at: [bx, , bz] }) => {
   const long = (bx - ax) ** 2 + (bz - az) ** 2,
@@ -770,7 +772,13 @@ export const GROUPS = [
           },
           people_street: {
             title: 'People on the pavement',
-            look: (bench) => facing(people(bench)[1], people(bench)[1].yaw, 11, 2.2, 1.2, 0.25, 50),
+            look: (bench) => {
+              const [, who] = people(bench);
+              return free(
+                bench,
+                [0.25, -0.25, 0.6, -0.6].map((turn) => facing(who, who.yaw, 11, 2.2, 1.2, turn, 50)),
+              );
+            },
           },
         },
       },

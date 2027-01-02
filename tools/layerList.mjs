@@ -70,12 +70,21 @@ function sortParts({ stage, city, traffic, countryTraffic, player, people, props
     if (o === island.group || known.has(o)) continue;
     const key = o.material?.customProgramCacheKey?.() ?? '';
     if (/^(leaves|grass-field)|bark/.test(key)) parts.green.push(o);
-    else if (/^(rooms|sign|clockHands)/.test(key) || (o.castShadow && o.parent === city.group)) parts.houses.push(o);
+    else if (o.parent === city.group && !/^(water|surface-(grass|sand|markings))/.test(key) && stands(o))
+      parts.houses.push(o);
     else parts.ground.push(o);
   }
   // Whatever is switched off already stays so.
   for (const name of ALL) parts[name] = parts[name].filter((o) => o.visible);
   return { ...parts, sky: [stage.sky.mesh] };
+}
+
+/** Higher than a kerb. Small things on a wall throw no shadow, and without their house they would hang in the air. */
+function stands(mesh) {
+  const of = mesh.isInstancedMesh ? mesh : mesh.geometry;
+  if (!of) return false;
+  of.computeBoundingBox();
+  return of.boundingBox.max.y + mesh.position.y > 1;
 }
 
 /** Draws one step into the window. */
@@ -173,75 +182,55 @@ function develop({ picture, renderer, sun, lamplight }, what) {
   material.dispose();
 }
 
-/** In which step the time goes, and what each part of the world adds. Times of the graphics processor itself, one step after the other. */
-export function measure(rounds = 7) {
+/**
+ * What each step of a picture costs, and what each part of the world adds to it. The clock only stops when the finished picture is really there, and a browser tells that of the last
+ * step alone. So no step is timed by itself: it is done twice, and the picture takes so much longer. A part of the world is left out, and the picture is ready so much earlier.
+ */
+export function measure(rounds = 5) {
   const { stage, parts } = scene,
     { picture, renderer } = stage,
     gl = renderer.getContext(),
     pixel = new Uint8Array(4),
     finish = () => {
-      const before = renderer.getRenderTarget();
       renderer.setRenderTarget(null);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      renderer.setRenderTarget(before);
     },
-    middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
-  const whole = () => {
-    finish();
-    const start = performance.now();
-    picture.draw(stage.scene, stage.camera);
-    finish();
-    return performance.now() - start;
-  };
-  const often = () => middle(Array.from({ length: rounds }, whole));
-  whole();
-  const ms = often(),
-    { calls, triangles } = renderer.info.render,
-    all = { ms, calls, triangles };
-
-  // One step after the other: every one has to be finished before the next begins.
-  const names = new Map([
-      [picture.findCorners, 'Corners: looking for them'],
-      [picture.smoothCorners, 'Corners: smoothing'],
-      [picture.findLight, 'Glow'],
-      [picture.spreadLight, 'Glow'],
-      [picture.develop, 'Developing'],
-    ]),
-    rows = [];
-  let row;
-  const timed = (thing, key, nameOf) => {
-    const was = thing[key];
-    thing[key] = function (...a) {
+    once = () => {
       finish();
       const start = performance.now();
-      was.apply(this, a);
+      picture.draw(stage.scene, stage.camera);
       finish();
-      const name = nameOf(a);
-      row[name] = (row[name] ?? 0) + performance.now() - start;
+      return performance.now() - start;
+    },
+    often = () => Array.from({ length: rounds }, once).toSorted((a, b) => a - b)[Math.floor(rounds / 2)];
+  once();
+  const ms = often(),
+    { calls, triangles } = renderer.info.render;
+
+  const twice = (thing, key, when = () => true) => {
+    const was = thing[key];
+    thing[key] = function (...a) {
+      was.apply(this, a);
+      if (when(...a)) was.apply(this, a);
     };
-    return () => {
-      thing[key] = was;
-    };
+    const more = often() - ms;
+    thing[key] = was;
+    return more;
   };
-  const back = [
-    timed(renderer.shadowMap, 'render', () => 'Shadows: the picture of the sun'),
-    timed(picture, 'run', ([material]) => names.get(material)),
-  ];
-  for (let i = 0; i < rounds; i++) {
-    row = {};
-    const sum = whole(),
-      rest = Object.values(row).reduce((a, b) => a + b, 0);
-    rows.push({ 'The scene itself': sum - rest, ...row });
-  }
-  for (const f of back) f();
-  const passes = Object.fromEntries(Object.keys(rows[0]).map((name) => [name, middle(rows.map((r) => r[name]))]));
+  const step = (...materials) => twice(picture, 'run', (material) => materials.includes(material)),
+    steps = {
+      'Shadows: the picture of the sun': twice(renderer.shadowMap, 'render'),
+      'Dark corners': step(picture.findCorners, picture.smoothCorners),
+      Glow: step(picture.findLight, picture.spreadLight),
+      Developing: step(picture.develop),
+    };
 
   const without = (name, objects) => {
     for (const o of objects) o.visible = false;
     const less = often(),
-      { calls, triangles } = renderer.info.render;
+      now = renderer.info.render;
     for (const o of objects) o.visible = true;
-    return { name, ms: ms - less, calls: all.calls - calls, triangles: all.triangles - triangles };
+    return { name, ms: ms - less, calls: calls - now.calls, triangles: triangles - now.triangles };
   };
-  return { all, passes, parts: ALL.map((name) => without(PARTS[name], parts[name])) };
+  return { all: { ms, calls, triangles }, steps, parts: ALL.map((name) => without(PARTS[name], parts[name])) };
 }

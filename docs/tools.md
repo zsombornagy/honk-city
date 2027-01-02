@@ -99,7 +99,7 @@ What they play:
 | `npm run train` | Once around the island with every stop, and then somebody stands on the rails |
 | `npm run surprises` | **Spoilers!** That everything hidden can be found |
 | `npm run place` | A village from a file, opened through the menu. Damaged files too |
-| `npm run loading` | The loading screen when the connection is slow, when files get lost, and without 3D |
+| `npm run loading` | The loading screen when the connection is slow, when files get lost, and without 3D. `-- times` prints [where the time goes](loading.md#where-the-time-goes) |
 
 `npm run verify` runs all of them and `together`, four at a time, and prints a line for each:
 

@@ -95,7 +95,29 @@ The last map that worked is kept until a new one has been seen working, so a bad
 The corner of the loading screen lists it in small print, and the first screen keeps the list (not on small screens). `timings.done('Houses of the city')` in
 `src/core/timings.ts` books everything since the last call under that name, so nothing can hide between two names.
 
-<!-- times -->
+`npm run loading -- times` prints the same list for the finished build, the middle one of three visits. This is a Mac without its graphics card, a shared virtual machine, with all files already on
+it. What is painted costs nothing here, so these are the times of the processor alone, and only good for comparing one line with another:
+
+| What | Seconds |
+|---|---|
+| Page, letters, choosing the map | 0.04 |
+| Game files and plan of the land | 0.28 |
+| Waking the graphics card, drawing the loading screen | 0.79 |
+| Painting bricks and grass | 0.48 |
+| Plan and roads of the city | 0.11 |
+| Handing out shaders | 0.11 |
+| Houses of the city | 0.44 |
+| Hills and mountains | 0.30 |
+| Planting the forest | 0.51 |
+| Towns, fields, roads, rails, water, trees of the city | 0.26 |
+| Cars, people and menus | 0.45 |
+| First moment of the game | 0.05 |
+| Photos for the shop windows | 0.55 |
+| Sawing cars into pieces | 0.31 |
+| Waiting for shaders, first picture | 0.62 |
+| **All together** | **5.33** |
+
+No single thing stands out any more: the largest line is a seventh of the whole.
 
 Three rules came out of this list:
 

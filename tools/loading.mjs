@@ -1,4 +1,5 @@
 // Watches the loading screen of the built game over a slow connection: node tools/loading.mjs [folder]
+// `npm run loading -- times` only measures, and prints the table of docs/loading.md.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
@@ -7,6 +8,33 @@ import { DRAWS_WITH, PAGE, PATIENCE, takeTurns, unpainted } from './browser.mjs'
 const out = process.argv[2];
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' }),
   url = server.resolvedUrls.local[0];
+if (out === 'times') {
+  const visits = [];
+  // Three times from the beginning, and the middle one counts: now and then the computer does something else meanwhile.
+  for (let i = 0; i < 3; i++) {
+    const browser = await chromium.launch({ args: DRAWS_WITH }),
+      page = await browser.newPage(PAGE);
+    await unpainted(page);
+    await page.goto(url);
+    await page.getByText('Drive!').waitFor({ timeout: 40000 * PATIENCE });
+    visits.push(
+      await page
+        .locator('.title .timings tr')
+        .evaluateAll((rows) => rows.map((r) => [...r.cells].map((c) => c.textContent))),
+    );
+    await browser.close();
+  }
+  await server.close();
+  console.log('| What | Seconds |\n|---|---|');
+  for (const [i, [name]] of visits[0].entries())
+    console.log(
+      `| ${name} | ${visits
+        .map((v) => Number.parseFloat(v[i][1]))
+        .sort((a, b) => a - b)[1]
+        .toFixed(2)} |`,
+    );
+  process.exit(0);
+}
 const watch = () => {
   window.seen = [];
   const look = () => {

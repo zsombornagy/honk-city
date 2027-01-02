@@ -315,9 +315,9 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 - [x] Faster: one loaded game begins again for every picture. Ten screens take two minutes, and not six and a half.
 - [x] The album of screens is new, and the race of four has its picture again.
 - [x] The album of photos: all 1,388 are new, with goods, rain, fog and ice. Looked through by day and by night.
-- [ ] Six of them are framed badly (a tree, a post or a parked car in front) and are taken again from a better place: `bridge_west`, `nature_beach`, `job_child`, `person_2`, `person_3`, `person_4`.
+- [x] Six of them were framed badly (a tree, a post or a car in front) and are taken again. The camera now looks for a place with nothing in front of it, and leaves out people who sit in a car.
 - [x] The ten pictures of the README are new. Taking them needs two minutes now and not sixteen.
-- [~] The film of the README. It runs now.
+- [x] The film of the README is new, with the flight at its end.
 - [x] How to take the whole album on a real Mac with one command, in four minutes and not in 52: written down in `docs/tools.md`.
 - [ ] Into `main`, together with the tidying below.
 
@@ -337,7 +337,7 @@ First the code:
 Then the documents, when the code stays as it is:
 
 - [x] Charts: the whole project, the start, who needs whom, which menu leads where, the way of a change until it is online.
-- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Written, and the tool for it is there; its pictures and the costs are missing.
+- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Written; its pictures are taken and the costs measured now.
 - [~] How loading works, in detail: what happens in which order, what waits for what, and where the time goes. Written; the table of times is missing.
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
 - [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
