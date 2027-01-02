@@ -1,4 +1,4 @@
-import { type CarState, short } from '../../link/messages';
+import { type CarState, short, shortDamage } from '../../link/messages';
 import { packSetup } from '../../vehicles/tuning';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
@@ -44,7 +44,7 @@ export class OwnCar {
       car: save.car,
       paint: player.paint,
       parts: packSetup(player.setup),
-      damage: short(player.damage, 3),
+      damage: shortDamage(player.damage),
       ride: inTrain ? 'train' : ride ? 'plane' : '',
       plane: ride?.axes ? save.plane : '',
       axes: ride?.axes

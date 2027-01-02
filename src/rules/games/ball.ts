@@ -38,6 +38,10 @@ class BallReferee extends GameReferee {
     const { teams, players, rules } = this.state;
     return !!rules[1] || new Set(players.map((id) => teamOf(teams, id))).size > 1;
   }
+  /** The computer also takes the place of somebody who has left, so one is enough. */
+  override get least() {
+    return this.state.rules[1] ? 1 : undefined;
+  }
   look(dt: number, _all: readonly Contender[], { goals }: Scene) {
     const { state } = this;
     state.total += dt;

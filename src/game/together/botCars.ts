@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SMOKE, STEAM } from '../../effects/puffs';
-import { type BotsMessage, type PushMessage, short } from '../../link/messages';
+import { type BotsMessage, type PushMessage, short, shortDamage } from '../../link/messages';
 import { Track } from '../../link/track';
 import { type Move, shouldJump } from '../../rules/ballPlayer';
 import { derbyHarm, ROOF, SPARED } from '../../rules/derbyDriver';
@@ -166,7 +166,7 @@ export class BotCars {
       kind: 'bots',
       t: short(now, 3),
       cars: this.bots.map(({ car }) => [car.x, car.y, car.z, car.yaw, car.speed, car.turning].map((v) => short(v, 3))),
-      damage: this.bots.map(({ damage }) => short(Math.min(1, damage), 3)),
+      damage: this.bots.map(({ damage }) => shortDamage(damage)),
     };
   }
   private drive(bot: Bot, { to, speed, ball }: Move, dt: number, { others }: BotWorld) {

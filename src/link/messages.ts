@@ -426,5 +426,7 @@ export function readMessage(data: unknown): Message | undefined {
   }
   return out as unknown as Message;
 }
+/** How broken a car is. Never rounded up: 1 means that it does not drive any more, and that has to be true. */
+export const shortDamage = (v: number) => Math.floor(Math.min(1, v) * 1000) / 1000;
 /** Shorter on the way: nobody sees a tenth of a millimetre. */
 export const short = (v: number, digits = 2) => Math.round(v * 10 ** digits) / 10 ** digits;

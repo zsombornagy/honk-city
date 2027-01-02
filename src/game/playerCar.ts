@@ -218,6 +218,8 @@ export class PlayerCar {
   }
   /** Takes the car and the paint that are chosen in the save. */
   change() {
+    // The new paint has no blots. Others only hear of that as a washing.
+    if (!this.ride) this.paintwork.clean();
     this.damage = this.repairTime = this.gearWear = 0;
     this.physics.spec = this.tuned;
     // Now there is time to saw it into pieces, and in its first crash there is none.

@@ -67,6 +67,20 @@ describe('the picture of the car', () => {
   });
 });
 
+describe('another paint', () => {
+  it('washes off what others have shot at the car, and tells them so', () => {
+    const car = player('bean', flat, new Colliders()),
+      { mesh } = car as unknown as { mesh: { dispose(): void } },
+      order: string[] = [];
+    Object.assign(car.mesh, { dispose: () => order.push('new mesh') });
+    expect(mesh).toBe(car.mesh);
+    (car as unknown as { game: { sound: object } }).game.sound = { setEngine: () => {} };
+    car.paintwork = { spots: () => 3, clean: () => order.push('washed') };
+    car.change();
+    expect(order).toEqual(['washed', 'new mesh']);
+  });
+});
+
 describe('the engine', () => {
   it('makes the body tremble, but not for somebody who looks from the bonnet', () => {
     const moves = (view: string) => {

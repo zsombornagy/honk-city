@@ -29,6 +29,8 @@ export class DerbyGame extends GameView {
   private outside = false;
   /** Whom each car of the computer goes for. */
   private readonly hunts = new Map<number, number>();
+  /** This player was in it. Whoever only looked on keeps the dents of their own drive. */
+  private fought = false;
 
   /** Everybody has a place for the whole game, also when somebody leaves. */
   place({ yes }: MatchState) {
@@ -49,6 +51,7 @@ export class DerbyGame extends GameView {
     );
   }
   override go() {
+    this.fought = true;
     this.seat.player.fights = true;
   }
   show(state: MatchState, dt: number) {
@@ -104,7 +107,7 @@ export class DerbyGame extends GameView {
   }
   override end() {
     this.rest();
-    this.seat.player.repairAtOnce();
+    if (this.fought) this.seat.player.repairAtOnce();
   }
 
   // ---- The cars of the computer -----------------------------------------------------------------

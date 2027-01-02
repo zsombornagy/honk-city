@@ -67,6 +67,7 @@ function computer() {
     },
     physics = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0, yawRate: 0, steer: 0 },
     gathered = vi.fn(),
+    mended = vi.fn(),
     met = vi.fn(),
     police = {
       cars: [],
@@ -89,7 +90,15 @@ function computer() {
         store: nothing,
       } as never,
       {
-        player: { physics, spec: CAR_SPECS[0], velocity: 0, damage: 0, paint: 0xf2553d, setup: {} },
+        player: {
+          physics,
+          spec: CAR_SPECS[0],
+          velocity: 0,
+          damage: 0,
+          paint: 0xf2553d,
+          setup: {},
+          repairAtOnce: mended,
+        },
         jobs,
         police: { police },
         traffic: none,
@@ -111,6 +120,7 @@ function computer() {
     told,
     shown,
     gathered,
+    mended,
     met,
     chase(on: boolean) {
       police.active = on;
@@ -495,5 +505,10 @@ describe('a game without a room', () => {
     alive(READY + 3);
     expect(host.match).toMatchObject({ phase: 'run', players: [1], list: [] });
     expect(host.together.bots.fighters).toHaveLength(5);
+    // And it mends nobody who has only looked on.
+    friend.say({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: 0 });
+    alive(0.5);
+    expect(host.match).toBeUndefined();
+    expect(host.mended).not.toHaveBeenCalled();
   });
 });

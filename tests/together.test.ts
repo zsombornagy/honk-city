@@ -1182,6 +1182,17 @@ describe('what others hear of the own car', () => {
         expect(readMessage(JSON.parse(JSON.stringify(state)))).toEqual(state);
       }
   });
+  it('never calls a car broken that still drives', () => {
+    const own = (damage: number) =>
+      new OwnCar(game, { physics, paint: 1, damage, setup: {} } as never).state(
+        9,
+        { resting: false, braking: false },
+        [],
+        progress,
+      ).damage;
+    expect(own(0.9998)).toBeLessThan(1);
+    expect([own(0), own(1)]).toEqual([0, 1]);
+  });
   it('stands still with an open menu, also in the train', () => {
     expect(say('', true)).toMatchObject({ x: 1, vx: 0, vy: 0, vz: 0, turn: 0, paused: true, honks: 3, gates: 2 });
     expect(say('train', true).train).toEqual([100, 0, 0]);
