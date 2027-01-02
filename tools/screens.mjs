@@ -43,7 +43,7 @@ const [sizes, worker] = first.split(':'),
 if (!mine.length) process.exit(0);
 
 const { page, errors, close } = await open({ ...options, sharp, paints: true, init: newGame });
-await page.addInitScript(() => {
+const settle = () => {
   window.pads = [];
   navigator.getGamepads = () => window.pads;
   // A menu that is still coming, or a number that jumps for joy, would be different in every picture.
@@ -52,7 +52,10 @@ await page.addInitScript(() => {
   still.replaceSync(`*, *::before, *::after { animation: none !important; transition: none !important; }
     .timings td:last-child { color: transparent; }`);
   document.adoptedStyleSheets = [still];
-});
+};
+// On the page that is there already, and on every one after it
+await page.evaluate(settle);
+await page.addInitScript(settle);
 /** Saves what is seen now, on a screen of this size. */
 async function take(id, size, empty) {
   const { width, height } = SIZES[size].page,

@@ -278,7 +278,6 @@ export const SCREENS = [
       },
       menu_games: {
         title: 'All games',
-        waits: true,
         set: (bench) => {
           played(bench);
           pause(bench, 'Games');
@@ -286,7 +285,6 @@ export const SCREENS = [
       },
       menu_ball: {
         title: 'A game for one, against the computer',
-        waits: true,
         set: (bench) => {
           played(bench);
           pause(bench, 'Games', 'Ball in the stadium');
@@ -294,7 +292,6 @@ export const SCREENS = [
       },
       menu_derby: {
         title: 'The derby, before it begins',
-        waits: true,
         set: (bench) => {
           played(bench);
           pause(bench, 'Games', 'Demolition derby');
@@ -344,7 +341,6 @@ export const SCREENS = [
       },
       menu_tuning: {
         title: 'The tuning shop',
-        waits: true,
         set: async (bench) => {
           played(bench);
           bench.save.setups = { bean: { spoiler: 'wing', stripes: 'white' } };
@@ -361,7 +357,6 @@ export const SCREENS = [
       },
       menu_part: {
         title: 'One part: what gets better, and what gets worse',
-        waits: true,
         set: async (bench) => {
           played(bench);
           bench.openGarage();
