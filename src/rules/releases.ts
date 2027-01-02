@@ -12,6 +12,25 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.28.0',
+    date: '2027-01-02',
+    title: 'Five stars',
+    news: [
+      {
+        icon: '🚨',
+        text: 'The longer you get away, the more stars you have, and the more the police bring. And the more coins you get!',
+      },
+      { icon: '🚧', text: 'Road blocks always have a gap on one side. Spikes lie in your lane only.' },
+      { icon: '🚁', text: 'At five stars a helicopter looks for you with its light. In a tunnel it sees nothing.' },
+      { icon: '⏱️', text: 'New in Menu, Games, Police chase: as long as you can. What is your record?' },
+      {
+        icon: '🦝',
+        text: 'With others: the getaway gang! All of you flee together, and you free whoever they stop.',
+      },
+      { icon: '📯', text: 'Cops and robbers: police who honk get a road block in front of the robber.' },
+    ],
+  },
+  {
     version: '2.27.0',
     date: '2027-01-02',
     title: 'Last car standing',

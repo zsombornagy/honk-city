@@ -249,22 +249,22 @@ Said by a player: games should also be there for one alone against the computer,
 - [x] Code review: 9 findings, and 2 more in a second look at the fixes. All fixed. All browser tests.
 - [x] Release.
 
-## 2.27.1 · A clean workshop
+## 2.27.1 · A clean workshop (released with 2.28.0)
 
 Wanted after the games: everything in order again, so that it is a good piece for a portfolio as well.
 
-- [~] A big review of all changes since 2.22, not version by version but as a whole: what belongs together, what is there twice, what has grown too large.
+- [x] A big review of all changes since 2.22, not version by version but as a whole. Three mistakes found and mended.
 - [x] Files that had grown too large are one file for each thing now: parts on cars, people, and three systems out of `game.ts`. What both kinds of drivers had twice is there once.
 - [x] The documents compared with the code and corrected. Tests now hold the names and numbers in them.
 - [ ] README: new pictures and a new film, together with the album at the very end.
-- [ ] Nothing that a player notices, except that it is perhaps faster.
+- [x] Nothing that a player notices.
 
 ## 2.28.0 · Police with five levels
 
-- [ ] The longer one gets away, the higher the level, and the more coins: more cars, faster cars, road blocks, spikes on the road, and a helicopter with a searchlight.
-- [ ] Together: all players flee as one gang, and whoever gets away last brings the coins for all. Who was caught can be freed.
-- [ ] Cops and robbers with the same levels: the robber has to hold out longer, and the police of the players may ask for road blocks and the helicopter.
-- [ ] Code review, checks, release.
+- [x] The longer one gets away, the higher the level, and the more coins: more cars, faster cars, road blocks, spikes on the road, and a helicopter with a searchlight. And a chase without an end.
+- [x] Together: all players flee as one gang, and whoever gets away last brings the coins for all. Who was caught can be freed.
+- [x] Cops and robbers with the same levels, if one chooses them. Players who are the police honk for a road block. The helicopter comes by itself with the fifth star.
+- [~] Code review, checks, release.
 
 ## 2.29.0 · Drift points
 

@@ -3,13 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## Police with five levels (2.28.0)
-
-**Wanted by players, and most of all together with others.** Stars for how much the police want somebody. Each level brings more: one car, several, road blocks, spikes, a helicopter with a light. One loses a level by hiding, and by a new paint or another car.
-**Together:** one is chased and the others are the police with the same means, or all are chased together and help each other.
-**Mind:** it stays friendly, nobody is hurt, and there are no weapons. Names and signs of other games are not used.
-**Open:** what raises the level (speed, near misses, knocked lamps, hitting police cars)? Should it also be there without a chase, all the time, or only when somebody wants it?
-
 ## Drift points (2.29.0)
 
 **Wanted, as a duel.** Points for the angle and the speed of a slide, more for a long chain, lost in a crash. `slip` of `CarPhysics` is the measure; spinning wheels do not count. Together: who has more in two minutes, or whoever drifts a marked bend better. Hard tyres ("bath soap") are made for it.
