@@ -91,7 +91,7 @@ describe('the pace of the pictures', () => {
     expect(tries).toBeLessThan(8);
   });
   it('forgets a slow rhythm when somebody has chosen another picture', () => {
-    let work = 0.02,
+    let work = 0.005,
       now = 0;
     const pace = new Pace(() => false),
       on = (seconds: number) => {
@@ -100,6 +100,8 @@ describe('the pace of the pictures', () => {
           now += Math.max(1, Math.ceil(busy * 60 - 1e-6)) / 60;
         }
       };
+    on(5);
+    work = 0.02;
     on(500);
     work = 0.008;
     on(5);
