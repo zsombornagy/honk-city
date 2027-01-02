@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { graphicsCardName } from '../core/frames';
+import { clamp } from '../core/math';
+import { FINE } from '../core/weather';
 import { setAir, thickenAir } from '../graphics/air';
 import { setClocks } from '../graphics/clockHands';
 import { Daylight } from '../graphics/daylight';
@@ -13,6 +15,9 @@ import { LAMP_EVERY } from '../world/island/tunnel';
 const MIN_RATIO = 0.7;
 /** One step of the sun: a fifth of a degree. */
 const TURN = 0.0035;
+/** From here to there everything fades into the haze, in metres: on a clear day, and in the thickest fog. */
+const CLEAR = [700, 3400] as const,
+  THICK = [6, 190] as const;
 /** Side of the square with shadows, and of the picture that holds them. */
 const SHADOWS = 190,
   SHADOW_PIXELS = 4096;
@@ -30,7 +35,7 @@ export class Stage {
   /** The only light with shadows: the sun by day, the moon at night. */
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly heaven = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
-  private readonly fog = new THREE.Fog(0xffffff, 700, 3400);
+  private readonly fog = new THREE.Fog(0xffffff, ...CLEAR);
   private readonly sky: Sky;
   private readonly picture: Picture;
   /** Where the shadows come from at the moment. */
@@ -81,17 +86,22 @@ export class Stage {
   }
 
   /** Sets the sky and all the light for a time of day. `time` lets the clouds move. */
-  setHour(hour: number, time: number) {
+  setHour(hour: number, time: number, weather = FINE) {
     setClocks(hour);
     const { light, sun, heaven, fog } = this;
-    if (hour !== light.hour) {
-      light.set(hour);
+    if (hour !== light.hour || weather !== light.weather) {
+      light.set(hour, weather);
       setAir(light);
     }
     sun.color.copy(light.light);
     heaven.color.copy(light.colors.above);
     heaven.groundColor.copy(light.colors.below);
     fog.color.copy(light.colors.haze);
+    // Fog lies in the valleys: from a mountain or a plane one looks down on it.
+    const { rain } = weather,
+      thick = weather.fog * (1 - clamp((this.camera.position.y - 45) / 60, 0, 1));
+    fog.near = CLEAR[0] * (THICK[0] / CLEAR[0]) ** thick * (1 - 0.7 * rain);
+    fog.far = CLEAR[1] * (THICK[1] / CLEAR[1]) ** thick * (1 - 0.55 * rain);
     this.renderer.toneMappingExposure = light.exposure;
     this.sky.update(light, time);
   }

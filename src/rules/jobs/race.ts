@@ -19,15 +19,15 @@ export const race = (course: Course): JobDefinition => ({
     for (const gate of course.gates) addSpot('through', gate);
     if (course.lap) addSpot('through', course.start);
   },
-  timeLimit: (job) => medalTime(course, job.length, 1),
+  timeLimit: (job) => medalTime(course, job.feelsLike, 1),
   announce: (job) => ({
     title: '🏁 Go go go!',
-    text: `${course.name}: gold is under ${clockText(medalTime(course, job.length, 3))}`,
+    text: `${course.name}: gold is under ${clockText(medalTime(course, job.feelsLike, 3))}`,
   }),
   title: (job) => `🏁 Gate ${job.index + 1} of ${job.stops.length}`,
   marker: () => ({ icon: '🏁', size: 1.9 }),
   arrive({ job, last }) {
-    if (last) job.medal = medalFor(course, job.length, job.time);
+    if (last) job.medal = medalFor(course, job.feelsLike, job.time);
     return { pay: last ? PRIZES[job.medal] : 0, stars: 2 + job.medal };
   },
   finished: 'Finished!',

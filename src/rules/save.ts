@@ -112,6 +112,8 @@ export interface Save extends Progress {
   plane: string;
   /** Time of day in the game, 0 to 24, and whether it passes. */
   hour: number;
+  /** How many days have passed in this game. The weather follows from it, see `core/weather.ts`. */
+  day: number;
   dayMode: DayMode;
   /** The version whose news the player has seen. Empty in saves from before there was news. */
   seenVersion: string;
@@ -195,6 +197,7 @@ export const newSave = (): Save => ({
   plane: 'stunt',
   // Enough of the day left to learn how to drive
   hour: 9,
+  day: 0,
   dayMode: 'passes',
   seenVersion: VERSION,
 });
@@ -362,6 +365,7 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   // A plane that this version does not know becomes the first one where it is used.
   plane: text,
   hour: number(0, 24),
+  day: number(0, 1e6),
   dayMode: oneOf(names(DAY_MODES)),
   seenVersion: text,
 };

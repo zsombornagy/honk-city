@@ -1,4 +1,5 @@
 import { lerp } from '../../core/math';
+import { FINE, iceAt, type Weather } from '../../core/weather';
 import { BLOCK_KINDS } from './blocks';
 import { onRoad } from './cityRoads';
 import { directionOf, KERB, pondEdge, shore } from './grid';
@@ -73,9 +74,20 @@ export function makeCityGround(layout: Layout) {
  * above. Without it the answer is the highest place to stand on.
  */
 export function makeGround(layout: Layout) {
-  const ground = groundOf(layout);
+  const ground = groundOf(layout),
+    /** What lies on the roads. The game changes it as time goes by. */
+    weather: { now: Weather } = { now: FINE };
   return {
     ...ground,
+    weather,
+    /** Water and ice on the road here. In a tunnel it is always dry. */
+    slippery(x: number, z: number, y = 0): { wet: number; ice: number } | undefined {
+      const { now } = weather;
+      if (!now.wet && !now.ice && !now.iceUp) return undefined;
+      const over = HONK_CITY && atHonkCity(x, z) ? undefined : land.roads.overAt(x, z);
+      if (over?.over === 'tunnel' && Math.abs(over.y - y) < 5) return undefined;
+      return { wet: now.wet, ice: iceAt(now, y) };
+    },
     /** How deep the water is for somebody who stands on the ground here. 0 where it is dry. */
     depth(x: number, z: number, y?: number): number {
       const kind = ground.surface(x, z, y);

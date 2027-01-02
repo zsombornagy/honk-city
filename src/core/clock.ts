@@ -16,6 +16,13 @@ export function later(hour: number, seconds: number): number {
   return wrapHour(hour + seconds * (isDay(hour) ? day / DAY_LASTS : (24 - day) / NIGHT_LASTS));
 }
 
+/** The same for somebody who counts the days as well: a new one begins at midnight. */
+export function passTime(at: { hour: number; day: number }, seconds: number) {
+  const hour = later(at.hour, seconds);
+  if (hour < at.hour) at.day++;
+  at.hour = hour;
+}
+
 /** The choice in the menu: time goes on, or it stays at one hour. */
 export type DayMode = 'passes' | 'dawn' | 'day' | 'evening' | 'night';
 export const DAY_MODES: Record<DayMode, { name: string; hour?: number }> = {

@@ -59,6 +59,8 @@ export interface WorldState {
   kind: 'world';
   t: number;
   hour: number;
+  /** How many days have passed. The weather follows from it. */
+  day: number;
   /** False when somebody has stopped the clock at an hour they like. */
   passes: boolean;
   /** Which choice of the referee this is, see `SkyMessage`. */
@@ -72,6 +74,8 @@ export interface WorldState {
 export interface SkyMessage {
   kind: 'sky';
   hour: number;
+  /** How many days have passed. The weather follows from it. */
+  day: number;
   passes: boolean;
   choice: number;
 }
@@ -351,10 +355,11 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     grabbed: count,
     stopped: yesOrNo,
   },
-  sky: { hour: within(24), passes: yesOrNo, choice: count },
+  sky: { hour: within(24), day: count, passes: yesOrNo, choice: count },
   world: {
     t: seconds,
     hour: within(24),
+    day: count,
     passes: yesOrNo,
     choice: count,
     city: list(CITY, MOST_TRAFFIC),

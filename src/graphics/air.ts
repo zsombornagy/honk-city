@@ -30,7 +30,7 @@ export function setAir(light: Daylight) {
   AIR.airMist.value = light.mist;
   AIR.airDaylight.value = light.daylight;
   AIR.airNight.value = light.night;
-  AIR.airClouds.value = 0.42 * Math.max(0, Math.min(1, (light.daylight - 0.35) / 0.5));
+  AIR.airClouds.value = 0.42 * Math.max(0, Math.min(1, (light.daylight - 0.35) / 0.5)) * (1 - light.weather.clouds);
 }
 /** The wind blows, and the mist finds the low ground where the camera is: `floor` is the height below it. */
 export function moveAir(time: number, floor: number, dt: number) {

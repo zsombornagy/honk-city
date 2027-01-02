@@ -1,7 +1,7 @@
 import { type CarInput, HANDS_OFF } from '../core/controls';
 import { clamp, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
-import { CarPhysics, type Ground, steerFor } from '../vehicles/carPhysics';
+import { CarPhysics, careful, type Ground, steerFor } from '../vehicles/carPhysics';
 import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
 import { type Contact, circlesOf, deepestTouch, type MovingBody, outlineOf } from './motion';
 import type { Point } from './plan';
@@ -201,9 +201,11 @@ export class Driver {
     this.pz = car.vz;
   }
   /** Towards a point at so many m/s, with two pedals and a steering wheel. Returns how far it still has to turn. */
-  drive(to: Point, want: number, dt: number): number {
+  drive(to: Point, wish: number, dt: number): number {
     const car = this.wakePhysics(),
       v = car.speed,
+      // With wet roads and ice everybody drives more slowly.
+      want = wish * careful(car.road),
       turn = wrapAngle(Math.atan2(to.x - this.x, to.z - this.z) - this.yaw),
       fast = v - want,
       // Also against rolling backwards, after a hit from the front

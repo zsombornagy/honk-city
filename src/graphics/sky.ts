@@ -15,6 +15,9 @@ uniform vec3 cloudDark;
 uniform vec3 sunColor;
 uniform float stars;
 uniform float clock;
+uniform float cover;
+uniform float murk;
+uniform float bow;
 varying vec3 p;
 ${HAZE_GLOW}
 float chance(vec3 q){ return fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -67,7 +70,7 @@ vec3 skyAt(vec3 d){
   // Heaps with a bright side towards the light and a grey belly; at the end of the day they burn from below.
   vec2 low = d.xz / (y + 0.2) * 0.042 + vec2(0.31, 0.62) + clock * vec2(0.00011, 0.00005);
   vec2 lightSide = mix(sun.xz, moon.xz, step(0.5, stars));
-  float edge = 0.53 + 0.05 * stars, body = puffs(low), thick = smoothstep(edge, edge + 0.075, body);
+  float edge = mix(0.53 + 0.05 * stars, 0.12, cover), body = puffs(low), thick = smoothstep(edge, edge + 0.075, body);
   float lit = clamp((body - puffs(low + lightSide * 0.014)) * 6.0 + 0.6, 0.0, 1.0);
   vec3 cloud = mix(cloudDark, cloudLit, lit);
   cloud = mix(cloud, cloudDark * 1.15, smoothstep(edge + 0.09, edge + 0.32, body) * 0.45);
@@ -75,8 +78,17 @@ vec3 skyAt(vec3 d){
   cloud += vec3(0.1, 0.13, 0.2) * pow(toMoon, 30.0) * (1.0 - smoothstep(edge, edge + 0.2, body)) * stars;
   cloud = mix(cloud, far, exp(-y * 7.0) * 0.8);
   c = mix(c, cloud, thick * smoothstep(0.02, 0.12, d.y) * 0.96);
-  c += glow * vec3(16.0, 15.0, 13.0) * smoothstep(0.9992, 0.9996, toSun) * (1.0 - thick * 0.9) * min(1.0, power * 1.2 + 0.1)
+  c += glow * vec3(16.0, 15.0, 13.0) * smoothstep(0.9992, 0.9996, toSun) * (1.0 - thick * 0.9) * (1.0 - cover) * (1.0 - murk) * min(1.0, power * 1.2 + 0.1)
     * step(0.001, sunColor.r);
+
+  // Opposite to the sun, as in reality: red outside, blue inside, and a weaker one around it the other way round.
+  if (bow > 0.0) {
+    float around = acos(clamp(-dot(d, sun), -1.0, 1.0));
+    vec3 band = vec3(0.742, 0.728, 0.712), second = vec3(0.885, 0.9, 0.918);
+    vec3 first = (around - band) / 0.0095, other = (around - second) / 0.014;
+    c += (exp(-first * first) * 0.5 + exp(-other * other) * 0.13) * bow * skyLow * smoothstep(0.0, 0.08, d.y);
+  }
+  c = mix(c, far, murk * exp(-y * 1.6));
 
   // Other islands far away. Always the sharpest noise: where the angle jumps from one end of the circle to the other,
   // the graphics card would take the most blurred one, and that is a line of dashes in the south.
@@ -123,6 +135,9 @@ export class Sky {
     sunColor: { value: new THREE.Color() },
     stars: { value: 0 },
     clock: { value: 0 },
+    cover: { value: 0 },
+    murk: { value: 0 },
+    bow: { value: 0 },
     lamps: { value: 0 },
     airSun: EVERYWHERE.airSun,
     airCool: EVERYWHERE.airCool,
@@ -135,6 +150,7 @@ export class Sky {
   private readonly blur: THREE.PMREMGenerator;
   private readonly target: ReturnType<THREE.PMREMGenerator['fromCubemap']>;
   private reflected = -99;
+  private grey = 0;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -188,6 +204,10 @@ export class Sky {
     for (const k of ['skyTop', 'skyLow', 'haze', 'cloudLit', 'cloudDark'] as const) u[k].value.copy(light.colors[k]);
     u.sunColor.value.copy(light.colors.sun);
     u.stars.value = light.stars;
+    u.cover.value = light.weather.clouds;
+    u.murk.value = Math.max(light.weather.fog, light.weather.rain * 0.5);
+    // Without sun there is none.
+    u.bow.value = light.weather.bow * Math.min(1, light.sun.y * 8) * Number(light.sun.y > 0);
     u.lamps.value = light.lamps;
   }
   private paintCube() {
@@ -202,8 +222,10 @@ export class Sky {
     this.uniforms.clock.value = time;
     this.show(light);
     const passed = Math.abs(light.hour - this.reflected);
-    if (Math.min(passed, 24 - passed) < REFRESH) return;
+    const grey = light.weather.clouds + light.weather.fog;
+    if (Math.min(passed, 24 - passed) < REFRESH && Math.abs(grey - this.grey) < REFRESH) return;
     this.reflected = light.hour;
+    this.grey = grey;
     this.paintCube();
     this.blur.fromCubemap(this.cube.texture, this.target);
   }

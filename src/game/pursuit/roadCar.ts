@@ -1,7 +1,7 @@
 import { type CarInput, HANDS_OFF } from '../../core/controls';
 import { clamp, wrapAngle } from '../../core/math';
 import { CarMesh } from '../../vehicles/carMesh';
-import { CarPhysics, steerFor } from '../../vehicles/carPhysics';
+import { CarPhysics, careful, steerFor } from '../../vehicles/carPhysics';
 import { type CarId, type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Colliders } from '../../world/colliders';
 import type { Driver } from '../../world/driver';
@@ -145,7 +145,7 @@ export class RoadCar {
     // Speeds below are metres divided by seconds. Without any time there are none, and nothing has moved.
     if (dt <= 0) return;
     const car = this.wakePhysics(around.ground),
-      input = this.dizzy > 0 ? HANDS_OFF : this.decide(to, want, dt, around);
+      input = this.dizzy > 0 ? HANDS_OFF : this.decide(to, want * careful(car.road), dt, around);
     this.dizzy = Math.max(0, this.dizzy - dt);
     const steps = Math.ceil(dt / STEP - 1e-6);
     for (let i = 0; i < steps; i++) {

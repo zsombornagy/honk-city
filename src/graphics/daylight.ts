@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SUNRISE, SUNSET } from '../core/clock';
 import { clamp, lerp } from '../core/math';
+import { FINE, type Weather } from '../core/weather';
 
 type Rgb = [number, number, number];
 /** The colours of one moment, all as amounts of light, so more than 1 is allowed. */
@@ -113,6 +114,9 @@ function arc(t: number, south: number, height: number, to: THREE.Vector3) {
   return to.set(Math.cos(a), Math.sin(a) * height, south).normalize();
 }
 
+const luminance = ({ r, g, b }: THREE.Color) => 0.3 * r + 0.55 * g + 0.15 * b,
+  GREY = new THREE.Color();
+
 /** The light of one moment, worked out from the time of day. One object that is changed, not a new one each time. */
 export class Daylight {
   hour = -1;
@@ -134,13 +138,16 @@ export class Daylight {
   /** Part of the windows in homes where somebody is up. */
   awake = 0;
   exposure = 1;
+  /** How much of the sky is grey, how thick the fog is, and how hard it rains. */
+  weather: Weather = FINE;
 
   constructor(hour = 10) {
     this.set(hour);
   }
 
-  set(hour: number): this {
+  set(hour: number, weather = FINE): this {
     this.hour = hour;
+    this.weather = weather;
     const up = (hour - SUNRISE) / (SUNSET - SUNRISE),
       // Below the horizon it hurries through the shorter rest of the circle.
       t = up < 0 ? up * 1.28 : up > 1 ? 1 + (up - 1) * 1.28 : up;
@@ -186,6 +193,32 @@ export class Daylight {
       this.light.setRGB(0.3, 0.44, 0.82).multiplyScalar(1.35 * smooth(-0.1, -0.24, h) * smooth(0.02, 0.2, this.moon.y));
     }
     if (this.from.y < 0.1) this.from.setY(0.1).normalize();
+    this.cover(weather);
     return this;
+  }
+  /** Clouds take the colours and most of the sun, and fog takes the distance. */
+  private cover({ clouds, fog, rain }: Weather) {
+    const grey = Math.max(clouds, fog * 0.8);
+    if (!grey) return;
+    const { colors } = this,
+      bright = luminance(colors.skyLow) * 0.8 + luminance(colors.skyTop) * 0.35,
+      to = (key: keyof Look, share: number, part = grey) =>
+        colors[key].lerp(GREY.setRGB(0.95, 0.99, 1.07).multiplyScalar(bright * share), part);
+    to('skyTop', 0.86 - 0.16 * rain);
+    to('skyLow', 1);
+    to('haze', 0.98);
+    to('cloudLit', 1.08 - 0.18 * rain);
+    to('cloudDark', 0.72 - 0.16 * rain);
+    for (const key of ['cool', 'warm'] as const) colors[key].lerp(GREY.setRGB(1, 1, 1), grey);
+    const { above } = colors;
+    above.lerp(GREY.setRGB(0.97, 0.99, 1.05).multiplyScalar(luminance(above) * 1.25), grey);
+    const sun = 1 - 0.9 * grey;
+    colors.sun.multiplyScalar(sun);
+    this.light.multiplyScalar(sun);
+    this.stars *= 1 - grey;
+    this.exposure *= 1 + 0.18 * grey * this.daylight;
+    // People switch on their lamps when they cannot see the next house.
+    this.lamps = Math.max(this.lamps, 0.85 * fog, 0.45 * rain);
+    this.mist = Math.max(this.mist, 0.95 * fog);
   }
 }

@@ -176,6 +176,10 @@ export class Together implements TogetherView, GamesView {
   get hour(): number | undefined {
     return this.active ? this.world.hour : undefined;
   }
+  /** Which day it is, and whether time goes by. */
+  get sky(): { hour: number; day: number; passes: boolean } | undefined {
+    return this.active ? this.world : undefined;
+  }
   /** For the traffic. */
   get company(): Company {
     const { players } = this;
@@ -293,7 +297,7 @@ export class Together implements TogetherView, GamesView {
     players.me = room.me;
     this.parts.ball.meet();
     this.lastBeat = this.lastFrame = this.now;
-    world.begin(save.hour, save.dayMode === 'passes');
+    world.begin(save.hour, save.dayMode === 'passes', save.day);
     if (room.isReferee) {
       this.referee = new Referee(() => pickStreet());
       world.choose(save.hour, save.dayMode === 'passes');
@@ -331,7 +335,10 @@ export class Together implements TogetherView, GamesView {
   private quit() {
     const { save } = this.game;
     clearInterval(this.timer);
-    if (save.dayMode === 'passes') save.hour = this.world.hour;
+    if (save.dayMode === 'passes') {
+      save.hour = this.world.hour;
+      save.day = this.world.day;
+    }
     this.referee = undefined;
     this.match.clear();
     this.players.roster = [];

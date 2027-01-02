@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sound } from '../audio/sound';
-import { DAY_MODES, later } from '../core/clock';
+import { DAY_MODES, passTime } from '../core/clock';
 import { type CarInput, HANDS_OFF } from '../core/controls';
 import { loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
@@ -853,7 +853,7 @@ export class Game implements GameContext {
   /** The order matters: the car moves first, then everything that can touch it, then jobs and texts. */
   private updateGame(controls: CarInput, dt: number) {
     const { player, jobs, police, sound, hud, save } = this;
-    if (save.dayMode === 'passes') save.hour = later(save.hour, dt);
+    if (save.dayMode === 'passes') passTime(save, dt);
     // In a plane or a train there are neither jobs nor police, and the car waits.
     const { ride } = player;
     // Whoever is caught has nothing to steer until the police are done.

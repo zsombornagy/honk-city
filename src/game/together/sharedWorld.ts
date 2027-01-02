@@ -1,4 +1,4 @@
-import { later } from '../../core/clock';
+import { passTime } from '../../core/clock';
 import { type PushMessage, type SkyMessage, short, type WorldState } from '../../link/messages';
 import type { CountryTraffic } from '../../world/countryTraffic';
 import type { Driver } from '../../world/driver';
@@ -30,6 +30,7 @@ export class SharedWorld {
   /** Each message moves the train only once, or it would be held back at the same place until the next one. */
   private lastTrain?: number[];
   hour = 12;
+  day = 0;
   passes = true;
   /** Counts how often the referee has chosen a time of day. A newer choice wins. */
   private choice = 0;
@@ -41,8 +42,8 @@ export class SharedWorld {
   constructor(private readonly parts: Parts) {}
 
   /** The room is open, with the sky of whoever has opened it. */
-  begin(hour: number, passes: boolean) {
-    Object.assign(this, { hour, passes, leads: true, last: -Infinity, choice: 0 });
+  begin(hour: number, passes: boolean, day: number) {
+    Object.assign(this, { hour, day, passes, leads: true, last: -Infinity, choice: 0 });
     // Bumps from before are nobody's business.
     for (const [, cars] of this.owned) for (const car of cars) car.takePush();
   }
@@ -66,19 +67,19 @@ export class SharedWorld {
     }
     this.lastTrain = train;
   }
-  private setSky({ hour, passes, choice }: Omit<SkyMessage, 'kind'>) {
-    Object.assign(this, { hour: ((hour % 24) + 24) % 24, passes, choice });
+  private setSky({ hour, day, passes, choice }: Omit<SkyMessage, 'kind'>) {
+    Object.assign(this, { hour: ((hour % 24) + 24) % 24, day, passes, choice });
   }
   /** The referee has chosen: on the computer of the referee. */
   choose(hour: number, passes: boolean) {
-    this.setSky({ hour, passes, choice: this.choice + 1 });
+    this.setSky({ hour, day: this.day, passes, choice: this.choice + 1 });
   }
   /** The same on all others. */
   chosen(sky: SkyMessage) {
     if (sky.choice > this.choice) this.setSky(sky);
   }
   get sky(): SkyMessage {
-    return { kind: 'sky', hour: short(this.hour, 4), passes: this.passes, choice: this.choice };
+    return { kind: 'sky', hour: short(this.hour, 4), day: this.day, passes: this.passes, choice: this.choice };
   }
   /** `players` are all together. */
   prepare(players: number) {
@@ -132,7 +133,7 @@ export class SharedWorld {
   }
 
   update(dt: number) {
-    if (this.passes) this.hour = later(this.hour, dt);
+    if (this.passes) passTime(this, dt);
   }
   /** What the others have to hear now, if anything. */
   news(dt: number, now: number): WorldState | undefined {
@@ -144,6 +145,7 @@ export class SharedWorld {
       kind: 'world',
       t: now,
       hour: short(this.hour, 4),
+      day: this.day,
       passes: this.passes,
       choice: this.choice,
       city: traffic.pack(),

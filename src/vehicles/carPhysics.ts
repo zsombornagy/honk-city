@@ -12,6 +12,12 @@ export interface Ground {
   depth?(x: number, z: number, y?: number): number;
   /** Slopes pull at the car here. Without it the world is flat, apart from ramps. */
   hilly?(x: number, z: number): boolean;
+  /** Water and ice on the road here, each from 0 to 1. Without it the weather is fine. */
+  slippery?(x: number, z: number, y?: number): Slippery | undefined;
+}
+export interface Slippery {
+  wet: number;
+  ice: number;
 }
 type SurfaceUnderWheel = 'road' | 'dirt' | 'grass' | 'sand' | 'snow' | 'water' | 'ford';
 /** What a plane cannot stand on. */
@@ -26,6 +32,17 @@ const UNDER_WHEEL: Record<SurfaceUnderWheel, { grip: number; drag: number }> = {
   snow: { grip: 0.46, drag: 0.7 },
   ford: { grip: 0.6, drag: 1.4 },
 };
+/** What is left of the grip on a wet road, on wet grass, and on ice. Brakes lose a little less, or nobody would ever come to stand in front of a red light. */
+const WET = { road: 0.76, soft: 0.88 },
+  ICE = 0.42,
+  BRAKES_KEEP = 0.25;
+function holdIn({ wet, ice }: Slippery, soft: boolean, tune?: { wetGrip: number; iceGrip: number }): number {
+  const rain = soft ? WET.soft : Math.min(1, WET.road * (tune?.wetGrip ?? 1));
+  // Meadows do not freeze over, and snow is slippery enough.
+  return lerp(1, rain, wet) * (soft ? 1 : lerp(1, Math.min(1, ICE * (tune?.iceGrip ?? 1)), ice));
+}
+/** How much more slowly somebody drives who has looked at the road. For all cars that no player drives. */
+export const careful = (at: Slippery | undefined) => (at ? 1 - Math.max(0.15 * at.wet, 0.38 * at.ice) : 1);
 /** A river holds back all cars, also those for rough ground, and more the faster they are: so much for the square of the speed. */
 const WADES = 0.035;
 /** And so much more when it is up to the roof: then a car only crawls. With the square of the speed, so that everybody always gets away. */
@@ -138,6 +155,10 @@ export class CarPhysics {
     return this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw);
   }
 
+  /** Water and ice on the road under the car. */
+  get road(): Slippery | undefined {
+    return this.ground.slippery?.(this.x, this.z, this.y);
+  }
   /** How much of the car is under water: 0 in a river, and 1 when it is over the roof. */
   get sunk() {
     return clamp((this.depth - RIVER_DEEP) / (drownsAt(this.spec) - RIVER_DEEP), 0, 1);
@@ -183,10 +204,13 @@ export class CarPhysics {
       this.depth = this.wading ? (this.ground.depth?.(this.x, this.z, this.y) ?? RIVER_DEEP) : 0;
       const { tune } = spec,
         soft = kind !== 'road',
+        slippery = this.wading ? undefined : this.ground.slippery?.(this.x, this.z, this.y),
+        weather = slippery ? holdIn(slippery, soft && kind !== 'dirt', tune) : 1,
         // A wing presses the car onto the road, the more the faster it is.
         grip =
           spec.grip *
           this.hold *
+          weather *
           under.grip *
           (tune ? (soft ? tune.softGrip : 1) * (1 + tune.downforce * Math.min(2, (forward / FAST) ** 2)) : 1);
       if (hills) {
@@ -209,7 +233,7 @@ export class CarPhysics {
           (tune ? Math.min(holds, spec.power * HOLDS_BACK) : holds) +
           (this.wading ? WADES + DEEP * this.sunk ** 1.5 : AIR * (spec.air ?? 1)) * forward * forward;
       const stop =
-        drive.brake * 13 * (tune?.brakes ?? 1) +
+        drive.brake * 13 * (tune?.brakes ?? 1) * lerp(weather, 1, BRAKES_KEEP) +
         (input.handbrake ? 5 : 0) +
         (drive.accel === 0 || forward * drive.accel < 0 ? 0.5 : 0) +
         drag;

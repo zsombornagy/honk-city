@@ -9,6 +9,9 @@ export interface Tune {
   /** Hold on grass, sand, snow and in the water, and how much those hold the car back. */
   softGrip: number;
   softDrag: number;
+  /** Hold on a wet road and on ice. */
+  wetGrip: number;
+  iceGrip: number;
   /** More hold the faster it is: so much more at 40 m/s. */
   downforce: number;
   /** m/s² that the tyres bring onto the road from standing. What the engine gives beyond that only makes smoke. */
@@ -16,7 +19,10 @@ export interface Tune {
   /** Out of breath: the part of its push that the engine has lost at top speed. Less than nothing is one that only wakes up there. */
   fade: number;
 }
-export const USUAL_TUNE: Tune = { brakes: 1, softGrip: 1, softDrag: 1, downforce: 0, traction: Infinity, fade: 0 };
+export const USUAL_TUNE: Tune = {
+  ...{ brakes: 1, softGrip: 1, softDrag: 1, wetGrip: 1, iceGrip: 1 },
+  ...{ downforce: 0, traction: Infinity, fade: 0 },
+};
 
 export type PartGroup = 'engine' | 'tyres' | 'spoiler' | 'springs' | 'gears' | 'body';
 export interface Part {
@@ -134,23 +140,27 @@ export const TUNING: readonly Group[] = [
       {
         ...{ id: 'race', name: 'Racing tyres', price: 70 },
         good: 'Stick to the road like glue',
-        bad: 'Helpless on grass and snow',
+        bad: 'Helpless on grass, snow and in the rain',
         fit(spec, tune) {
           spec.grip *= 1.17;
           tune.brakes *= 1.15;
           tune.softGrip *= 0.6;
           tune.softDrag *= 1.7;
+          tune.wetGrip *= 0.68;
+          tune.iceGrip *= 0.85;
         },
       },
       {
         ...{ id: 'rough', name: 'Monster tyres', price: 70 },
-        good: 'Grass, sand and snow do not bother them',
+        good: 'Grass, sand, snow and ice do not bother them',
         bad: 'Slow in bends, long way to stop',
         fit(spec, tune) {
           spec.grip *= 0.87;
           tune.brakes *= 0.88;
           tune.softGrip *= 1.45;
           tune.softDrag *= 0.3;
+          tune.wetGrip *= 1.15;
+          tune.iceGrip *= 1.5;
           faster(spec, 0.97);
           spec.wheelRadius *= 1.12;
         },
@@ -162,6 +172,7 @@ export const TUNING: readonly Group[] = [
         fit(spec, tune) {
           spec.grip *= 0.76;
           tune.brakes *= 0.72;
+          tune.iceGrip *= 0.75;
           faster(spec, 1.07);
           spec.air = (spec.air ?? 1) * 0.85;
         },
