@@ -66,6 +66,7 @@ const car = (more: Partial<CarState> = {}): CarState => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  points: 0,
   grabbed: 0,
   stopped: false,
   ...more,

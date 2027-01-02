@@ -60,6 +60,8 @@ export interface Stats {
   /** Cars that were passed very closely and very fast, and the longest row of them. */
   nearMisses: number;
   missRow: number;
+  /** Most points for one chain of drifts. */
+  bestDrift: number;
 }
 /** What was found and won on one map. */
 export interface Progress {
@@ -68,6 +70,8 @@ export interface Progress {
   /** Best medal and best time in seconds of each race course. */
   medals: Record<string, number>;
   times: Record<string, number>;
+  /** Most drift points on each course that is made for it. */
+  points: Record<string, number>;
   /** Places that the player has been to. */
   found: string[];
 }
@@ -119,7 +123,7 @@ export const VIEWS: Record<View, string> = {
   bonnet: 'On the bonnet',
   far: 'Further back',
 };
-const noProgress = (): Progress => ({ stars: [], medals: {}, times: {}, found: [] });
+const noProgress = (): Progress => ({ stars: [], medals: {}, times: {}, points: {}, found: [] });
 export const newSave = (): Save => ({
   ...noProgress(),
   version: SAVE_VERSION,
@@ -173,6 +177,7 @@ export const newSave = (): Save => ({
     topLevel: 0,
     nearMisses: 0,
     missRow: 0,
+    bestDrift: 0,
   },
   goals: [],
   elsewhere: {},
@@ -328,6 +333,7 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   stats: (v) => ({ ...newSave().stats, ...table(count)(v) }),
   medals: table(count),
   times: table(count),
+  points: table(count),
   goals: list(text),
   found: list(text),
   elsewhere: table((v) =>
@@ -336,6 +342,7 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
           stars: list(count)(v.stars) ?? [],
           medals: table(count)(v.medals) ?? {},
           times: table(count)(v.times) ?? {},
+          points: table(count)(v.points) ?? {},
           found: list(text)(v.found) ?? [],
         }
       : undefined,

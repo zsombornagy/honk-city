@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IN_HONK_CITY } from '../src/rules/goals';
-import { COURSES, Job, jobById } from '../src/rules/jobs';
+import { COURSES, Job, jobById, RACES } from '../src/rules/jobs';
 import { makeColliders } from '../src/world/colliders';
 import { addIslandColliders } from '../src/world/island';
 import {
@@ -39,7 +39,7 @@ describe('the stars of the island', () => {
     expect({
       stars: layout.stars.length + ISLAND_STARS.length,
       places: PLACES.length,
-      races: COURSES.length,
+      races: RACES.length,
     }).toEqual(IN_HONK_CITY);
   });
   it('lie where a car can get', () => {

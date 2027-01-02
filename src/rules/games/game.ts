@@ -1,5 +1,6 @@
 import type { MatchState } from '../../link/messages';
 import type { MovingBody } from '../../world/motion';
+import type { Course } from '../jobs';
 
 /** Every game that several can play. */
 export type GameKind = MatchState['game'];
@@ -26,6 +27,8 @@ export interface Contender {
   stopped: boolean;
   /** How often this player has hit others with paint. */
   hits: number;
+  /** Drift points on the course of this game. */
+  points: number;
   /** 0 is as good as new, and 1 broken down. */
   damage: number;
 }
@@ -69,6 +72,8 @@ export interface GameDefinition {
   /** It begins in a street that is picked by chance. */
   inStreet?: boolean;
   choices: readonly Choice[];
+  /** One of these has to be chosen as well. */
+  courses?: readonly Course[];
   /** Somebody may play it alone, against the computer or against the clock. */
   alone?: boolean;
   /** Coins for one of the players when a round is over. */

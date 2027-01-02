@@ -92,12 +92,12 @@ describe('saves', () => {
     expect(progressOn(load(), 'nowhere').stars).toEqual([7]);
   });
   it('mends the progress of a map without losing the others', () => {
-    const good = { stars: [3], medals: { near: 2 }, times: { near: 61 }, found: ['church'] };
+    const good = { stars: [3], medals: { near: 2 }, times: { near: 61 }, points: { slide: 900 }, found: ['church'] };
     browserWith(
       JSON.stringify({ ...newSave(), elsewhere: { good, half: { stars: 'many', found: ['pond'] }, bad: 5 } }),
     );
     const { elsewhere } = load();
-    expect(elsewhere).toEqual({ good, half: { stars: [], medals: {}, times: {}, found: ['pond'] } });
+    expect(elsewhere).toEqual({ good, half: { stars: [], medals: {}, times: {}, points: {}, found: ['pond'] } });
   });
   it('shows the news to old players, not to new ones', () => {
     browserWith(null);

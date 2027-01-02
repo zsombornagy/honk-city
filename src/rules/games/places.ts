@@ -8,5 +8,10 @@ export function placeOf({ list }: MatchState, who: number): number | undefined {
   const own = list.find(([id]) => id === who);
   return own && 1 + list.filter(([, seconds]) => seconds < own[1]).length;
 }
+/** The same for points, where more is better. Whoever has none is not the first. */
+export function placeByMost({ list }: MatchState, who: number): number | undefined {
+  const own = list.find(([id]) => id === who);
+  return own && (own[1] ? 1 + list.filter(([, points]) => points > own[1]).length : list.length);
+}
 /** "2nd" */
 export const placeText = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n] ?? 'th'}`;

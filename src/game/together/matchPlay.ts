@@ -1,7 +1,6 @@
 import type { MatchState } from '../../link/messages';
 import type { Move } from '../../rules/ballPlayer';
 import { GAMES } from '../../rules/games';
-import { COURSES } from '../../rules/jobs';
 import { prize } from '../../rules/together';
 import { HONK_CITY } from '../../world/plan';
 import type { GameContext } from '../context';
@@ -106,7 +105,7 @@ export class MatchPlay {
   receive(state: MatchState) {
     const before = this.state,
       round = `${state.id}:${state.round}`;
-    if (state.game === 'race' && !COURSES.some((c) => c.id === state.course)) return;
+    if (GAMES[state.game].courses?.every((c) => c.id !== state.course)) return;
     // There is no airport on maps of real places.
     if (GAMES[state.game].onlyHonkCity && !HONK_CITY) return;
     // Somebody comes in when a game is over already.

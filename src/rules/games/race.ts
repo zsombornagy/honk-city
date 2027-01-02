@@ -1,5 +1,5 @@
 import type { MatchState } from '../../link/messages';
-import { COURSES } from '../jobs';
+import { RACES } from '../jobs';
 import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, short } from './game';
 import { placeOf } from './places';
 
@@ -70,8 +70,9 @@ export const RACE: GameDefinition = {
   asks: 'along',
   how: 'Everybody starts at the same time. Whoever is through all gates first has won.',
   about: ({ rules, course }) =>
-    `🏁 A race: ${COURSES.find((c) => c.id === course)?.name}${rules[0] ? ', all cars as they came' : ''}`,
+    `🏁 A race: ${RACES.find((c) => c.id === course)?.name}${rules[0] ? ', all cars as they came' : ''}`,
   over: '🏁 Finished!',
+  courses: RACES,
   choices: [
     {
       name: 'Tuned cars',

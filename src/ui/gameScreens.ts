@@ -8,7 +8,8 @@ export interface GamesView {
   readonly honkCity: boolean;
   /** Several computers can play in one world here. */
   readonly rooms: boolean;
-  readonly courses: { id: string; name: string }[];
+  /** Those to choose from, for a game that is played on one. */
+  coursesOf(kind: GameKind): { id: string; name: string }[] | undefined;
   /** Everybody else in the room. */
   readonly others: { id: number; icon: string; name: string }[];
   /** Why no game can begin now, if there is a reason. */
@@ -108,24 +109,23 @@ export function gameScreen(
   });
   const start = button('', begin(), 'main');
   // With a race the button is the course.
-  if (kind !== 'race') starts.push(start);
+  const courses = games.coursesOf(kind);
+  if (!courses) starts.push(start);
   const screen = page(
     `${icon} ${name}`,
     back,
     h('p', {}, how),
     !!busy && h('p', { role: 'status' }, busy),
     // First of all: on a phone the end of the page is out of sight.
-    !busy && kind !== 'race' && h('div', { class: 'row start' }, start),
+    !busy && !courses && h('div', { class: 'row start' }, start),
     !!others.length && setting('Who plays?', whoPlays(others, without, draw)),
     ...rows,
     !busy &&
-      kind === 'race' &&
+      !!courses &&
       h(
         'div',
         { class: 'cards start' },
-        ...games.courses.map(({ id, name }) =>
-          h('button', { class: 'btn card', onclick: begin(id) }, h('b', {}, name)),
-        ),
+        ...courses.map(({ id, name }) => h('button', { class: 'btn card', onclick: begin(id) }, h('b', {}, name))),
       ),
   );
   draw();

@@ -5,7 +5,6 @@ import type { GameMessage, MatchState, WishMessage } from '../../link/messages';
 import type { Room, Wire } from '../../link/room';
 import { GAME_KINDS, GAMES, type GameKind, readChoices } from '../../rules/games';
 import type { Contender } from '../../rules/games/game';
-import { COURSES } from '../../rules/jobs';
 import { Referee } from '../../rules/referee';
 import { VERSION } from '../../rules/releases';
 import type { GamesView } from '../../ui/gameScreens';
@@ -613,8 +612,8 @@ export class Together implements TogetherView, GamesView {
   get inCompany() {
     return this.active && this.players.count > 0;
   }
-  get courses() {
-    return COURSES.map(({ id, name }) => ({ id, name }));
+  coursesOf(kind: GameKind) {
+    return GAMES[kind].courses?.map(({ id, name }) => ({ id, name }));
   }
   open() {
     void this.lobby.open();

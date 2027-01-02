@@ -1,6 +1,7 @@
 import { BALL } from './ball';
 import { COPS } from './cops';
 import { DERBY } from './derby';
+import { DRIFT } from './drift';
 import type { GameDefinition, GameKind } from './game';
 import { GANG } from './gang';
 import { HIDE } from './hide';
@@ -19,6 +20,7 @@ export const GAMES: Record<GameKind, GameDefinition> = {
   cops: COPS,
   gang: GANG,
   race: RACE,
+  drift: DRIFT,
   paint: PAINT,
 };
 export const GAME_KINDS = Object.keys(GAMES) as GameKind[];

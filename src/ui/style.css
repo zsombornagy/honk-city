@@ -215,6 +215,19 @@ button {
   font-size: 17px;
   font-weight: 500;
 }
+.toast.chain {
+  min-width: 190px;
+  text-align: center;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.toast.chain .bar {
+  height: 9px;
+  margin-top: 4px;
+}
+.toast.chain .bar i {
+  background: #a06be0;
+}
 .toast.out {
   opacity: 0;
   transition: opacity 0.3s;

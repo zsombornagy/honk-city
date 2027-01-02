@@ -2,7 +2,6 @@ import { Rhythm } from '../core/rhythm';
 import type { MatchState, WishMessage } from '../link/messages';
 import { GAMES } from './games';
 import type { Contender, Scene } from './games/game';
-import { COURSES } from './jobs';
 import { Match } from './together';
 
 /** Seconds between two messages about a match that goes on. */
@@ -30,11 +29,7 @@ export class Referee {
       this.wishes.clear();
       this.match?.stop();
     } else if (wish.wish === 'yes' || wish.wish === 'no') this.match?.answer(from, wish.wish === 'yes', wish.about);
-    else if (
-      !this.match &&
-      !this.wishes.has(from) &&
-      (wish.wish !== 'race' || COURSES.some((c) => c.id === wish.course))
-    )
+    else if (!this.match && !this.wishes.has(from) && !GAMES[wish.wish].courses?.every((c) => c.id !== wish.course))
       this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
   /** Somebody has left the room, and had passed so many gates. Their wish needs no word here: `begin` only takes one

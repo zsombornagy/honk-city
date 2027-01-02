@@ -3,7 +3,7 @@ import { type Course, medalFor, medalTime } from './courses';
 import type { JobDefinition } from './types';
 
 /** Coins for no medal, bronze, silver and gold. */
-const PRIZES = [8, 20, 35, 60];
+export const PRIZES = [8, 20, 35, 60];
 
 /** Every course is a job of its own: through all gates, with a medal at the end. */
 export const race = (course: Course): JobDefinition => ({

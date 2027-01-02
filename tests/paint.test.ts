@@ -4,7 +4,8 @@ import { MatchPlay } from '../src/game/together/matchPlay';
 import { readMessage } from '../src/link/messages';
 import { BALLOON_RADIUS, balloons } from '../src/rules/balloons';
 import { type Contender, READY } from '../src/rules/games/game';
-import { goalOf, LONGEST_PAINT, paintPlace, paintWinner } from '../src/rules/games/paint';
+import { goalOf, LONGEST_PAINT, paintWinner } from '../src/rules/games/paint';
+import { placeByMost } from '../src/rules/games/places';
 import { aimAt, Blobs, meets, Protection, type Target } from '../src/rules/paint';
 import { Match, prize } from '../src/rules/together';
 import { land } from '../src/world/plan';
@@ -95,6 +96,7 @@ const contender = (id: number, hits: number): Contender => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  points: 0,
   damage: 0,
   grabbed: 0,
   stopped: false,
@@ -160,7 +162,7 @@ describe('the game with paint', () => {
     const { match, look } = game([0, 1]);
     for (let t = 0; t < LONGEST_PAINT + 1 && match.state.phase === 'run'; t++) look(1);
     expect(match.state.phase).toBe('over');
-    expect([0, 1].map((id) => [paintPlace(match.state, id), prize(match.state, id)])).toEqual([
+    expect([0, 1].map((id) => [placeByMost(match.state, id), prize(match.state, id)])).toEqual([
       [2, 0],
       [2, 0],
     ]);

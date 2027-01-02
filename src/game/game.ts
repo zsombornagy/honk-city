@@ -51,6 +51,7 @@ import { Traffic } from '../world/traffic';
 import { Bowling } from './bowling';
 import { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
+import { DriftSystem } from './driftSystem';
 import { Explorer } from './explorer';
 import { inputSetup, type Learnt } from './inputSetup';
 import { JobDirector } from './jobDirector';
@@ -109,6 +110,7 @@ export class Game implements GameContext {
   readonly police: PoliceSystem;
   readonly thief: ThiefSystem;
   private readonly nearMisses: NearMissSystem;
+  private readonly drifting: DriftSystem;
   readonly navigator: Navigator;
   readonly loop: GameLoop;
   readonly nightLights: NightLights;
@@ -191,6 +193,7 @@ export class Game implements GameContext {
     this.police = new PoliceSystem(this, this.player, traffic, ({ x, y, z, yaw }) => underground(x, y, z, yaw));
     this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
     this.nearMisses = new NearMissSystem(this, this.player, traffic);
+    this.drifting = new DriftSystem(this, this.player, this.jobs);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
@@ -884,6 +887,7 @@ export class Game implements GameContext {
       this.stunts.update(dt, speed);
       this.nearMisses.update(dt);
     }
+    this.drifting.update(dt);
     this.stars.update();
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);

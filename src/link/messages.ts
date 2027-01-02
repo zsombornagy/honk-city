@@ -47,6 +47,8 @@ export interface CarState {
   /** In a race: gates passed, and metres to the next one. */
   gates: number;
   ahead: number;
+  /** Drift points on the course of a duel. */
+  points: number;
   /** Police cars of the computer that are at the bumper of this one now. */
   grabbed: number;
   /** In the getaway gang: the police have this one, and a friend has to come. */
@@ -111,7 +113,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang';
+  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang' | 'drift';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -190,7 +192,7 @@ export interface SplatMessage {
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang' | 'drift' | 'stop' | 'yes' | 'no';
   course: string;
   /** What was chosen, see `choices` of each game in `rules/games`. */
   rules: readonly number[];
@@ -345,6 +347,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     swims: count,
     gates: count,
     ahead: within(1e5),
+    points: count,
     grabbed: count,
     stopped: yesOrNo,
   },
@@ -383,7 +386,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   },
   match: {
     id: count,
-    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang'),
+    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang', 'drift'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -405,7 +408,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     list: once(list(full(row(count, since)), MOST_CARS), first),
   },
   wish: {
-    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang', 'stop', 'yes', 'no'),
+    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang', 'drift', 'stop', 'yes', 'no'),
     course: text,
     rules: RULES,
     without: once(list(count, MOST_PLAYERS)),

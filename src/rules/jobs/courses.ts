@@ -15,6 +15,11 @@ export interface Course {
   /** Ends where it starts. */
   lap: boolean;
   speeds: [number, number, number];
+  /**
+   * Here the medals are for drift points and not for the time: gold, silver, bronze. Bronze is for one short pull at the handbrake in each bend, and gold for whoever swings from side to side
+   * on the way between them as well. A robot in `tests/drift.test.ts` has tried it.
+   */
+  points?: [number, number, number];
   /** Metres from the middle of a gate to its edge, if not as usual. */
   gateRadius?: number;
 }
@@ -159,9 +164,43 @@ const ofHonkCity = (): Course[] => [
     // From one beach to the other: nobody can turn around for a gate there, and the next time it comes after ten kilometres.
     gateRadius: 16,
   },
+  {
+    ...onIsland(
+      'slide-speedway',
+      'Hot Tyre Slides',
+      'Once around the speedway the wrong way, with room for everybody who wants to learn drifting.',
+      ['-Hot Tyre Speedway'],
+      [12, 10, 8],
+    ),
+    points: [6000, 2000, 400],
+  },
+  {
+    ...onIsland(
+      'slide-climb',
+      'Yodel Downhill',
+      'Down all the bends of the mountain, sideways. The sheep look the other way.',
+      ['-Yodel Climb'],
+      [12, 10, 8],
+    ),
+    points: [4000, 1500, 400],
+  },
+  {
+    ...onIsland(
+      'slide-pass',
+      'Muffin Slides',
+      'Over the pass and down to the desert. Two hairpins, and long bends to dance through.',
+      ['Muffin Pass'],
+      [12, 10, 8],
+    ),
+    points: [4000, 1200, 180],
+  },
 ];
 /** The races on this map. Their ids are in the saves. */
 export const COURSES: Course[] = HONK_CITY ? ofHonkCity() : placeCourses();
+
+/** Those where the time counts, and those where drifting does. */
+export const RACES = COURSES.filter((c) => !c.points);
+export const SLIDES = COURSES.filter((c) => c.points);
 
 /** Slowest time in seconds for a medal on a course of this many metres. */
 export const medalTime = (course: Course, metres: number, medal: Medal) =>
@@ -169,3 +208,6 @@ export const medalTime = (course: Course, metres: number, medal: Medal) =>
 /** The best medal for a time. */
 export const medalFor = (course: Course, metres: number, seconds: number): 0 | Medal =>
   ([3, 2, 1] as const).find((m) => seconds <= medalTime(course, metres, m)) ?? 0;
+/** The best medal for drift points on a course where they count. */
+export const slideMedal = ({ points = [Infinity, Infinity, Infinity] }: Course, got: number): 0 | Medal =>
+  ([3, 2, 1] as const).find((m) => got >= points[3 - m]) ?? 0;

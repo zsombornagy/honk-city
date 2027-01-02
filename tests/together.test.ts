@@ -71,6 +71,7 @@ const somebody = (
   swims: 0,
   gates: 0,
   ahead: 100,
+  points: 0,
   damage: 0,
   grabbed: 0,
   stopped: false,
@@ -937,6 +938,7 @@ const news = (more: Partial<CarState> = {}): CarState => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  points: 0,
   grabbed: 0,
   stopped: false,
   ...more,
@@ -1162,7 +1164,7 @@ describe('bumps between players', () => {
 
 describe('what others hear of the own car', () => {
   const physics = { x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 1, pitch: 0, roll: 0, yawRate: 1, steer: 0 },
-    progress = { gates: 2, ahead: 50, grabbed: 0, stopped: false, hits: 4, washes: 2 },
+    progress = { gates: 2, ahead: 50, points: 0, grabbed: 0, stopped: false, hits: 4, washes: 2 },
     say = (ride: string, resting: boolean) => {
       const player = {
           physics: { ...physics, airborne: true },

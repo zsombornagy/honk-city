@@ -1,3 +1,4 @@
+import { RACES, SLIDES } from './jobs';
 import { CAR_COUNT, type Save } from './save';
 
 /** How much there is on the map of Honk City. Written down, because the goals are the same on every map. */
@@ -13,6 +14,7 @@ export interface Goal {
   progress: (s: Save) => [number, number];
 }
 
+const goldIn = (s: Save, courses: readonly { id: string }[]) => courses.filter(({ id }) => s.medals[id] === 3).length;
 const gold = (s: Save) => Object.values(s.medals).filter((m) => m === 3).length;
 /** The things to do, from the first minute to the last star. */
 export const GOALS: Goal[] = [
@@ -309,6 +311,21 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.stats.missRow, 5],
   },
   {
+    id: 'drift1000',
+    icon: '🌀',
+    title: 'Get 1000 points for one chain of drifts',
+    reward: 40,
+    progress: (s) => [s.stats.bestDrift, 1000],
+  },
+  {
+    id: 'slideGold',
+    onlyInHonkCity: true,
+    icon: '🥇',
+    title: 'Win gold on a drift course',
+    reward: 60,
+    progress: (s) => [Math.min(1, goldIn(s, SLIDES)), 1],
+  },
+  {
     id: 'speed250',
     icon: '💨',
     title: 'Drive 250 km/h',
@@ -328,7 +345,7 @@ export const GOALS: Goal[] = [
     icon: '🏆',
     title: `Win gold in all ${IN_HONK_CITY.races} races`,
     reward: 200,
-    progress: (s) => [gold(s), IN_HONK_CITY.races],
+    progress: (s) => [goldIn(s, RACES), IN_HONK_CITY.races],
   },
   {
     id: 'star40',

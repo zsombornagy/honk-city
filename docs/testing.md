@@ -84,6 +84,8 @@ cannot reach, add it there first and see it fail.
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |
 | `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
+| `drift.test.ts` | Points for drifting: what counts, chains, what a crash takes. A robot with a real car gets bronze for one pull in each bend, gold for dancing, and nothing without the handbrake |
+| `driftDuel.test.ts` | Who wins the duel, when it ends, on which courses; coins and medals for drift points, and that nobody gets them by turning around in one place |
 | `gang.test.ts` | The getaway gang: paid the same, over when all are stopped, no time to win in a menu |
 | `tag.test.ts` | Tag goes on with a touch and not back at once; hide and seek gives time to hide, and whoever is found seeks as well; both are fair when somebody leaves or has a break |
 | `tuningShop.test.ts` | Parts are paid once, belong to one car, and come back from a save and from a message as they were; the bars show a good and a bad side |

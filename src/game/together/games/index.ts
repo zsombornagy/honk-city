@@ -4,6 +4,7 @@ import type { Stand } from '../../../world/plan';
 import { BallGame } from './ballGame';
 import { CopsGame } from './copsGame';
 import { DerbyGame } from './derbyGame';
+import { DriftGame } from './driftGame';
 import type { GameView, Seat } from './game';
 import { GangGame } from './gangGame';
 import { HideGame } from './hideGame';
@@ -22,6 +23,7 @@ export const VIEWS: Record<GameKind, new (seat: Seat) => GameView> = {
   cops: CopsGame,
   gang: GangGame,
   race: RaceGame,
+  drift: DriftGame,
   paint: PaintGame,
 };
 /** Where somebody stands at the start of a game: everybody has a place of their own. */

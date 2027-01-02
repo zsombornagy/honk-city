@@ -10,6 +10,7 @@ import { pizza } from './pizza';
 import { post } from './post';
 import { race } from './race';
 import { schoolBus } from './schoolBus';
+import { slides } from './slides';
 import { taxi } from './taxi';
 import type { JobDefinition } from './types';
 
@@ -25,7 +26,7 @@ export const JOBS: JobDefinition[] = [
   post,
   eggs,
   hikers,
-  ...COURSES.map(race),
+  ...COURSES.map((course) => (course.points ? slides(course) : race(course))),
 ].filter((job) => HONK_CITY || !job.onlyInHonkCity);
 export const jobById = (id: string): JobDefinition => {
   const job = JOBS.find((j) => j.id === id);
@@ -33,6 +34,16 @@ export const jobById = (id: string): JobDefinition => {
   return job;
 };
 
-export { COURSES, type Course, MEDAL_ICONS, type Medal, medalFor, medalTime } from './courses';
+export {
+  COURSES,
+  type Course,
+  MEDAL_ICONS,
+  type Medal,
+  medalFor,
+  medalTime,
+  RACES,
+  SLIDES,
+  slideMedal,
+} from './courses';
 export { type Arrival, Job } from './job';
 export type { JobDefinition, MarkerLook, Stop, Task, Visit } from './types';

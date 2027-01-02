@@ -403,6 +403,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 
 | File | What for |
 |---|---|
+| `drift.ts` | What a drift is, its points, how a chain multiplies them, and what it pays |
 | `goals.ts` | Goals and their rewards |
 | `hunt.ts` | The police chase from the menu: how long, and what it pays |
 | `nearMiss.ts` | What a near miss is, what it pays, and how a row of them counts |
@@ -432,6 +433,7 @@ Everything about a game except how it looks: its name, what can be chosen, its r
 | `cops.ts` | Cops and robbers: how the robber is caught, and how long it has to get away |
 | `derby.ts` | Demolition derby: how many cars, who is out, who has won, and the coins |
 | `game.ts` | What a game is: its description, its choices, and the questions that its referee answers |
+| `drift.ts` | The drift duel: the most points on the same course |
 | `gang.ts` | The getaway gang: all flee together, and free each other |
 | `hide.ts` | Hide and seek: times, distances, and who seeks |
 | `index.ts` | The list of all games |
@@ -460,6 +462,7 @@ One file for each kind of job.
 | `post.ts` | Parcels for the whole island |
 | `race.ts` | Drive through all gates |
 | `schoolBus.ts` | Collect children |
+| `slides.ts` | Courses where the medals are for drift points |
 | `taxi.ts` | Drive people where they want to go |
 | `types.ts` | What a job has to say about itself |
 
@@ -511,6 +514,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `passengers.ts` | People who get in and out |
 | `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
+| `driftSystem.ts` | Counts the drift points of the player, shows them and pays for them |
 | `nearMissSystem.ts` | Looks at every car that is passed, and pays for near misses |
 | `danger.ts` | Shows somebody who is chased how near the end is |
 | `portraits.ts` | Paints the pictures of the cars in the garage |
@@ -558,6 +562,7 @@ How a player sees each game: where they stand at the start, what the display say
 | `copsGame.ts` | Cops and robbers, as the robber and as the police |
 | `derbyGame.ts` | Demolition derby: the cars of the computer and their names, who is out, and where they go then |
 | `game.ts` | The questions that every game answers, with the usual answers |
+| `driftGame.ts` | The drift duel, which is the same job as alone |
 | `gangGame.ts` | The getaway gang for one of its members: being stopped, and being freed |
 | `hideGame.ts` | Hide and seek: cold and warm, the dark screen, the honks |
 | `index.ts` | Which file belongs to which game |

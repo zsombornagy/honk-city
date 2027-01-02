@@ -177,6 +177,21 @@ two pedals, like a person.
 - **Nobody is a ghost.** Two police cars that touch push each other apart (`part`), and so do a police car and the player: each one half of the way.
 - The pickup of the police is tuned (`TUNED`). One from the shop would never see a fast car again.
 
+## Drift points
+
+Whoever slides gets points (`src/rules/drift.ts`), shown while they grow.
+
+| | |
+|---|---|
+| A slide | From 12° between where the car looks and where it goes, at 25 km/h or more. Measured: in a bend without the handbrake it is never more than 5°, and with it 15° to 60°. So nobody gets points by accident. From 100° on the car has only spun around |
+| Points | 100 in a second at 45° and 36 km/h. More for more speed, up to 108 km/h |
+| A chain | Slides with no more than 2.2 s between them. Each one to the other side multiplies all of it, up to five times. In the air the clock stands still |
+| Safe | When the chain has ended. Whoever bumps into anything before that loses it |
+| Coins | One for 250 points, and no more than 10 for a chain, because one can do it everywhere |
+
+**Courses for drifting** (`SLIDES`) are races where nobody looks at the clock: the medals are for points (`points` in `courses.ts`). A point only counts there while the car comes nearer to the next gate (`DriftSystem`), or turning around in one place would
+be the easiest way to gold. Bronze is for one pull at the handbrake in each bend, and gold for whoever swings from side to side on the way as well. A robot in `tests/drift.test.ts` holds that.
+
 ## Near misses
 
 Whoever passes another car very closely and very fast gets coins (`src/rules/nearMiss.ts`). It is decided when the other car is completely behind, by the closest moment.

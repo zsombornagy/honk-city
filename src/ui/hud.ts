@@ -194,7 +194,7 @@ export class Hud {
   toast(text: string, small = '', big = false, seconds = 3.2) {
     const t = h('div', { class: `chip toast ${big ? 'big' : ''}` }, text, small && h('small', {}, small));
     this.toasts.append(t);
-    const others = [...this.toasts.children].filter((e) => e !== this.row);
+    const others = [...this.toasts.children].filter((e) => e !== this.row && e !== this.chained?.chip);
     for (const e of others.slice(0, -3)) e.remove();
     setTimeout(() => t.classList.add('out'), seconds * 1000);
     setTimeout(() => t.remove(), seconds * 1000 + 350);
@@ -212,6 +212,26 @@ export class Hud {
       this.row = undefined;
     }, seconds * 1000);
   }
+  /** Points that grow while one watches, and how much time is left for more. Without a text it goes away. */
+  chain(text?: string, part = 1) {
+    if (!text) {
+      this.chained?.chip.remove();
+      this.chained = undefined;
+      return;
+    }
+    if (!this.chained) {
+      const words = h('b', {}),
+        fill = h('i', {}),
+        chip = h('div', { class: 'chip toast chain' }, words, h('div', { class: 'bar' }, fill));
+      this.chained = { chip, words, fill };
+      this.toasts.prepend(chip);
+    }
+    const { words, fill } = this.chained,
+      width = `${Math.round(part * 50) * 2}%`;
+    if (words.textContent !== text) words.textContent = text;
+    if (fill.style.width !== width) fill.style.width = width;
+  }
+  private chained?: { chip: HTMLElement; words: HTMLElement; fill: HTMLElement };
   private row?: HTMLElement;
   private rowEnds?: ReturnType<typeof setTimeout>;
 

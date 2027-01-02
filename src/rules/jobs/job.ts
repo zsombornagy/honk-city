@@ -37,6 +37,9 @@ export class Job {
   riders = 0;
   /** Set at the end of a race: 3 gold, 2 silver, 1 bronze, 0 none. */
   medal = 0;
+  /** Drift points that are safe, and those of the slide that goes on at this moment. */
+  points = 0;
+  sliding = 0;
   /** Metres from the start through all stops. */
   readonly length: number;
   private from: Point;

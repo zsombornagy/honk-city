@@ -1,5 +1,6 @@
 import type { MatchState } from '../../link/messages';
 import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee, numbers, oneOf } from './game';
+import { placeByMost } from './places';
 
 /** Hits that win the game: the first is what most will want. */
 export const GOALS_OF_PAINT = [10, 5, 20] as const;
@@ -30,12 +31,6 @@ class PaintReferee extends GameReferee {
 
 /** Who has hit others most often, if anybody has. */
 export const paintWinner = ({ list }: MatchState): number | undefined => (list[0]?.[1] ? list[0][0] : undefined);
-/** The place in a game with paint, from 1. Nobody who has not hit anybody is the first. */
-export function paintPlace({ list }: MatchState, who: number): number | undefined {
-  const own = list.find(([id]) => id === who);
-  return own && (own[1] ? 1 + list.filter(([, hits]) => hits > own[1]).length : list.length);
-}
-
 export const PAINT: GameDefinition = {
   icon: '🎨',
   name: 'Paint in the sky',
@@ -45,6 +40,6 @@ export const PAINT: GameDefinition = {
   over: '🎨 Finished!',
   onlyHonkCity: true,
   choices: [{ name: 'Hits to win', usual: GOALS_OF_PAINT[0], values: numbers(GOALS_OF_PAINT) }],
-  prize: (state, me) => (paintPlace(state, me) === 1 ? (state.players.length - 1) * BEATEN_COINS : 0),
+  prize: (state, me) => (placeByMost(state, me) === 1 ? (state.players.length - 1) * BEATEN_COINS : 0),
   referee: PaintReferee,
 };

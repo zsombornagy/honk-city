@@ -9,7 +9,19 @@ import { Match, prize } from '../src/rules/together';
 
 const DT = 0.1;
 const member = (id: number, more: Partial<Contender> = {}): Contender => ({
-  ...{ id, car: 'bean', paint: 0, speed: 20, paused: false, swims: 0, gates: 0, ahead: 0, grabbed: 0, hits: 0 },
+  ...{
+    id,
+    car: 'bean',
+    paint: 0,
+    speed: 20,
+    paused: false,
+    swims: 0,
+    gates: 0,
+    ahead: 0,
+    points: 0,
+    grabbed: 0,
+    hits: 0,
+  },
   ...{ damage: 0, stopped: false, body: { x: id * 50, y: 0, z: 0, vx: 0, vz: 20, r: 1 } },
   ...more,
 });

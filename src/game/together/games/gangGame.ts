@@ -7,7 +7,7 @@ import { gapBetween, type MovingBody } from '../../../world/motion';
 import { warn } from '../../danger';
 import { BY_LEVEL } from '../../pursuit/police';
 import { inRows } from '../startPlaces';
-import { GameView } from './game';
+import { GameView, STANDS } from './game';
 
 /** Seconds until the police are there, at the start and after a friend has come. */
 const HEAD_START = 6;
@@ -41,7 +41,7 @@ export class GangGame extends GameView {
     return this.stopped || this.seat.world.chase.caught > 0.15;
   }
   override get progress() {
-    return { gates: 0, ahead: 0, stopped: this.stopped };
+    return { ...STANDS, stopped: this.stopped };
   }
   override helpers({ clock }: MatchState) {
     // They stay until they have said what they had to say.

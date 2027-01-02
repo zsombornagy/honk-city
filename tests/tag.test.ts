@@ -17,6 +17,7 @@ const contender = ({ id, x, y = 0, paused = false }: Who): Contender => ({
   swims: 0,
   gates: 0,
   ahead: 0,
+  points: 0,
   damage: 0,
   grabbed: 0,
   stopped: false,

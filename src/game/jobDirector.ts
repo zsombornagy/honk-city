@@ -14,6 +14,7 @@ import {
   medalFor,
   medalTime,
   type Stop,
+  slideMedal,
 } from '../rules/jobs';
 import { RingStay, SLOW } from '../rules/ringStay';
 import {
@@ -476,6 +477,10 @@ export class JobDirector {
     );
   }
   private finishRace(job: Job, course: Course) {
+    if (course.points) {
+      this.finishSlides(job, course, course.points);
+      return;
+    }
     const { save, progress, hud } = this.game,
       { medal, time } = job,
       best = progress.times[course.id],
@@ -490,6 +495,21 @@ export class JobDirector {
     hud.toast(
       `${MEDAL_ICONS[medal] || '🏁'} ${clockText(time)}${record && best ? ' Your best time!' : ''}`,
       next || 'Gold!',
+      true,
+      5,
+    );
+  }
+  private finishSlides(job: Job, course: Course, needs: readonly number[]) {
+    const { save, progress, hud } = this.game,
+      { medal } = job,
+      got = job.points + job.sliding,
+      best = progress.points[course.id] ?? 0;
+    save.money += job.earned;
+    progress.medals[course.id] = Math.max(progress.medals[course.id] ?? 0, medal);
+    progress.points[course.id] = Math.max(best, got);
+    hud.toast(
+      `${MEDAL_ICONS[medal] || '🌀'} ${got} points${best && got > best ? ' Your best!' : ''}`,
+      medal === 3 ? 'Gold!' : `${medal ? 'The next medal is' : 'Bronze is'} for ${needs[2 - medal]}`,
       true,
       5,
     );
@@ -551,6 +571,11 @@ export class JobDirector {
     });
   }
   private raceText(job: Job, course: Course) {
+    if (course.points) {
+      const got = job.points + job.sliding,
+        next = slideMedal(course, got) + 1;
+      return `${Math.round(got / 10) * 10} points${next > 3 ? ` · ${MEDAL_ICONS[3]}` : ` · ${MEDAL_ICONS[next]} for ${course.points[3 - next]}`}`;
+    }
     const medal = medalFor(course, job.length, job.time);
     return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.length, medal))}` : 'keep going!'}`;
   }

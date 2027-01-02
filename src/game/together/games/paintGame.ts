@@ -1,5 +1,6 @@
 import type { MatchState } from '../../../link/messages';
-import { goalOf, paintPlace, paintWinner } from '../../../rules/games/paint';
+import { goalOf, paintWinner } from '../../../rules/games/paint';
+import { placeByMost } from '../../../rules/games/places';
 import { inTheSky } from '../startPlaces';
 import { GameView } from './game';
 
@@ -52,7 +53,7 @@ export class PaintGame extends GameView {
     this.hud.toast(
       winner === undefined
         ? '🎨 Nobody has hit anybody!'
-        : paintPlace(state, this.me) === 1
+        : placeByMost(state, this.me) === 1
           ? `🏆 You have won!${more}`
           : `🎨 ${this.nameOf(winner)} has won!`,
       this.score(state),

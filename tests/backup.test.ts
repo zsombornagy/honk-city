@@ -12,7 +12,7 @@ const played = (): Save => ({
   goals: ['pizza1', 'miss1'],
   surprises: ['gem'],
   letters: 2,
-  elsewhere: { 'Łódź-1': { stars: [3], medals: { tour: 2 }, times: { tour: 61.5 }, found: ['mill'] } },
+  elsewhere: { 'Łódź-1': { stars: [3], medals: { tour: 2 }, times: { tour: 61.5 }, points: {}, found: ['mill'] } },
   bindings: {
     steer: { id: 'Wheel', n: 0, index: 0, left: -1, right: 1 },
     gears: { '1': { kind: 'button', id: 'Stick', n: 0, index: 2 } },

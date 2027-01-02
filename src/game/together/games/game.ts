@@ -48,8 +48,8 @@ export interface BotScene {
   bots: readonly BotAt[];
 }
 /** What the referee has to know from the computer of a player. */
-export type Progress = Pick<CarState, 'gates' | 'ahead' | 'stopped'>;
-export const STANDS: Progress = { gates: 0, ahead: 0, stopped: false };
+export type Progress = Pick<CarState, 'gates' | 'ahead' | 'points' | 'stopped'>;
+export const STANDS: Progress = { gates: 0, ahead: 0, points: 0, stopped: false };
 /** Where a player sits: everything that a game can reach from there. */
 export interface Seat {
   game: GameContext;

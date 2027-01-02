@@ -38,7 +38,7 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
 | **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
-| **Match** | One game: cops and robbers, a race, paint, ball, demolition derby, tag, hide and seek, or the getaway gang |
+| **Match** | One game: cops and robbers, a race, paint, ball, demolition derby, tag, hide and seek, the getaway gang, or a drift duel |
 | **Bot** | A car in the stadium that the computer drives, because there are not four people |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
@@ -93,7 +93,7 @@ flowchart TB
 | `src/game/together/games/` | How one game looks for a player | The rules |
 | `src/game/together/together.ts` | All of these, and the rest of the game | How any of them works |
 | `src/ui/togetherScreens.ts` | `TogetherView`: what the menu of the room may see and press | Everything else |
-| `src/ui/gameScreens.ts` | `GamesView`: which games there are, who could play, what was chosen | Any game by its name, except that a race has courses |
+| `src/ui/gameScreens.ts` | `GamesView`: which games there are, who could play, what was chosen | Any game by its name, except that some have courses |
 
 The layers are checked by `tests/architecture.test.ts`. `link` may only use `core`.
 
@@ -189,7 +189,7 @@ break or slow down the game of somebody else.
 | Police cars of one player | 8; four chase at most, and two stand in the way |
 | Rows (a car of the traffic, the police, the train) | Every number has its own limit. A row that is too short makes the whole message worthless; an empty one is a car that is not there |
 | Players | Three others, however many a referee announces |
-| Course of a race | One that exists, or the whole match is not believed |
+| Course of a race or a drift duel | One that exists for this game, or the whole match is not believed |
 | Players, cars and results of a match | Everybody once, no more than four together, no time below zero |
 
 Whoever knocks and does not say `hello` within 8 seconds is sent away, whatever else they say.
@@ -558,6 +558,14 @@ Everybody flees, each from police of their own (`src/rules/games/gang.ts`, `gang
 3. The referee only looks whether anybody is still on the way. When nobody is, or the time is up, it is over, and all get the same coins, because the last one has driven for the others as well.
 4. Who opens a menu while all others are stopped wins no time: the clock stands.
 5. The stars count from the start of the game and not from the last rescue, or being caught would be a way to get rid of the helicopter.
+
+## Drift duel
+
+All on the same course at the same time (`src/rules/games/drift.ts`, `driftGame.ts`). It runs as a normal job on each computer, as a race does, with its medals.
+
+- Each computer counts the points of its own player and sends them with `car` (`points`). Everybody sees the points of all, in the display.
+- **The most points win**, and not the first one who is through. But then the others have only a minute left (`LAST_CHANCE`).
+- Cars can push each other, and whoever is pushed loses the chain of that moment. That is part of it.
 
 ## Tag, and hide and seek
 

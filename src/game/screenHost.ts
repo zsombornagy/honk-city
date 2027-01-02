@@ -61,11 +61,16 @@ export function makeScreenHost(game: Game): ScreenHost {
   const task = (point: StartPoint): Task => {
     const course = point.job?.course,
       medal = course && MEDAL_ICONS[progress.medals[course.id] ?? 0],
-      best = course && progress.times[course.id];
+      best = course && progress.times[course.id],
+      most = course && progress.points[course.id];
     return {
       icon: medal || point.icon,
       name: point.name,
-      about: best ? `${point.about} Your best time: ${clockText(best)}` : point.about,
+      about: best
+        ? `${point.about} Your best time: ${clockText(best)}`
+        : most
+          ? `${point.about} Your best: ${most} points`
+          : point.about,
       metres: metresTo(point),
       going: !!point.job && jobs.current?.definition === point.job,
       go() {
