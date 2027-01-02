@@ -23,7 +23,7 @@ keyboard, a game controller and a touch screen too.
 | **Hardware integration** | Real steering wheels, pedals and separate gear sticks. A browser only reports axes without names, so the game [asks and watches](docs/controls.md#a-wheel-is-not-a-gamepad) until it knows which one is the brake. |
 | **Audio synthesis** | [Engines without recordings](docs/decisions.md#20-the-engine-is-calculated-not-recorded): cylinders fire into an exhaust pipe, sample by sample. So every car sounds different, and coughs when it is damaged. |
 | **Cars that fall apart** | Corners near a crash are pushed in, and the body is [sawn into pieces](docs/decisions.md#21-a-wreck-is-another-car-not-a-changed-one) that hang, drag and fly off. |
-| **Multiplayer** | Up to four computers in the same Wi-Fi [share one city](docs/together.md) with the same traffic, train and police, and play seven games in it, without a game server. |
+| **Multiplayer** | Up to four computers in the same Wi-Fi [share one city](docs/together.md) with the same traffic, train and police, and play eight games in it, without a game server. |
 | **Real-world maps** | One command turns a real village from OpenStreetMap into [a map to drive in](docs/maps.md). |
 | **Automated playtesting** | [Robot drivers](docs/testing.md) finish the jobs in the real game, set up a pretend wheel, and play together in up to four browsers. |
 

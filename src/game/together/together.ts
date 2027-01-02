@@ -151,7 +151,11 @@ export class Together implements TogetherView, GamesView {
         game.sound.horn(game.save.horn, 0.6);
         this.honked();
       },
-      help: (cars, headStart) => (cars ? parts.police.police.help(cars, headStart) : parts.police.police.sendHome()),
+      help: (wanted) =>
+        wanted ? parts.police.police.help(wanted.cars, wanted.headStart, wanted) : parts.police.police.sendHome(),
+      get chase() {
+        return parts.police.police;
+      },
     };
     this.match = new MatchPlay(game, player, jobs, world, (plays, about) => this.reply(plays, about));
     lobby.onEnter = (room) => this.enter(room);
@@ -198,6 +202,10 @@ export class Together implements TogetherView, GamesView {
   /** Metres to the nearest siren that howls for somebody else. */
   get siren() {
     return this.squads.siren;
+  }
+  /** And helicopters. */
+  get flyers() {
+    return this.squads.flyers;
   }
   /** Those that may stand on the rails. */
   get onRails(): CarOnRails[] {
@@ -394,7 +402,9 @@ export class Together implements TogetherView, GamesView {
   private moved(from: number, message: Extract<GameMessage, { kind: 'car' }>, now: number) {
     const { players } = this,
       car = players.get(from)!,
-      { here } = car;
+      { here, state } = car;
+    // The horn of a police car asks for a road block.
+    if (state && message.honks > state.honks && this.match.hunts(from)) this.parts.police.callBlock();
     car.receive(message, now);
     if (!here) this.game.hud.toast(`🙂 The ${players.nameOf(from)} is here!`, '', false, 4);
     this.lead();
@@ -457,7 +467,7 @@ export class Together implements TogetherView, GamesView {
     this.driveBots(dt, now);
     const news = world.news(dt, now);
     if (news) this.send(news);
-    if (police.police.cars.some((c) => c.visible) && rhythm.police.due(now)) this.send(policeNews(police.police, now));
+    if (police.police.anything && rhythm.police.due(now)) this.send(policeNews(police.police, now));
   }
   /** A game without a room: the referee looks whenever the world has moved on, so a break is a break for everybody. */
   private playAlone(dt: number) {

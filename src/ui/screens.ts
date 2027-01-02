@@ -1,6 +1,6 @@
 import type { HornId } from '../audio/sound';
 import { clamp } from '../core/math';
-import { distanceText } from '../core/text';
+import { clockText, distanceText } from '../core/text';
 import type { MenuKey } from '../input/input';
 import { unpack } from '../rules/backup';
 import type { GameKind } from '../rules/games';
@@ -96,8 +96,8 @@ export interface ScreenHost {
   setUp(what: 'wheel' | 'controller' | 'keyboard', back: () => void): void;
   /** Whether there is a wheel that was set up, and the name of a game controller that is plugged in. */
   devices(): { wheel: boolean; controller?: string };
-  /** A police chase that takes so many minutes. */
-  startHunt(minutes: number): void;
+  /** A police chase that takes so many minutes, or as long as the player can get away. */
+  startHunt(minutes?: number): void;
   /** Undefined when there is no such chase. */
   giveUp(): (() => void) | undefined;
   /** Why one cannot change the car or start a chase now, if there is a reason. */
@@ -959,9 +959,13 @@ export class Screens {
   }
 
   /** Chosen last, so that it is the first one next time. */
-  private huntMinutes = 5;
+  private huntMinutes?: number = 5;
   hunt(back: () => void) {
-    const { longestHunt } = this.host.save.stats;
+    const { longestHunt, longestRun } = this.host.save.stats,
+      start = (minutes?: number) => () => {
+        this.huntMinutes = minutes;
+        this.host.startHunt(minutes);
+      };
     this.show(
       h(
         'div',
@@ -979,7 +983,7 @@ export class Screens {
           h(
             'p',
             { class: 'if-room' },
-            'They never give up. Shake them off, and you can rest for a moment. Then they come back, and later there are more of them.',
+            'The longer it goes on, the more stars you have, and the more they bring: more cars, road blocks, spikes, and at five stars a helicopter.',
           ),
           h(
             'div',
@@ -989,21 +993,25 @@ export class Screens {
                 'button',
                 {
                   class: 'btn card',
-                  onclick: () => {
-                    this.huntMinutes = minutes;
-                    this.host.startHunt(minutes);
-                  },
+                  onclick: start(minutes),
                 },
                 h('b', {}, minutes === 1 ? '1 minute' : `${minutes} minutes`),
                 h('em', {}, coins(huntReward(minutes))),
                 longestHunt >= minutes && h('small', {}, '🏅 Done!'),
               ),
             ),
+            h(
+              'button',
+              { class: 'btn card', onclick: start() },
+              h('b', {}, 'As long as I can'),
+              h('em', {}, 'They always come back'),
+              longestRun > 0 && h('small', {}, `🏅 ${clockText(longestRun)}`),
+            ),
           ),
         ),
       ),
       back,
-      1 + HUNT_MINUTES.indexOf(this.huntMinutes),
+      1 + (this.huntMinutes ? HUNT_MINUTES.indexOf(this.huntMinutes) : HUNT_MINUTES.length),
     );
   }
 

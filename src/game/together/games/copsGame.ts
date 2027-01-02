@@ -1,8 +1,10 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
 import { readRules } from '../../../rules/games/cops';
+import { starsOf } from '../../../rules/hunt';
 import { warn } from '../../danger';
 import type { Destination } from '../../jobDirector';
+import { BY_LEVEL } from '../../pursuit/police';
 import { behindTheRobber } from '../startPlaces';
 import { GameView } from './game';
 
@@ -46,10 +48,10 @@ export class CopsGame extends GameView {
     if (this.isRobber(state)) this.getAway(state);
     else this.chase(state);
   }
-  private getAway({ clock, total, held }: MatchState) {
+  private getAway({ clock, total, held, rules }: MatchState) {
     const { game, player, world } = this.seat;
     this.hud.showJob(
-      `🦝 Get away! ${clockText(Math.ceil(clock))}`,
+      `🦝 ${readRules(rules).helpers === BY_LEVEL ? starsOf(world.chase.level) : 'Get away!'} ${clockText(Math.ceil(clock))}`,
       held > 0.1 ? 'They have you! Drive!' : 'Stay away from everybody with a blue light.',
       { time: clock / total },
     );
@@ -67,7 +69,11 @@ export class CopsGame extends GameView {
     const metres = Math.round(Math.hypot(at.x - player.physics.x, at.z - player.physics.z) / 5) * 5;
     this.hud.showJob(
       `🚓 Catch the ${this.robber(state)}! ${clockText(Math.ceil(clock))}`,
-      at.paused ? 'It has a break. Wait for it.' : held > 0.1 ? 'Stay close!' : `${metres} m away`,
+      at.paused
+        ? 'It has a break. Wait for it.'
+        : held > 0.1
+          ? 'Stay close!'
+          : `${metres} m away. Honk for a road block!`,
       { time: clock / total },
     );
     // The police see on the road how nearly they have it.

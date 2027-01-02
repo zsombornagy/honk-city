@@ -51,6 +51,12 @@ export function behindTheOthers({ place, players, robber }: MatchState, me: numb
   const slot = players.filter((id) => id !== robber).indexOf(me);
   return standOn(edge, ROW + LEAD - rowOf(slot), 1, sideOf(slot));
 }
+/** All in rows in one street, and nobody is special. */
+export function inRows({ place, players }: MatchState, me: number): Stand | undefined {
+  const edge = NETWORK.edges[place],
+    slot = Math.max(0, players.indexOf(me));
+  return edge && standOn(edge, ROW * 2 - rowOf(slot), 1, sideOf(slot));
+}
 /** Cops and robbers: the police look at the back of the robber. */
 export function behindTheRobber({ place, players, robber }: MatchState, me: number): Stand | undefined {
   const edge = NETWORK.edges[place];

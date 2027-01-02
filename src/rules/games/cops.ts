@@ -19,7 +19,8 @@ export const COPS_CHOICES: { readonly [K in keyof CopsRules]: readonly number[] 
   seconds: [0, 60, 120, 180, 300],
   headStart: [3, 10, 20],
   grip: [1.7, 1, 0.6],
-  helpers: [0, 1, 2, 3],
+  // Five: as many as the stars say, with road blocks and all that.
+  helpers: [0, 1, 2, 3, 5],
 };
 export const USUAL: CopsRules = { seconds: 0, headStart: 3, grip: 1, helpers: 0 };
 const RULE_NAMES = ['seconds', 'headStart', 'grip', 'helpers'] as const;
@@ -37,14 +38,17 @@ export function rulesText({ seconds, headStart, grip, helpers }: CopsRules): str
     `${headStart} seconds head start`,
     grip > 1 && 'gentle police',
     grip < 1 && 'strict police',
-    helpers && `${helpers} extra police car${helpers === 1 ? '' : 's'}`,
+    helpers === 5
+      ? 'police with up to five stars'
+      : helpers && `${helpers} extra police car${helpers === 1 ? '' : 's'}`,
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
 /** Seconds that a robber has to get away from one, two or three police cars: against more of them it is harder. */
-export const GET_AWAY = [180, 120, 90];
+export const GET_AWAY = [180, 120, 90],
+  BY_STARS = 240;
 /**
  * The police have the robber when the gap between the two cars stays that small, in metres, for so many seconds. Two or three are
  * faster.
@@ -75,7 +79,8 @@ class CopsReferee extends GameReferee {
       cars = this.state.players.length - 2 + helpers;
     Object.assign(this.state, {
       ...{ phase: 'ready', clock: READY, round, robber, held: 0, result: '' },
-      total: seconds || GET_AWAY[clamp(cars, 0, GET_AWAY.length - 1)],
+      // With one star after the other it begins gently, and has to last until there are some.
+      total: seconds || (helpers === 5 ? BY_STARS : GET_AWAY[clamp(cars, 0, GET_AWAY.length - 1)]),
     });
   }
   override remember(all: readonly Contender[]) {
@@ -153,7 +158,7 @@ export const COPS: GameDefinition = {
     {
       name: 'Extra police cars',
       usual: USUAL.helpers,
-      values: COPS_CHOICES.helpers.map((v) => [v, v ? String(v) : 'None']),
+      values: COPS_CHOICES.helpers.map((v) => [v, v === 5 ? '★ to ★★★★★' : v ? String(v) : 'None']),
     },
   ],
   prize({ result, robber }: MatchState, me) {

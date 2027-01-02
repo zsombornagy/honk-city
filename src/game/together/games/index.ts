@@ -5,12 +5,14 @@ import { BallGame } from './ballGame';
 import { CopsGame } from './copsGame';
 import { DerbyGame } from './derbyGame';
 import type { GameView, Seat } from './game';
+import { GangGame } from './gangGame';
 import { HideGame } from './hideGame';
 import { PaintGame } from './paintGame';
 import { RaceGame } from './raceGame';
 import { TagGame } from './tagGame';
 
-export type { BotScene, GameView, MatchWorld, Question, Seat } from './game';
+export type { BotScene, GameView, MatchWorld, Progress, Question, Seat } from './game';
+export { STANDS } from './game';
 /** A new game needs a line here, one in `GAMES` (`rules/games.ts`), and a referee who knows its rules. */
 export const VIEWS: Record<GameKind, new (seat: Seat) => GameView> = {
   ball: BallGame,
@@ -18,6 +20,7 @@ export const VIEWS: Record<GameKind, new (seat: Seat) => GameView> = {
   hide: HideGame,
   tag: TagGame,
   cops: CopsGame,
+  gang: GangGame,
   race: RaceGame,
   paint: PaintGame,
 };

@@ -97,6 +97,7 @@ const contender = (id: number, hits: number): Contender => ({
   ahead: 0,
   damage: 0,
   grabbed: 0,
+  stopped: false,
 });
 /** A game in which everybody has hit somebody before it began. */
 function game(players: number[], goal = 10) {

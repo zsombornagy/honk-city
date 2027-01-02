@@ -30,7 +30,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 60 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 62 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -52,12 +52,12 @@ end of a jump, stars in hidden places, and 60 goals. *Menu → Things to do* lis
   [How it works](maps.md).
 - **The Rumble Bowl** is a stadium north of Tootopolis, with two goals and a ball as large as a car. It is always open, also for one alone.
 - **Play together:** up to four computers in the same Wi-Fi share one city. One opens a room, the others type its number. Drive around,
-  bump into each other, or choose a game: ball in the stadium (the computer fills up the teams), demolition derby, hide and seek, tag, cops and robbers, a race, or paint in the sky. [How it works](together.md).
+  bump into each other, or choose a game: ball in the stadium (the computer fills up the teams), demolition derby, hide and seek, tag, cops and robbers, the getaway gang, a race, or paint in the sky. [How it works](together.md).
 - **Games:** *Menu → Games* has all of them, for one or for several. Ball in the stadium is against the computer when you are alone, and a race against the clock. In a room you choose who is asked, and everybody else goes on
   driving around. The ring in front of the stadium leads to the ball as well.
 - **Demolition derby:** *Menu → Games → Demolition derby*. Hit the others in the side, or jump onto their roof with the horn. Nobody can mend a car in it. Whose car is broken is out, and the last one that still drives wins. The computer fills the arena.
-- **Police chase:** *Menu → Games → Police chase* starts one against the clock, from 1 to 15 minutes. Up to three cars, no garage to hide
-  in, and nobody comes unless you ask. Two or three at your bumper stop you.
+- **Police chase:** *Menu → Games → Police chase* starts one against the clock, from 1 to 15 minutes, or one that goes on as long as you can get away. Nobody comes unless you ask. Two or three at
+  your bumper stop you. The longer it goes on, the more stars you have: more cars, then road blocks (there is always a gap), spikes in your lane, and at five stars a helicopter. Its light finds you, but not in a tunnel.
 - **Near misses** pay: pass another car very closely and very fast, and more for each one in a row.
 - **The tuning shop** is in the garage: engines, tyres, spoilers, springs, gears and bodies for coins, each with a good and a bad side, and stripes, rims, lights and hats that only look good. A test drive is free.
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button

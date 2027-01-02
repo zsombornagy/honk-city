@@ -19,7 +19,7 @@ export class OwnCar {
     now: number,
     { resting, braking }: { resting: boolean; braking: boolean },
     train: number[],
-    progress: Pick<CarState, 'gates' | 'ahead' | 'grabbed' | 'hits' | 'washes'>,
+    progress: Pick<CarState, 'gates' | 'ahead' | 'stopped' | 'grabbed' | 'hits' | 'washes'>,
   ): CarState {
     const { player, honks, swims } = this,
       { save } = this.game,

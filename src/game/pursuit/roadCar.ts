@@ -22,6 +22,8 @@ export interface Around {
   loose?: Pick<LooseThings, 'knock'>;
   /** Calm people on the same road. */
   traffic?: readonly Driver[];
+  /** Nobody in the air can see this place: a tunnel, or below a bridge. */
+  roofed?(at: { x: number; y: number; z: number; yaw: number }): boolean;
 }
 /** `into` is how fast the two cars hit each other. */
 export interface ChaseContact extends Contact {

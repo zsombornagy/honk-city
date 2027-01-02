@@ -1,6 +1,7 @@
 import { clamp, damp, makeRng } from '../core/math';
 import type { EngineVoice } from './engineModel';
 import { type EngineDrive, EngineSound } from './engineSound';
+import { rotorSound } from './rotor';
 import { seaSound } from './sea';
 
 export type { EngineVoice } from './engineModel';
@@ -10,7 +11,7 @@ export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 /** Recorded sounds in public/sounds; CREDITS.txt there says who made them. */
 const RECORDED_LOOPS = ['skid', 'siren', 'hose', 'fire', 'city', 'purr'] as const;
 /** The sea is calculated: a short recording of it sounds like a machine after a minute. */
-const LOOPS = [...RECORDED_LOOPS, 'waves'] as const;
+const LOOPS = [...RECORDED_LOOPS, 'waves', 'rotor'] as const;
 const SHOTS = [
   'start',
   'door',
@@ -102,11 +103,15 @@ export class Sound {
         else this.shots.set(n, b);
       }),
     );
-    const rate = 24000,
-      sea = seaSound(rate, makeRng(5)),
-      b = c.createBuffer(1, sea.length, rate);
-    b.copyToChannel(sea, 0);
-    this.addLoop(c, 'waves', b);
+    const rate = 24000;
+    for (const [name, sound] of [
+      ['waves', seaSound(rate, makeRng(5))],
+      ['rotor', rotorSound(rate, makeRng(6))],
+    ] as const) {
+      const b = c.createBuffer(1, sound.length, rate);
+      b.copyToChannel(sound, 0);
+      this.addLoop(c, name, b);
+    }
   }
   /** Silent until somebody asks for it. */
   private addLoop(c: AudioContext, name: string, b: AudioBuffer) {
@@ -348,6 +353,11 @@ export class Sound {
   splat() {
     this.burst(900, 0.16, 0.5);
     this.tone('sine', 210, 60, 0.16, 0.35);
+  }
+  /** Air that leaves all four tyres. */
+  hiss() {
+    this.burst(5200, 0.9, 0.4);
+    this.tone('sine', 300, 90, 0.5, 0.2);
   }
   grind() {
     this.burst(3200, 0.28, 0.35, 'bandpass');

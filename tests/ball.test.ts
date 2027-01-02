@@ -295,6 +295,7 @@ describe('the game with the ball', () => {
     ahead: 0,
     damage: 0,
     grabbed: 0,
+    stopped: false,
     hits: 0,
   });
   /** Somebody has played with the ball before: those goals do not count. */

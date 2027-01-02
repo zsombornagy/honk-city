@@ -82,6 +82,7 @@ What one hears.
 | `engine.worklet.ts` | Runs the engine in the thread where the browser calculates sound |
 | `engineModel.ts` | The engine itself, cylinder by cylinder |
 | `engineSound.ts` | Connects the engine to the speakers and to the car |
+| `rotor.ts` | One second of a helicopter, calculated |
 | `sea.ts` | Calculates a calm sea of 27 seconds that has no beginning and no end |
 | `sound.ts` | All other sounds: recordings, sounds made in code, volumes, pause |
 
@@ -431,6 +432,7 @@ Everything about a game except how it looks: its name, what can be chosen, its r
 | `cops.ts` | Cops and robbers: how the robber is caught, and how long it has to get away |
 | `derby.ts` | Demolition derby: how many cars, who is out, who has won, and the coins |
 | `game.ts` | What a game is: its description, its choices, and the questions that its referee answers |
+| `gang.ts` | The getaway gang: all flee together, and free each other |
 | `hide.ts` | Hide and seek: times, distances, and who seeks |
 | `index.ts` | The list of all games |
 | `paint.ts` | Paint in the sky: who has hit others most often |
@@ -556,6 +558,7 @@ How a player sees each game: where they stand at the start, what the display say
 | `copsGame.ts` | Cops and robbers, as the robber and as the police |
 | `derbyGame.ts` | Demolition derby: the cars of the computer and their names, who is out, and where they go then |
 | `game.ts` | The questions that every game answers, with the usual answers |
+| `gangGame.ts` | The getaway gang for one of its members: being stopped, and being freed |
 | `hideGame.ts` | Hide and seek: cold and warm, the dark screen, the honks |
 | `index.ts` | Which file belongs to which game |
 | `paintGame.ts` | Paint in the sky |
@@ -570,9 +573,11 @@ Cars that chase or flee. They know nothing about coins or messages.
 | File | What for |
 |---|---|
 | `escape.ts` | Which street the thief takes, in the city and on free roads |
+| `helicopter.ts` | The helicopter of the police: how it flies, its searchlight, and whether the crew sees the player |
 | `materials.ts` | Stripes, light bars and bags |
 | `police.ts` | When police cars join a chase, when they are shaken off, when they have you, and how they stop you and drive home |
 | `policeCar.ts` | One officer: sees late, and has a new idea every few seconds |
+| `roadBlock.ts` | What waits on the road ahead: police cars across it with a gap, or spikes; and where that is |
 | `roadCar.ts` | A car with real physics and a driver of its own: how he steers, brakes, passes others and backs out |
 | `thief.ts` | The thief: the car, and how fast it flees |
 

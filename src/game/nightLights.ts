@@ -25,6 +25,7 @@ import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
 import type { PoliceSystem } from './policeSystem';
+import { LIGHT } from './pursuit/helicopter';
 import type { Rides } from './rides';
 import type { ThiefSystem } from './thiefSystem';
 import type { Together } from './together/together';
@@ -295,6 +296,9 @@ export class NightLights {
       car(c.spec, c, c.y);
       flashing(c);
     }
+    // A searchlight is so bright that one sees it by day as well, but then only the beam.
+    for (const h of byDay ? [] : [police.police.helicopter, ...this.others.together.flyers])
+      if (h.visible) lamps.push({ ...h.light, y: h.light.y + 9, above: 9, color: [22, 23, 26], reach: LIGHT * 1.5 });
     const { lit } = this.others.together,
       squad = Math.max(1, lit.filter((c) => c.beacon).length);
     for (const c of lit) {

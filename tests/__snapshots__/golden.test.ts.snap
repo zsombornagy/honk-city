@@ -1935,6 +1935,8 @@ exports[`goals > are the same and pay the same 1`] = `
   "speed300 ☄️ Drive 300 km/h 250 300",
   "golds7 🏆 Win gold in all 8 races 200 8",
   "star40 🌠 Find all 40 stars 250 40",
+  "level3 🚧 Police chase: 3 stars 40 3",
+  "level5 🚁 Police chase: 5 stars 120 5",
   "hunt15 🦊 Win a police chase of 15 minutes 150 15",
   "carsAll 🏰 Own every car in the garage 300 25",
 ]
@@ -1974,8 +1976,10 @@ exports[`goals > are the same and pay the same 2`] = `
     "hunt5",
     "miss1",
     "missRow5",
+    "level3",
+    "level5",
   ],
-  890,
+  1050,
   "balloons10",
 ]
 `;

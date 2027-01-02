@@ -8,7 +8,7 @@ import type { GameContext } from '../context';
 import type { JobDirector } from '../jobDirector';
 import type { PlayerCar } from '../playerCar';
 import type { BotAt, BotSeat } from './botCars';
-import { type BotScene, type GameView, type MatchWorld, VIEWS } from './games';
+import { type BotScene, type GameView, type MatchWorld, type Progress, STANDS, VIEWS } from './games';
 
 export type { MatchWorld, Question } from './games';
 
@@ -67,6 +67,13 @@ export class MatchPlay {
     const { state, view } = this;
     return !state || !view || !this.going || view.paintCounts(state, id);
   }
+  /** This player is the robber, and that one is the police: who may have a road block put in the way. */
+  hunts(id: number): boolean {
+    const { state } = this;
+    return (
+      state?.game === 'cops' && state.phase === 'run' && state.robber === this.world.me && state.players.includes(id)
+    );
+  }
   /** Cars of the computer, for everybody in the room: also for those who only look on. */
   get bots(): BotSeat[] {
     const { state, view } = this;
@@ -92,8 +99,8 @@ export class MatchPlay {
     const { state, view } = this;
     return state && view && this.going && state.players.includes(id) ? view.badge(state, id) : '';
   }
-  get progress(): { gates: number; ahead: number } {
-    return this.view?.progress ?? { gates: 0, ahead: 0 };
+  get progress(): Progress {
+    return this.view?.progress ?? STANDS;
   }
 
   receive(state: MatchState) {
@@ -156,7 +163,7 @@ export class MatchPlay {
     const wanted = this.playing && state.phase === 'run' ? view.helpers(state) : undefined;
     if (!!wanted === this.helped) return;
     this.helped = !!wanted;
-    this.world.help(wanted?.cars ?? 0, wanted?.headStart ?? 0);
+    this.world.help(wanted);
   }
   private gather(state: MatchState, view: GameView) {
     this.undress(view.plain(state));
@@ -180,7 +187,7 @@ export class MatchPlay {
   clear() {
     const before = this.state;
     if (this.asked) this.world.ask();
-    if (this.helped) this.world.help(0, 0);
+    if (this.helped) this.world.help();
     this.asked = 0;
     this.helped = false;
     // The next room counts its games from the beginning again.

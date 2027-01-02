@@ -19,6 +19,7 @@ const contender = ({ id, x, y = 0, paused = false }: Who): Contender => ({
   ahead: 0,
   damage: 0,
   grabbed: 0,
+  stopped: false,
   hits: 0,
 });
 /** Everybody far from each other at first. */

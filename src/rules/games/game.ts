@@ -22,6 +22,8 @@ export interface Contender {
   ahead: number;
   /** Police cars of the computer at the bumper. */
   grabbed: number;
+  /** The police of the computer have stopped this one. */
+  stopped: boolean;
   /** How often this player has hit others with paint. */
   hits: number;
   /** 0 is as good as new, and 1 broken down. */

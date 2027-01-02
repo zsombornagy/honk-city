@@ -84,6 +84,7 @@ cannot reach, add it there first and see it fail.
 | `ringStay.test.ts` | A ring fills up for who stops in it, forgives a small mistake, and not somebody who drives through |
 | `splats.test.ts` | Blots of paint stick where a blob touches, never in the air beside it or on a shadow, and can be washed off |
 | `piers.test.ts` | What a bridge stands on stops who drives below it, is not felt on the deck, and stands in no road |
+| `gang.test.ts` | The getaway gang: paid the same, over when all are stopped, no time to win in a menu |
 | `tag.test.ts` | Tag goes on with a touch and not back at once; hide and seek gives time to hide, and whoever is found seeks as well; both are fair when somebody leaves or has a break |
 | `tuningShop.test.ts` | Parts are paid once, belong to one car, and come back from a save and from a message as they were; the bars show a good and a bad side |
 | `tunedCars.test.ts` | Every mix of parts gets away from grass, sand, snow and water, limousines drive up all ramps, and whoever sits in one sees as much as before |
@@ -96,7 +97,7 @@ cannot reach, add it there first and see it fail.
 | `trail.test.ts` | Arrows on the road: in the right lane, turning back, on every road of the island, and that they lie still however somebody drives; they do not change their mind all the time |
 | `leash.test.ts` | The camera behind the car: quick but without a jump, patient between two houses, never inside of the car |
 | `loose.test.ts` | Things that fly away, and trees that fall over and stay lying: they stop nobody who drives, disappear, do not land on the car, and come back when the player is far away |
-| `hunt.test.ts` | The chase from the menu: that none begins by itself, when it is won and lost, police that come back, stop the car and then drive away, a third car, that three of them surround a slow car, that hiding does not help, and what it pays |
+| `hunt.test.ts` | The chase from the menu: that none begins by itself, when it is won and lost, police that come back, stop the car and then drive away, a third car, that three of them surround a slow car, that hiding does not help, and what it pays. The five levels: what each one brings, a way past every road block, who gets flat tyres, and what the helicopter sees |
 | `carDetails.test.ts` | What a drawing hides by mistake: number plates that something covers, paint in front of an air intake, chrome inside of the body, and what the driver of each car can see: a windscreen that is more than a slit, thin pillars, a mirror above the road |
 | `bridges.test.ts` | Nothing that a bridge stands on is on a road below, and no bridge hangs in the air because of that |
 | `mapPins.test.ts` | Pins on the small map: beside each other, the goal in its true place, the police beside the arrow of the player, no jumps |

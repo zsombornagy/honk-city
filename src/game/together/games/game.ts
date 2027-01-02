@@ -13,6 +13,13 @@ export interface Question {
   text: string;
   answer(plays: boolean): void;
 }
+/** Police of the computer for one player: how many, and when they come. `stops`: they decide by themselves when they have somebody. `since`: so long it has been going on already. */
+export interface Helpers {
+  cars: number;
+  headStart: number;
+  stops?: boolean;
+  since?: number;
+}
 /** What the games need from everything around them. */
 export interface MatchWorld {
   readonly me: number;
@@ -29,7 +36,9 @@ export interface MatchWorld {
   /** The horn of this car, also when nobody presses it. */
   honk(): void;
   /** Police cars of the computer come after this player, or drive home. */
-  help(cars: number, headStart: number): void;
+  help(wanted?: Helpers): void;
+  /** How it stands between this player and the police of the computer. */
+  readonly chase: { caught: number; level: number; arrest?: unknown };
 }
 /** Whom the cars of the computer see. */
 export interface BotScene {
@@ -38,6 +47,9 @@ export interface BotScene {
   people: readonly (Point & { id: number; vx: number; vz: number; speed: number; damage: number })[];
   bots: readonly BotAt[];
 }
+/** What the referee has to know from the computer of a player. */
+export type Progress = Pick<CarState, 'gates' | 'ahead' | 'stopped'>;
+export const STANDS: Progress = { gates: 0, ahead: 0, stopped: false };
 /** Where a player sits: everything that a game can reach from there. */
 export interface Seat {
   game: GameContext;
@@ -103,8 +115,8 @@ export abstract class GameView {
   curtain(_state: MatchState): string {
     return '';
   }
-  /** Police cars of the computer that this player needs now, and the seconds that they wait. */
-  helpers(_state: MatchState): { cars: number; headStart: number } | undefined {
+  /** Police cars of the computer that this player needs now. */
+  helpers(_state: MatchState): Helpers | undefined {
     return undefined;
   }
   /** Cars that the computer drives in this game. */
@@ -120,8 +132,8 @@ export abstract class GameView {
     return false;
   }
   /** How far this player is, for the referee. */
-  get progress(): { gates: number; ahead: number } {
-    return { gates: 0, ahead: 0 };
+  get progress(): Progress {
+    return STANDS;
   }
   /** The result is shown: nothing of the game itself is needed any more. */
   rest() {}

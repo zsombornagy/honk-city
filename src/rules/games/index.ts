@@ -2,6 +2,7 @@ import { BALL } from './ball';
 import { COPS } from './cops';
 import { DERBY } from './derby';
 import type { GameDefinition, GameKind } from './game';
+import { GANG } from './gang';
 import { HIDE } from './hide';
 import { PAINT } from './paint';
 import { RACE } from './race';
@@ -16,6 +17,7 @@ export const GAMES: Record<GameKind, GameDefinition> = {
   hide: HIDE,
   tag: TAG,
   cops: COPS,
+  gang: GANG,
   race: RACE,
   paint: PAINT,
 };

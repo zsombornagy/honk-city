@@ -4,7 +4,7 @@ import { placeOf, placeText } from '../../../rules/games/places';
 import { FINISHED, racers, standings } from '../../../rules/games/race';
 import { COURSES, type Job, jobById } from '../../../rules/jobs';
 import { onTheCourse } from '../startPlaces';
-import { GameView } from './game';
+import { GameView, STANDS } from './game';
 import { ranking } from './ranking';
 
 /** All at the same time through the gates of a course. It is the same job as alone, and the place counts as well. */
@@ -32,10 +32,10 @@ export class RaceGame extends GameView {
   }
   override get progress() {
     const { job } = this;
-    if (!job) return { gates: 0, ahead: 0 };
+    if (!job) return STANDS;
     return job.done
-      ? { gates: FINISHED, ahead: 0 }
-      : { gates: job.index, ahead: Math.min(1e5, Math.round(this.seat.jobs.distance())) };
+      ? { ...STANDS, gates: FINISHED }
+      : { ...STANDS, gates: job.index, ahead: Math.min(1e5, Math.round(this.seat.jobs.distance())) };
   }
   show(state: MatchState) {
     const { job, me } = this,

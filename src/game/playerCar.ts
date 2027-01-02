@@ -63,6 +63,8 @@ interface Hit {
 /** Metres a second: 30 km/h. Faster than that no car is mended. */
 const MEND_BELOW = 30 / 3.6;
 
+/** Tyres without air: for so many seconds, with so much of their grip, and how much they hold the car back. Nobody has to stop and change a wheel. */
+const FLAT = { seconds: 7, holds: 0.55, drags: 0.2 };
 /** Seconds from one jump to the next: who jumps too early has to wait. */
 const JUMP_PAUSE = 1.5;
 const FUNNY = new Set<string>(['duck', 'hotdog', 'monster', 'hotrod', 'rocket', 'limo']);
@@ -163,6 +165,8 @@ export class PlayerCar {
   tough = false;
   /** The derby runs: hits count as the rules say, nobody leaves the field, and nobody is mended. */
   fights = false;
+  /** Seconds until the tyres are as good as new again. */
+  private flat = 0;
   /** Seconds after a hit in the derby in which no other one counts. */
   private spared = 0;
   private jumpPause = 0;
@@ -293,6 +297,15 @@ export class PlayerCar {
     c.vz *= left;
   }
 
+  /** Over spikes. For some seconds the car slides and is slow, and then the tyres have pumped themselves up again. */
+  puncture(): boolean {
+    if (this.ride || this.flat > 0 || this.tough) return false;
+    this.flat = FLAT.seconds;
+    this.game.sound.hiss();
+    this.game.input.rumble(0.5, 0.5, 0.4);
+    return true;
+  }
+
   // ---- Driving ----------------------------------------------------------------------------------
 
   drive(controls: CarInput, dt: number) {
@@ -310,6 +323,11 @@ export class PlayerCar {
         controls.handbrake = true;
       }
     }
+    if (this.flat > 0) {
+      this.flat -= dt;
+      this.holdBack(FLAT.drags, dt);
+    }
+    this.physics.hold = this.flat > 0 ? FLAT.holds : 1;
     this.shift.up ||= controls.shiftUp;
     this.shift.down ||= controls.shiftDown;
     this.stepTime += dt;
@@ -674,7 +692,7 @@ export class PlayerCar {
   }
   /** Without waiting: the garage does it. */
   repairAtOnce() {
-    this.gearWear = 0;
+    this.gearWear = this.flat = 0;
     if (!this.damage) return;
     this.mesh.repair();
     this.damage = this.repairTime = 0;

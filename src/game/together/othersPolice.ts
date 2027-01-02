@@ -2,8 +2,10 @@ import { type PoliceState, type PushMessage, short } from '../../link/messages';
 import { Track } from '../../link/track';
 import type { GameContext } from '../context';
 import type { PlayerCar } from '../playerCar';
+import { Helicopter } from '../pursuit/helicopter';
 import type { Police } from '../pursuit/police';
 import { PoliceCar } from '../pursuit/policeCar';
+import { Spikes } from '../pursuit/roadBlock';
 
 /** Seconds without news after which police cars are gone: whoever they chase has opened a menu, or got away. */
 const GONE = 1;
@@ -11,13 +13,15 @@ const GONE = 1;
 const PAUSE = 0.4;
 
 /** The own police, for the others. */
-export function policeNews({ active, arrest, cars }: Police, now: number): PoliceState {
+export function policeNews({ active, arrest, cars, block, helicopter }: Police, now: number): PoliceState {
   return {
     kind: 'police',
     t: now,
     howls: active && !arrest,
     // The last number is the turn. Police steer so nervously that a guess with it would be worse than without.
     cars: cars.map((c) => (c.visible ? [c.x, c.y, c.z, c.yaw, c.speed, 0].map((v) => short(v, 3)) : [])),
+    spikes: block.spikes.at.map((v) => short(v, 3)),
+    flyer: helicopter.news.map((v) => short(v, 3)),
   };
 }
 
@@ -25,6 +29,9 @@ interface Squad {
   cars: { car: PoliceCar; track: Track; pause: number }[];
   state: PoliceState;
   came: number;
+  /** Made when somebody is wanted that much. */
+  spikes?: Spikes;
+  helicopter?: Helicopter;
 }
 
 /**
@@ -63,7 +70,10 @@ export class OthersPolice {
     });
   }
   forget(from: number) {
-    for (const { car } of this.squads.get(from)?.cars ?? []) car.dispose();
+    const squad = this.squads.get(from);
+    for (const { car } of squad?.cars ?? []) car.dispose();
+    squad?.spikes?.mesh.removeFromParent();
+    squad?.helicopter?.group.removeFromParent();
     this.squads.delete(from);
   }
 
@@ -82,9 +92,16 @@ export class OthersPolice {
     );
   }
 
+  /** Every helicopter that is in the air for somebody else. */
+  get flyers(): Helicopter[] {
+    return [...this.squads.values()].flatMap(({ helicopter }) => (helicopter?.visible ? [helicopter] : []));
+  }
+
   update(dt: number, now: number) {
     const { time } = this.game;
-    for (const { cars, state, came } of this.squads.values())
+    for (const squad of this.squads.values()) {
+      const { cars, state, came } = squad;
+      this.showMore(squad, now - came < GONE, dt);
       cars.forEach(({ car, track }, i) => {
         const there = now - came < GONE && !!state.cars[i]?.length && track.known;
         if (car.visible !== there) car.visible = there;
@@ -95,12 +112,32 @@ export class OthersPolice {
         car.mesh.update({ speed: car.speed, steer: 0, braking: false }, dt, time);
         car.flash(time + i);
       });
+    }
+  }
+  /** What is there besides cars. */
+  private showMore(squad: Squad, there: boolean, dt: number) {
+    const { spikes, flyer } = squad.state,
+      { stage, ground, time } = this.game;
+    if (spikes.length && !squad.spikes) {
+      squad.spikes = new Spikes();
+      stage.scene.add(squad.spikes.mesh);
+    }
+    squad.spikes?.lay(there ? spikes : []);
+    if (flyer.length && !squad.helicopter) {
+      squad.helicopter = new Helicopter();
+      stage.scene.add(squad.helicopter.group);
+    }
+    if (there && flyer.length) squad.helicopter!.follow(flyer, ground.height(flyer[4], flyer[5]), dt, time);
+    else squad.helicopter?.leave();
   }
   /** After the own car has moved. Returns what the owners of these cars have to hear. */
   bump(dt: number): PushMessage[] {
     const pushes: PushMessage[] = [];
     if (this.player.ride) return pushes;
-    for (const [from, { cars }] of this.squads)
+    for (const [from, { cars, spikes }] of this.squads) {
+      // Spikes do not ask for whom they were laid.
+      if (spikes?.crossed(this.player.chaseBody) && this.player.puncture())
+        this.game.hud.toast('💨 Flat tyres!', '', true, 2);
       cars.forEach((c, i) => {
         c.pause -= dt;
         if (!c.car.visible) return;
@@ -119,6 +156,7 @@ export class OthersPolice {
           harm: 0,
         });
       });
+    }
     return pushes;
   }
 }

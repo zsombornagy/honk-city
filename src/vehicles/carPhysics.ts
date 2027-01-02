@@ -93,6 +93,8 @@ const FAST = 40,
  * falls away faster than gravity would pull.
  */
 export class CarPhysics {
+  /** How much of their grip the tyres have left: 1 is all of it. Flat ones have less. */
+  hold = 1;
   x = 0;
   y = 0;
   z = 0;
@@ -184,6 +186,7 @@ export class CarPhysics {
         // A wing presses the car onto the road, the more the faster it is.
         grip =
           spec.grip *
+          this.hold *
           under.grip *
           (tune ? (soft ? tune.softGrip : 1) * (1 + tune.downforce * Math.min(2, (forward / FAST) ** 2)) : 1);
       if (hills) {

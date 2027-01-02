@@ -18,6 +18,7 @@ const contender = (id: number, damage: number): Contender => ({
     gates: 0,
     ahead: 0,
     grabbed: 0,
+    stopped: false,
     hits: 0,
     damage,
   },

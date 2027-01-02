@@ -339,6 +339,20 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.stars.length, IN_HONK_CITY.stars],
   },
   {
+    id: 'level3',
+    icon: '🚧',
+    title: 'Police chase: 3 stars',
+    reward: 40,
+    progress: (s) => [s.stats.topLevel, 3],
+  },
+  {
+    id: 'level5',
+    icon: '🚁',
+    title: 'Police chase: 5 stars',
+    reward: 120,
+    progress: (s) => [s.stats.topLevel, 5],
+  },
+  {
     id: 'hunt15',
     icon: '🦊',
     title: 'Win a police chase of 15 minutes',

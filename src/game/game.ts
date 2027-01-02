@@ -58,11 +58,12 @@ import { GameLoop } from './loop';
 import { Moving } from './moving';
 import { Navigator } from './navigator';
 import { NearMissSystem } from './nearMissSystem';
-import { NightLights } from './nightLights';
+import { NightLights, underground } from './nightLights';
 import { type Paintable, PaintGun } from './paintGun';
 import { PlayerCar } from './playerCar';
 import { PoliceSystem } from './policeSystem';
 import { Portraits } from './portraits';
+import { beamSample } from './pursuit/helicopter';
 import { Rides } from './rides';
 import { makeScreenHost } from './screenHost';
 import { StadiumBall } from './stadiumBall';
@@ -187,7 +188,7 @@ export class Game implements GameContext {
     this.jobs = new JobDirector(this, this.player);
     // Everybody on the roads who drives calmly
     const traffic = () => [...this.traffic.cars, ...this.countryTraffic.cars.filter((d) => d.mesh.root.visible)];
-    this.police = new PoliceSystem(this, this.player, traffic);
+    this.police = new PoliceSystem(this, this.player, traffic, ({ x, y, z, yaw }) => underground(x, y, z, yaw));
     this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
     this.nearMisses = new NearMissSystem(this, this.player, traffic);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
@@ -287,7 +288,7 @@ export class Game implements GameContext {
     this.advance(1 / 60);
     timings.done('First moment of the game');
     const samples = wreckSamples();
-    samples.add(...extraSamples());
+    samples.add(...extraSamples(), beamSample());
     const island = this.city.island.samples();
     this.stage.scene.add(samples, island);
     const ready = this.stage.prepare();
@@ -722,8 +723,8 @@ export class Game implements GameContext {
     if (this.police.police.active) return 'not in a police chase';
     return this.moving.dark ? 'in a moment' : undefined;
   }
-  /** A chase against the clock. It ends by itself, or in the menu. */
-  startHunt(minutes: number) {
+  /** A chase against the clock, or without an end. */
+  startHunt(minutes?: number) {
     if (this.garageClosed) return;
     this.trial.stop();
     this.play();
@@ -874,7 +875,7 @@ export class Game implements GameContext {
     police.update(dt);
     jobs.closed = !!(police.police.active || ride || match);
     this.thief.update(dt);
-    police.soundSiren(dt, job, together.siren);
+    police.soundSiren(dt, job, together.siren, together.flyers);
     player.updateDamage(dt);
     this.knockThingsOver(dt);
     this.bowling.update(dt);

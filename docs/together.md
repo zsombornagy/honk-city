@@ -38,7 +38,7 @@ Whoever plays alone notices nothing of all this: no code of it runs, and nothing
 | **Leader** | The computer that drives the traffic for all. It changes: the lowest number that has no break |
 | **Break** | The world of a computer stands still: its window is hidden, it has no pictures, somebody sets up a wheel, or has a menu open in the plane or the train. A menu in the car is **no** break |
 | **Wire** | The connection of two computers |
-| **Match** | One game: cops and robbers, a race, paint, ball, demolition derby, tag, or hide and seek |
+| **Match** | One game: cops and robbers, a race, paint, ball, demolition derby, tag, hide and seek, or the getaway gang |
 | **Bot** | A car in the stadium that the computer drives, because there are not four people |
 
 Referee and leader are different things on purpose. The referee is about *who is here* and has to stay the same. The leader is about *who
@@ -165,7 +165,7 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `car` | Everybody → all | Fast | Every frame, but no more than 90 times a second; 4 times a second in a break | Where a car is, and everything one can see of it |
 | `world` | Leader → all | Fast | 10 times a second | Traffic, the train, the clock |
 | `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day, with a number |
-| `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, and whether they howl |
+| `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, whether they howl, spikes on the road, and the helicopter with its light |
 | `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
 | `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
 | `ball` | Leader → all | May get lost | 30 times a second while it moves | Place and speed of the ball in the stadium, and all goals since the room is open |
@@ -186,7 +186,7 @@ break or slow down the game of somebody else.
 | Speed | 500 m/s |
 | Texts | 40 letters. They are only looked up in lists, never shown |
 | Cars of the traffic | 60 in the city, 60 on the island; the leader sends 16 and up to 36 |
-| Police cars of one player | 4; three chase at most |
+| Police cars of one player | 8; four chase at most, and two stand in the way |
 | Rows (a car of the traffic, the police, the train) | Every number has its own limit. A row that is too short makes the whole message worthless; an empty one is a car that is not there |
 | Players | Three others, however many a referee announces |
 | Course of a race | One that exists, or the whole match is not believed |
@@ -345,8 +345,9 @@ A place on the map does not count as found because of that: one has to drive the
 |---|---|
 | Time to get away | 180 s from one police car, 120 s from two, 90 s from three or more, or 1, 2, 3 or 5 minutes |
 | Head start | 34 m, and 3, 10 or 20 s |
-| Police of the computer | None, or up to three |
+| Police of the computer | None, up to three, or as many as the [stars](rules.md#police-and-thief) say, with road blocks, spikes and helicopter. Then the robber has to hold out for 4 minutes |
 | Caught | No more than 2.2 m of air between it and a police car for 5 s; 3.5 s with two, 2.9 s with three; 2 s when the robber stands. Gentle police need 1.7 times as long, strict ones 0.6 times |
+| Road blocks | A player who is the police honks: one stands in front of the robber, at most every 20 s (`MatchPlay.hunts`). The computer of the robber puts it there, because it knows best where the robber will be |
 | Shaken off | The grip is gone after 3 s |
 | Into the water | Caught, or it would be the best way out |
 | Menu of the robber | The clock goes on, and the car rolls to a stop: no hiding place |
@@ -547,6 +548,16 @@ Everybody against everybody in the stadium (`src/rules/games/derby.ts`, `derbyGa
    Somebody who leaves the room after being out keeps the place.
 5. The ball is away as long as a derby runs (`MatchPlay.arena`).
 6. The drivers of the computer (`derbyDriver.ts`) go for the nearest, and at most two for the same one. Whoever is nearly broken hides, but only while two others are fit: once four of them sat in four corners and waited for the end. And now and then each takes a new run-up from the middle, by the clock. How long a derby lasts was not guessed but measured: `tests/derbyFight.test.ts` lets them fight without pictures.
+
+## Getaway gang
+
+Everybody flees, each from police of their own (`src/rules/games/gang.ts`, `gangGame.ts`).
+
+1. The police of each player are driven by the computer of that player, as in every chase. With `stops` they also decide by themselves when they have somebody.
+2. Whoever is stopped says so (`stopped` in `car`) and cannot drive. A friend who is close for a second and a half frees them (`RESCUE`). That, too, is seen by the computer of the one who is stopped, so there is never a question who is right.
+3. The referee only looks whether anybody is still on the way. When nobody is, or the time is up, it is over, and all get the same coins, because the last one has driven for the others as well.
+4. Who opens a menu while all others are stopped wins no time: the clock stands.
+5. The stars count from the start of the game and not from the last rescue, or being caught would be a way to get rid of the helicopter.
 
 ## Tag, and hide and seek
 

@@ -54,6 +54,9 @@ export interface Stats {
   trainStops: number;
   trainRounds: number;
   longestHunt: number;
+  /** Seconds of the longest chase without an end, and the most stars that the police have given. */
+  longestRun: number;
+  topLevel: number;
   /** Cars that were passed very closely and very fast, and the longest row of them. */
   nearMisses: number;
   missRow: number;
@@ -166,6 +169,8 @@ export const newSave = (): Save => ({
     trainStops: 0,
     trainRounds: 0,
     longestHunt: 0,
+    longestRun: 0,
+    topLevel: 0,
     nearMisses: 0,
     missRow: 0,
   },

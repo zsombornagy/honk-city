@@ -67,6 +67,7 @@ const car = (more: Partial<CarState> = {}): CarState => ({
   gates: 0,
   ahead: 0,
   grabbed: 0,
+  stopped: false,
   ...more,
 });
 
@@ -109,7 +110,8 @@ describe('messages from other computers', () => {
       { ...match, list: [2, 3].map((who) => [who, 9]) },
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3], harm: 0 },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW], country: [[]], train: [1, 2, 1] },
-      { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []] },
+      { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []], spikes: [], flyer: [1, 2, 3, 4, 5, 6] },
+      { kind: 'police', t: 1, howls: true, cars: [], spikes: [1, 2, 3, 4], flyer: [] },
     ])
       expect(readMessage(JSON.parse(JSON.stringify(m)))).toEqual(m);
   });
@@ -137,7 +139,8 @@ describe('messages from other computers', () => {
       { kind: 'push', to: 0, what: 'house', number: 3, slide: [1], harm: 0 },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW.map(String)], country: [], train: [] },
       { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill(CAR_ROW), country: [], train: [] },
-      { kind: 'police', t: 1, howls: true, cars: Array(5).fill([1, 2, 3, 4, 5, 0]) },
+      { kind: 'police', t: 1, howls: true, cars: Array(9).fill([1, 2, 3, 4, 5, 0]), spikes: [], flyer: [] },
+      { kind: 'police', t: 1, howls: true, cars: [], spikes: [1, 2], flyer: [] },
       // Nobody is there twice, nobody finishes before the start, and no more people have begun than a room has places.
       { ...match, players: [0, 1, 1] },
       { ...match, cars: [[0, 'bean']] },

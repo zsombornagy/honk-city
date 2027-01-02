@@ -1,13 +1,15 @@
 import { clamp } from '../core/math';
 import { clockText } from '../core/text';
-import { comfort, huntReward, winHunt } from '../rules/hunt';
+import { comfort, huntReward, LEVELS, runReward, starsOf, winHunt } from '../rules/hunt';
 import type { JobDefinition } from '../rules/jobs';
 import type { Driver } from '../world/driver';
 import type { MovingBody } from '../world/motion';
 import type { GameContext } from './context';
 import { warn } from './danger';
 import type { PlayerCar } from './playerCar';
+import type { Helicopter } from './pursuit/helicopter';
 import { type Hunt, Police } from './pursuit/police';
+import type { Around } from './pursuit/roadCar';
 
 /** The siren next to the car. */
 const SIREN = 0.13;
@@ -27,6 +29,8 @@ export class PoliceSystem {
     private readonly player: PlayerCar,
     /** Calm people on the roads, whom the police drive around. */
     private readonly traffic: () => readonly Driver[],
+    /** A roof over the car, where the helicopter sees nothing. */
+    private readonly roofed: Around['roofed'],
   ) {
     game.stage.scene.add(this.police.group);
   }
@@ -38,7 +42,8 @@ export class PoliceSystem {
     // It is gone when the police say how it ended.
     const { hunt, helpers } = police,
       { obstacles, ground, loose } = this.game,
-      event = police.update(dt, time, body, { obstacles, ground, loose, traffic: this.traffic() });
+      event = police.update(dt, time, body, { obstacles, ground, loose, traffic: this.traffic(), roofed: this.roofed });
+    this.tell();
     // In a game with others the referee has the word.
     switch (helpers ? undefined : event) {
       case 'caught':
@@ -60,17 +65,51 @@ export class PoliceSystem {
         this.win(hunt!);
     }
     if (police.hunt && !police.helpers) this.showHunt(police.hunt);
+
     // One feels it when they have a hold of the car, and the end is no wall.
     if (police.arrest) player.holdBack(STOPPED, dt);
     else player.holdBack(HELD * police.caught + SURROUNDED * Math.max(0, police.holding - 1), dt);
     for (const car of police.cars) if (car.visible) player.hitChaser(car.touch(body), 0.35, false);
+  }
+  /** What happens on the way: another star, something on the road ahead, flat tyres. */
+  private tell() {
+    const { police, player } = this,
+      { hud, sound, save } = this.game;
+    for (const news of police.news.splice(0))
+      switch (news) {
+        case 'level':
+          sound.horn('beep', 0.4);
+          hud.toast(`🚨 ${starsOf(police.level)}`, LEVELS[police.level - 1].says, true, 3);
+          break;
+        case 'cars':
+          hud.toast('🚧 Road block ahead!', 'There is a gap on one side.', false, 3);
+          break;
+        case 'spikes':
+          hud.toast('📌 Spikes ahead!', 'They lie in your lane. Take the other one.', false, 3);
+          break;
+        case 'flat':
+          if (player.puncture()) hud.toast('💨 Flat tyres!', 'They pump themselves up again in a moment.', true, 3);
+      }
+    // In a game with others the stars belong to the game.
+    if (police.hunt && !police.helpers) save.stats.topLevel = Math.max(save.stats.topLevel, police.level);
+  }
+  /** Louder when it is near, also one that is after somebody else. */
+  private hearRotor(dt: number, others: readonly Helicopter[]) {
+    const { x, y, z } = this.player.physics,
+      far = Math.min(
+        ...[this.police.helicopter, ...others].map((h) =>
+          h.visible ? Math.hypot(h.x - x, h.y - y, h.z - z) : Infinity,
+        ),
+      );
+    this.game.sound.level('rotor', 0.3 * clamp(1 - far / 170, 0, 1) ** 1.5, dt);
   }
   /** Those that chase this player do not drive through the others. */
   giveWay(others: readonly MovingBody[]) {
     for (const car of this.police.cars) if (car.visible) car.giveWay(others);
   }
   /** `others` is how far away the next siren is that howls for somebody else. Loud when they come. After some seconds everybody has heard it, and it goes to the back of the music. */
-  soundSiren(dt: number, job?: JobDefinition, others = Infinity) {
+  soundSiren(dt: number, job?: JobDefinition, others = Infinity, flyers: readonly Helicopter[] = []) {
+    this.hearRotor(dt, flyers);
     const { police } = this,
       howls = police.active && !police.arrest && police.nearest < 900;
     this.heard = howls ? this.heard + dt : 0;
@@ -91,31 +130,44 @@ export class PoliceSystem {
     this.police.stop();
   }
 
-  startHunt(minutes: number) {
+  /** Without `minutes` it goes on until they have the player. */
+  startHunt(minutes?: number) {
     const { hud, sound } = this.game;
     // Nobody starts with a wreck.
     this.player.repairAtOnce();
-    this.police.startHunt(minutes * 60);
+    this.police.startHunt(minutes ? minutes * 60 : Number.POSITIVE_INFINITY);
     sound.fanfare();
-    hud.toast(`🚨 Get away for ${clockText(minutes * 60)}!`, 'Go! They are on their way.', true, 4);
+    hud.toast(
+      minutes ? `🚨 Get away for ${clockText(minutes * 60)}!` : '🚨 Get away for as long as you can!',
+      'Go! They are on their way.',
+      true,
+      4,
+    );
+  }
+  /** Players who are the police have asked for a road block. */
+  callBlock() {
+    if (this.police.callBlock(this.player.chaseBody)) this.police.news.push('cars');
   }
   giveUp() {
     this.police.stop();
     this.game.hud.toast('🏳️ The chase is over', 'The police wave goodbye.');
   }
   /** In the place where a job tells how it goes: the time, and how nearly they have the player. */
-  private showHunt({ left, total }: Hunt) {
-    const { caught, found, nearest } = this.police;
+  private showHunt({ left, total, since }: Hunt) {
+    const { caught, found, nearest, level } = this.police,
+      endless = total === Infinity;
     this.game.hud.showJob(
-      `🚨 Get away! ${clockText(Math.ceil(left))}`,
+      `🚨 ${starsOf(level)} ${clockText(endless ? since : Math.ceil(left))}`,
       caught > 0.15
         ? 'They have you! Drive!'
         : found > 0.4
           ? 'Drive on! They know where you are.'
           : nearest > 500
             ? 'Nobody to be seen …'
-            : `+${huntReward(total / 60)} coins if they do not stop you`,
-      { time: left / total },
+            : endless
+              ? `+${runReward(since)} coins so far`
+              : `+${huntReward(total / 60)} coins if they do not stop you`,
+      endless ? undefined : { time: left / total },
     );
     warn(
       this.game,
@@ -133,16 +185,20 @@ export class PoliceSystem {
     hud.toast(`🏆 You won! +${coins} coins`, `${clockText(total)} and they never got you.`, true, 6);
     this.game.store();
   }
-  private lose({ left, total }: Hunt, title = '👮 Got you!') {
+  private lose({ total, since }: Hunt, title = '👮 Got you!') {
     const { save, sound, hud } = this.game,
-      coins = comfort(total - left);
+      { stats } = save,
+      endless = total === Infinity,
+      coins = endless ? runReward(since) : comfort(since),
+      record = endless && since > stats.longestRun && stats.longestRun > 0;
     save.money += coins;
-    save.stats.caught++;
+    stats.caught++;
+    if (endless) stats.longestRun = Math.max(stats.longestRun, Math.floor(since));
     // It would go on saying "Drive!" beside the news that it is over.
     hud.hideJob();
     hud.toast(
       title,
-      `You kept going for ${clockText(total - left)}.${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
+      `You kept going for ${clockText(since)}.${record ? ' That is your record!' : ''}${coins ? ` +${coins} coins.` : ''} Try again in the menu!`,
       true,
       6,
     );

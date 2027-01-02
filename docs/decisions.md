@@ -564,3 +564,12 @@ In the stadium nothing breaks, because of the ball. Only as long as a derby runs
 **Measured, not guessed.** The first drivers of the computer chased each other in a circle for four minutes. A test lets them fight without pictures in seconds, and so the strength of a hit was chosen: a round lasts about a minute or a little more.
 **Who is out does not watch the end,** but is brought to the gate and drives on. Waiting is no game.
 **Instead of** several lives. That makes a round longer, but nobody is afraid for the car any more.
+
+## 65. The police want somebody more with time, and with nothing else
+
+A chase has five levels, shown as stars, and they come by the clock: more cars, road blocks, spikes, a helicopter.
+**Why.** Players wanted police that get serious. Stars for near misses, broken lamps or rammed cars would have punished whoever drives badly, and those are the ones who need the gentle beginning most.
+The first minute is as it always was.
+**Everything can be escaped.** A road block has a gap, spikes lie in one lane only, flat tyres mend themselves, and the helicopter sees nothing under a roof. A thing that simply ends a chase would be no fun, and neither would one that nobody notices.
+**Instead of** losing a star by hiding or with new paint. Hiding already ends a chase, because it was the best plan once ([48](#48-the-police-come-only-when-somebody-asks-for-them)), and there is no garage in one.
+**Costs.** Long chases are harder than before. So they pay more, and whoever had won one of 15 minutes already keeps that.

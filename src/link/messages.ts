@@ -49,6 +49,8 @@ export interface CarState {
   ahead: number;
   /** Police cars of the computer that are at the bumper of this one now. */
   grabbed: number;
+  /** In the getaway gang: the police have this one, and a friend has to come. */
+  stopped: boolean;
 }
 /** Everything that all players share: other cars, the train and the time of day. Only one computer sends it. */
 export interface WorldState {
@@ -77,6 +79,9 @@ export interface PoliceState {
   t: number;
   howls: boolean;
   cars: number[][];
+  /** Spikes on the road: x, y, z, yaw. And the helicopter with its light: x, y, z, yaw, and where the light falls. Empty when there are none. */
+  spikes: number[];
+  flyer: number[];
 }
 /** Somebody has hit a car that another computer drives. That one is told how it slides away. */
 export interface PushMessage {
@@ -106,7 +111,7 @@ export interface MatchState {
   kind: 'match';
   /** A new number for every game. */
   id: number;
-  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby';
+  game: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang';
   /**
    * `ask`: everybody still drives around and says yes or no. `ready`: everybody is at the start and waits. `over`: the result is shown. `ended`:
    * there is no game any more.
@@ -126,7 +131,7 @@ export interface MatchState {
   players: number[];
   /** In tag whoever is "it", and in hide and seek the first one who seeks. */
   robber: number;
-  /** In hide and seek: those who were found, and seek as well now. */
+  /** In hide and seek: those who were found, and seek as well now. In the getaway gang those whom the police have at the moment. */
   found: number[];
   /** How nearly the robber is caught, 0..1. */
   held: number;
@@ -185,7 +190,7 @@ export interface SplatMessage {
 /** Somebody would like to start or to stop a game, or answers whether they play. */
 export interface WishMessage {
   kind: 'wish';
-  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'stop' | 'yes' | 'no';
+  wish: 'cops' | 'race' | 'paint' | 'ball' | 'tag' | 'hide' | 'derby' | 'gang' | 'stop' | 'yes' | 'no';
   course: string;
   /** What was chosen, see `choices` of each game in `rules/games`. */
   rules: readonly number[];
@@ -292,7 +297,7 @@ const once =
 const first = (entry: unknown) => (entry as unknown[])[0];
 /** More cars than the leader ever sends, and more police than ever chase somebody. Each one costs memory here. */
 const MOST_TRAFFIC = 60,
-  MOST_POLICE = 4;
+  MOST_POLICE = 8;
 
 const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { kind: K }>, 'kind'>, Check> } = {
   hello: { version: text },
@@ -332,6 +337,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     gates: count,
     ahead: within(1e5),
     grabbed: count,
+    stopped: yesOrNo,
   },
   sky: { hour: within(24), passes: yesOrNo, choice: count },
   world: {
@@ -343,7 +349,13 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     country: list(COUNTRY, MOST_TRAFFIC),
     train: TRAIN,
   },
-  police: { t: seconds, howls: yesOrNo, cars: list(POLICE, MOST_POLICE) },
+  police: {
+    t: seconds,
+    howls: yesOrNo,
+    cars: list(POLICE, MOST_POLICE),
+    spikes: row(metres, metres, metres, angle),
+    flyer: row(metres, metres, metres, angle, metres, metres),
+  },
   push: { to: count, what: oneOf('city', 'country', 'police', 'bot', 'roof'), number: count, slide: SLIDE, harm: part },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },
   ball: {
@@ -361,7 +373,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
   },
   match: {
     id: count,
-    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby'),
+    game: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang'),
     phase: oneOf('ask', 'ready', 'run', 'over', 'ended'),
     asker: count,
     yes: once(list(count, MOST_PLAYERS)),
@@ -383,7 +395,7 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     list: once(list(full(row(count, since)), MOST_CARS), first),
   },
   wish: {
-    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'stop', 'yes', 'no'),
+    wish: oneOf('cops', 'race', 'paint', 'ball', 'tag', 'hide', 'derby', 'gang', 'stop', 'yes', 'no'),
     course: text,
     rules: RULES,
     without: once(list(count, MOST_PLAYERS)),

@@ -142,8 +142,10 @@ export class TestBench {
   get crossings() {
     return this.game.city.island.crossings!;
   }
-  startHunt(minutes: number) {
+  /** With `since` it has been going on for so many seconds already. */
+  startHunt(minutes?: number, since = 0) {
     this.game.startHunt(minutes);
+    if (since) this.game.police.police.startHunt(minutes ? minutes * 60 : Number.POSITIVE_INFINITY, 0.5, since);
   }
   /** Rooms with other computers. */
   get together() {

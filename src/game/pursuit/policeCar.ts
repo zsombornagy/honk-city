@@ -21,12 +21,13 @@ const IDEAS: (() => { back: number; side: number })[] = [
 ];
 
 /** A place around a slow car. */
-export type Place = 'front' | 'left' | 'right';
+export type Place = 'front' | 'left' | 'right' | 'back';
 /** Metres behind the player and to the left. */
 const AROUND: Record<Place, { back: number; side: number }> = {
   front: { back: -5.4, side: 0.4 },
   left: { back: 0.6, side: 3.1 },
   right: { back: 0.6, side: -3.1 },
+  back: { back: 6.2, side: 0 },
 };
 /** Who is alone stays at a corner, on the side where it is. Alone nobody can close a road. */
 const CORNER = { back: 4, side: 2.6 };
@@ -137,7 +138,7 @@ export class PoliceCar extends RoadCar {
     this.side = damp(this.side, wish.side, slow ? 2.5 : 1.3, dt);
     // Around the player and never through: beside it to the front, and behind it to the other side.
     // It crosses over only when it is well behind, and then stays there until it is on the right side.
-    const wrongSide = slow && place !== 'front' && wish.side * left < 1;
+    const wrongSide = slow && place !== 'front' && place !== 'back' && wish.side * left < 1;
     if ((wrongSide && ahead > -PAST.back + 1) || (slow && place === 'front' && ahead < 1))
       this.side = PAST.side * Math.sign(left || 1);
     // It lets a player who moves drive ahead. Beside one who stands still it stays where it is.
