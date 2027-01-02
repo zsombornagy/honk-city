@@ -626,9 +626,11 @@ const weather = await page.evaluate(async () => {
   log.wet = [];
   const dry = (m) => 'STAYS_DRY' in (m.defines ?? {}),
     { cockpit, paint } = bench.game.player.mesh;
-  cockpit.group.traverse(({ material: m }) => {
-    if (m?.isMeshStandardMaterial && m !== paint && !dry(m)) log.wet.push('cockpit');
-  });
+  // The wipers are on the other side of the glass.
+  for (const part of cockpit.group.children.filter((o) => o !== cockpit.wet.group))
+    part.traverse(({ material: m }) => {
+      if (m?.isMeshStandardMaterial && m !== paint && !dry(m)) log.wet.push('cockpit');
+    });
   log.seas = 0;
   bench.game.stage.scene.traverse(({ material: m }) => {
     if (!m?.customProgramCacheKey?.().startsWith('water-')) return;
