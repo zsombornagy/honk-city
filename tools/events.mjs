@@ -553,6 +553,53 @@ const stars = await page.evaluate(async () => {
 say('stars', stars);
 assert.deepEqual(stars, { there: [5, true, 5], flat: true, whole: true, caught: [true, true, true], gone: true });
 
+// Drifting: points that grow, coins when it has ended well, nothing after a crash, and a medal on a course for it.
+const drift = await page.evaluate(async () => {
+  const { bench } = window,
+    log = {},
+    { save } = bench,
+    chip = () => document.querySelector('.toast.chain')?.textContent ?? '',
+    // From side to side with the handbrake
+    dance = (seconds) => {
+      for (let t = 0, side = 1; t < seconds; t += 0.8, side = -side) {
+        bench.run(0.35, () => ({ gas: 1, steer: side, handbrake: true }), false);
+        bench.run(0.45, () => ({ gas: 1, steer: -side * 0.15 }), false);
+      }
+    };
+  bench.changeCar('bean');
+  const rest = () => bench.run(2.6, () => ({ gas: 0.2 }), false);
+  bench.place(68, -200, 0, 15);
+  const { money } = save;
+  dance(4.8);
+  log.chip = /^🌀 \d+ × [2-5]$/.test(chip());
+  rest();
+  log.paid = save.money > money;
+  log.gone = chip();
+  log.best = save.stats.bestDrift > 250;
+  // The same again, and into something before it is safe
+  bench.place(68, -200, 0, 15);
+  const before = save.money;
+  dance(3.2);
+  bench.game.player.bumped.emit(6, false);
+  bench.run(0.1, undefined, false);
+  log.lost = [chip(), save.money - before];
+  // On a course they count for the medal, and the robot takes it to the end.
+  bench.startJob('race:slide-climb');
+  const { job } = bench;
+  job.points = 1600;
+  for (let i = 0; i < 200 && bench.job === job; i++) {
+    const { x, z, yaw } = job.stop.spot;
+    bench.place(x, z, yaw ?? 0, 8);
+    bench.run(0.2, undefined, false);
+  }
+  log.medal = [job.medal, save.medals['slide-climb'], save.points['slide-climb'] >= 1600];
+  return log;
+});
+say('drift', drift);
+assert.deepEqual(drift, {
+  ...{ chip: true, paid: true, gone: '', best: true, lost: ['', 0], medal: [2, 2, true] },
+});
+
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
   const { bench } = window;

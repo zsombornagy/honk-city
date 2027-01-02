@@ -40,6 +40,8 @@ done.
 One entry in `COURSES` in `src/rules/jobs/courses.ts`. With `inCity` gates are crossings, `[0, 0]` is the north-west
 corner. With `onIsland` they are places on named roads. The arrow finds the way between gates, and medal times follow from the length and the speeds.
 
+With `points` (gold, silver, bronze) the medals are for drift points and not for the time. Let the robot in `tests/drift.test.ts` drive it first, or nobody knows what is fair.
+
 On a real place there are three races from rules, in `placeCourses.ts` there.
 
 ## A new goal

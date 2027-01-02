@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GOALS } from '../src/rules/goals';
-import { JOBS } from '../src/rules/jobs';
+import { JOBS, RACES } from '../src/rules/jobs';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { PLANES } from '../src/vehicles/planes';
 
@@ -101,8 +101,8 @@ describe('numbers', () => {
     'eleven',
     'twelve',
   ];
-  const races = JOBS.filter((j) => j.course).length,
-    jobs = JOBS.length - races;
+  const races = RACES.length,
+    jobs = JOBS.filter((j) => !j.course).length;
   it.each<[string, RegExp, number]>([
     ['README.md', /(\w+) jobs, from/, jobs],
     ['README.md', /(\w+) cars with a tuning shop/, CAR_SPECS.length],
