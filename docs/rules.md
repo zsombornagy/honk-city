@@ -151,8 +151,8 @@ stateDiagram-v2
   yards, hills and walls, and a rule is simpler than closing every hole. The display warns after 8 s.
 - No rings (`JobDirector.closed`), no garage, no jumps on the map. Otherwise the best plan would be to hide. The rings only wake up
   again when the car has left them, so nobody who is caught in one starts a job.
-- The numbers come from a robot that follows the roads and never dodges (`tests/huntRobot.test.ts`). In three minutes it is nearly always caught with a Bean, and in less than half of the
-  tries with the Red Rocket. In version 2.8 it won most of them, and players said it was too easy. Out of a
+- The numbers come from a robot that follows the roads and never dodges, except that it aims at the gap of a road block (`tests/huntRobot.test.ts`). In three minutes it is caught in more than half of the
+  tries with a Bean, and in about a quarter with the Red Rocket. One that rams every road block is caught far more often. In version 2.8 it won most of them, and players said it was too easy. Out of a
   ring of three police cars it gets away in about half of the tries, with full gas. Somebody who turns off the road does better.
 
 **How close it is** is shown on the road around the car (`warn` in `src/game/danger.ts`, `src/effects/chaseRing.ts`): a red circle gets tighter until it touches the car, and marks

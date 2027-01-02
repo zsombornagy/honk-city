@@ -22,7 +22,7 @@ export interface Level {
   /** What is said when it begins. */
   says: string;
 }
-/** The first three minutes are as they have always been, apart from the road blocks. */
+/** The first two and a half minutes are as they have always been, apart from the road blocks. How hard all of it is, `tests/huntRobot.test.ts` measures. */
 export const LEVELS: readonly Level[] = [
   { from: 0, cars: 1, eager: 1, pays: 10, says: '' },
   { from: 18, cars: 2, eager: 1, pays: 12, says: 'A second car joins in.' },

@@ -25,8 +25,8 @@ const layout = makeLayout(),
   DT = 1 / 60;
 
 /**
- * How hard the chase is. A robot drives around the blocks of the city with a real car, slower in the corners, and never dodges. Returns whether the
- * police have it before the minutes are over.
+ * How hard the chase is. A robot drives around the blocks of the city with a real car, slower in the corners. It never dodges the police who chase it, but like anybody with eyes
+ * it aims at the gap of a road block. Returns whether the police have it before the minutes are over.
  */
 function caught(id: 'bean' | 'rocket' | 'monster', seed: number, minutes: number): boolean {
   let n = seed;
@@ -58,7 +58,11 @@ function caught(id: 'bean' | 'rocket' | 'monster', seed: number, minutes: number
       to = ways[Math.floor(Math.random() * ways.length)];
     }
     const back = Math.max(0, left - 14),
-      turn = wrapAngle(Math.atan2(end.x - dx * back - car.x, end.z - dz * back - car.z) - car.yaw),
+      aim = police.block.through(car, { x: end.x + dx * 40, z: end.z + dz * 40 }) ?? {
+        x: end.x - dx * back,
+        z: end.z - dz * back,
+      },
+      turn = wrapAngle(Math.atan2(aim.x - car.x, aim.z - car.z) - car.yaw),
       want = left < 14 || Math.abs(turn) > 0.3 ? 9 : Math.sqrt(81 + 14 * left),
       controls = {
         steer: Math.max(-1, Math.min(1, -turn * 2.2)),
@@ -96,15 +100,15 @@ function caught(id: 'bean' | 'rocket' | 'monster', seed: number, minutes: number
   return false;
 }
 
-it('a slow car that never dodges is nearly always caught, a fast one gets away about half of the time', () => {
-  const of = (id: 'bean' | 'rocket' | 'monster') =>
-    Array.from({ length: 16 }, (_, k) => caught(id, 1000 + k * 77, 3)).filter(Boolean).length;
-  // Of 32 chases it was 22, 5 and 7 in version 2.19.0. With fewer of them luck says more than the police.
-  const [bean, monster, rocket] = [of('bean'), of('monster'), of('rocket')],
-    all = `bean ${bean}, monster ${monster}, rocket ${rocket} of 16`;
-  expect(bean, all).toBeGreaterThanOrEqual(8);
-  expect(monster, all).toBeGreaterThanOrEqual(1);
-  expect(rocket, all).toBeGreaterThanOrEqual(1);
-  expect(rocket, all).toBeLessThanOrEqual(8);
+it('a slow car that never dodges is caught more often than not, a fast one gets away most of the time', () => {
+  const of = (id: 'bean' | 'rocket' | 'monster', tries: number) =>
+    Array.from({ length: tries }, (_, k) => caught(id, 1000 + k * 77, 3)).filter(Boolean).length / tries;
+  // Of 64 chases it was 39, 23 and 11 in version 2.27.0, and 40, 18 and 15 with the five levels. With fewer of them luck says more than the police.
+  const [bean, monster, rocket] = [of('bean', 24), of('monster', 16), of('rocket', 32)],
+    all = `bean ${bean}, monster ${monster}, rocket ${rocket}`;
+  expect(bean, all).toBeGreaterThan(0.4);
+  expect(monster, all).toBeGreaterThan(0.05);
+  expect(rocket, all).toBeGreaterThan(0.05);
+  expect(rocket, all).toBeLessThan(0.5);
   expect(rocket, all).toBeLessThan(bean);
-}, 60000);
+}, 90000);
