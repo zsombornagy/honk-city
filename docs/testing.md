@@ -62,7 +62,7 @@ cannot reach, add it there first and see it fail.
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
 | `dissolve.test.ts` | Things that dissolve still see lamps and haze, and keep what others have changed in their shader |
 | `roadArrows.test.ts` | Arrows are there for fast cars and slow computers, never point two ways, and fade without changing their size |
-| `rooms.test.ts` | A room behind a window is as high as the window, and an office is not a shop |
+| `rooms.test.ts` | A room behind a window is as high as the window, all windows of a shop look into one room, and what it sells fits to its sign |
 | `standStill.test.ts` | Houses stay where they were built, windmills turn, and what is built later stands in its place |
 | `batch.test.ts` | Shapes that are melted into one share their corners, look the same as before, and leave the shape alone that they were made from; walls know where their foot and top are |
 | `lampSpots.test.ts` | The glow of every car sits in the middle of its lamps |

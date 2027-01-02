@@ -602,3 +602,11 @@ Whoever crosses a street in Honk City is where the clock says, to the second, an
 **Instead of** sending people as well: 24 of them, many times a second, for something that one can work out.
 **Players do not have to stop.** People see them coming and leap back, as they always did. A rule that costs something would make every drive through the city slow, and somebody who stops does it because it is nice.
 **Costs.** Somebody on a round cannot stop for a talk or a shop window. Others do that.
+
+## 69. Shops are photographed while the game loads
+
+What one sees behind the glass of a shop are pictures, and the game takes them itself: it builds twelve kinds of rooms (ten shops, a lobby and an office) from shapes, photographs them once and throws the shapes away.
+**Why.** The shelves were drawn by hand, flat and with few colours. From near by they looked like a child's drawing. A real shelf of books has nearly 50,000 triangles, and a street has many shops: nobody could draw that in every frame.
+**How.** See "Shops are photographed" in [world.md](world.md). Three pictures hang one behind the other, so they move against each other like a real room.
+**Instead of** pictures from files: they would have to be loaded, and with every new kind of shop somebody would have to paint or find some. Also instead of real shapes behind the glass for the nearest shops: then they would pop up, and the picture is good enough to stand right in front of it.
+**Costs.** A quarter of a second of work while loading, at a moment when the game waits for the graphics card anyway, and 35 MB of its memory. Right at the glass, things in the window look flat from the side.

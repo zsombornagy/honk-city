@@ -347,6 +347,10 @@ export class TestBench {
   tick(dt = 1 / 60) {
     this.game.advance(dt);
   }
+  /** For tools that paint nothing while the game loads: takes the pictures of trees and shops again. */
+  paintOnce() {
+    this.game.paintOnce();
+  }
   draw() {
     this.game.camera.draw();
   }

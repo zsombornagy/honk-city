@@ -7,7 +7,7 @@ import { waresOf } from './wares';
 export const shop: DrawBuilding = (a, b) => {
   const { w, d, h } = b,
     rng = a.rng,
-    wares = waresOf(b.sign),
+    wares = waresOf(b.sign, b.x * 7 + b.z),
     G = 3.9,
     style = pick(['brick', 'plaster', 'plaster'] as const, rng);
   const color = style === 'brick' ? mix(0xb0583f, b.color, 0.3) : b.color,

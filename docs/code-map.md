@@ -75,6 +75,17 @@ Bodies: for those on the pavement, and for those in the cars.
 | `personShape.ts` | Somebody new: body, clothes, face and hair as one shape |
 | `pose.ts` | How one walks, runs, waves, falls: where every joint is |
 
+## `src/graphics/shops`
+
+What one sees behind the glass of a shop, a lobby or an office. See "Shops are photographed" in [world.md](world.md).
+
+| File | What for |
+|---|---|
+| `album.ts` | The big picture with all photos in it, and which one is where |
+| `goods.ts` | Single things that one can buy, built from shapes |
+| `pictures.ts` | Takes a photo of every scene while the game loads |
+| `scenes.ts` | The kinds of shops: shelves, counters and windows full of these things |
+
 ## `src/audio`
 
 What one hears.
@@ -263,6 +274,7 @@ One file for each kind of building.
 | `skyscraper.ts` | Glass towers and the statue |
 | `station.ts` | The house of a railway station |
 | `timber.ts` | Crooked houses of the old town |
+| `wares.ts` | What a shop sells, by the words on its sign |
 | `tower.ts` | Tall houses in the city |
 
 ## `src/world/island`

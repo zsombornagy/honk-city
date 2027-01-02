@@ -318,11 +318,14 @@ export class Game implements GameContext {
     this.stage.resize();
   }
 
+  /** All pictures that the game takes of its own things while it loads. For tools, which paint nothing at that time. */
+  paintOnce() {
+    this.city.island.paint(this.stage.renderer);
+    photographShops(this.stage.renderer);
+  }
   /** Prepares the graphics card, draws the first picture and lets the game run. */
   async start() {
     this.city.island.paint(this.stage.renderer);
-    photographShops(this.stage.renderer);
-    timings.done('Photos for the shop windows');
     this.advance(1 / 60);
     timings.done('First moment of the game');
     const samples = wreckSamples();
@@ -331,7 +334,10 @@ export class Game implements GameContext {
     this.stage.scene.add(samples, island);
     const ready = this.stage.prepare();
     timings.done('Handing out shaders');
-    // Everything for the first crash, because in the middle of it there is no time. Now, because the graphics card is busy anyway.
+    // It takes a moment, and the graphics card is busy now anyway.
+    photographShops(this.stage.renderer);
+    timings.done('Photos for the shop windows');
+    // Everything for the first crash, because in the middle of it there is no time. Now, for the same reason.
     // The other cars in the garage follow when somebody takes them.
     for (const id of new Set<CarId>([...ON_THE_ROAD, this.save.car])) wreckParts(carSpec(id));
     wreckParts(tunedCar(this.save));

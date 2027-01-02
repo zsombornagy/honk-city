@@ -1,27 +1,34 @@
 import type { ShopKind } from '../../graphics/shops/scenes';
 
-/** Words on a sign, and what one buys there. The first one that fits counts. */
+/** Words on a sign, and what one buys there. The first one that fits counts. Maps of real places have signs in many languages. */
 const WORDS: [RegExp, ShopKind][] = [
-  [/BAIT|BIKE|GYM|FISHING|SPORT/, 'sport'],
-  [/CAFE|CAFÉ|NOODLE|CHIPS|SOUP|DUCK|HOTEL|\bBAR\b|GRILL|BISTRO|RESTAURANT/, 'cafe'],
+  [/HOTEL|\bINN\b|PENSION/, 'lobby'],
+  [/BAIT|BIKE|GYM|FISHING|SPORT|FAHRRAD|ROWER|VELO|\bSKI/, 'sport'],
   [/PIZZ/, 'pizza'],
-  [/CAKE|BREAD|FLOUR|BAKE|BUN|\bPIE/, 'bakery'],
-  [/BOOK|NEWS|PAPER/, 'books'],
-  [/SOCK|HAT|PANTS|SHOE|WIGS|UMBRELLA|BUTTON|SCARF|CLOTH/, 'clothes'],
-  [/TOY|ROBOT|KITE|BALLOON|GAME/, 'toys'],
-  [/PLANT|FLOWER|GARDEN|SEED/, 'plants'],
-  [/MOP|SPOON|BEDS|BUBBLES|ROCKS|LAMP|CLOCK|SOAP/, 'household'],
-  [/BANK|MAIL|PARKING|POST|OFFICE/, 'office'],
-  [/CHEESE|CABBAGE|EGG|JELLY|DELI|FRUIT|BANANA|MARKET/, 'grocery'],
+  [
+    /CAF[EÉ]|KAFFEE|KAWIARNIA|NOODLE|FISH|SOUP|DUCK|\bBAR\b|GRILL|BISTRO|RESTAURA|\bPUB\b|DUSTY SPOON|GLUG|YODEL|\bTEA\b/,
+    'cafe',
+  ],
+  [/CAKE|BREAD|FLOUR|BAKE|\bBUNS?\b|\bPIES?\b|B[ÄA]CKER|KONDITOR|PIEKARNIA|CUKIERNIA|BOULANGERIE|PANADER/, 'bakery'],
+  [/BOOK|NEWS|PAPER|BUCH|LIBRAIRIE|LIBRER|KSIĘGARNIA/, 'books'],
+  [/SOCK|\bHAT\b|PANTS|SHOE|WIGS|UMBRELLA|BUTTON|SCARF|CLOTH|FASHION|MODE|SCHUH|ODZIEŻ|OBUWIE/, 'clothes'],
+  [/TOY|ROBOT|KITE|BALLOON|GAME|SPIEL|ZABAWKI/, 'toys'],
+  [/PLANT|FLOWER|GARDEN|SEED|BLUME|FLEUR|FLORIST|KWIACIARNIA/, 'plants'],
+  [/MOP|SPOON|BEDS|BUBBLES|ROCKS|LAMP|CLOCK|SOAP|HAUSHALT|MÖBEL|MEBLE/, 'household'],
+  [/BANK|MAIL|PARKING|\bPOST|OFFICE|APOTHEK|APTEKA|PHARMAC/, 'office'],
+  [/CHEESE|CABBAGE|EGG|JELLY|DELI|FRUIT|MARKET|MARKT|SPAR\b|\bBANANA/, 'grocery'],
 ];
-/** What others sell, whose sign does not say it: on maps of real places most of them. */
+/** What the others sell, whose sign does not say it. */
 const ANY: ShopKind[] = ['grocery', 'clothes', 'books', 'household', 'bakery', 'toys'];
 
-/** What one sees in the window of a shop with this name. */
-export function waresOf(sign = ''): ShopKind {
+/** What one sees in the window of a shop with this name. `place` is a number of its own: on real maps many shops are only called "open". */
+export function waresOf(sign = '', place = 0): ShopKind {
   const name = sign.toUpperCase();
   return (
     WORDS.find(([word]) => word.test(name))?.[1] ??
-    ANY[[...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % ANY.length]
+    ANY[
+      [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, Math.abs(Math.round(place))) %
+        ANY.length
+    ]
   );
 }

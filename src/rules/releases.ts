@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.30.0',
+    date: '2027-01-02',
+    title: 'Window shopping',
+    news: [
+      {
+        icon: '🧸',
+        text: 'Look into the shops! Each one sells something else now: teddies, cakes, books, flowers or bicycles.',
+      },
+      { icon: '🔥', text: 'At Pizza Boing the fire burns in the oven, and the pizzas wait on the tables.' },
+      { icon: '🛋️', text: 'Tall houses have a lobby behind the glass, with a sofa and a front desk.' },
+      { icon: '🌙', text: 'It looks best in the evening, when the shops are bright and the street is dark.' },
+    ],
+  },
+  {
     version: '2.29.2',
     date: '2027-01-02',
     title: 'The next stop',

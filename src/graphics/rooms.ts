@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeRng, pick, type Rng } from '../core/math';
 import { addWorldPosition, patch, type Shader, swap } from './shaders';
-import { COLUMNS, LAYERS, ROWS as SHOP_ROWS, shopPictures } from './shops/pictures';
+import { album, COLUMNS, LAYERS, ROWS as SHOP_ROWS } from './shops/album';
 import { SHOP_KINDS, type ShopKind } from './shops/scenes';
 
 /**
@@ -177,7 +177,7 @@ const SEEDS = 1024;
 /** Gives a shader `roomBehind(...)`. It needs `vWorld` and `vFacing`. */
 export function addRooms(shader: Shader) {
   shader.uniforms.rooms = { value: roomPictures() };
-  shader.uniforms.shops = { value: shopPictures };
+  shader.uniforms.shops = { value: album.texture };
   shader.fragmentShader = swap(
     shader.fragmentShader,
     'void main() {',

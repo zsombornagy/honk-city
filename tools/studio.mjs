@@ -56,7 +56,16 @@ async function openStudio() {
           .map((f) => statSync(join(f.parentPath, f.name)).mtimeMs),
       );
   let loaded = newest();
-  const enter = () => open({ width: 1000, height: 560, sharp: 0.8, paints: false, init: newGame });
+  const enter = async () => {
+    const game = await open({ width: 1000, height: 560, sharp: 0.8, paints: false, init: newGame });
+    // Far trees and the shops are photographed while loading, and then nothing was painted.
+    await game.page.evaluate(() => {
+      window.paints = true;
+      window.bench.paintOnce();
+      window.paints = false;
+    });
+    return game;
+  };
   let game = await enter();
   const look = async ({ script, out, fresh }) => {
     const begin = Date.now(),

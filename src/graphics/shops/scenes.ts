@@ -664,10 +664,12 @@ export const INTERIORS = {
       cup(b, 0.1, 0.91, 0.1);
       chair(b, 1.15, 0, 0, 0x3f7fa0);
     },
-    window: (b) => {
-      // Frosted glass, so that people who wait do not feel watched
-      b.box(0xd6e4ea, BAY.wide + 0.1, 0.72, 0.01, 0, 1.05, 0);
-      for (const y of [0.97, 1.81]) b.box(0xd6e4ea, BAY.wide + 0.1, 0.045, 0.01, 0, y, 0);
+    // The window sill: plants, and papers that one may take along
+    window: (b, rng) => {
+      b.box(0xe7e3d8, BAY.wide + 0.1, 0.05, 0.3, 0, 0.5, -0.1);
+      for (const x of [-1.15, rng() < 0.5 ? 0.9 : 1.25]) potted(b, rng, x, 0.55, -0.08, 1.2);
+      b.soft(0xb9c2c8, 0.5, 0.2, 0.16, 0.1, 0.55, -0.1, 0.01);
+      for (let i = 0; i < 3; i++) b.box(PRINT[i], 0.13, 0.22, 0.03, -0.06 + i * 0.16, 0.6, -0.1);
     },
   },
 } satisfies Record<string, Interior>;

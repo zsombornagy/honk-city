@@ -81,8 +81,13 @@ architect moves, all batches move along, also one that was fetched earlier: `wal
 **Rooms behind the windows** (`src/graphics/rooms.ts`) are not built. A pane is one flat rectangle; for each pixel the
 shader follows the line of sight into an imagined box and finds the wall, the floor or the shelf that it hits. So a room
 moves correctly when one drives past, for the price of two triangles. Far office windows are painted into the wall.
-There are homes, shops, and offices: the hospital and the police station have a desk, a noticeboard and chairs, because with shelves full of
-goods they looked like one more shop. The number of the room says which: from 1 up it is an office.
+Homes are flat drawings, because one sees them from the street and far up.
+
+**Shops are photographed** (`src/graphics/shops/`). `goods.ts` builds single things from real shapes: books, loaves, socks, a bicycle. `scenes.ts` puts them together to twelve kinds of shops, a lobby and an office among them, each
+with a wall, something in the middle of the room, and what stands behind the glass. While the game loads, `photographShops` takes one picture of each, with a lamp and shadows, all into one big picture, and throws the shapes away. The shader
+hangs the three pictures one behind the other into the room, so they move against each other when one drives past. In the game that costs three looks into one picture, whatever the shelves hold.
+All windows of a shop look into one room (`Front`): each pane knows where it is in it. Every second bay is turned around, and there are two pictures of each wall and each window, so a long shelf does not repeat itself.
+What a shop sells comes from its sign (`waresOf` in `src/world/buildings/wares.ts`). A new kind needs a scene in `INTERIORS` and a word there.
 
 **Clocks** (`src/graphics/clockHands.ts`) on churches, the school, the town hall and at the stations show the time of the game. The hands are parts of
 the big mesh of their block, so nothing can turn them one by one. Each corner of a hand knows where it is on its clock, and the shader turns it there.

@@ -1,6 +1,10 @@
+import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { makeRng } from '../src/core/math';
+import { Batch } from '../src/graphics/batch';
 import { HIGH, roomPane } from '../src/graphics/rooms';
-import { SHOP_KINDS } from '../src/graphics/shops/scenes';
+import { COLUMNS, LAYERS, ROWS } from '../src/graphics/shops/album';
+import { INTERIORS, SHOP_KINDS } from '../src/graphics/shops/scenes';
 import { waresOf } from '../src/world/buildings/wares';
 import { makeLayout } from '../src/world/plan';
 
@@ -52,6 +56,22 @@ describe('the rooms behind the windows', () => {
 });
 
 describe('what a shop sells', () => {
+  it('has a picture of its own: every kind has a wall, a middle and a window, and all of it is inside the frame', () => {
+    for (const kind of SHOP_KINDS)
+      for (const part of ['wall', 'middle', 'window'] as const) {
+        const b = new Batch();
+        INTERIORS[kind][part](b, makeRng(5));
+        const g = b.geometry() as THREE.BufferGeometry;
+        g.computeBoundingBox();
+        const { min, max } = g.boundingBox as THREE.Box3;
+        expect(max.y - min.y, `${kind}, ${part}`).toBeGreaterThan(0.4);
+        expect(min.y, `${kind}, ${part}`).toBeGreaterThan(-0.05);
+        // The camera stands at 6.5 m, and the plane of the picture is at 0.
+        expect(max.z, `${kind}, ${part}`).toBeLessThan(1);
+        expect(min.z, `${kind}, ${part}`).toBeGreaterThan(-1.5);
+      }
+    expect(SHOP_KINDS.length * LAYERS).toBeLessThanOrEqual(COLUMNS * ROWS);
+  });
   it('fits to its sign', () => {
     const wares = [
       'BOOK NOOK',
@@ -64,7 +84,10 @@ describe('what a shop sells', () => {
       'TOY VOLCANO',
       'Café Central',
       'BANANA BANK',
-    ].map(waresOf);
+      'Bäckerei Nowhere',
+      'FROG HOTEL',
+      'DUSTY SPOON',
+    ].map((sign) => waresOf(sign));
     expect(wares).toEqual([
       'books',
       'clothes',
@@ -76,13 +99,18 @@ describe('what a shop sells', () => {
       'toys',
       'cafe',
       'office',
+      'bakery',
+      'lobby',
+      'cafe',
     ]);
   });
   it('is different all over the city, and the same every time', () => {
     const kinds = makeLayout()
       .buildings.filter((b) => b.kind === 'shop')
-      .map((b) => waresOf(b.sign));
+      .map((b) => waresOf(b.sign, b.x));
     expect(new Set(kinds).size).toBeGreaterThan(7);
     expect(waresOf('Nowhere 7')).toBe(waresOf('Nowhere 7'));
+    // Many shops of a real place have no name on the map
+    expect(new Set([0, 1, 2, 3, 4, 5].map((place) => waresOf('OPEN', place))).size).toBeGreaterThan(3);
   });
 });
