@@ -43,10 +43,10 @@ export class WeatherSystem {
     this.rains = player.rainOn = road ? now.rain * this.reaches(x, y, z) : 0;
     if (player.ride) return;
     this.splash(road?.wet ?? 0, dt);
-    this.tell('rain', this.rains, '🌧️ Rain!', 'The roads get slippery. Brake earlier.');
-    this.tell('fog', fogAt(now, y), '🌫️ Fog', 'You see less, and others see you later.');
-    this.tell('ice', iceAt(now, y), '❄️ Ice on the road!', 'Steer softly, and go slowly into the bends.');
-    this.tell('bow', now.bow, '🌈 Look up!', 'The sun is back.');
+    this.tell('rain', this.rains, now.rain, '🌧️ Rain!', 'The roads get slippery. Brake earlier.');
+    this.tell('fog', fogAt(now, y), now.fog, '🌫️ Fog', 'You see less, and others see you later.');
+    this.tell('ice', iceAt(now, y), now.iceUp, '❄️ Ice on the road!', 'Steer softly, and go slowly into the bends.');
+    this.tell('bow', now.bow, now.bow, '🌈 Look up!', 'The sun is back.');
   }
   /** The part of the rain that comes down as rain there. */
   private reaches(x: number, y: number, z: number) {
@@ -77,10 +77,10 @@ export class WeatherSystem {
       );
     }
   }
-  /** Once each time it comes. */
-  private tell(what: string, much: number, title: string, text: string) {
-    if (much < FORGETS) this.told.delete(what);
-    if (much < TELLS || this.told.has(what)) return;
+  /** Once each time it comes. `here` is where the player is, and `anywhere` says when it is over: behind a tunnel it is still the same rain. */
+  private tell(what: string, here: number, anywhere: number, title: string, text: string) {
+    if (anywhere < FORGETS) this.told.delete(what);
+    if (here < TELLS || this.told.has(what)) return;
     this.told.add(what);
     this.game.hud.toast(title, text, false, 4);
   }

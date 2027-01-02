@@ -262,6 +262,9 @@ describe('what the player notices', () => {
     expect(said).toEqual([]);
     expect([at(100, 100), at(200, 0)]).toEqual([1, 1]);
     expect(said).toEqual(['🌧️ Rain!']);
+    // Over a pass or through a tunnel it is still the same rain.
+    expect([at(150, 150), at(0, 0)]).toEqual([0, 1]);
+    expect(said).toEqual(['🌧️ Rain!']);
   });
   it('is no night because it rains, or a yellow duck would be painted for the headlights', () => {
     const noon = new Daylight(0).set(12, { ...FINE, rain: 1, clouds: 1, fog: 1 });
