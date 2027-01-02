@@ -365,6 +365,20 @@ const tests = {
       assert.ok(country.at(-2) < 4, `cars are ${country.at(-2).toFixed(1)} m apart`);
       return `${seen.join(' and ')} cars`;
     });
+    await check('both are in the same rain, although one has played for more days than the other', async () => {
+      // Whoever leads has the sky of everybody: the second day, with rain some time before the evening.
+      const at = await a.ask(() => {
+        const { world } = window.bench.together;
+        Object.assign(world, { day: 1, hour: 9 });
+        for (; world.hour < 20 && window.bench.weather.rain < 0.9; world.hour += 0.2)
+          window.bench.game.weather.read(world);
+        return world.hour;
+      });
+      const sees = (c) =>
+        c.ask(() => [window.bench.weather.rain > 0.7, window.bench.game.ground.slippery(0, 0, 0)?.wet > 0.2]);
+      await until('rain on both', async () => [...(await sees(a)), ...(await sees(b))].every(Boolean), 5);
+      return `at ${at.toFixed(1)} o'clock`;
+    });
     await check('the train and the time of day are the same', async () => {
       const { p, q } = await compare();
       assert.ok(Math.abs(p.train - q.train) < 3, `the train is ${Math.abs(p.train - q.train).toFixed(1)} m apart`);

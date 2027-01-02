@@ -177,6 +177,14 @@ from deep night to noon. Everything between two rows is mixed. To change a mood,
 while it is dark, and fades in again, so nobody sees it jump. It turns in steps of a fifth of a degree: with a new
 direction in every frame the edges of all shadows would shiver.
 
+**The weather** (`src/core/weather.ts`, rules in [rules.md](rules.md#weather)) goes the same way. `WeatherSystem` reads it from the day and the hour, and everybody else gets ready numbers:
+
+- `Daylight.cover` takes the colours and most of the sun away, and the sky draws more clouds, the rainbow, and the fog in front of all that.
+- `Stage.setHour` pulls the haze closer. Fog lies in the valleys, so it gets thinner when the camera is high.
+- `wetGround.ts` changes all materials at once: what looks up gets darker and shines, with puddles where it is flat, or a white skin of ice. In tunnels it stays dry.
+- `Rain` draws streaks around the camera in one call, never closer than a windscreen. `WetGlass` is that windscreen from inside, with wipers.
+- `ground.slippery` tells the tyres, see `CarPhysics`.
+
 **Numbers for every shader.** Whoever wants all materials to know something (how dark it is, how bright the lamps are)
 puts it into `EVERYWHERE` in `shaders.ts`. One change is seen by all of them at once.
 

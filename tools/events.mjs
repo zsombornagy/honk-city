@@ -603,6 +603,53 @@ assert.deepEqual(drift, {
   ...{ chip: true, paid: true, gone: '', best: true, lost: ['', 0], medal: [2, 2, true] },
 });
 
+// Rain: clouds first, then wet roads and a word about it; it is dry in the tunnel, a job gets its time back, and whoever stops the clock has the sun again.
+const weather = await page.evaluate(async () => {
+  const { bench } = window,
+    log = {},
+    { save } = bench,
+    icon = () => document.querySelector('.clock span').textContent;
+  bench.place(68, -200, 0);
+  Object.assign(save, { day: 1, hour: 9, dayMode: 'passes' });
+  bench.run(0.1, undefined, false);
+  log.before = bench.weather.rain;
+  for (; save.hour < 21 && bench.weather.rain < 0.95; save.hour += 0.1) bench.tick();
+  bench.run(0.5, undefined, false);
+  log.rain = [bench.weather.clouds > 0.9, bench.weather.rain > 0.9, icon(), /Rain/.test(document.body.textContent)];
+  // Long enough on the road for the drops, the spray and the wipers to be drawn
+  save.view = 'inside';
+  bench.setWeather({ clouds: 1, rain: 1, wet: 1 });
+  bench.run(1.5, () => ({ gas: 0.6 }));
+  log.wipers = bench.sitting;
+  save.view = 'chase';
+  const stop = (wet) => {
+    bench.setWeather({ wet });
+    bench.place(68, -200, 0, 20);
+    bench.run(0.05, undefined, false);
+    bench.run(6, () => ({ brake: bench.car.speed > 0.5 ? 1 : 0 }), false);
+    return bench.car.z;
+  };
+  log.longer = stop(1) > stop(0) + 1;
+  bench.setWeather({ ice: 1, iceUp: 1 });
+  bench.startJob('pizza');
+  const { job } = bench;
+  bench.run(2, undefined, false);
+  log.extra = job.extra > 0.5;
+  bench.endJob();
+  bench.setWeather();
+  save.dayMode = 'day';
+  bench.game.applySettings();
+  bench.run(0.1, undefined, false);
+  log.stopped = [bench.weather.rain, icon()];
+  Object.assign(save, { day: 0, dayMode: 'passes' });
+  bench.game.applySettings();
+  return log;
+});
+say('weather', weather);
+assert.deepEqual(weather, {
+  ...{ before: 0, rain: [true, true, '🌧️', true], wipers: true, longer: true, extra: true, stopped: [0, '☀️'] },
+});
+
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
   const { bench } = window;

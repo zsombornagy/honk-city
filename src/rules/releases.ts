@@ -12,6 +12,22 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.29.1',
+    date: '2027-01-02',
+    title: 'Bring an umbrella',
+    news: [
+      {
+        icon: '🌧️',
+        text: 'Weather! Most of the time the sun shines. But sometimes clouds gather, and then it rains for a while.',
+      },
+      { icon: '🛞', text: 'Wet roads are slippery: brake earlier. Racing tyres hate the rain.' },
+      { icon: '❄️', text: 'In cold nights there is ice, most of all up in the mountains. On ice everybody drifts.' },
+      { icon: '🌫️', text: 'Some mornings are so foggy that you only see the next houses.' },
+      { icon: '🌈', text: 'After the rain, look away from the sun.' },
+      { icon: '🍕', text: 'In bad weather jobs give you more time, and people give you a bigger tip.' },
+    ],
+  },
+  {
     version: '2.29.0',
     date: '2027-01-02',
     title: 'Sideways',

@@ -64,5 +64,6 @@ end of a jump, stars in hidden places, and 64 goals. *Menu → Things to do* lis
 - **Crashes** leave dents and loose pieces. After a hard one doors, bumpers and a wheel lie on the road. One button
   brings everything back, for free.
 - **Day and night** go by in about a quarter of an hour, with sunsets, stars and lit windows. In the settings you can stay
-  at the time of day you like best.
+  at the time of day you like best, with sunshine for good.
+- **The weather** changes by itself: mostly sun, now and then rain that makes the roads slippery, fog in the morning, and ice in cold nights, most of all in the mountains. Jobs give you more time then, and people a bigger tip.
 - **In the menu the game stops completely** and saves, so it can stay open for days. Only with friends in the room the city goes on.
