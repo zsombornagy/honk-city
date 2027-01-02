@@ -613,6 +613,14 @@ const tests = {
       await until('the police are gone', () => b.ask(() => !window.bench.police.active), 12);
     });
     await check('a friend who comes close frees them, and the stars go on from where they were', async () => {
+      // Both only stand there from now on, and would be caught again by luck.
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.each = () => {
+            window.bench.police.caught = 0;
+            window.bench.police.spot.seconds = 0;
+          };
+        });
       const before = await stars(a);
       const at = await b.ask(() => ({ x: window.bench.car.x, z: window.bench.car.z, yaw: window.bench.car.yaw }));
       await a.ask(({ x, z, yaw }) => window.bench.place(x + Math.cos(yaw) * 3.2, z - Math.sin(yaw) * 3.2, yaw), at);
@@ -621,14 +629,28 @@ const tests = {
       await until('they are after b again', () => b.ask(() => window.bench.police.active), 5);
       assert.ok((await stars(b)) >= Math.min(before, 2), 'it began again with one star');
     });
-    await check('with five stars everybody sees the helicopter, and hears it end', async () => {
+    await check('with five stars everybody sees the helicopter', async () => {
       await b.ask(() => {
         window.bench.police.hunt.since = 300;
       });
       await until('a sees it', () => a.ask(() => window.bench.together.flyers.length === 1), 15);
-      await a.ask(() => window.bench.together.stop());
-      await until('it is over', async () => !(await b.match()), 5);
-      await until('nobody is in the air', () => a.ask(() => window.bench.together.flyers.length === 0), 5);
+    });
+    await check('when all are stopped it is over for everybody, and nobody is left in the air', async () => {
+      for (const c of [a, b])
+        await c.ask(() => {
+          window.each = () => {
+            if (!window.bench.police.hunt) return;
+            const { x, z } = window.bench.car,
+              [first] = window.bench.police.chasers;
+            window.bench.police.caught = 0.99;
+            first.place(x + 2.6, z, 0);
+            first.visible = true;
+          };
+        });
+      await until('it is over', async () => (await b.match())?.result === 'caught', 12);
+      for (const c of [a, b]) await c.ask(() => (window.each = undefined));
+      await until('nobody is in the air', () => a.ask(() => window.bench.together.flyers.length === 0), 14);
+      await until('the next game can begin', async () => !(await a.match()) && !(await b.match()), 15);
       assert.equal(await b.ask(() => window.bench.police.active), false);
     });
     await check('police who honk get a road block in front of the robber', async () => {

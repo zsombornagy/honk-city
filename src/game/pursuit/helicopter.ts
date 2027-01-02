@@ -37,6 +37,9 @@ interface Shapes {
   cone: THREE.BufferGeometry;
   lamp: THREE.BufferGeometry;
 }
+/** Seconds for which one still sees it fly away. */
+const HOME = 9;
+
 let shapes: Shapes | undefined;
 function draw(): Shapes {
   const body = new Batch(),
@@ -93,6 +96,8 @@ export class Helicopter {
   /** Seconds of light on the player without a break, and seconds for which the crew still knows where the car must be. */
   private seen = 0;
   private knows = 0;
+  /** Seconds until it is gone, when nobody needs it any more. */
+  private home = 0;
   private readonly rotor: THREE.Mesh;
   private readonly tail: THREE.Mesh;
   private readonly cone: THREE.Mesh;
@@ -123,14 +128,32 @@ export class Helicopter {
     Object.assign(this.light, { x: p.x - Math.sin(p.yaw) * 60, y: p.y, z: p.z - Math.cos(p.yaw) * 60 });
     this.yaw = p.yaw;
     this.vx = this.vz = 0;
-    this.seen = this.knows = 0;
-    this.group.visible = true;
+    this.seen = this.knows = this.home = 0;
+    this.cone.visible = this.group.visible = true;
   }
+  /** Gone at once. */
   leave() {
     this.group.visible = false;
   }
+  /** Flies away with its light off. */
+  flyHome() {
+    if (!this.visible || this.home) return;
+    this.home = HOME;
+    this.cone.visible = false;
+  }
   /** Returns whether the crew knows where the player is. `hidden`: there is a roof over the car. */
   update(dt: number, time: number, p: PlayerBody, ground: number, hidden: boolean): boolean {
+    if (this.home) {
+      this.home = Math.max(0, this.home - dt);
+      this.vx = damp(this.vx, Math.sin(this.yaw) * FASTEST, 1, dt);
+      this.vz = damp(this.vz, Math.cos(this.yaw) * FASTEST, 1, dt);
+      this.x += this.vx * dt;
+      this.y += 4 * dt;
+      this.z += this.vz * dt;
+      this.show(dt, time);
+      if (!this.home) this.leave();
+      return false;
+    }
     const v = Math.hypot(p.vx, p.vz),
       // Behind somebody who drives, and in a slow circle around somebody who stands
       turn = v > 4 ? Math.atan2(p.vx, p.vz) : time * 0.25,

@@ -149,8 +149,20 @@ export class PoliceSystem {
     if (this.police.callBlock(this.player.chaseBody)) this.police.news.push('cars');
   }
   giveUp() {
+    const { hunt } = this.police;
     this.police.stop();
-    this.game.hud.toast('🏳️ The chase is over', 'The police wave goodbye.');
+    // Without an end there is no other way to stop than being caught, and nobody should have to do that before lunch.
+    const coins = hunt?.total === Infinity ? this.payRun(hunt.since) : 0;
+    this.game.hud.toast('🏳️ The chase is over', `The police wave goodbye.${coins ? ` +${coins} coins.` : ''}`);
+  }
+  /** What a chase without an end has brought, and how long the longest one was. */
+  private payRun(since: number) {
+    const { save } = this.game,
+      coins = runReward(since);
+    save.money += coins;
+    save.stats.longestRun = Math.max(save.stats.longestRun, Math.floor(since));
+    this.game.store();
+    return coins;
   }
   /** In the place where a job tells how it goes: the time, and how nearly they have the player. */
   private showHunt({ left, total, since }: Hunt) {
@@ -189,11 +201,10 @@ export class PoliceSystem {
     const { save, sound, hud } = this.game,
       { stats } = save,
       endless = total === Infinity,
-      coins = endless ? runReward(since) : comfort(since),
-      record = endless && since > stats.longestRun && stats.longestRun > 0;
-    save.money += coins;
+      record = endless && since > stats.longestRun && stats.longestRun > 0,
+      coins = endless ? this.payRun(since) : comfort(since);
+    if (!endless) save.money += coins;
     stats.caught++;
-    if (endless) stats.longestRun = Math.max(stats.longestRun, Math.floor(since));
     // It would go on saying "Drive!" beside the news that it is over.
     hud.hideJob();
     hud.toast(

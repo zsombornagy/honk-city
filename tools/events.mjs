@@ -540,17 +540,15 @@ const stars = await page.evaluate(async () => {
   bench.run(8, undefined, false);
   log.whole = bench.car.hold === 1;
   for (let i = 0; i < 60 * 60 && police.hunt; i++) bench.tick();
-  log.caught = [
-    !police.hunt,
-    bench.save.money - money > 50,
-    bench.save.stats.longestRun > 300,
-    police.helicopter.visible,
-  ];
+  log.caught = [!police.hunt, bench.save.money - money > 50, bench.save.stats.longestRun > 300];
+  // It flies home, and nobody stays.
+  bench.run(25, undefined, false);
+  log.gone = !police.helicopter.visible;
   police.stop();
   return log;
 });
 say('stars', stars);
-assert.deepEqual(stars, { there: [5, true, 5], flat: true, whole: true, caught: [true, true, true, false] });
+assert.deepEqual(stars, { there: [5, true, 5], flat: true, whole: true, caught: [true, true, true], gone: true });
 
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
@@ -864,10 +862,10 @@ assert(
 
 // Sounds need a real click first.
 await page.mouse.click(600, 300);
-await page.waitForFunction(() => window.bench.sounds.length >= 31, undefined, { timeout: 8000 }).catch(() => {});
+await page.waitForFunction(() => window.bench.sounds.length >= 32, undefined, { timeout: 8000 }).catch(() => {});
 const sounds = await page.evaluate(() => window.bench.sounds.length);
 say('sounds ready', sounds);
-assert.equal(sounds, 31, '30 recordings and the engine');
+assert.equal(sounds, 32, '31 sounds and the engine');
 
 // What the review of the wrecks found. The sound has to run for some of it.
 const details = await page.evaluate(() => {

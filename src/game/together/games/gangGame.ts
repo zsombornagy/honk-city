@@ -1,5 +1,6 @@
 import { clockText } from '../../../core/text';
 import type { MatchState } from '../../../link/messages';
+import { LEVEL } from '../../../rules/games/game';
 import { RESCUE } from '../../../rules/games/gang';
 import { huntReward, starsOf } from '../../../rules/hunt';
 import { gapBetween } from '../../../world/motion';
@@ -76,7 +77,13 @@ export class GangGame extends GameView {
     const { contenders } = this.seat.world,
       own = contenders.find((c) => c.id === this.me),
       friend = contenders.some(
-        (c) => c !== own && !c.stopped && !c.paused && !!own && gapBetween(c.body, own.body) < RESCUE.metres,
+        (c) =>
+          c !== own &&
+          !c.stopped &&
+          !c.paused &&
+          !!own &&
+          Math.abs(c.body.y - own.body.y) < LEVEL &&
+          gapBetween(c.body, own.body) < RESCUE.metres,
       );
     this.helped = friend ? this.helped + dt : 0;
     if (this.helped < RESCUE.seconds) return;

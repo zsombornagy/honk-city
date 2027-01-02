@@ -11,10 +11,12 @@ const AHEAD = { near: 100, best: 140, far: 200 };
 /** Slower than this nobody needs a road block, in m/s. */
 const TOO_SLOW = 9;
 /** So much of the road stays free beside the cars, in metres: any car fits through for whoever aims well. */
-const GAP = 4.4;
+const GAP = 3.7;
 /** Half of a police car that stands across the road, and the space between two of them. */
 const ACROSS = 2.5,
   BETWEEN = 0.2;
+/** From here on colleagues who come along the road aim at the gap, in metres. */
+const AIMS = 32;
 /** It is cleared away when the player is so many metres behind it or far away from it, or after so many seconds when nobody is near. */
 const PASSED = 45,
   FAR = 330,
@@ -40,8 +42,8 @@ export function roadAhead(p: PlayerBody): Spot | undefined {
     least = Infinity;
   for (const edge of NETWORK.edges) {
     const { a, b, length, road } = edge;
-    // On the highway cars come at 300 km/h, and nobody would see it in time.
-    if (road?.kind === 'highway') continue;
+    // On the highway cars come at 300 km/h, and nobody would see it in time. And a narrow lane would be closed.
+    if (road?.kind === 'highway' || edge.half * 2 - ACROSS * 2 < GAP) continue;
     if (Math.min(Math.hypot(a.x - p.x, a.z - p.z), Math.hypot(b.x - p.x, b.z - p.z)) > length + AHEAD.far) continue;
     // Not on a crossing, where one could go around it without noticing.
     for (let s = 16; s < length - 16; s += 8) {
@@ -117,6 +119,8 @@ export class RoadBlock {
   readonly cars = [new PoliceCar(), new PoliceCar()];
   readonly spikes = new Spikes();
   private spot?: Spot;
+  /** The middle of the gap beside the cars, in metres to the left of the middle of the road. Nothing when there are only spikes. */
+  private gap?: number;
   private age = 0;
 
   constructor() {
@@ -126,7 +130,7 @@ export class RoadBlock {
     return !!this.spot;
   }
   clear() {
-    this.spot = undefined;
+    this.spot = this.gap = undefined;
     for (const c of this.cars) c.visible = false;
     this.spikes.lay([]);
   }
@@ -150,7 +154,9 @@ export class RoadBlock {
     }
     const closed = Math.random() < 0.5 ? 1 : -1,
       // Two where there is room for them and for the gap, and one on a narrow road.
-      many = edge.half * 2 - GAP > ACROSS * 3 ? 2 : 1;
+      two = ACROSS * 4 + BETWEEN,
+      many = edge.half * 2 - two >= GAP ? 2 : 1;
+    this.gap = (-closed * (many === 2 ? two : ACROSS * 2)) / 2;
     for (const [i, c] of this.cars.entries()) {
       if (i >= many) break;
       const at = beside(spot, closed * (edge.half - ACROSS - i * (ACROSS * 2 + BETWEEN)));
@@ -159,6 +165,18 @@ export class RoadBlock {
       c.visible = true;
     }
     return true;
+  }
+  /** Where a colleague has to go who wants to get to somebody on the other side. Nothing when the cars are not in between. */
+  through(c: Point, to: Point): Point | undefined {
+    const { spot, gap } = this;
+    if (!spot || gap === undefined) return undefined;
+    const along = (q: Point) => (q.x - spot.x) * spot.dx + (q.z - spot.z) * spot.dz,
+      here = along(c),
+      way = Math.sign(here);
+    if (Math.abs(here) > AIMS || Math.abs(here) < 2 || along(to) * way > 0) return undefined;
+    // Not for somebody who comes along another street.
+    if (Math.abs((c.x - spot.x) * spot.dz - (c.z - spot.z) * spot.dx) > spot.edge.half + 4) return undefined;
+    return beside(spot, gap);
   }
   update(dt: number, time: number, p: PlayerBody, around: Around) {
     const { spot } = this;

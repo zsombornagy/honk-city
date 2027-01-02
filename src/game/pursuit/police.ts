@@ -145,6 +145,7 @@ export class Police {
   /** Everybody is gone at once. */
   stop() {
     this.end();
+    this.helicopter.leave();
     this.block.clear();
     for (const c of this.chasers) c.visible = false;
   }
@@ -180,7 +181,7 @@ export class Police {
     this.hunt = this.arrest = this.helpers = undefined;
     this.stops = false;
     this.news = [];
-    this.helicopter.leave();
+    this.helicopter.flyHome();
     this.guided = false;
     this.block.pack();
     this.caught = this.going = this.holding = 0;
@@ -257,6 +258,7 @@ export class Police {
     this.asked -= dt;
     block.update(dt, time, p, around);
     if (block.spikes.crossed(p)) this.news.push('flat');
+    this.lookDown(dt, time, p, around);
     if (this.arrest) this.standAround(this.arrest, dt, time, p, around);
     else if (this.going > 0) this.driveHome(dt, time, p, around);
     if (!hunt) return undefined;
@@ -273,9 +275,15 @@ export class Police {
       this.enter(this.chasers[0], p);
       return 'back';
     }
-    this.rise(dt, time, p, around);
+    this.rise(dt, p);
     this.lookAround(p, dt);
     if (this.found >= 1) {
+      if (this.stops) {
+        // In a gang that is no end: a friend can still come and help.
+        this.arrest = { since: 0, stood: 0 };
+        this.hunt = undefined;
+        return 'caught';
+      }
       this.leave();
       return 'found';
     }
@@ -297,7 +305,7 @@ export class Police {
       // Close by they come straight at you. Otherwise they keep to the roads.
       if (d < CLOSE) {
         const { aim, want } = c.chase(p, time, dt, places.get(c));
-        c.drive(aim, want * eager, dt, around, time);
+        c.drive(block.through(c, p) ?? aim, want * eager, dt, around, time);
       } else {
         c.forget();
         const path = route(c, p, { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }),
@@ -307,7 +315,7 @@ export class Police {
           aim = (!beside && path.find((q, k) => k > 0 && Math.hypot(q.x - c.x, q.z - c.z) > 11)) || p;
         // They catch up with somebody who dawdles. Faster than about 80 km/h they can be left behind by somebody who drives well.
         const want = clamp(speed * 0.5 + 9 + pathLength(path) * 0.03, 12, 34) * eager;
-        c.drive(aim, want, dt, around, time);
+        c.drive(block.through(c, p) ?? aim, want, dt, around, time);
       }
       c.flash(time + i);
       this.keepApart(c);
@@ -345,7 +353,7 @@ export class Police {
   /** The crew of the helicopter says where the player is. */
   private guided = false;
   /** The longer it goes on, the more they bring. */
-  private rise(dt: number, time: number, p: PlayerBody, { ground, roofed }: Around) {
+  private rise(dt: number, p: PlayerBody) {
     const { level, means, helicopter, block } = this;
     if (level > this.told) {
       this.told = level;
@@ -362,10 +370,14 @@ export class Police {
         if (there) this.news.push(what);
       }
     }
-    if (!means.helicopter) return;
-    if (!helicopter.visible) helicopter.arrive(p);
-    const hidden = !!roofed?.(p);
-    this.guided = helicopter.update(dt, time, p, ground.height(helicopter.x, helicopter.z), hidden);
+    if (means.helicopter && !helicopter.visible) helicopter.arrive(p);
+  }
+  /** The helicopter flies on whatever the cars do: also when they have lost the player, when they have them, and when it is over. */
+  private lookDown(dt: number, time: number, p: PlayerBody, { ground, roofed }: Around) {
+    const { helicopter } = this;
+    if (!helicopter.visible) return;
+    const knows = helicopter.update(dt, time, p, ground.height(helicopter.x, helicopter.z), !!roofed?.(p));
+    this.guided = knows && !!this.hunt;
   }
   /**
    * Who goes where around a slow car. Two or more: the one that is ahead already to the front, the others to its sides. They keep to that as long as the same
@@ -435,6 +447,6 @@ export class Police {
   }
   /** Colleagues do not drive through each other either: bumper to bumper, and the one behind brakes. */
   private keepApart(c: PoliceCar) {
-    for (const o of this.chasers) if (o !== c && o.visible) c.part(o);
+    for (const o of this.cars) if (o !== c && o.visible) c.part(o);
   }
 }

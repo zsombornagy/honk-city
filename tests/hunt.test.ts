@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { PoliceSystem } from '../src/game/policeSystem';
 import { Helicopter } from '../src/game/pursuit/helicopter';
 import { BY_LEVEL, type ChaseEvent, Police } from '../src/game/pursuit/police';
 import type { PoliceCar } from '../src/game/pursuit/policeCar';
@@ -7,6 +8,7 @@ import { RoadBlock, roadAhead, Spikes } from '../src/game/pursuit/roadBlock';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
 import { comfort, HUNT_MINUTES, huntReward, LEVELS, levelAt, runReward, starsOf, winHunt } from '../src/rules/hunt';
 import { newSave } from '../src/rules/save';
+import { CAR_SPECS } from '../src/vehicles/catalog';
 import { Colliders } from '../src/world/colliders';
 import { LANE, makeGround, makeLayout, NETWORK, roadAt } from '../src/world/plan';
 import { inside } from './fixtures/shape';
@@ -384,27 +386,29 @@ describe('five levels', () => {
       expect([...seen].sort(), `level ${level}`).toEqual([...wants]);
     }
   });
-  it('always leave a way past the cars on the road, on every road', () => {
-    const block = new RoadBlock();
-    let many = 0;
-    for (const edge of NETWORK.edges) {
-      if (edge.length < 320) continue;
-      const a = NETWORK.along(edge, 20),
-        p = { ...parked, x: a.x, y: a.y, z: a.z, vx: a.dx * 20, vz: a.dz * 20, yaw: Math.atan2(a.dx, a.dz) },
-        spot = roadAhead(p);
-      if (!spot || !block.set('cars', p)) continue;
-      many++;
-      // Across the road: how much of it is covered from side to side
-      const ends = block.cars
-        .filter((c) => c.visible)
-        .flatMap((c) =>
-          [-1, 1].map((s) => (c.x - spot.x) * spot.dz - (c.z - spot.z) * spot.dx + (s * c.spec.length) / 2),
-        );
-      const free = Math.max(Math.min(...ends) + spot.edge.half, spot.edge.half - Math.max(...ends));
-      expect(free, edge.name).toBeGreaterThan(Math.min(3.9, spot.edge.half * 2 - 5.3));
-      block.clear();
-    }
-    expect(many).toBeGreaterThan(5);
+  it('always leave a way past the cars on the road, wherever they stand', () => {
+    const block = new RoadBlock(),
+      widest = Math.max(...CAR_SPECS.map((c) => c.width)),
+      kinds = new Set<string>();
+    for (const edge of NETWORK.edges)
+      for (const from of [20, edge.length / 2]) {
+        const a = NETWORK.along(edge, from),
+          p = { ...parked, x: a.x, y: a.y, z: a.z, vx: a.dx * 20, vz: a.dz * 20, yaw: Math.atan2(a.dx, a.dz) },
+          spot = roadAhead(p);
+        if (!spot || !block.set('cars', p)) continue;
+        kinds.add(spot.edge.road?.kind ?? 'city');
+        // Across the road: how much of it is covered from side to side
+        const ends = block.cars
+            .filter((c) => c.visible)
+            .flatMap((c) =>
+              [-1, 1].map((s) => (c.x - spot.x) * spot.dz - (c.z - spot.z) * spot.dx + (s * c.spec.length) / 2),
+            ),
+          { half } = spot.edge,
+          free = Math.max(Math.min(...ends) + half, half - Math.max(...ends));
+        expect(free, spot.edge.name).toBeGreaterThan(widest + 0.9);
+        block.clear();
+      }
+    expect(kinds.size).toBeGreaterThan(2);
   });
   it('make the tyres flat only for who drives over the spikes', () => {
     const spikes = new Spikes(),
@@ -463,6 +467,81 @@ describe('five levels', () => {
     expect(police.fishOut()).toBeUndefined();
     expect(police.arrest).toBeDefined();
   });
+  it('also stop somebody of a gang who hides in one place, and then a friend is needed', () => {
+    const police = new Police(),
+      hidden = { ...parked, x: 0, z: 0, y: 500 };
+    police.help(BY_LEVEL, 0.01, { stops: true });
+    let stopped = false;
+    for (let t = 0; t < 60 && !stopped; t += DT) {
+      police.update(DT, t, hidden, around);
+      stopped = !!police.arrest;
+    }
+    expect(stopped).toBe(true);
+  });
+  it('keep their helicopter flying while they have lost somebody, or have caught them, and then it flies home', () => {
+    const police = new Police(),
+      { helicopter } = police;
+    let t = 0;
+    /** The longest time for which it hung in the air without moving at all. */
+    const still = (seconds: number, player: (t: number) => PlayerBody, each = () => {}) => {
+      let longest = 0,
+        now = 0;
+      for (const end = t + seconds; t < end; t += DT) {
+        if (!helicopter.visible) continue;
+        const { x, y, z } = helicopter;
+        each();
+        police.update(DT, t, player(t), around);
+        now = Math.hypot(helicopter.x - x, helicopter.y - y, helicopter.z - z) < 1e-6 ? now + DT : 0;
+        longest = Math.max(longest, now);
+      }
+      return longest;
+    };
+    police.startHunt(Number.POSITIVE_INFINITY, 0.01, at(5));
+    for (; t < 10; t += DT) police.update(DT, t, driver(t), around);
+    const nobody = () => {
+      for (const c of police.chasers) c.visible = false;
+    };
+    expect(still(3, driver, nobody)).toBeLessThan(0.1);
+    const here = { ...driver(t), vx: 0, vz: 0 };
+    while (!police.arrest && t < 200) still(1, () => here);
+    expect(police.arrest).toBeDefined();
+    expect(still(4, () => here)).toBeLessThan(0.1);
+    expect(still(40, () => here)).toBeLessThan(0.1);
+    expect(helicopter.visible).toBe(false);
+  });
+  it('go through the gap of their own road block, and not through the cars', () => {
+    let close = 0,
+      passed = 0;
+    for (let n = 0; n < 6; n++) {
+      const police = new Police();
+      police.startHunt(Number.POSITIVE_INFINITY, 0.01, at(2));
+      const start = { ...parked, x: roadAt(3) - LANE, z: -200 };
+      for (let t = 0; t < 5; t += DT) police.update(DT, t, { ...start, vz: 16, z: -200 + t * 16 }, around);
+      const p = { ...start, z: -120, vz: 16 };
+      expect(police.callBlock(p)).toBe(true);
+      const [a, b] = police.block.cars,
+        gap = a.x + b.x > roadAt(3) * 2 ? roadAt(3) - 5.1 : roadAt(3) + 5.1,
+        [chaser] = police.chasers;
+      chaser.place(p.x, p.z - 14, 0, 0);
+      chaser.visible = true;
+      for (let t = 5; t < 25; t += DT) {
+        p.z += p.vz * DT;
+        p.x += Math.max(-3, Math.min(3, gap - p.x)) * DT;
+        if (!police.block.there) break;
+        const before = chaser.z;
+        police.update(DT, t, p, around);
+        for (const c of police.block.cars) {
+          if (!c.visible) continue;
+          // Nearer than half a car to the long axis of the one that stands there: inside of it
+          const along = Math.max(-1.6, Math.min(1.6, chaser.x - c.x));
+          if (Math.hypot(chaser.x - c.x - along, chaser.z - c.z) < 1.1) close++;
+          if (before < c.z && chaser.z >= c.z) passed++;
+        }
+      }
+    }
+    expect(passed, 'somebody drove past it').toBeGreaterThan(3);
+    expect(close, 'moments in which one was inside of another').toBe(0);
+  });
   it('wait before they send another road block to whoever asks', () => {
     const police = new Police(),
       p = driver(1);
@@ -471,6 +550,30 @@ describe('five levels', () => {
     expect(police.callBlock(p)).toBe(false);
     for (let t = 0; t < 21; t += DT) police.update(DT, t, p, around);
     expect(police.callBlock(p)).toBe(true);
+  });
+});
+
+describe('whoever gives up', () => {
+  const system = (seconds: number, minutes?: number) => {
+    const save = newSave(),
+      silent = new Proxy({}, { get: () => () => {} }),
+      chase = new PoliceSystem(
+        { save, sound: silent, hud: silent, stage: { scene: new Group() }, store: () => {} } as never,
+        { repairAtOnce: () => {} } as never,
+        () => [],
+        undefined,
+      ),
+      { money } = save;
+    chase.startHunt(minutes);
+    chase.police.hunt!.since = seconds;
+    chase.giveUp();
+    return [save.money - money, save.stats.longestRun, save.stats.caught];
+  };
+  it('keeps what a chase without an end has brought so far, and nobody was caught', () => {
+    expect(system(700.4)).toEqual([runReward(700.4), 700, 0]);
+  });
+  it('gets nothing for one against the clock', () => {
+    expect(system(100, 5)).toEqual([0, 0, 0]);
   });
 });
 

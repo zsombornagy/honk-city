@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { startPlace } from '../src/game/together/games';
+import { GangGame } from '../src/game/together/games/gangGame';
 import { pickStreet } from '../src/game/together/startPlaces';
 import type { Contender } from '../src/rules/games';
-import { gangMinutes } from '../src/rules/games/gang';
+import { gangMinutes, RESCUE } from '../src/rules/games/gang';
 import { huntReward } from '../src/rules/hunt';
 import { Match, prize } from '../src/rules/together';
 
@@ -29,6 +30,40 @@ function look(
     players.map((id) => member(id, { stopped: stopped.includes(id), paused: paused.includes(id) })),
   );
 }
+
+describe('somebody who was stopped', () => {
+  /** Seconds until a friend who stands beside or above them has freed them, or 9 when nobody does. */
+  const free = (up: number, gap = 1) => {
+    const silent = new Proxy({}, { get: () => () => {} }),
+      chase = { caught: 1, level: 1, arrest: {} as unknown },
+      me = member(0),
+      friend = member(1, { body: { ...me.body, x: me.body.x + 2 + gap, y: up } }),
+      view = new GangGame({
+        game: { hud: silent, sound: silent, save: {}, effects: { chase: silent } },
+        player: { physics: me.body },
+        jobs: {},
+        world: { me: 0, contenders: [me, friend], nameOf: () => 'Blue Bean', police: () => [], chase },
+      } as never),
+      { state } = start([0, 1]);
+    view.show(state, DT);
+    expect(view.progress.stopped).toBe(true);
+    chase.arrest = undefined;
+    chase.caught = 0;
+    let t = 0;
+    while (t < 9 && view.progress.stopped) {
+      view.show(state, DT);
+      t += DT;
+    }
+    return t;
+  };
+  it('is freed by a friend who comes close', () => {
+    expect(free(0)).toBeCloseTo(RESCUE.seconds, 0);
+    expect(free(0, 6)).toBeGreaterThan(8);
+  });
+  it('is not freed from the bridge above', () => {
+    expect(free(7)).toBeGreaterThan(8);
+  });
+});
 
 describe('the getaway gang', () => {
   it('has got away when the time is up, and everybody is paid the same', () => {
