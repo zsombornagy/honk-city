@@ -1,4 +1,5 @@
 // Takes the pictures for docs/screens.md and writes that page: npm run screens [-- names that they start with]
+// All pictures come from one loaded game that begins again for each. `FRESH=1` loads it every time: then nothing can be left from the one before.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { newGame, open, runParts } from './browser.mjs';
 import { ALL_SCREENS, SIZES, screenAlbum } from './screenList.mjs';
@@ -82,9 +83,13 @@ async function take(id, size, empty) {
 
 const url = page.url(),
   loaded = () => page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
+/** The game is there, and the next screen can begin in it. After a mistake, or after the loading screen, it is loaded again. */
+let ready = true;
 for (const { id, loading } of mine) {
   try {
     await page.setViewportSize(SIZES[wanted(id)[0]].page);
+    const here = ready;
+    ready = false;
     if (loading) {
       // The first script runs, and the game itself never comes, or gets lost on the way.
       await page.route('**/src/start.ts', (route) => loading.lost && route.abort());
@@ -95,8 +100,15 @@ for (const { id, loading } of mine) {
       }, loading.lost);
       await page.evaluate(() => document.fonts.ready.then(() => {}));
     } else {
-      await page.goto(url);
-      await loaded();
+      if (here && !process.env.FRESH)
+        await page.evaluate(() => {
+          window.pads = [];
+          window.bench.again();
+        });
+      else {
+        await page.goto(url);
+        await loaded();
+      }
       await page.evaluate(async (id) => {
         const { ALL_SCREENS } = await import('/tools/screenList.mjs'),
           { bench } = window;
@@ -108,6 +120,7 @@ for (const { id, loading } of mine) {
       }, id);
     }
     for (const size of wanted(id)) await take(id, size, !!loading);
+    ready = !loading;
   } catch (e) {
     wrong.push(`${id} (${sizes}): ${String(e.message).split('\n')[0]}`);
   }

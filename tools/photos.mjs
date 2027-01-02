@@ -1,4 +1,5 @@
 // Takes the photos for docs/photos.md and writes that page: npm run photos [-- names that they start with]
+// `FRESH=1` loads the game again for every scene and does not only begin again, as in tools/screens.mjs.
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { newGame, open, runParts } from './browser.mjs';
 import { album, GROUPS, PHOTOS, TIMES } from './photoList.mjs';
@@ -66,7 +67,8 @@ const { page, errors, close } = await open({
   paints: true,
 });
 for (const [n, { scene, group, i }] of scenes.entries()) {
-  if (n) {
+  if (n && !process.env.FRESH) await page.evaluate(() => window.bench.again());
+  else if (n) {
     await page.reload();
     await page.waitForFunction(() => window.bench && !document.querySelector('#loading'));
   }
