@@ -513,6 +513,45 @@ const wet = await page.evaluate(async () => {
 say('wet', wet);
 assert.deepEqual(wet, { hunting: true, hunt: [true, false, false, 1] });
 
+// Five stars: a helicopter, something on the road, flat tyres that mend themselves, and a chase without an end that pays what it has brought.
+const stars = await page.evaluate(async () => {
+  const { bench } = window,
+    log = {},
+    { police } = bench;
+  // Straight through the city, where something can be put in the way.
+  bench.place(68, -210, 0, 14);
+  const { money } = bench.save;
+  bench.startHunt(undefined, 300);
+  for (let i = 0; i < 25 && !(police.helicopter.visible && police.block.there); i++)
+    bench.run(1, () => ({ gas: bench.car.speed < 14 ? 0.6 : 0 }), false);
+  log.there = [police.level, police.helicopter.visible, bench.save.stats.topLevel];
+  // Spikes right in front of the car
+  const { x, y, z, yaw } = bench.car;
+  police.block.clear();
+  police.block.spikes.lay([x + Math.sin(yaw) * 9, y, z + Math.cos(yaw) * 9, yaw]);
+  bench.car.vx = Math.sin(yaw) * 20;
+  bench.car.vz = Math.cos(yaw) * 20;
+  const holds = [];
+  for (let i = 0; i < 60 * 2; i++) {
+    bench.tick();
+    holds.push(bench.car.hold);
+  }
+  log.flat = Math.min(...holds) < 1;
+  bench.run(8, undefined, false);
+  log.whole = bench.car.hold === 1;
+  for (let i = 0; i < 60 * 60 && police.hunt; i++) bench.tick();
+  log.caught = [
+    !police.hunt,
+    bench.save.money - money > 50,
+    bench.save.stats.longestRun > 300,
+    police.helicopter.visible,
+  ];
+  police.stop();
+  return log;
+});
+say('stars', stars);
+assert.deepEqual(stars, { there: [5, true, 5], flat: true, whole: true, caught: [true, true, true, false] });
+
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.
 loose.jumps = await page.evaluate(() => {
   const { bench } = window;

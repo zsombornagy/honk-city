@@ -471,7 +471,7 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 
 ```bash
 npm run together            # two and four browsers
-npm run together -- games   # one part: meet, share, games, paint, ball, derby, tag, four, care, moments or menus
+npm run together -- games   # one part: meet, share, games, paint, ball, derby, gang, tag, four, care, moments or menus
 npm run together -- speed   # what three cars in sight cost
 ```
 
