@@ -347,6 +347,12 @@ Then the documents, when the code stays as it is:
 - [x] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.
 - [~] All documents once more. The owner reads them now and says what should change.
 
+## 2.31.2 Every coin counts
+
+- [x] The findings of a third review: what was right and matters is fixed, and most of it has a test now (not the sounds and the release tool). What was left out, and why, is in `docs/plans.md`.
+- [x] The robots for maps, jobs, loading and playing together.
+- [ ] The code review, and then the release.
+
 ## Ideas, not decided yet
 
 - [ ] Steam, or another shop, one day. Only a thought so far. Because of it the licence keeps all rights.
