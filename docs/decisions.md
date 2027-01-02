@@ -592,4 +592,4 @@ Rain, fog and ice come and go by themselves, with a pattern, and the sun shines 
 and frozen, and the numbers come from there: on ice it needs nearly twice as long, and not 1.4 times, as first guessed.
 **More tip,** because whoever goes out in such weather has earned it. The prizes of races stay the same.
 **Stop the clock, and the sun stays.** It was first planned that the weather stands still with it. But then somebody who stops it in the rain would have rain for ever, and no way out of it that one could find.
-**Costs.** Wet ground is one more question for every dot of the picture, also when the sun shines.
+**Costs.** Wet ground is one more question for every dot of the picture, also when the sun shines. Painted by the processor, where every dot counts, a street in town takes 4% longer than before, and 16% in heavy rain (`npm run frames`, 2 January 2027).
