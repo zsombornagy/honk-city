@@ -28,6 +28,7 @@ export class PlaneTrips implements Trips {
   constructor(
     private readonly game: GameContext,
     private readonly player: PlayerCar,
+    private readonly brought: () => void,
   ) {
     this.planes = PLANES.map(({ id }) => new Plane(game.ground, EDGES, id));
     [this.plane] = this.planes;
@@ -94,6 +95,8 @@ export class PlaneTrips implements Trips {
     // Before getting out: afterwards that would be the car.
     this.player.paintwork.clean();
     this.player.leaveRide(x, z, yaw, y);
+    // Who has come into the plane by a game has never been at the airport.
+    if (!stays) this.brought();
     this.sky.stop();
     this.balloons.stop();
     pose.waits = false;

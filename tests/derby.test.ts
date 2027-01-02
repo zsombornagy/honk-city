@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { type MatchState, readMessage } from '../src/link/messages';
 import { derbyHarm, derbyMove, pickRival, type Rival, ROOF, weakness } from '../src/rules/derbyDriver';
-import { derbyBots, derbyCars, derbyPlace, FIRST_BOT, LONGEST_DERBY } from '../src/rules/games/derby';
+import { derbyBots, derbyCars, derbyPlace, FIRST_BOT, LONGEST_BREAK, LONGEST_DERBY } from '../src/rules/games/derby';
 import { type Contender, READY } from '../src/rules/games/game';
 import { Match, prize } from '../src/rules/together';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { derbyStart, FIELD, onField } from '../src/world/plan';
 
-const contender = (id: number, damage: number): Contender => ({
+const contender = (id: number, damage: number, paused = false): Contender => ({
   ...{
     id,
     car: 'bean',
     paint: id,
     speed: 10,
-    paused: false,
+    paused,
     swims: 0,
     gates: 0,
     ahead: 0,
@@ -29,19 +29,21 @@ const contender = (id: number, damage: number): Contender => ({
 function derby(players: number[], fill = true) {
   const match = new Match(1, 'derby', players, () => 0, '', [], { rules: [8, Number(fill)] }),
     hurt = new Map<number, number>(players.map((id) => [id, 0])),
+    /** Who has a menu open, or another window in front. */
+    resting = new Set<number>(),
     look = (seconds: number) => {
       for (let t = 0; t < seconds - 1e-6; t += 0.1) {
         for (const id of derbyBots(match.state)) if (!hurt.has(id)) hurt.set(id, 0);
         const all = [...hurt];
         match.update(
           0.1,
-          all.filter(([id]) => id < FIRST_BOT).map(([id, d]) => contender(id, d)),
+          all.filter(([id]) => id < FIRST_BOT).map(([id, d]) => contender(id, d, resting.has(id))),
           { bots: all.filter(([id]) => id >= FIRST_BOT).map(([id, damage]) => ({ id, damage })) },
         );
       }
     };
   look(READY + 0.1);
-  return { match, state: match.state, hurt, look };
+  return { match, state: match.state, hurt, resting, look };
 }
 
 describe('the demolition derby', () => {
@@ -79,6 +81,21 @@ describe('the demolition derby', () => {
     expect(derbyPlace(state, 0)).toBe(1);
     expect(derbyPlace(state, 1)).toBe(7);
     expect(prize(state, 0)).toBe(7 * 5 + 15);
+  });
+  it('is not won by somebody who is away, because nobody can hit them', () => {
+    const { state, hurt, resting, look } = derby([0, 1], false);
+    hurt.set(0, 0.5);
+    resting.add(1);
+    look(LONGEST_BREAK - 1);
+    // A short look into the menu is no reason to be out …
+    resting.clear();
+    look(5);
+    expect(state.phase).toBe('run');
+    // … but many of them count together.
+    resting.add(1);
+    look(1.2);
+    expect(state.phase).toBe('over');
+    expect(state.list.map(([id]) => id)).toEqual([0, 1]);
   });
   it('ends when only the computer still drives', () => {
     const { state, hurt, look } = derby([0, 1]);

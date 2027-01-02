@@ -628,7 +628,7 @@ describe('five levels', () => {
 });
 
 describe('whoever gives up', () => {
-  const system = (seconds: number, minutes?: number) => {
+  const system = (seconds: number, minutes?: number, end: 'giveUp' | 'leave' = 'giveUp') => {
     const save = newSave(),
       silent = new Proxy({}, { get: () => () => {} }),
       chase = new PoliceSystem(
@@ -640,11 +640,15 @@ describe('whoever gives up', () => {
       { money } = save;
     chase.startHunt(minutes);
     chase.police.hunt!.since = seconds;
-    chase.giveUp();
+    chase[end]();
     return [save.money - money, save.stats.longestRun, save.stats.caught];
   };
   it('keeps what a chase without an end has brought so far, and nobody was caught', () => {
     expect(system(700.4)).toEqual([runReward(700.4), 700, 0]);
+  });
+  it('keeps it as well when something else begins, such as the game of a friend', () => {
+    expect(system(700.4, undefined, 'leave')).toEqual([runReward(700.4), 700, 0]);
+    expect(system(100, 5, 'leave')).toEqual([0, 0, 0]);
   });
   it('gets nothing for one against the clock', () => {
     expect(system(100, 5)).toEqual([0, 0, 0]);

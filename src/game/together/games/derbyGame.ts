@@ -82,7 +82,9 @@ export class DerbyGame extends GameView {
       // The one that was out last is the first in the list.
       const [[who]] = list;
       this.sound.pop();
-      this.hud.toast(who === this.me ? '😵 You are out!' : `💥 ${this.nameOf(who)} is out!`, '', who === this.me, 2.5);
+      if (who === this.me)
+        this.hud.toast('😵 You are out!', this.seat.player.broken ? '' : 'You were away for too long.', true, 2.5);
+      else this.hud.toast(`💥 ${this.nameOf(who)} is out!`, '', false, 2.5);
     }
     this.out = list.length;
   }

@@ -48,6 +48,12 @@ export default async function paint() {
     assert.equal(await b.ask(() => window.bench.game.together.paintable[0].thing.children.length > 0), true);
     assert.ok(apart(there, seen) < 60, `${apart(there, seen).toFixed(0)} m`);
   });
+  await check('nobody gets out of the plane in the middle of the game', async () => {
+    await a.ask(() => window.bench.game.backToRoad());
+    await wait(1);
+    assert.equal((await plane(a)).riding, true);
+    assert.ok((await a.toasts()).some((t) => /Nobody leaves the sky/.test(t)));
+  });
   await check('whoever hits five times wins, both see the score, and the paint sticks on both screens', async () => {
     const money = await b.ask(() => window.bench.save.money);
     // One waits in the air like a balloon, and the other one comes from behind again and again.
@@ -126,5 +132,17 @@ export default async function paint() {
     await until('clean after the menu', async () => (await blots()) === 0, 4);
     await until('the game is over', async () => !(await a.match()) && !(await b.match()), 12);
     assert.deepEqual([(await plane(a)).riding, (await plane(b)).waits], [true, false]);
+  });
+  await check('whoever gets out afterwards stands at the airport, and has not found it by that', async () => {
+    await a.ask(() => window.bench.game.backToRoad());
+    await until('the car', async () => !(await plane(a)).riding, 5);
+    await wait(1);
+    const [found, near] = await a.ask(() => {
+      const { game, car } = window.bench,
+        [airport] = game.explorer.places.filter((p) => Math.hypot(p.x - car.x, p.z - car.z) < p.reach);
+      return [game.progress.found, airport?.id];
+    });
+    assert.ok(near, 'the car is somewhere else');
+    assert.ok(!found.includes(near), `found ${near}`);
   });
 }

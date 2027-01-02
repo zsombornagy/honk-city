@@ -328,7 +328,7 @@ First the code:
 - [x] Buying in the garage is a rule now, with tests.
 - [x] The other large files: damage and repair of the car, the rings, the end of a race, the input, the lamps, the cockpit, and the robots for playing together. `together.ts` stays as it is, because it only connects.
 - [~] The proof: everything has to be as it was. Unit tests are good; the recording and the robots wait until the photos are done.
-- [~] A review of everything from the last days. The tidying is reviewed: eight findings, all in tools and documents, fixed except for the missing pictures. New: a test that lets TypeScript read the tools. A second look comes before the release.
+- [~] A review of everything from the last days. Two rounds are done. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet: fixed, with tests, as 2.31.1 "Fair for everybody". A last look comes before the release.
 
 Then the documents, when the code stays as it is:
 

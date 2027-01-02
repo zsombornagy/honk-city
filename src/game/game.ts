@@ -237,6 +237,7 @@ export class Game implements GameContext {
           [...this.countryTraffic.cars, ...[...this.police.police.cars, this.thief.thief.car].filter((c) => c.visible)]
             .map(({ x, y, z, yaw, mesh: { spec } }) => ({ x, y, z, yaw, length: spec.length, width: spec.width }))
             .concat(this.together.onRails),
+        brought: () => this.explorer.brought(),
       });
     this.paint = new PaintGun(this, this.player, {
       plane: () => (this.rides?.plane.aboard ? this.rides.plane.plane : undefined),
@@ -511,7 +512,10 @@ export class Game implements GameContext {
   }
   /** Puts the car back on the nearest road, because the player wants it. Not when the police have a hold of the car: that would be a way out of their hands. */
   backToRoad() {
-    if (this.player.ride) this.moving.changeSeat(() => this.rides?.leave());
+    // The ring of the airport is closed meanwhile, so there would be no way back.
+    if (this.together.match.inTheSky)
+      this.hud.toast('🎨 Nobody leaves the sky now!', 'You can stop the game in the menu.');
+    else if (this.player.ride) this.moving.changeSeat(() => this.rides?.leave());
     else if (this.player.fights) this.hud.toast('💥 Nobody leaves the derby!', 'You can stop the game in the menu.');
     else if (this.police.police.caught > 0 || this.together.match.held) this.hud.toast('👮 Not while they have you!');
     else this.moving.rescue();
@@ -709,7 +713,8 @@ export class Game implements GameContext {
     const { inStadium: here, player } = this;
     // Whoever jumps in there and is knocked over the line by somebody still belongs to the field until they land.
     player.tough = !player.fights && (here || (player.tough && !player.ride && player.physics.airborne));
-    if (!here || this.told) return;
+    // In a derby the opposite is true.
+    if (!here || this.told || this.together.match.arena) return;
     this.told = true;
     this.hud.toast('⬆️ Your car can jump here!', 'With the horn. And nothing gets broken on this field.', true, 5);
   }

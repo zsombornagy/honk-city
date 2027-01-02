@@ -9,6 +9,10 @@ export const DERBY_CARS = [6, 4, MOST_CARS] as const;
 export const FIRST_BOT = 100;
 /** Seconds after which the one with the best car has won: two who only run away from each other are no fun to watch. */
 export const LONGEST_DERBY = 240;
+/**
+ * Seconds that somebody may have a menu open or another window in front, all in all. A car that rests stands like a rock and cannot be hit, so without an end that would be the best way to win.
+ */
+export const LONGEST_BREAK = 15;
 const carsOf = ([cars]: readonly number[]) => oneOf(DERBY_CARS, cars);
 
 /** The numbers of all cars that the computer drives. Nobody comes in for somebody who leaves. */
@@ -18,9 +22,11 @@ export const derbyBots = ({ phase, rules, yes }: MatchState): number[] =>
     : [];
 
 class DerbyReferee extends GameReferee {
-  /** How many cars there were at the start. */
+  /** For how long everybody was away. */
+  private readonly breaks = new Map<number, number>();
   override begin() {
     this.state.total = LONGEST_DERBY;
+    this.breaks.clear();
   }
   override get clock() {
     return this.state.total;
@@ -41,6 +47,9 @@ class DerbyReferee extends GameReferee {
     if (this.state.phase === 'run' && beaten && all.length) this.look(dt, all, { goals: [0, 0], bots: [] });
     else this.stop();
   }
+  private awayFor(id: number) {
+    return this.breaks.get(id) ?? 0;
+  }
   /** `list` is the order in which they end: who has won comes first, and who was out first is the last one. Until it is over only those are in it who are out. */
   look(dt: number, all: readonly Contender[], { bots }: Scene) {
     const { state } = this,
@@ -50,10 +59,13 @@ class DerbyReferee extends GameReferee {
         ...derbyBots(state).map((id) => bots.find((b) => b.id === id) ?? { id, damage: 0 }),
       ],
       out = (id: number) => state.list.some(([who]) => who === id);
+    for (const { id, paused } of all) if (paused) this.breaks.set(id, this.awayFor(id) + dt);
     state.clock = Math.max(0, state.clock - dt);
     const lasted = Math.round(state.total - state.clock);
     // Two in the same moment: the one that looks worse was first.
-    const broken = fighters.filter((f) => f.damage >= 1 && !out(f.id)).sort((a, b) => b.damage - a.damage);
+    const broken = fighters
+      .filter((f) => (f.damage >= 1 || this.awayFor(f.id) > LONGEST_BREAK) && !out(f.id))
+      .sort((a, b) => b.damage - a.damage);
     for (const { id } of broken) state.list = [[id, lasted], ...state.list];
     const left = fighters.filter((f) => !out(f.id)).sort((a, b) => a.damage - b.damage);
     // The last one that still drove has just left. Nobody who was beaten gets that place.
@@ -85,7 +97,7 @@ export const DERBY: GameDefinition = {
   icon: '💥',
   name: 'Demolition derby',
   asks: 'demolition derby',
-  how: 'Everybody against everybody in the stadium. Hit the others from the side, or jump onto their roof. Whose car is broken is out, and the last one that still drives has won.',
+  how: 'Everybody against everybody in the stadium. Hit the others from the side, or jump onto their roof. Whose car is broken is out, and who is away for too long as well. The last one that still drives has won.',
   about: ({ rules }) =>
     `💥 Everybody against everybody${rules[1] ? `, ${carsOf(rules)} cars` : ''}. The last car that still drives wins.`,
   over: '💥 Finished!',

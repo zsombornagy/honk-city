@@ -5,6 +5,11 @@ import { PlaneTrips } from './planeTrips';
 import type { PlayerCar } from './playerCar';
 import { TrainTrips, type TrainWorld } from './trainTrips';
 
+interface RideWorld extends TrainWorld {
+  /** The car was put somewhere without driving there. */
+  brought(): void;
+}
+
 /** Everything about one thing that can be driven instead of a car. */
 export interface Trips {
   readonly ride: Ride;
@@ -26,8 +31,8 @@ export class Rides {
   readonly train: TrainTrips;
   private readonly all: Trips[];
 
-  constructor(game: GameContext, player: PlayerCar, world: TrainWorld) {
-    this.plane = new PlaneTrips(game, player);
+  constructor(game: GameContext, player: PlayerCar, world: RideWorld) {
+    this.plane = new PlaneTrips(game, player, world.brought);
     this.train = new TrainTrips(game, player, world);
     this.all = [this.plane, this.train];
   }

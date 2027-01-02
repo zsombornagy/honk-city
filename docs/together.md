@@ -525,6 +525,8 @@ A hit counts only when the last one is two seconds old (`Protection`). Everybody
 
 A plane is sent with the two arrows of [driving.md](driving.md#the-plane) (`axes`) and not with angles, and `OtherCar.fly` turns it softly from one message to the next.
 
+Nobody gets out of the plane while the game lasts (`MatchPlay.inTheSky`): the ring of the airport is closed then, and there would be no way back. Whoever gets out afterwards stands at the airport, but has not found it by that (`Explorer.brought`).
+
 ## Ball
 
 The stadium (`src/world/plan/island/stadium.ts`) lies between Tootopolis and the railway. The ball (`src/rules/ball.ts`, `src/game/stadiumBall.ts`) is always there, also for somebody who plays alone.
@@ -547,6 +549,7 @@ Everybody against everybody in the stadium (`src/rules/games/derby.ts`, `derbyGa
 4. Who is out is brought to the gate after a few seconds, with a whole car, and can drive wherever they want. Also back into the arena, but there their car breaks nothing any more (`MatchPlay.fighting`): they can push, and not decide who wins.
    Somebody who leaves the room after being out keeps the place.
 5. The ball is away as long as a derby runs (`MatchPlay.arena`).
+   A computer that rests, because of a menu or another window in front, cannot be hit. So whoever rests for more than 15 seconds all in all is out (`LONGEST_BREAK`), or doing nothing would be the best way to win.
 6. The drivers of the computer (`derbyDriver.ts`) go for the nearest, and at most two for the same one. Whoever is nearly broken hides, but only while two others are fit: once four of them sat in four corners and waited for the end. And now and then each takes a new run-up from the middle, by the clock. How long a derby lasts was not guessed but measured: `tests/derbyFight.test.ts` lets them fight without pictures.
 
 ## Getaway gang

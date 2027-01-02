@@ -125,9 +125,10 @@ export class PoliceSystem {
       hunt = this.police.fishOut();
     if (hunt && !helpers) this.lose(hunt, '🚤 The police boat has you!');
   }
-  /** Everybody is gone at once, without a word: something else begins. */
+  /** Everybody is gone at once: something else begins. */
   leave() {
-    this.police.stop();
+    const coins = this.stop();
+    if (coins) this.game.hud.toast('🏳️ The chase is over', `+${coins} coins.`);
   }
 
   /** Without `minutes` it goes on until they have the player. */
@@ -149,11 +150,14 @@ export class PoliceSystem {
     if (this.police.callBlock(this.player.chaseBody)) this.police.news.push('cars');
   }
   giveUp() {
-    const { hunt } = this.police;
-    this.police.stop();
-    // Without an end there is no other way to stop than being caught, and nobody should have to do that before lunch.
-    const coins = hunt?.total === Infinity ? this.payRun(hunt.since) : 0;
+    const coins = this.stop();
     this.game.hud.toast('🏳️ The chase is over', `The police wave goodbye.${coins ? ` +${coins} coins.` : ''}`);
+  }
+  /** Returns the coins of a chase without an end: there is no other way to stop than being caught, and nobody should have to do that before lunch. */
+  private stop(): number {
+    const { hunt, helpers } = this.police;
+    this.police.stop();
+    return hunt?.total === Infinity && !helpers ? this.payRun(hunt.since) : 0;
   }
   /** What a chase without an end has brought, and how long the longest one was. */
   private payRun(since: number) {

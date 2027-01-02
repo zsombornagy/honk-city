@@ -25,6 +25,8 @@ export default async function derby() {
       'not at the same place',
     );
     await until('go', async () => (await b.match())?.phase === 'run', 14);
+    // Neither of them has been in the stadium before. What is said there about jumping is not true in a derby.
+    for (const c of [a, b]) assert.ok(!(await c.toasts()).some((t) => /nothing gets broken/.test(t)));
   });
   await check('a hit by the guest breaks a car that another computer drives, and both know it', async () => {
     const before = (await bots(a))[0].damage;

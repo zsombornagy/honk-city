@@ -94,6 +94,10 @@ export class MatchPlay {
   get arena(): boolean {
     return this.going && !!this.view?.fights;
   }
+  /** This player is in a game that is played in planes. */
+  get inTheSky(): boolean {
+    return this.playing && !!this.view?.flies;
+  }
   badgeOf(id: number): string {
     const { state, view } = this;
     return state && view && this.going && state.players.includes(id) ? view.badge(state, id) : '';

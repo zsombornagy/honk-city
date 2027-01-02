@@ -126,7 +126,7 @@ stateDiagram-v2
 - **Spikes** lie across the lane of the player, and the other one is free. Who drives over them has flat tyres (`PlayerCar.puncture`): for 7 s the car slides and is slow, and then they are as good as new.
 - **The helicopter** has a searchlight that runs after the player. Whoever was in it for a moment cannot shake the cars off (`guided`), and they are back sooner. Under a roof it sees nothing. After 4 s in a tunnel, or if the car
   has left the light for as long as that with quick bends, the crew has lost it. When the chase is over, it flies home with its light off.
-- **Without an end:** a chase can also go on until they have the player. It always pays, also when one gives up, and therefore less (`runReward`).
+- **Without an end:** a chase can also go on until they have the player. It always pays, also when one gives up or when something else begins, such as the game of a friend, and therefore less (`runReward`).
 - They come from where the player will be in 4 seconds, at least 70 m away. From behind they would never see a fast car again.
 - A car that is 45 m behind for 3 s and does not come closer, stuck, or on another level (in the tunnel below the player) has lost
   the player and stays away for 12 s. Nobody is behind in the first 8 s after it came. When none is left there are 8 s of rest.

@@ -12,6 +12,16 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.31.1',
+    date: '2027-01-02',
+    title: 'Fair for everybody',
+    news: [
+      { icon: '💥', text: 'Nobody wins a demolition derby by hiding in a menu: after 15 seconds of it you are out.' },
+      { icon: '🚨', text: 'A chase without an end pays you as well when you say yes to the game of a friend.' },
+      { icon: '🎨', text: 'Nobody falls out of their plane in the middle of Paint in the sky any more.' },
+    ],
+  },
+  {
     version: '2.31.0',
     date: '2027-01-02',
     title: 'The goods train',
