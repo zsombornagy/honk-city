@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Batch } from '../../graphics/batch';
 import type { MovingBody } from '../../world/motion';
-import { type Edge, NETWORK, type Point } from '../../world/plan';
+import { type Edge, NETWORK, type Point, pathLength, route } from '../../world/plan';
 import { trim } from './materials';
 import { PoliceCar } from './policeCar';
 import type { Around, PlayerBody } from './roadCar';
@@ -32,18 +32,19 @@ export interface Spot extends Point {
   dz: number;
   edge: Edge;
 }
-/** Where somebody who drives on like this will soon be. Nothing when no road leads that way. */
-export function roadAhead(p: PlayerBody): Spot | undefined {
+/** The way there may be so much longer than a straight line. More, and it is another road that only looks as if it were ahead. */
+const DETOUR = 1.25;
+/** Where somebody who drives on like this will soon be. Nothing when no road leads that way, or when there is no room on it for `what`. */
+export function roadAhead(p: PlayerBody, what: 'cars' | 'spikes'): Spot | undefined {
   const v = Math.hypot(p.vx, p.vz);
   if (v < TOO_SLOW) return undefined;
   const fx = p.vx / v,
     fz = p.vz / v;
-  let best: Spot | undefined,
-    least = Infinity;
+  const spots: { spot: Spot; cost: number }[] = [];
   for (const edge of NETWORK.edges) {
     const { a, b, length, road } = edge;
-    // On the highway cars come at 300 km/h, and nobody would see it in time. And a narrow lane would be closed.
-    if (road?.kind === 'highway' || edge.half * 2 - ACROSS * 2 < GAP) continue;
+    // On the highway cars come at 300 km/h, and nobody would see it in time. And a car would close a narrow lane.
+    if (road?.kind === 'highway' || (what === 'cars' && edge.half * 2 - ACROSS * 2 < GAP)) continue;
     if (Math.min(Math.hypot(a.x - p.x, a.z - p.z), Math.hypot(b.x - p.x, b.z - p.z)) > length + AHEAD.far) continue;
     // Not on a crossing, where one could go around it without noticing.
     for (let s = 16; s < length - 16; s += 8) {
@@ -53,14 +54,16 @@ export function roadAhead(p: PlayerBody): Spot | undefined {
       const ahead = ((x - p.x) * fx + (z - p.z) * fz) / d,
         along = dx * fx + dz * fz,
         cost = Math.abs(d - AHEAD.best) * 0.3 + (1 - ahead) * 400 + (1 - Math.abs(along)) * 60;
-      if (ahead < 0.85 || Math.abs(along) < 0.7 || cost >= least) continue;
+      if (ahead < 0.85 || Math.abs(along) < 0.7) continue;
       const way = Math.sign(along);
       if (road?.oneWay && way < 0) continue;
-      least = cost;
-      best = { x, y, z, dx: dx * way, dz: dz * way, edge };
+      spots.push({ cost, spot: { x, y, z, dx: dx * way, dz: dz * way, edge } });
     }
   }
-  return best;
+  return spots
+    .sort((a, b) => a.cost - b.cost)
+    .find(({ spot }) => pathLength(route(p, spot, { x: fx, z: fz })) < DETOUR * Math.hypot(spot.x - p.x, spot.z - p.z))
+    ?.spot;
 }
 /** So many metres to the left of the middle of the road. */
 const beside = ({ x, z, dx, dz }: Spot, left: number): Point => ({ x: x + dz * left, z: z - dx * left });
@@ -140,7 +143,7 @@ export class RoadBlock {
   }
   /** Puts something in the way of the player. False when there is no good place for it now. */
   set(what: 'cars' | 'spikes', p: PlayerBody): boolean {
-    const spot = this.spot ? undefined : roadAhead(p);
+    const spot = this.spot ? undefined : roadAhead(p, what);
     if (!spot) return false;
     this.spot = spot;
     this.age = 0;

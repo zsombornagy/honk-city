@@ -298,7 +298,7 @@ export class NightLights {
     }
     // A searchlight is so bright that one sees it by day as well, but then only the beam.
     for (const h of byDay ? [] : [police.police.helicopter, ...this.others.together.flyers])
-      if (h.visible) lamps.push({ ...h.light, y: h.light.y + 9, above: 9, color: [9, 9.5, 11], reach: LIGHT * 1.5 });
+      if (h.shines) lamps.push({ ...h.light, y: h.light.y + 9, above: 9, color: [9, 9.5, 11], reach: LIGHT * 1.5 });
     const { lit } = this.others.together,
       squad = Math.max(1, lit.filter((c) => c.beacon).length);
     for (const c of lit) {

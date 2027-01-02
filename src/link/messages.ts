@@ -269,6 +269,15 @@ const row =
     const good = v.map((x, i) => checks[i](x));
     return good.includes(undefined) ? undefined : good;
   };
+const either =
+  (...checks: Check[]): Check =>
+  (v) => {
+    for (const check of checks) {
+      const good = check(v);
+      if (good !== undefined) return good;
+    }
+    return undefined;
+  };
 const full =
   (check: Check): Check =>
   (v) =>
@@ -354,7 +363,8 @@ const SHAPES: { [K in Message['kind']]: Record<Exclude<keyof Extract<Message, { 
     howls: yesOrNo,
     cars: list(POLICE, MOST_POLICE),
     spikes: row(metres, metres, metres, angle),
-    flyer: row(metres, metres, metres, angle, metres, metres),
+    // Where it is, and where its light falls when that is on
+    flyer: either(row(metres, metres, metres, angle, metres, metres), row(metres, metres, metres, angle)),
   },
   push: { to: count, what: oneOf('city', 'country', 'police', 'bot', 'roof'), number: count, slide: SLIDE, harm: part },
   hit: { to: count, vx: speed, vz: speed, nx: part, nz: part, speed },

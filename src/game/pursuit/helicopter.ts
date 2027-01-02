@@ -122,6 +122,10 @@ export class Helicopter {
   get visible() {
     return this.group.visible;
   }
+  /** With its light on. */
+  get shines() {
+    return this.visible && this.cone.visible;
+  }
   /** Comes from far away, behind the player. */
   arrive(p: PlayerBody) {
     Object.assign(this, { x: p.x - Math.sin(p.yaw) * 190 + 60, z: p.z - Math.cos(p.yaw) * 190, y: p.y + HIGH + 30 });
@@ -192,15 +196,19 @@ export class Helicopter {
     this.y += (y - this.y) * part;
     this.z += (z - this.z) * part;
     this.yaw = wrapAngle(this.yaw + wrapAngle(yaw - this.yaw) * part);
-    this.light.x += (lx - this.light.x) * part;
-    this.light.z += (lz - this.light.z) * part;
-    this.light.y = lightAt;
+    // Without a place for the light it is switched off.
+    this.cone.visible = lx !== undefined;
+    if (this.cone.visible) {
+      this.light.x += (lx - this.light.x) * part;
+      this.light.z += (lz - this.light.z) * part;
+      this.light.y = lightAt;
+    }
     this.group.visible = true;
     this.show(dt, time);
   }
   get news(): number[] {
     const { x, y, z, yaw, light } = this;
-    return this.visible ? [x, y, z, yaw, light.x, light.z] : [];
+    return !this.visible ? [] : this.shines ? [x, y, z, yaw, light.x, light.z] : [x, y, z, yaw];
   }
   private show(dt: number, time: number) {
     const { group, yaw, vx, vz } = this,

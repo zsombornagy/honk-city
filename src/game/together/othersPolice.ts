@@ -127,7 +127,7 @@ export class OthersPolice {
       squad.helicopter = new Helicopter();
       stage.scene.add(squad.helicopter.group);
     }
-    if (there && flyer.length) squad.helicopter!.follow(flyer, ground.height(flyer[4], flyer[5]), dt, time);
+    if (there && flyer.length) squad.helicopter!.follow(flyer, ground.height(flyer[4] ?? 0, flyer[5] ?? 0), dt, time);
     else squad.helicopter?.leave();
   }
   /** After the own car has moved. Returns what the owners of these cars have to hear. */

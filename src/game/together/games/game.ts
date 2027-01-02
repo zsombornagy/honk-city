@@ -38,7 +38,7 @@ export interface MatchWorld {
   /** Police cars of the computer come after this player, or drive home. */
   help(wanted?: Helpers): void;
   /** How it stands between this player and the police of the computer. */
-  readonly chase: { caught: number; level: number; arrest?: unknown };
+  readonly chase: { caught: number; found: number; level: number; arrest?: unknown };
 }
 /** Whom the cars of the computer see. */
 export interface BotScene {

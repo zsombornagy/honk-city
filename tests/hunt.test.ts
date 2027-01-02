@@ -6,11 +6,12 @@ import { BY_LEVEL, type ChaseEvent, Police } from '../src/game/pursuit/police';
 import type { PoliceCar } from '../src/game/pursuit/policeCar';
 import { RoadBlock, roadAhead, Spikes } from '../src/game/pursuit/roadBlock';
 import type { PlayerBody } from '../src/game/pursuit/roadCar';
+import { readMessage } from '../src/link/messages';
 import { comfort, HUNT_MINUTES, huntReward, LEVELS, levelAt, runReward, starsOf, winHunt } from '../src/rules/hunt';
 import { newSave } from '../src/rules/save';
 import { CAR_SPECS } from '../src/vehicles/catalog';
 import { Colliders } from '../src/world/colliders';
-import { LANE, makeGround, makeLayout, NETWORK, roadAt } from '../src/world/plan';
+import { LANE, makeGround, makeLayout, NETWORK, pathLength, roadAt, route } from '../src/world/plan';
 import { inside } from './fixtures/shape';
 
 // Painting a car needs a browser, driving it does not.
@@ -394,7 +395,7 @@ describe('five levels', () => {
       for (const from of [20, edge.length / 2]) {
         const a = NETWORK.along(edge, from),
           p = { ...parked, x: a.x, y: a.y, z: a.z, vx: a.dx * 20, vz: a.dz * 20, yaw: Math.atan2(a.dx, a.dz) },
-          spot = roadAhead(p);
+          spot = roadAhead(p, 'cars');
         if (!spot || !block.set('cars', p)) continue;
         kinds.add(spot.edge.road?.kind ?? 'city');
         // Across the road: how much of it is covered from side to side
@@ -409,6 +410,79 @@ describe('five levels', () => {
         block.clear();
       }
     expect(kinds.size).toBeGreaterThan(2);
+  });
+  it('put spikes also on narrow roads, and a road block only on the road that the player is on', () => {
+    const block = new RoadBlock(),
+      narrow = NETWORK.edges.filter((e) => e.road && e.half * 2 < 8.7 && e.length > 340);
+    expect(narrow.length).toBeGreaterThan(0);
+    const laid = new Set<unknown>();
+    for (const edge of NETWORK.edges) {
+      for (let s = 20; narrow.includes(edge) && s < edge.length - 200 && !laid.has(edge); s += 40) {
+        const a = NETWORK.along(edge, s);
+        if (block.set('spikes', { ...parked, x: a.x, y: a.y, z: a.z, vx: a.dx * 20, vz: a.dz * 20 })) laid.add(edge);
+        block.clear();
+      }
+      const a = NETWORK.along(edge, 20),
+        p = { ...parked, x: a.x, y: a.y, z: a.z, vx: a.dx * 20, vz: a.dz * 20, yaw: Math.atan2(a.dx, a.dz) };
+      const spot = roadAhead(p, 'cars');
+      if (!spot) continue;
+      const way = pathLength(route(p, spot, { x: a.dx, z: a.dz }));
+      expect(way / Math.hypot(spot.x - p.x, spot.z - p.z), `${edge.name} to ${spot.edge.name}`).toBeLessThan(1.3);
+    }
+    expect(laid.size).toBe(narrow.length);
+  });
+  it('let colleagues through the gap of a road block, also to somebody whom they have, and on the way home', () => {
+    for (const then of ['caught', 'home'] as const) {
+      const police = new Police(),
+        p = { ...parked, x: roadAt(3) - LANE, z: -150, vz: 20 };
+      police.startHunt(300, 0.01);
+      police.update(DT, 0, p, around);
+      police.update(DT, 0, p, around);
+      expect(police.block.set('cars', p)).toBe(true);
+      const [spot] = police.block.cars,
+        from = police.block.cars.map(({ x, z }) => [x, z]),
+        [c] = police.chasers,
+        // Either they come to somebody behind it, or they leave somebody in front of it.
+        stands = { ...parked, vz: 2, x: p.x, z: then === 'caught' ? spot.z + 20 : spot.z - 24 };
+      for (const o of police.chasers) o.visible = false;
+      c.place(spot.x, spot.z - 16, 0);
+      c.visible = true;
+      if (then === 'home') police.sendHome();
+      else Object.assign(police, { arrest: { since: 0, stood: 0 }, hunt: undefined });
+      let past = false;
+      for (let t = 0; t < 5; t += DT) {
+        police.update(DT, t, stands, around);
+        past ||= c.z > spot.z + 4;
+      }
+      expect(past, then).toBe(true);
+      police.block.cars.forEach(({ x, z }, i) => {
+        expect(Math.hypot(x - from[i][0], z - from[i][1]), then).toBeLessThan(0.5);
+      });
+    }
+  });
+  it('switch off the light of the helicopter on its way home, also on the computers of friends', () => {
+    const crew = new Helicopter(),
+      seen = new Helicopter(),
+      shines = (h: Helicopter) => [h.visible, h.shines];
+    crew.arrive(driver(0));
+    crew.update(DT, 0, driver(0), 0, false);
+    seen.follow(crew.news, 0, DT, 0);
+    expect([shines(crew), shines(seen)]).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+    crew.flyHome();
+    crew.update(DT, 0, driver(0), 0, false);
+    const message = { kind: 'police', t: 1, howls: false, cars: [], spikes: [], flyer: crew.news };
+    expect(readMessage(JSON.parse(JSON.stringify(message)))).toMatchObject({ flyer: crew.news });
+    seen.follow(crew.news, 0, DT, 0);
+    expect([shines(crew), shines(seen)]).toEqual([
+      [true, false],
+      [true, false],
+    ]);
+    crew.arrive(driver(0));
+    seen.follow(crew.news, 0, DT, 0);
+    expect(seen.shines).toBe(true);
   });
   it('make the tyres flat only for who drives over the spikes', () => {
     const spikes = new Spikes(),

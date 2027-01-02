@@ -33,9 +33,9 @@ function look(
 
 describe('somebody who was stopped', () => {
   /** Seconds until a friend who stands beside or above them has freed them, or 9 when nobody does. */
-  const free = (up: number, gap = 1, comes = true) => {
+  const free = (up: number, gap = 1, from = 60) => {
     const silent = new Proxy({}, { get: () => () => {} }),
-      chase = { caught: 1, level: 1, arrest: {} as unknown },
+      chase = { caught: 1, found: 0, level: 1, arrest: {} as unknown },
       me = member(0),
       friend = member(1, { body: { ...me.body, x: me.body.x + 2 + gap, y: up } }),
       view = new GangGame({
@@ -46,7 +46,7 @@ describe('somebody who was stopped', () => {
       } as never),
       { state } = start([0, 1]);
     const { x } = friend.body;
-    if (comes) friend.body = { ...friend.body, x: x + 60 };
+    friend.body = { ...friend.body, x: x + from };
     view.show(state, DT);
     expect(view.progress.stopped).toBe(true);
     view.show(state, DT);
@@ -65,7 +65,49 @@ describe('somebody who was stopped', () => {
     expect(free(0, 6)).toBeGreaterThan(8);
   });
   it('is not freed by somebody who has only parked beside them: two of them could go on like that for ever', () => {
-    expect(free(0, 1, false)).toBeGreaterThan(8);
+    expect(free(0, 1, 0)).toBeGreaterThan(8);
+  });
+  it('is freed by a friend who was near all the time and drives up, as the screen says', () => {
+    expect(free(0, 1, 10)).toBeCloseTo(RESCUE.seconds, 0);
+  });
+  it('is warned before the police find somebody who hides, and a friend who only stands there is told what to do', () => {
+    const shown: unknown[][] = [],
+      danger: unknown[] = [],
+      silent = new Proxy({}, { get: () => () => {} }),
+      hud = new Proxy(
+        {},
+        {
+          get:
+            (_, name) =>
+            (...a: unknown[]) =>
+              name === 'showJob' && shown.push(a),
+        },
+      ),
+      chase = { caught: 0, found: 0.7, level: 1 },
+      me = member(0),
+      friend = member(1, { body: { ...me.body, x: me.body.x + 3 } }),
+      view = new GangGame({
+        game: {
+          hud,
+          sound: silent,
+          save: {},
+          effects: { chase: { show: (_: unknown, near: number) => danger.push(near) } },
+        },
+        player: { physics: me.body },
+        jobs: {},
+        world: { me: 0, contenders: [me, friend], nameOf: () => 'Blue Bean', police: () => [], chase },
+      } as never),
+      { state } = start([0, 1]);
+    view.show(state, DT);
+    expect(shown.at(-1)?.[1]).toMatch(/They know where you are/);
+    expect(danger.at(-1)).toBe(0.7);
+    chase.found = 0;
+    friend.stopped = true;
+    state.found = [1];
+    for (let t = 0; t < 1; t += DT) view.show(state, DT);
+    expect(shown.at(-1)?.[1]).toMatch(/needs you/);
+    for (let t = 0; t < 3; t += DT) view.show(state, DT);
+    expect(shown.at(-1)?.[1]).toMatch(/Back off/);
   });
   it('is not freed from the bridge above', () => {
     expect(free(7)).toBeGreaterThan(8);

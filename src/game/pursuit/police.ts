@@ -418,7 +418,7 @@ export class Police {
       if (!c.visible) continue;
       c.distance = Math.hypot(p.x - c.x, p.z - c.z);
       const { aim, want } = c.chase(p, time, dt, places.get(c));
-      c.drive(aim, c.distance < 8 ? 0 : want, dt, around, time);
+      c.drive(this.block.through(c, p) ?? aim, c.distance < 8 ? 0 : want, dt, around, time);
       c.flash(time + i);
       this.keepApart(c);
     }
@@ -441,7 +441,7 @@ export class Police {
           x: here.x + (here.dx * 14 - here.dz * edge.lane) * away,
           z: here.z + (here.dz * 14 + here.dx * edge.lane) * away,
         };
-      c.drive(aim, 14, dt, around, time);
+      c.drive(this.block.through(c, aim) ?? aim, 14, dt, around, time);
       this.keepApart(c);
     }
   }
