@@ -132,6 +132,8 @@ export class Daylight {
   daylight = 1;
   /** Lamps, windows and signs: 0 off, 1 on. */
   lamps = 0;
+  /** The same on a clear evening: how dark it gets, and not how much fog there is. */
+  dusk = 0;
   stars = 0;
   /** White air close to the ground. */
   mist = 0;
@@ -172,7 +174,7 @@ export class Daylight {
     }
     this.night = smooth(-0.02, -0.24, h);
     this.daylight = lerp(0.045, 1, smooth(-0.2, 0.3, h));
-    this.lamps = smooth(0.12, -0.03, h);
+    this.dusk = this.lamps = smooth(0.12, -0.03, h);
     this.stars = smooth(-0.07, -0.26, h);
     // Thick in the morning, a veil in the evening, and never quite gone at night
     this.mist =

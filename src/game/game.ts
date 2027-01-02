@@ -923,12 +923,11 @@ export class Game implements GameContext {
     if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
-    const { rain } = this.weather.now;
     sound.place(
       {
         ...{ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night },
         // In a tunnel one hears nothing of it, and with a roof over the ears less.
-        rain: this.underground ? 0 : rain * (player.view === 'inside' ? 0.6 : 1),
+        rain: this.weather.rains * (player.view === 'inside' ? 0.6 : 1),
       },
       dt,
     );
@@ -1075,7 +1074,7 @@ export class Game implements GameContext {
     const { position: eye } = stage.camera,
       floor = this.ground.height(eye.x, eye.z, eye.y);
     moveAir(time, floor, dt);
-    this.nature.update(dt, time, c, eye, stage.light.daylight, this.underground, this.weather.now.rain);
+    this.nature.update(dt, time, c, eye, stage.light.daylight, this.underground, this.weather.rains);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
     const sitting = player.view === 'inside' && this.hud.visible && !player.ride;
@@ -1083,7 +1082,7 @@ export class Game implements GameContext {
     this.hud.sitInside(sitting);
     this.camera.update(dt);
     stage.setHour(this.hour, time, this.weather.now);
-    this.jobs.light(stage.light.lamps);
+    this.jobs.light(stage.light.dusk);
     stage.lightAround(c.x, c.y, c.z);
     this.nightLights.update();
   }

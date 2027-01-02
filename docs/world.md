@@ -181,7 +181,7 @@ direction in every frame the edges of all shadows would shiver.
 
 - `Daylight.cover` takes the colours and most of the sun away, and the sky draws more clouds, the rainbow, and the fog in front of all that.
 - `Stage.setHour` pulls the haze closer. Fog lies in the valleys, so it gets thinner when the camera is high.
-- `wetGround.ts` changes all materials at once: what looks up gets darker and shines, with puddles where it is flat, or a white skin of ice. In tunnels it stays dry.
+- `wetGround.ts` changes all materials at once: what looks up gets darker and shines, with puddles where it is flat, or a white skin of ice. In tunnels it stays dry. A material under a roof, or the sea, is left out with `staysDry`.
 - `Rain` draws streaks around the camera in one call, never closer than a windscreen. `WetGlass` is that windscreen from inside, with wipers.
 - `ground.slippery` tells the tyres, see `CarPhysics`.
 

@@ -622,6 +622,32 @@ const weather = await page.evaluate(async () => {
   bench.run(1.5, () => ({ gas: 0.6 }));
   log.wipers = bench.game.player.mesh.cockpit.wet.group.visible;
   save.view = 'chase';
+  // What has a roof over it stays dry, and the sea does not freeze.
+  log.wet = [];
+  const dry = (m) => 'STAYS_DRY' in (m.defines ?? {}),
+    { cockpit, paint } = bench.game.player.mesh;
+  cockpit.group.traverse(({ material: m }) => {
+    if (m?.isMeshStandardMaterial && m !== paint && !dry(m)) log.wet.push('cockpit');
+  });
+  log.seas = 0;
+  bench.game.stage.scene.traverse(({ material: m }) => {
+    if (!m?.customProgramCacheKey?.().startsWith('water-')) return;
+    log.seas++;
+    if (!dry(m)) log.wet.push(m.customProgramCacheKey());
+  });
+  log.seas = log.seas > 1;
+  // From a mountain one looks down on the fog, and up there the sun shines.
+  const sunAt = (place) => {
+    bench.setWeather({ fog: 1 });
+    bench.stand(place, 0);
+    bench.run(1, undefined, false);
+    bench.setHour(10);
+    return [bench.car.y, bench.game.stage.light.light.g];
+  };
+  const [[low, grey], [high, bright]] = ['Lake Road', 'Muffin Pass'].map((name) =>
+    sunAt(bench.island.onWay(name, 0.5)),
+  );
+  log.above = low < 45 && high > 85 && bright > grey * 2;
   const stop = (wet) => {
     bench.setWeather({ wet });
     bench.place(68, -200, 0, 20);
@@ -647,7 +673,17 @@ const weather = await page.evaluate(async () => {
 });
 say('weather', weather);
 assert.deepEqual(weather, {
-  ...{ before: 0, rain: [true, true, '🌧️', true], wipers: true, longer: true, extra: true, stopped: [0, '☀️'] },
+  ...{
+    before: 0,
+    rain: [true, true, '🌧️', true],
+    wipers: true,
+    wet: [],
+    seas: true,
+    above: true,
+    longer: true,
+    extra: true,
+    stopped: [0, '☀️'],
+  },
 });
 
 // Somebody who stops waits for the police: the car that overtook has to turn around, not vanish.

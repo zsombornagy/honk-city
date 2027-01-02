@@ -172,12 +172,13 @@ export class Job {
       careful,
       distance,
       last,
-      // Whoever comes through rain and ice has earned more.
-      tip: () => Math.round(((inTime ? 3 + timeLeft * 9 : 0) + (careful ? 5 : care * 3)) * (1 + this.hardship)),
+      tip: () => (inTime ? 3 + timeLeft * 9 : 0) + (careful ? 5 : care * 3),
       comment: (lines) => pick(care < 0.5 ? lines.shaken : inTime ? lines.good : lines.late, this.rng),
       say: (lines) => pick(lines, this.rng),
     };
-    const { pay = 0, tip = 0, say = '', stars } = definition.arrive(visit);
+    const { pay = 0, tip: usual = 0, say = '', stars } = definition.arrive(visit),
+      // Whoever comes through rain and ice has earned more, in every job.
+      tip = Math.round(usual * (1 + this.hardship));
     this.index++;
     this.earned += pay + tip;
     this.from = stop.spot;

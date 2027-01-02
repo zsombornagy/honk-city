@@ -368,13 +368,13 @@ export class JobDirector {
   }
 
   /** The hour has changed, perhaps while the game stands still. */
-  light(lamps: number) {
+  light(dusk: number) {
     if (!this.duck.visible) return;
     const [near, far] = DUCK_IN_HEADLIGHTS,
       part = clamp((this.metresTo(this.duck.position) - 15) / 45, 0, 1);
     const lit = near + (far - near) * part,
       // The lamps come on slowly, and long before they are at their full strength the yellow is too bright.
-      on = clamp(lamps * 8, 0, 1);
+      on = clamp(dusk * 8, 0, 1);
     // In steps, because every one paints it again
     shade(this.duck, Math.round((1 + (lit - 1) * on) * 20) / 20);
   }

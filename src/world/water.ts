@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { canvasTexture } from '../graphics/batch';
 import { dimAtNight } from '../graphics/lamplight';
 import { addWorldPosition, noiseTexture, patch, swap } from '../graphics/shaders';
+import { staysDry } from '../graphics/wetGround';
 import { coast, HONK_CITY, shore, WORLD } from './plan';
 
 const clock = { value: 0 };
@@ -45,14 +46,16 @@ function cityChart() {
 
 /** Water with waves; the sea also gets lighter and foams where it meets the beach. */
 export function makeWater(kind: 'sea' | 'pond' | 'lake' | 'river'): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({
-    color: { sea: 0x1d7fae, pond: 0x2f8f9f, lake: 0x1f6f86, river: 0x1f6f86 }[kind],
-    // The river fades out where it flows into the sea
-    transparent: kind === 'river',
-    roughness: 0.13,
-    metalness: 0.05,
-    envMapIntensity: 1.5,
-  });
+  const material = staysDry(
+    new THREE.MeshStandardMaterial({
+      color: { sea: 0x1d7fae, pond: 0x2f8f9f, lake: 0x1f6f86, river: 0x1f6f86 }[kind],
+      // The river fades out where it flows into the sea
+      transparent: kind === 'river',
+      roughness: 0.13,
+      metalness: 0.05,
+      envMapIntensity: 1.5,
+    }),
+  );
   return patch(material, `water-${kind}`, (shader) => {
     addWorldPosition(shader);
     shader.uniforms.clock = clock;

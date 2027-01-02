@@ -1,3 +1,4 @@
+import { SUNSET } from './clock';
 import { clamp, lerp, makeRng } from './math';
 
 /** What the sky does at one moment. Every number goes from 0 to 1. */
@@ -75,7 +76,8 @@ export function weatherAt(day: number, hour: number): Weather {
     fog: fog * swell(hour, 4, 5.6, 7.4, 9),
     ice: ice * cold,
     iceUp: iceUp * cold,
-    bow: rain?.bow ? swell(hour, to - 0.5, to, to + 0.5, to + 1.5) : 0,
+    // Without the sun there is none.
+    bow: rain?.bow ? swell(hour, to - 0.5, to, to + 0.5, to + 1.5) * clamp(SUNSET - 0.4 - hour, 0, 1) : 0,
   };
 }
 
@@ -84,6 +86,9 @@ export const MOUNTAINS = [55, 80] as const;
 /** What lies on a road at this height. */
 export const iceAt = ({ ice, iceUp }: Weather, y: number): number =>
   lerp(ice, Math.max(ice, iceUp), clamp((y - MOUNTAINS[0]) / (MOUNTAINS[1] - MOUNTAINS[0]), 0, 1));
+
+/** Fog lies in the valleys: so thick it is at this height, and from a mountain or a plane one looks down on it. */
+export const fogAt = ({ fog }: Weather, y: number): number => fog * (1 - clamp((y - 45) / 60, 0, 1));
 
 const WET_COSTS = 0.18,
   ICE_COSTS = 0.95;

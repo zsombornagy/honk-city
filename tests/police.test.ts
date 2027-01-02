@@ -96,6 +96,24 @@ describe('a police car is a car', () => {
       look(t, last);
     }
   };
+  it('knows what ice is, and stays on the road in a bend', () => {
+    /** How far it gets off a round road, 25 metres from the middle. */
+    const off = (wet: number, ice: number) => {
+      const c = new PoliceCar(),
+        ground = { ...flat, slippery: () => ({ wet, ice }) };
+      c.place(25, 0, 0);
+      c.speed = 8;
+      let most = 0;
+      for (let t = 0; t < 25; t += DT) {
+        const a = Math.atan2(c.z, c.x) + 0.45;
+        c.drive({ x: Math.cos(a) * 25, z: Math.sin(a) * 25 }, 30, DT, { ...free, ground }, t);
+        most = Math.max(most, Math.abs(Math.hypot(c.x, c.z) - 25));
+      }
+      return most;
+    };
+    expect(off(0, 1)).toBeLessThan(off(0, 0) + 1);
+    expect(off(1, 0)).toBeLessThan(off(0, 0) + 1);
+  });
   it('needs room for a bend: at speed it cannot turn on the spot', () => {
     for (const v of [8, 15, 25]) {
       const c = new PoliceCar();

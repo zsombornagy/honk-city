@@ -10,8 +10,6 @@ import { Rain } from './rain';
 const LOOK = 0.5;
 /** Higher than this over the ground there are no leaves in the air. */
 const HIGH = 24;
-/** The rain comes from here, in metres over the sea. */
-const CLOUDS = 260;
 
 /** Whatever is solid at a place. */
 export type Solid = (x: number, z: number, r: number, y: number) => unknown;
@@ -73,6 +71,7 @@ export class Nature {
                   ? 'seeds'
                   : 'leaves';
   }
+  /** `rain`: how hard it rains here. */
   update(dt: number, time: number, car: Mover, eye: THREE.Vector3, day: number, inside: boolean, rain = 0) {
     this.wait -= dt;
     if (this.wait < 0) {
@@ -80,9 +79,7 @@ export class Nature {
       this.look(car, eye, day);
     }
     this.drift.update(dt, time, inside ? 'nothing' : this.air, this.ground.height(eye.x, eye.z, eye.y));
-    // Up in the mountains it is snow, and above the clouds there is nothing.
-    const wet = inside || this.air === 'snow' || eye.y > CLOUDS ? 0 : rain;
-    this.rain.update(dt, wet, day);
+    this.rain.update(dt, rain, day);
     // In the rain they sit under a roof.
     this.birds.update(dt, time, car, day > 0.4 && !inside && rain < 0.4, this.kind);
     this.butterflies.update(dt, time, car, inside ? 0 : day * (1 - rain));

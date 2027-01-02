@@ -159,6 +159,13 @@ export class CarPhysics {
   get road(): Slippery | undefined {
     return this.ground.slippery?.(this.x, this.z, this.y);
   }
+  /** What the weather leaves of the grip here: 1 is all of it. */
+  get holds(): number {
+    const { road } = this;
+    if (!road) return 1;
+    const kind = this.ground.surface(this.x, this.z, this.y);
+    return holdIn(road, kind !== 'road' && kind !== 'dirt', this.spec.tune);
+  }
   /** How much of the car is under water: 0 in a river, and 1 when it is over the roof. */
   get sunk() {
     return clamp((this.depth - RIVER_DEEP) / (drownsAt(this.spec) - RIVER_DEEP), 0, 1);

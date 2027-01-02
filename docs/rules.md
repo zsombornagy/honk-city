@@ -203,10 +203,10 @@ Nobody chooses it. It follows from the day and the hour (`src/core/weather.ts`),
 | Fog | One morning in three | From 4 to 9 o'clock, in the valleys and by the sea. Above about 100 m one looks down on it | As ever, but one sees only about 150 m |
 | Ice | One night in four, and in the mountains more than every second one | From midnight until the sun has melted it, at about 8 o'clock | 42% of the hold |
 
-- **Tunnels are dry,** and meadows do not freeze.
+- **Tunnels are dry,** and meadows do not freeze. High up in the mountains it snows instead, and above the clouds there is nothing.
 - **Tyres** are good or bad at it: racing tyres in the rain, monster tyres and bath soap on ice.
 - **Everybody slows down:** traffic, police, and the drivers of the computer (`careful`).
-- **A job gets its time back.** On a slippery road the clock gives back what a careful driver loses there (`slowerBy`, `Job.mind`): a sixth of the time in the rain, and nearly half of it on ice. So no medal is out of reach. And people give a bigger tip.
+- **A job gets its time back.** On a slippery road the clock gives back what a careful driver loses there (`slowerBy`, `Job.mind`): a sixth of the time in the rain, and nearly half of it on ice. So no medal is out of reach. And people give a bigger tip, in every job (`Job.arrive`).
 - **Who stops the clock** in the settings has sunshine for good.
 
 ## Near misses

@@ -80,13 +80,15 @@ export function makeGround(layout: Layout) {
   return {
     ...ground,
     weather,
-    /** Water and ice on the road here. In a tunnel it is always dry. */
+    /** Water and ice on the road here. In a tunnel it is always dry, and a meadow does not freeze over. */
     slippery(x: number, z: number, y = 0): { wet: number; ice: number } | undefined {
       const { now } = weather;
       if (!now.wet && !now.ice && !now.iceUp) return undefined;
       const over = HONK_CITY && atHonkCity(x, z) ? undefined : land.roads.overAt(x, z);
       if (over?.over === 'tunnel' && Math.abs(over.y - y) < 5) return undefined;
-      return { wet: now.wet, ice: iceAt(now, y) };
+      const ice = iceAt(now, y),
+        kind = ice && ground.surface(x, z, y);
+      return { wet: now.wet, ice: kind === 'road' || kind === 'dirt' ? ice : 0 };
     },
     /** How deep the water is for somebody who stands on the ground here. 0 where it is dry. */
     depth(x: number, z: number, y?: number): number {

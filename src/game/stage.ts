@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { graphicsCardName } from '../core/frames';
-import { clamp } from '../core/math';
-import { FINE } from '../core/weather';
+import { FINE, fogAt } from '../core/weather';
 import { setAir, thickenAir } from '../graphics/air';
 import { setClocks } from '../graphics/clockHands';
 import { Daylight } from '../graphics/daylight';
@@ -87,22 +86,25 @@ export class Stage {
     });
   }
 
+  private weather = FINE;
   /** Sets the sky and all the light for a time of day. `time` lets the clouds move. */
   setHour(hour: number, time: number, weather = FINE) {
     setClocks(hour);
     wetGround(weather, time);
     const { light, sun, heaven, fog } = this;
-    if (hour !== light.hour || weather !== light.weather) {
-      light.set(hour, weather);
+    // In steps, because all colours are mixed again whenever it changes
+    const thick = Math.round(fogAt(weather, this.camera.position.y) * 50) / 50;
+    if (hour !== light.hour || weather !== this.weather || thick !== light.weather.fog) {
+      this.weather = weather;
+      // Up on a mountain the sun shines, whatever it is like in the valley.
+      light.set(hour, { ...weather, fog: thick });
       setAir(light);
     }
     sun.color.copy(light.light);
     heaven.color.copy(light.colors.above);
     heaven.groundColor.copy(light.colors.below);
     fog.color.copy(light.colors.haze);
-    // Fog lies in the valleys: from a mountain or a plane one looks down on it.
-    const { rain } = weather,
-      thick = weather.fog * (1 - clamp((this.camera.position.y - 45) / 60, 0, 1));
+    const { rain } = weather;
     fog.near = CLEAR[0] * (THICK[0] / CLEAR[0]) ** thick * (1 - 0.7 * rain);
     fog.far = CLEAR[1] * (THICK[1] / CLEAR[1]) ** thick * (1 - 0.55 * rain);
     this.renderer.toneMappingExposure = light.exposure;

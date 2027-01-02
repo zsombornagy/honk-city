@@ -1,4 +1,6 @@
-import { FINE, iceAt, slowerBy, type Weather, weatherAt } from '../core/weather';
+import { clamp } from '../core/math';
+import { FINE, fogAt, iceAt, slowerBy, type Weather, weatherAt } from '../core/weather';
+import { SNOW_LINE } from '../world/plan';
 import type { GameContext } from './context';
 import type { JobDirector } from './jobDirector';
 import type { PlayerCar } from './playerCar';
@@ -6,12 +8,18 @@ import type { PlayerCar } from './playerCar';
 /** From so much on one should know about it, and when there is less than that it is over and may be told again the next time. */
 const TELLS = 0.5,
   FORGETS = 0.1;
+/** The rain comes from here, in metres over the sea. In a plane one can be above it. */
+const CLOUDS = 260;
+/** Where the land is this much below the snow, in metres, rain begins to be snow, and a little higher nothing else comes down. */
+const SNOWS = [40, 30] as const;
 
 /** The weather of this moment: puts it onto the roads, tells the player, and gives jobs more time. The pattern of the days is in `core/weather.ts`. */
 export class WeatherSystem {
   now: Weather = FINE;
   /** For tests and photos, which cannot wait for the rain. */
   forced?: Weather;
+  /** How hard it rains where the player is: not in a tunnel, not above the clouds, and up in the mountains it is snow. One number for eyes, ears and the windscreen. */
+  rains = 0;
   private readonly told = new Set<string>();
   /** Drops that are still to come from the wheels. */
   private drops = 0;
@@ -32,15 +40,19 @@ export class WeatherSystem {
       { x, y, z } = player.physics,
       road = this.game.ground.slippery(x, z, y);
     jobs.current?.mind(slowerBy(road?.wet ?? 0, road?.ice ?? 0), dt);
-    // In a tunnel there is a roof over it.
-    const outside = road ? now.rain : 0;
-    player.rainOn = outside;
+    this.rains = player.rainOn = road ? now.rain * this.reaches(x, y, z) : 0;
     if (player.ride) return;
     this.splash(road?.wet ?? 0, dt);
-    this.tell('rain', now.rain, '🌧️ Rain!', 'The roads get slippery. Brake earlier.');
-    this.tell('fog', now.fog * Number(y < 45), '🌫️ Fog', 'You see less, and others see you later.');
+    this.tell('rain', this.rains, '🌧️ Rain!', 'The roads get slippery. Brake earlier.');
+    this.tell('fog', fogAt(now, y), '🌫️ Fog', 'You see less, and others see you later.');
     this.tell('ice', iceAt(now, y), '❄️ Ice on the road!', 'Steer softly, and go slowly into the bends.');
     this.tell('bow', now.bow, '🌈 Look up!', 'The sun is back.');
+  }
+  /** The part of the rain that comes down as rain there. */
+  private reaches(x: number, y: number, z: number) {
+    const [begins, ends] = SNOWS.map((below) => SNOW_LINE - below),
+      land = this.game.ground.height(x, z, y);
+    return clamp((CLOUDS - y) / 15, 0, 1) * clamp((ends - land) / (ends - begins), 0, 1);
   }
   /** Behind the wheels, the more the faster. */
   private splash(wet: number, dt: number) {

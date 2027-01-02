@@ -212,7 +212,7 @@ export class RoadCar {
     // A circle through the place it wants to get to, and how fast it may be on it
     const bend = Math.min(Math.abs(turn), 1.4),
       radius = far / (2 * Math.sin(bend) || 1e-3),
-      most = Math.max(4.5, Math.sqrt(CAREFUL * grip * radius)),
+      most = Math.max(4.5, Math.sqrt(CAREFUL * grip * car.holds * radius)),
       goal = Math.min(want, Math.abs(turn) > 1.2 ? Math.min(most, 6) : most),
       steer = steerFor(clamp(turn * 3.4, -2.6, 2.6), length, v);
     if (this.backs > 0) return { ...HANDS_OFF, brake: 1, steer: this.way };

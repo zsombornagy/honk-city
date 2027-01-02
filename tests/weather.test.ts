@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { rainSound } from '../src/audio/rain';
-import { passTime } from '../src/core/clock';
+import { passTime, SUNSET } from '../src/core/clock';
 import { makeRng } from '../src/core/math';
 import { FINE, iceAt, slowerBy, type Weather, weatherAt, weatherIcon } from '../src/core/weather';
 import { WeatherSystem } from '../src/game/weatherSystem';
+import { Daylight } from '../src/graphics/daylight';
 import { JOBS, Job, medalTime } from '../src/rules/jobs';
 import { CarPhysics, steerFor } from '../src/vehicles/carPhysics';
 import { type CarSpec, carSpec } from '../src/vehicles/catalog';
@@ -59,6 +60,8 @@ describe('the weather', () => {
       if (now.fog) expect(hour > 3.9 && hour < 9.1).toBe(true);
       if (now.iceUp) expect(hour > 0.3 && hour < 8.4).toBe(true);
       expect(now.ice).toBeLessThanOrEqual(now.iceUp);
+      // Nobody is told to look up at a rainbow in the dark.
+      if (now.bow) expect(hour).toBeLessThan(SUNSET);
     }
   });
   it('is fine on the first day, and everybody sees rain on the second', () => {
@@ -190,6 +193,21 @@ describe('the roads of the island', () => {
     ground.weather.now = FINE;
     expect(ground.slippery(0, 0, 0)).toBeUndefined();
   });
+  it('freeze, and the meadows beside them do not: nobody gets time back for grass', () => {
+    ground.weather.now = { ...FINE, ice: 1, iceUp: 1, wet: 1 };
+    const seen = new Set<string>();
+    for (let x = -1500; x < 1500; x += 37)
+      for (let z = -1500; z < 1500; z += 41) {
+        const y = ground.height(x, z),
+          kind = ground.surface(x, z, y),
+          { ice } = ground.slippery(x, z, y) ?? { ice: -1 };
+        if (ice < 0) continue;
+        seen.add(kind);
+        expect(ice, kind).toBe(kind === 'road' || kind === 'dirt' ? 1 : 0);
+      }
+    expect([...seen]).toEqual(expect.arrayContaining(['road', 'grass']));
+    ground.weather.now = FINE;
+  });
   it('have ice somewhere: some roads go up so high', () => {
     const high = NETWORK.edges.flatMap((e) => e.points).filter((p) => iceAt({ ...FINE, iceUp: 1 }, p.y) > 0.9);
     expect(high.length).toBeGreaterThan(20);
@@ -199,14 +217,16 @@ describe('the roads of the island', () => {
 describe('what the player notices', () => {
   const setup = () => {
     const said: string[] = [],
-      ground = { weather: { now: FINE }, slippery: () => ({ wet: 1, ice: 0 }) },
+      land = { high: 0 },
+      body = { x: 0, y: 0, z: 0, speed: 0 },
+      ground = { weather: { now: FINE }, slippery: () => ({ wet: 1, ice: 0 }), height: () => land.high },
       minded: number[] = [],
       system = new WeatherSystem(
         { ground, hud: { toast: (text: string) => said.push(text) } } as never,
-        { physics: { x: 0, y: 0, z: 0, speed: 0 } } as never,
+        { physics: body } as never,
         { current: { mind: (v: number) => minded.push(v) } } as never,
       );
-    return { said, ground, minded, system };
+    return { said, ground, minded, system, land, body };
   };
   it('is told once each time something comes', () => {
     const { said, system } = setup();
@@ -216,6 +236,38 @@ describe('what the player notices', () => {
       system.update(0.1);
     }
     expect(said).toEqual(['🌧️ Rain!', '🌧️ Rain!']);
+  });
+  it('is told of fog once on a road that goes up and down', () => {
+    const { said, system, body } = setup();
+    system.forced = { ...FINE, fog: 1 };
+    system.read({ hour: 7, day: 3, passes: true });
+    for (let t = 0; t < 60; t++) {
+      body.y = 45 + Math.sin(t) * 12;
+      system.update(0.1);
+    }
+    expect(said).toEqual(['🌫️ Fog']);
+  });
+  it('hears and sees rain only where it comes down', () => {
+    const { said, system, body, land } = setup(),
+      at = (y: number, high: number) => {
+        body.y = y;
+        land.high = high;
+        system.update(0.1);
+        return system.rains;
+      };
+    system.forced = { ...FINE, rain: 1, wet: 1 };
+    system.read({ hour: 12, day: 3, passes: true });
+    // Up in the snow, and in a plane above the clouds
+    expect([at(150, 150), at(300, 0)]).toEqual([0, 0]);
+    expect(said).toEqual([]);
+    expect([at(100, 100), at(200, 0)]).toEqual([1, 1]);
+    expect(said).toEqual(['🌧️ Rain!']);
+  });
+  it('is no night because it rains, or a yellow duck would be painted for the headlights', () => {
+    const noon = new Daylight(0).set(12, { ...FINE, rain: 1, clouds: 1, fog: 1 });
+    expect(noon.lamps).toBeGreaterThan(0.4);
+    expect(noon.dusk).toBe(0);
+    expect(new Daylight(22).dusk).toBe(1);
   });
   it('is sunshine as long as the clock stands still', () => {
     const { ground, system } = setup(),
@@ -242,6 +294,15 @@ describe('what the player notices', () => {
     expect(dry.extra).toBe(0);
     expect(icy.left - dry.left).toBeCloseTo(10 * (1 - 1 / slowerBy(0, 1)), 1);
     expect(icy.arrive().tip).toBeGreaterThan(dry.arrive().tip * 1.4);
+    // The same for jobs that have a tip of their own.
+    for (const id of ['fire', 'ducks', 'thief']) {
+      const tips = [0, 1].map((ice) => {
+        const job = drive(JOBS.find((j) => j.id === id)!, ice);
+        job.index = job.stops.length - 1;
+        return job.arrive().tip;
+      });
+      expect(tips[1], id).toBeGreaterThan(tips[0] * 1.3);
+    }
     // For the next house it begins again.
     expect(icy.extra).toBe(0);
     // Medals: nobody is too late because of the ice.

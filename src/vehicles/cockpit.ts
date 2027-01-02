@@ -3,6 +3,7 @@ import { clamp, damp } from '../core/math';
 import { Batch, canvasTexture, FONT } from '../graphics/batch';
 import { dimAtNight } from '../graphics/lamplight';
 import { patch } from '../graphics/shaders';
+import { staysDry } from '../graphics/wetGround';
 import type { CarSpec, Seat } from './catalog';
 import { crackWeb } from './cracks';
 import { pebble } from './loft';
@@ -11,13 +12,10 @@ import { WetGlass } from './wetGlass';
 const SOFT = 0x23252b,
   LIGHT = 0x3a3d45,
   CHROME = 0xcfd5db;
-const matt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.35 });
-const shiny = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.25,
-  metalness: 0.7,
-  envMapIntensity: 0.8,
-});
+const matt = staysDry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.35 }));
+const shiny = staysDry(
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.7, envMapIntensity: 0.8 }),
+);
 
 export interface CockpitState {
   angle: number;
@@ -224,7 +222,7 @@ export class Cockpit {
     this.arm.position.copy(at);
     const frame = new THREE.Mesh(
       pebble(0.295, 0.1, 0.03, 6),
-      new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.5 }),
+      staysDry(new THREE.MeshStandardMaterial({ color: 0x141519, roughness: 0.5 })),
     );
     frame.quaternion.copy(glass.quaternion);
     frame.position.copy(at).addScaledVector(eye.clone().sub(at).normalize(), -0.018);
@@ -263,7 +261,7 @@ export class Cockpit {
     ]) {
       const die = new THREE.Mesh(
         new THREE.BoxGeometry(0.038, 0.038, 0.038),
-        new THREE.MeshStandardMaterial({ map: dice, roughness: 0.9 }),
+        staysDry(new THREE.MeshStandardMaterial({ map: dice, roughness: 0.9 })),
       );
       die.position.set(x, y, 0);
       die.rotation.set(0.3, x * 20, 0.2);
@@ -302,7 +300,7 @@ export class Cockpit {
     this.wet = new WetGlass(seat);
     this.airbag = new THREE.Mesh(
       pebble(0.34, 0.3, 0.2, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 }),
+      staysDry(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.9, envMapIntensity: 0.5 })),
     );
     this.airbag.visible = false;
     const oops = new THREE.Mesh(

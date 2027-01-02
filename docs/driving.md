@@ -69,7 +69,7 @@ it, and every repair makes it new; the button is there from that moment on. The 
 
 - **Brakes lose a little less than corners do** (`BRAKES_KEEP`), or nobody would ever come to stand in front of a red light.
 - **On grass and snow** rain changes little, and ice nothing: they are slippery enough.
-- **All cars feel it**, because traffic, police and the drivers of the computer have the same physics. They know it, too: `careful` is how much more slowly they drive. Without that they slid off the road at every bend.
+- **All cars feel it**, because traffic, police and the drivers of the computer have the same physics. They know it, too: `careful` is how much more slowly they drive, and the police also ask how fast a bend can be on such a road (`CarPhysics.holds`). Without that they slid off the road at every bend.
 
 How often there is such weather, and what the rules do about it, is in [rules.md](rules.md#weather).
 
