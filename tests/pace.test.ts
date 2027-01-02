@@ -10,12 +10,18 @@ import { Pace } from '../src/game/pace';
 function play(hz: number, seconds: number, work: (simplified: number, time: number) => number, levels = 8) {
   let simplified = 0,
     given = 0;
-  const pace = new Pace(() => simplified < levels && !!++simplified);
+  const changes: number[] = [];
+  let clock = 0;
+  const pace = new Pace(
+    () => simplified < levels && !!++simplified && !!changes.push(clock),
+    () => simplified > 0 && simplified-- > 0 && !!changes.push(-clock),
+  );
   const lengths: number[] = [];
   const at: number[] = [];
   pace.start(0);
   for (let moment = 1; moment / hz < seconds; ) {
     const time = moment / hz;
+    clock = time;
     // The clock of a browser trembles a little.
     const handed = pace.next(time * 1000 + Math.sin(moment * 7) * 0.2);
     let busy = 0;
@@ -29,7 +35,7 @@ function play(hz: number, seconds: number, work: (simplified: number, time: numb
   }
   /** The frames after `from` seconds. */
   const later = (from: number) => lengths.filter((_, i) => at[i] > from);
-  return { pace, later, given, simplified };
+  return { pace, later, given, simplified, changes };
 }
 const spread = (all: number[]) => Math.max(...all) - Math.min(...all);
 
@@ -57,6 +63,31 @@ describe('the pace of the pictures', () => {
     expect(simplified).toBe(3);
     expect(pace.every).toBe(1);
     expect(spread(later(20))).toBeLessThan(0.001);
+  });
+
+  it('makes the picture beautiful again after a slow moment', () => {
+    const { simplified, changes } = play(60, 400, (level, time) =>
+      time > 10 && time < 30 ? 0.024 * 0.85 ** level : 0.006,
+    );
+    expect(changes.filter((t) => t > 0).length).toBeGreaterThan(1);
+    expect(simplified).toBe(0);
+  });
+  it('tries more beauty less and less often when it is too much', () => {
+    const { simplified, changes, later } = play(60, 1200, (level) => (level ? 0.014 : 0.021));
+    const tries = changes.filter((t) => t < 0).map((t) => -t);
+    expect(simplified).toBe(1);
+    expect(tries.length).toBeGreaterThan(2);
+    expect(tries.length).toBeLessThan(7);
+    expect(tries[2] - tries[1]).toBeGreaterThan(1.7 * (tries[1] - tries[0]));
+    // Hardly any picture comes late because of it.
+    const all = later(20);
+    expect(all.filter((l) => l > 0.02).length / all.length).toBeLessThan(0.02);
+  });
+  it('gives the beauty up first, and not the rhythm, when it was too much on a fast screen', () => {
+    // 72 pictures a second are possible with the simple picture, and 48 with the beautiful one.
+    const work = (level: number, time: number) => (time < 5 ? 0.005 : time < 30 ? 0.03 : level ? 0.011 : 0.018);
+    const { simplified, pace } = play(144, 700, work);
+    expect([simplified, pace.every]).toEqual([1, 2]);
   });
 
   it.each([60, 144])('takes a slower but even pace when nothing is left to give up, at %i Hz', (hz) => {
@@ -177,6 +208,7 @@ describe('waking up', () => {
         drawStill() {},
         listen: () => false,
         simplify: () => false,
+        enrich: () => false,
       });
     loop.wake();
     for (const t of [1000, 1016.7, 1033.3]) next!(t);

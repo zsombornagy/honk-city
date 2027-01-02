@@ -14,6 +14,8 @@ export interface LoopActions {
   listen(): boolean;
   /** Frames come late: makes the picture easier to draw. Returns false when that is no longer possible. */
   simplify(): boolean;
+  /** All has been well for a while: makes it more beautiful again. Returns false when there is nothing to add. */
+  enrich(): boolean;
 }
 
 /** Calls the game for every frame, and stops completely when there is nothing to do: a paused game costs no power. */
@@ -25,7 +27,10 @@ export class GameLoop {
   private readonly pace: Pace;
   private timer = 0;
   constructor(private readonly game: LoopActions) {
-    this.pace = new Pace(() => game.simplify());
+    this.pace = new Pace(
+      () => game.simplify(),
+      () => game.enrich(),
+    );
   }
 
   wake() {

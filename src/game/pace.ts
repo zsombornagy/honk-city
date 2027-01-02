@@ -11,6 +11,10 @@ const WINDOW = 1.5;
 /** Gaps between two moments that are looked at together, and how often a slower screen has to be seen. */
 const GAPS = 20,
   SURE = 3;
+/** So long all has to be well until the picture may get more beautiful again. Each time that was too much, it waits twice as long. */
+const HOPE = 40;
+/** When pictures come late so soon after that, this was the reason. */
+const TRIAL = 15;
 /** At the start there is still something to prepare. */
 const WARM_UP = 4;
 
@@ -44,9 +48,18 @@ export class Pace {
   private extra = 0;
   private steady = 0;
   private patience = 30;
+  private hope = HOPE;
+  /** When the picture was made more beautiful for the last time. */
+  private tried = -TRIAL;
 
-  /** `simplify` makes the picture easier to draw and returns false when that is no longer possible. */
-  constructor(private readonly simplify: () => boolean) {}
+  /**
+   * `simplify` makes the picture easier to draw and returns false when that is no longer possible. `enrich` takes one such step back.
+   * A browser does not tell how busy the graphics card is, so trying is the only way to find out whether there is time again.
+   */
+  constructor(
+    private readonly simplify: () => boolean,
+    private readonly enrich: () => boolean = () => false,
+  ) {}
 
   /** After a rest: the time in between does not count. */
   start(now: number) {
@@ -126,12 +139,20 @@ export class Pace {
         this.steady = 0;
         this.patience *= 2;
         this.choose();
+      } else if (!this.extra && this.steady > this.hope) {
+        this.steady = 0;
+        if (this.enrich()) this.tried = this.played;
       }
       return;
     }
     this.steady = 0;
     if (++this.badWindows < 2 && share < 0.5) return;
     this.badWindows = 0;
+    if (this.played - this.tried < TRIAL) {
+      this.tried = -TRIAL;
+      this.hope *= 2;
+      if (this.simplify()) return;
+    }
     const next = (this.every + 1) * this.refresh;
     if (next > STILL_FINE && (this.simplify() || share < 0.2 || next > SLOWEST)) return;
     this.extra++;

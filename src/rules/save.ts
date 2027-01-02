@@ -1,6 +1,7 @@
 import type { HornId } from '../audio/sound';
 import type { DayMode } from '../core/clock';
 import { DAY_MODES } from '../core/clock';
+import { PICTURE_MODES, type PictureMode } from '../core/quality';
 import { type Bindings, STICK_GEARS } from '../input/bindings';
 import { type ButtonChoices, isFreeButton } from '../input/controller';
 import { isFree, type KeyChoices } from '../input/keys';
@@ -117,6 +118,9 @@ export interface Save extends Progress {
   /** How many days have passed in this game. The weather follows from it, see `core/weather.ts`. */
   day: number;
   dayMode: DayMode;
+  /** Beautiful or fast, and how many steps down from the most beautiful look the game has gone by itself, see `Quality`. */
+  picture: PictureMode;
+  pictureStep: number;
   /** The version whose news the player has seen. Empty in saves from before there was news. */
   seenVersion: string;
 }
@@ -202,6 +206,8 @@ export const newSave = (): Save => ({
   hour: 9,
   day: 0,
   dayMode: 'passes',
+  picture: 'auto',
+  pictureStep: 0,
   seenVersion: VERSION,
 });
 
@@ -370,6 +376,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   hour: number(0, 24),
   day: number(0, 1e6),
   dayMode: oneOf(names(DAY_MODES)),
+  picture: oneOf(names(PICTURE_MODES)),
+  pictureStep: number(0, 20),
   seenVersion: text,
 };
 /** Takes everything that is good from a save that may be damaged. The rest starts as in a new game. */

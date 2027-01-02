@@ -292,7 +292,8 @@ export class Game implements GameContext {
     this.loop = new GameLoop({
       mayRest: () => this.mayRest,
       // Behind the wheel set-up nothing is drawn, and a change of the size would wipe the picture away.
-      simplify: () => !!this.setup || this.stage.simplify(),
+      simplify: () => !!this.setup || this.changeLook(stage.quality.simplify()),
+      enrich: () => !this.setup && this.changeLook(stage.quality.enrich()),
       frame: (seconds) => this.frame(seconds),
       rest: () => this.hear(),
       drawStill: () => {
@@ -381,6 +382,11 @@ export class Game implements GameContext {
   private chooseGears() {
     this.player.physics.gearbox.mode = this.input.fingers ? 'auto' : this.save.gearMode;
   }
+  /** Next time the game begins with the look that it has found for this computer. */
+  private changeLook(changed: boolean) {
+    if (this.save.picture === 'auto') this.save.pictureStep = this.stage.quality.step;
+    return changed;
+  }
   applySettings() {
     this.chooseGears();
     this.input.bindings = this.save.bindings;
@@ -390,6 +396,7 @@ export class Game implements GameContext {
     this.input.shakes = this.save.rumble;
     this.sound.setVolume(this.save.volume);
     this.frameRate.show(this.save.showFrames);
+    this.stage.quality.choose(this.save.picture, this.save.pictureStep);
     const { save, together } = this,
       hour = DAY_MODES[save.dayMode]?.hour;
     save.hour = hour ?? save.hour;

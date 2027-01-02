@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { graphicsCardName } from '../core/frames';
+import { type Look, Quality } from '../core/quality';
 import { FINE, fogAt } from '../core/weather';
 import { setAir, thickenAir } from '../graphics/air';
 import { setClocks } from '../graphics/clockHands';
@@ -12,7 +13,6 @@ import { darkenTunnels } from '../graphics/tunnelLight';
 import { addWetGround, wetGround } from '../graphics/wetGround';
 import { LAMP_EVERY } from '../world/island/tunnel';
 
-const MIN_RATIO = 0.7;
 /** One step of the sun: a fifth of a degree. */
 const TURN = 0.0035;
 /** From here to there everything fades into the haze, in metres: on a clear day, and in the thickest fog. */
@@ -27,8 +27,8 @@ export class Stage {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 7000);
   readonly renderer: THREE.WebGLRenderer;
-  /** Pixels drawn for each pixel of the page. */
-  pixelRatio = Math.min(devicePixelRatio, 2);
+  /** How beautiful the picture is. More than two points for each one of the page nobody sees. */
+  readonly quality = new Quality(Math.min(devicePixelRatio, 2), (look) => this.show(look));
   /** The light of the hour, and the lamps of the town. */
   readonly light = new Daylight();
   readonly lamplight: Lamplight;
@@ -164,23 +164,15 @@ export class Stage {
   resize() {
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setPixelRatio(this.quality.look.sharp);
     this.renderer.setSize(innerWidth, innerHeight, false);
     const { x, y } = this.renderer.getDrawingBufferSize(SIZE);
     this.picture.resize(x, y);
   }
-  /** Slow graphics card: first no dark corners, then fewer pixels. Returns false when nothing is left to give up. */
-  simplify(): boolean {
-    if (this.picture.shade) this.picture.shade = false;
-    else if (this.pixelRatio > MIN_RATIO) {
-      this.pixelRatio = Math.max(MIN_RATIO, this.pixelRatio * 0.85);
-      this.resize();
-    } else return false;
-    return true;
-  }
-  /** Nothing is left to give up. */
-  get simplest() {
-    return !this.picture.shade && this.pixelRatio <= MIN_RATIO;
+  /** Somebody has to draw right after this, because a new size wipes the picture away. */
+  private show(look: Look) {
+    this.picture.shade = look.corners;
+    if (this.renderer.getPixelRatio() !== look.sharp) this.resize();
   }
   /** What the browser tells about the graphics card. */
   get card(): string {

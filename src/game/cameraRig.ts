@@ -292,7 +292,7 @@ export class CameraRig {
     this.frames++;
     let placed = false;
     if (mesh.cockpit.group.visible) {
-      placed = this.mirrorOf !== mesh || !stage.simplest || this.frames % 2 === 0;
+      placed = this.mirrorOf !== mesh || !stage.quality.simplest || this.frames % 2 === 0;
       if (placed) this.drawMirror();
       this.mirrorOf = mesh;
     } else this.mirrorOf = undefined;

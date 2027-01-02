@@ -1,4 +1,5 @@
 import { DAY_MODES, type DayMode } from '../core/clock';
+import { PICTURE_MODES, type PictureMode } from '../core/quality';
 import { shortName } from '../core/text';
 import { VERSION } from '../rules/releases';
 import { VIEWS, type View } from '../rules/save';
@@ -123,6 +124,19 @@ export function settingsScreen(
       host.setVolume(v);
       host.changed();
     }),
+    setting(
+      'Picture',
+      choice<PictureMode>(
+        Object.entries(PICTURE_MODES) as [PictureMode, string][],
+        () => save.picture,
+        (m) => {
+          save.picture = m;
+          host.changed();
+          host.redraw();
+        },
+      ),
+    ),
+    save.picture === 'auto' && h('p', {}, 'The game looks for itself how beautiful it can be without stuttering.'),
     setting(
       'Frame rate',
       choice(
