@@ -351,7 +351,7 @@ Then the documents, when the code stays as it is:
 
 - [x] The findings of a third review: what was right and matters is fixed, and most of it has a test now (not the sounds and the release tool). What was left out, and why, is in `docs/plans.md`.
 - [x] The robots for maps, jobs, loading and playing together.
-- [ ] The code review, and then the release.
+- [x] The code review found nothing, and 2.31.2 is online.
 
 ## Ideas, not decided yet
 
