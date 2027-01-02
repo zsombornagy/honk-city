@@ -15,14 +15,6 @@ Each was asked and not answered yet. Until then the game does what is written he
 | Does it run smoothly on the old gaming laptop, also at 300 km/h on the highway? | Nobody has measured it. *Fast* in the settings helps if it stutters |
 | Is "Building with AI" in the README right? It speaks in the name of the owner | It stays as it is |
 
-## The pictures and the big tidying
-
-Two working branches: `album` has the new photos and the game as it was before the tidying. `tidy` has everything, also those photos. What is left:
-
-1. The proof that the tidied game is the same: `npm run record` on `album`, `npm run record -- compare` on `tidy`, both with the same `RECORDS` folder. Then all robots.
-2. `npm run layers` makes the pictures and the shares for [rendering.md](rendering.md), and [loading.md](loading.md) gets its table of times.
-3. A last code review, and the release of 2.31.1 "Fair for everybody".
-
 ## From a second review, by another program
 
 It read 2.31.0 and had five points. Three were right and are fixed in 2.31.1: a map that fails or works no longer touches what another tab has chosen or replaced meanwhile, an old tab looks before it writes the

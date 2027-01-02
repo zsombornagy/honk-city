@@ -104,13 +104,14 @@ What they play:
 `npm run verify` runs all of them and `together`, four at a time, and prints a line for each:
 
 ```
-good   plane      74 s
-WRONG  events     118 s
-       WRONG people go around the car
+good   train      64 s
+good   together   176 s
+
+All good after 384 s.
 ```
 
 Everything runs on the processor and nothing is painted, so starting the game takes 6 seconds and not 47. A tool that looks at the picture says `paints: true`. `verify` builds the game first, because `loading` looks at
-the build. What went wrong is also in a file for each tool, and the last line says where.
+the build. What went wrong stands below its line, and everything is in a file for each tool: the last line says where.
 
 ### Several computers at once
 

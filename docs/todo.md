@@ -319,7 +319,7 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 - [x] The ten pictures of the README are new. Taking them needs two minutes now and not sixteen.
 - [x] The film of the README is new, with the flight at its end.
 - [x] How to take the whole album on a real Mac with one command, in four minutes and not in 52: written down in `docs/tools.md`.
-- [ ] Into `main`, together with the tidying below.
+- [x] Into `main`, together with the tidying below.
 
 ## The big tidying
 
@@ -330,12 +330,12 @@ First the code:
 - [x] Buying in the garage is a rule now, with tests.
 - [x] The other large files: damage and repair of the car, the rings, the end of a race, the input, the lamps, the cockpit, and the robots for playing together. `together.ts` stays as it is, because it only connects.
 - [x] The proof that everything is as it was: 4,841 recorded moments are the same before and after. Only the number of the version is another one.
-- [~] All robots play the whole game once, also with the new checks for 2.31.1. They run now.
+- [x] All robots have played the whole game once, also with the new checks for 2.31.1. All good.
 - [x] A review of everything from the last days, in two rounds. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet.
-- [~] 2.31.1 "Fair for everybody": those five mistakes. Fixed; two are proved by unit tests, three still have to be seen in a real browser.
+- [x] 2.31.1 "Fair for everybody": those five mistakes, each seen fixed by a unit test or in a real browser.
 - [x] A second review, by another program. Three of its five points were right and are fixed, with tests that failed before: maps and progress with the game open in two windows, and a gap in the test of the imports. The other two are in `docs/plans.md`.
 - [x] The source is public. All versions of all files, all messages and all authors were searched for private things: there are none. And there is a `LICENSE` now: everybody may read and try the code, and asks before using it for more.
-- [ ] A last look at the whole change, and the release.
+- [x] A last look at the whole change, without findings, and the release.
 
 Then the documents, when the code stays as it is:
 
@@ -345,7 +345,7 @@ Then the documents, when the code stays as it is:
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
 - [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
 - [x] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.
-- [ ] All documents once more.
+- [~] All documents once more. The owner reads them now and says what should change.
 
 ## Ideas, not decided yet
 
