@@ -1366,6 +1366,27 @@ const tests = {
       await ask(() => window.bench.together.stop());
       await wait(0.4);
     });
+    await check('a duel without anybody else says so, and its courses cannot be chosen', async () => {
+      const seen = await ask(async () => {
+        const { bench } = window,
+          look = () => [
+            [...document.querySelectorAll('.screen .cards.start button')].map((b) => b.disabled),
+            [...document.querySelectorAll('.screen p:not(.hidden)')].some((p) => /Choose somebody/.test(p.textContent)),
+          ];
+        bench.pause();
+        window.press('Play a game');
+        window.press('Drift duel');
+        const before = look();
+        document.querySelector('.screen .who').click();
+        const after = look();
+        bench.play();
+        return [before, after];
+      });
+      assert.deepEqual(seen, [
+        [[false, false, false], false],
+        [[true, true, true], true],
+      ]);
+    });
     await check('a question waits until the screens for the keys are closed', async () => {
       await ask(() => {
         window.bench.play();

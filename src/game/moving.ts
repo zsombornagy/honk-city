@@ -3,6 +3,7 @@ import { planeSpec } from '../vehicles/planes';
 import { atHonkCity, BLOCKS, CITY_HALF, LANE, NETWORK, PITCH, roadAt, type Stand } from '../world/plan';
 import type { CameraRig } from './cameraRig';
 import type { GameContext } from './context';
+import type { DriftSystem } from './driftSystem';
 import type { Explorer } from './explorer';
 import type { PlayerCar } from './playerCar';
 import type { Rides } from './rides';
@@ -15,6 +16,7 @@ interface Parts {
   stunts: Stunts;
   explorer: Explorer;
   trial: TestDrive;
+  drifting: DriftSystem;
   rides(): Rides | undefined;
 }
 
@@ -42,6 +44,8 @@ export class Moving {
   rescue() {
     if (this.dark) return;
     this.dark = true;
+    // Not only when it is over: a slow screen would be time enough to bring the points home.
+    this.parts.drifting.drop();
     void this.game.hud.blink(() => {
       const c = this.player.physics;
       if (!atHonkCity(c.x, c.z)) {
@@ -94,6 +98,7 @@ export class Moving {
     this.player.forgetSteps();
     this.parts.camera.snap();
     this.parts.stunts.forgetJump();
+    this.parts.drifting.drop();
     this.dark = false;
   }
 }

@@ -9,6 +9,7 @@ import {
   JOBS,
   Job,
   type JobDefinition,
+  keepSlides,
   MEDAL_ICONS,
   type Medal,
   medalFor,
@@ -89,6 +90,8 @@ export class JobDirector {
   closed = false;
   /** The way to the next stop in metres, for the texts. The navigator knows it. */
   distance: () => number = () => 0;
+  /** The same to one place, or nothing as long as the way there is not known. */
+  wayTo: (place: Point) => number | undefined = () => undefined;
   /** Somebody drove into the ring of the airport, or into that of a railway station. */
   onPlane: () => void = () => {};
   onTrain: (station: number) => void = () => {};
@@ -502,7 +505,7 @@ export class JobDirector {
   private finishSlides(job: Job, course: Course, needs: readonly number[]) {
     const { save, progress, hud } = this.game,
       { medal } = job,
-      got = job.points + job.sliding,
+      got = keepSlides(job, save.stats),
       best = progress.points[course.id] ?? 0;
     save.money += job.earned;
     progress.medals[course.id] = Math.max(progress.medals[course.id] ?? 0, medal);

@@ -209,7 +209,14 @@ export class Game implements GameContext {
       this.screens.tuning();
     };
     const { camera, stunts, explorer, trial } = this;
-    this.moving = new Moving(this, this.player, { camera, stunts, explorer, trial, rides: () => this.rides });
+    this.moving = new Moving(this, this.player, {
+      camera,
+      stunts,
+      explorer,
+      trial,
+      drifting: this.drifting,
+      rides: () => this.rides,
+    });
     if (city.island.crossings)
       this.rides = new Rides(this, this.player, {
         crossings: city.island.crossings,

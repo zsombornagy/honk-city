@@ -78,11 +78,12 @@ export class Drifts {
     this.times = 1;
     this.sliding = false;
   }
-  /** Returns the points of a chain that has just ended well, or 0. Without `counts` a slide brings nothing new, and the chain goes on. */
+  /** Returns the points of a chain that has just ended well, or 0. Without `counts` it is as if the car did not slide. */
   update(dt: number, { angle, speed, grounded }: Slide, counts = true): number {
     const wide = Math.abs(angle);
     this.sliding = grounded && speed > SLOW && wide > BEGINS && wide < SPINS;
-    if (!this.sliding) {
+    // What does not count does not keep the chain alive either, and cannot multiply it: otherwise somebody could dance in one place for five times the points.
+    if (!this.sliding || !counts) {
       this.held = 0;
       if (!this.running) return 0;
       // In the air the clock stands still: a jump in the middle of a chain is no reason to lose it.
@@ -97,7 +98,7 @@ export class Drifts {
       if (this.counted) this.times = Math.min(MOST_TIMES, this.times + 1);
       this.counted = side;
     }
-    if (counts) this.points += A_SECOND * clamp(wide / BEST, 0, 1) * (Math.min(speed, FAST) / 10) * dt;
+    this.points += A_SECOND * clamp(wide / BEST, 0, 1) * (Math.min(speed, FAST) / 10) * dt;
     return 0;
   }
 }

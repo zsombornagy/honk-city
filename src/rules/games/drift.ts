@@ -2,7 +2,7 @@ import type { MatchState } from '../../link/messages';
 import { SLIDES } from '../jobs';
 import { BEATEN_COINS, type Contender, type GameDefinition, GameReferee } from './game';
 import { placeByMost } from './places';
-import { FINISHED, LAST_CHANCE } from './race';
+import { FINISHED, LAST_CHANCE, racers } from './race';
 
 /** Nobody has come to the last gate after so many seconds: somebody went to have lunch. */
 export const LONGEST_DRIFT = 600;
@@ -14,15 +14,33 @@ export const LONGEST_DRIFT = 600;
 class DriftReferee extends GameReferee {
   /** Seconds at which the first one was through. */
   private first?: number;
+  /** Those who were through all gates and have left: what they had counts. */
+  private readonly gone = new Map<number, number>();
 
   look(dt: number, all: readonly Contender[]) {
-    const { state } = this;
+    const { state, gone } = this;
     state.clock += dt;
-    state.list = all.map((c): [number, number] => [c.id, c.points]).sort((a, b) => b[1] - a[1]);
+    state.list = [...gone, ...all.filter((c) => !gone.has(c.id)).map((c): [number, number] => [c.id, c.points])].sort(
+      (a, b) => b[1] - a[1],
+    );
     const through = all.filter((c) => c.gates >= FINISHED).length;
     if (through) this.first ??= state.clock;
     if (through === all.length || state.clock > Math.min(LONGEST_DRIFT, (this.first ?? Infinity) + LAST_CHANCE))
       this.over();
+  }
+  override left(id: number, gates: number) {
+    const { phase, list } = this.state,
+      points = list.find(([who]) => who === id)?.[1];
+    if (phase === 'run' && gates >= FINISHED && points !== undefined) this.gone.set(id, points);
+  }
+  /** As in a race: who is through may have left, and whoever is still there gets a result. */
+  override abandoned(dt: number, all: readonly Contender[]) {
+    if (this.state.phase !== 'run' || !this.gone.size || !all.length) {
+      this.stop();
+      return;
+    }
+    this.look(dt, all);
+    this.over();
   }
 }
 
@@ -39,6 +57,6 @@ export const DRIFT: GameDefinition = {
   onlyHonkCity: true,
   choices: [],
   courses: SLIDES,
-  prize: (state, me) => (placeByMost(state, me) === 1 ? (state.players.length - 1) * BEATEN_COINS : 0),
+  prize: (state, me) => (placeByMost(state, me) === 1 ? (racers(state).length - 1) * BEATEN_COINS : 0),
   referee: DriftReferee,
 };

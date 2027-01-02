@@ -1,6 +1,16 @@
+import type { Stats } from '../save';
 import { type Course, slideMedal } from './courses';
+import type { Job } from './job';
 import { PRIZES, race } from './race';
 import type { JobDefinition } from './types';
+
+/** All gates are done: the chain that still goes on is safe as well, and may be the best one ever. Returns all points. */
+export function keepSlides(job: Pick<Job, 'points' | 'sliding'>, stats: Stats): number {
+  stats.bestDrift = Math.max(stats.bestDrift, job.sliding);
+  job.points += job.sliding;
+  job.sliding = 0;
+  return job.points;
+}
 
 /** A course where nobody looks at the clock: the medals are for drift points. */
 export const slides = (course: Course): JobDefinition => ({

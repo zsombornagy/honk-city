@@ -46,4 +46,5 @@ export {
   slideMedal,
 } from './courses';
 export { type Arrival, Job } from './job';
+export { keepSlides } from './slides';
 export type { JobDefinition, MarkerLook, Stop, Task, Visit } from './types';

@@ -573,3 +573,12 @@ The first minute is as it always was.
 **Everything can be escaped.** A road block has a gap, spikes lie in one lane only, flat tyres mend themselves, and the helicopter sees nothing under a roof. A thing that simply ends a chase would be no fun, and neither would one that nobody notices.
 **Instead of** losing a star by hiding or with new paint. Hiding already ends a chase, because it was the best plan once ([48](#48-the-police-come-only-when-somebody-asks-for-them)), and there is no garage in one.
 **Costs.** Long chases are harder than before. So they pay more, and whoever had won one of 15 minutes already keeps that.
+
+## 66. Drift points are only safe when it ended well
+
+Points for drifting grow for everybody to see, and they are lost if the car touches anything before it drives straight again.
+**Why.** Without a risk the best plan would be to slide all the time and everywhere. With it there is a question in every bend: one more, or bring home what I have?
+**The handbrake is needed.** A bend that is only driven fast turns the car by less than 5° against its way, and points begin at 12°. That was measured for every car, so nobody gets points by accident, and no car is shut out.
+**Medals are for points and not for seconds,** on courses of their own. A robot that pulls once in each bend gets bronze, and one that dances gets gold; a test holds both.
+**Few coins outside of a course.** One can drift everywhere and all day long, and it must not be the best way to get rich.
+**Instead of** points for being fast through a bend. That is what races are for.

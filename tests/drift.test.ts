@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH, Drifts, driftCoins, MOST_TIMES, slideOf, WORTH_IT } from '../src/rules/drift';
-import { SLIDES, slideMedal } from '../src/rules/jobs';
+import { keepSlides, SLIDES, slideMedal } from '../src/rules/jobs';
+import { newSave } from '../src/rules/save';
 import { CarPhysics } from '../src/vehicles/carPhysics';
 import { CAR_SPECS, carSpec } from '../src/vehicles/catalog';
 import { makeGround, makeLayout, type Point, route } from '../src/world/plan';
@@ -44,6 +45,15 @@ describe('points for drifting', () => {
     expect(other.worth).toBeCloseTo(same.worth * 2, -2);
     chain(many, ...Array.from({ length: 12 }, (_, i) => (i % 2 ? 0.6 : -0.6)));
     expect(many.times).toBe(MOST_TIMES);
+  });
+  it('are not multiplied, and not kept alive, by slides that do not count', () => {
+    const drifts = new Drifts();
+    chain(drifts, 0.6);
+    const { points } = drifts;
+    let won = 0;
+    for (let t = 0; t < 8; t += DT) won += drifts.update(DT, slide(Math.floor(t) % 2 ? 0.6 : -0.6), false);
+    expect(won).toBe(Math.round(points));
+    expect(drifts.running).toBe(false);
   });
   it('do not multiply for somebody who only trembles', () => {
     const drifts = new Drifts();
@@ -100,6 +110,11 @@ describe('points for drifting', () => {
 });
 
 describe('the courses for drifting', () => {
+  it('keep the chain that goes on through the last gate, also for the record', () => {
+    const job = { points: 500, sliding: 1500 },
+      { stats } = newSave();
+    expect([keepSlides(job, stats), job.points, job.sliding, stats.bestDrift]).toEqual([2000, 2000, 0, 1500]);
+  });
   const ground = makeGround(makeLayout()),
     STEP = 1 / 60;
   /** Drives along a course at 15 m/s, and pulls the handbrake for so many seconds in each bend, or from side to side all the time. */

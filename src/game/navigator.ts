@@ -27,6 +27,10 @@ export class Navigator {
     game.stage.scene.add(this.arrows.mesh);
     // The way begins at the car itself, so this is right in every frame, not only after a refresh.
     jobs.distance = () => pathLength(this.path);
+    jobs.wayTo = ({ x, z }) => {
+      const end = this.path.at(-1);
+      return end && Math.hypot(end.x - x, end.z - z) < 1 ? pathLength(this.path) : undefined;
+    };
   }
 
   get path(): Point[] {

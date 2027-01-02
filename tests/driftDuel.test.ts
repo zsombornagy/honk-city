@@ -47,6 +47,29 @@ describe('a drift duel', () => {
     expect(match.state.phase).toBe('over');
     expect([0, 1, 2].map((id) => prize(match.state, id))).toEqual([0, 30, 0]);
   });
+  it('has a winner also when somebody is through and then leaves', () => {
+    const { match, look, scores } = duel({ points: 800 }, { points: 2500 });
+    look(1);
+    scores[0].gates = FINISHED;
+    look(DT);
+    match.left(0, FINISHED);
+    match.update(DT, [driver(1, scores[1])]);
+    expect(match.state.phase).toBe('over');
+    expect(match.state.list.map(([id]) => id)).toEqual([1, 0]);
+    expect(prize(match.state, 1)).toBe(15);
+    // Both at once, before anybody looked
+    const fast = duel({ points: 800 }, { points: 300 });
+    fast.look(1);
+    fast.match.left(0, FINISHED);
+    fast.match.update(DT, [driver(1, fast.scores[1])]);
+    expect([fast.match.state.phase, prize(fast.match.state, 1)]).toEqual(['over', 0]);
+    // Whoever gives up on the way has not played.
+    const quits = duel({ points: 800 }, { points: 300 });
+    quits.look(1);
+    quits.match.left(0, 3);
+    quits.match.update(DT, [driver(1, quits.scores[1])]);
+    expect(quits.match.ended).toBe(true);
+  });
   it('does not wait for ever', () => {
     const one = duel({ points: 500, gates: FINISHED }, { points: 900 });
     one.look(LAST_CHANCE - 2);
@@ -84,11 +107,11 @@ describe('drift points of the player', () => {
       bumped = new Signal<[number, boolean]>(),
       physics = { vx: 10, vz: 10, yaw: 0, airborne: false },
       job = { definition: { course: SLIDES[0] }, stop: {}, points: 0, sliding: 0 },
-      way = { left: 500 },
+      way: { left?: number } = { left: 500 },
       system = new DriftSystem(
         { save, sound: silent, hud: { chain: vi.fn(), streak: (text: string) => said.push(text) } } as never,
         { bumped, dented: new Signal(), physics } as never,
-        { current: course ? job : undefined, distance: () => way.left } as never,
+        { current: course ? job : undefined, wayTo: () => way.left } as never,
       ),
       slide = (seconds: number, each = () => {}) => {
         for (let t = 0; t < seconds; t += 1 / 60) {
@@ -122,12 +145,37 @@ describe('drift points of the player', () => {
     const { save, job, way, slide, straight } = setup(true),
       { money } = save;
     slide(4, () => {
-      way.left -= 0.2;
+      way.left! -= 0.2;
     });
     expect(job.sliding).toBeGreaterThan(300);
     straight(3);
     expect(job.points).toBeGreaterThan(300);
     expect([job.sliding, save.money]).toEqual([0, money]);
+  });
+  it('count from the first moment, also before the way to the gate is known', () => {
+    const { job, way, slide } = setup(true);
+    way.left = undefined;
+    slide(0.1);
+    way.left = 300;
+    slide(3, () => {
+      way.left! -= 0.3;
+    });
+    expect(job.sliding).toBeGreaterThan(250);
+  });
+  it('are gone when somebody is put onto the road in the middle of a slide', () => {
+    const { save, system, slide, straight } = setup(),
+      { money } = save;
+    slide(4);
+    system.drop();
+    straight(3);
+    expect([save.money, save.stats.bestDrift]).toEqual([money, 0]);
+  });
+  it('stay what they are when something is touched behind the last gate', () => {
+    const { job, said, bumped, slide } = setup(true);
+    slide(1);
+    Object.assign(job, { done: true, points: 2000, sliding: 0 });
+    bumped.emit(5, false);
+    expect([job.points, job.sliding, said]).toEqual([2000, 0, []]);
   });
   it('do not grow for somebody who turns around in one place on a course', () => {
     let t = 0;

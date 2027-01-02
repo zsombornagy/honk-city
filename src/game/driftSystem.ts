@@ -25,8 +25,15 @@ export class DriftSystem {
     player.bumped.on(() => this.crash());
     player.dented.on(() => this.crash());
   }
+  /** The car was put somewhere else. Points are for those who have saved themselves. */
+  drop() {
+    this.drifts.crash();
+    if (this.job) this.job.sliding = 0;
+  }
   private crash() {
     const lost = this.drifts.crash();
+    // Behind the last gate everything is safe already.
+    if (this.job?.done) return;
     if (this.job) this.job.sliding = 0;
     if (lost >= WORTH_IT) this.game.hud.streak('💥 Oh no!', `${lost} drift points are gone`);
   }
@@ -47,11 +54,14 @@ export class DriftSystem {
   }
   /** On a course each piece of road counts once. Turning around in one place would be the easiest way to gold. */
   private nearer(job: Job, dt: number): boolean {
-    const left = this.jobs.distance();
     if (job.stop !== this.gate) {
       this.gate = job.stop;
       this.least = Infinity;
+      this.since = 0;
     }
+    const left = this.jobs.wayTo(job.stop.spot);
+    // The way is looked for now and then, and not in every frame. Until it is there nobody can say that somebody is astray.
+    if (left === undefined) return true;
     this.since += dt;
     // By half a metre: a circle is never quite the same.
     if (left < this.least - 0.5) {

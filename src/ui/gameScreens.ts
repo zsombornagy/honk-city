@@ -88,8 +88,13 @@ export function gameScreen(
       if (games.busy || (!alone && nobody())) return;
       go(() => games.start(kind, course, [...without]));
     },
+    /** One button for each course, and what is said when nobody is left to play with. */
+    cards: HTMLButtonElement[] = [],
+    lonely = h('p', { role: 'status' }, 'Choose somebody first'),
     draw = () => {
       const only = nobody();
+      for (const b of cards) b.disabled = !alone && only;
+      lonely.classList.toggle('hidden', !!alone || !only || !cards.length);
       for (const e of together) e.classList.toggle('hidden', only);
       for (const b of starts)
         b.textContent = only ? (alone ? '🏁 Start' : 'Choose somebody first') : '🙋 Ask the others';
@@ -111,6 +116,9 @@ export function gameScreen(
   // With a race the button is the course.
   const courses = games.coursesOf(kind);
   if (!courses) starts.push(start);
+  else if (!busy)
+    for (const { id, name } of courses)
+      cards.push(h('button', { class: 'btn card', onclick: begin(id) }, h('b', {}, name)));
   const screen = page(
     `${icon} ${name}`,
     back,
@@ -120,13 +128,8 @@ export function gameScreen(
     !busy && !courses && h('div', { class: 'row start' }, start),
     !!others.length && setting('Who plays?', whoPlays(others, without, draw)),
     ...rows,
-    !busy &&
-      !!courses &&
-      h(
-        'div',
-        { class: 'cards start' },
-        ...courses.map(({ id, name }) => h('button', { class: 'btn card', onclick: begin(id) }, h('b', {}, name))),
-      ),
+    lonely,
+    !busy && !!courses && h('div', { class: 'cards start' }, ...cards),
   );
   draw();
   return screen;
