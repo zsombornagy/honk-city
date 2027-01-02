@@ -97,7 +97,8 @@ function makeRoad(way: Way, id: number, height: (node: string) => number): Road 
   };
   if (way.even) {
     for (const p of points) {
-      const t = clamp((p.s - level) / (length - 2 * level), 0, 1);
+      // Two crossings of a real map may be at the same spot.
+      const t = clamp((p.s - level) / (length - 2 * level || 1), 0, 1);
       p.y = lerp(first, last, lerp(t, smoothstep(0, 1, t), 0.25));
     }
     between();

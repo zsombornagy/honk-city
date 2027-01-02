@@ -42,7 +42,8 @@ export interface MapRow {
   /** This one is played now. */
   here: boolean;
   play(): void;
-  remove?(): Promise<void>;
+  /** False when there is a newer file by now, which stays. */
+  remove?(): Promise<boolean>;
 }
 
 /** Everything that menus can see and do. The game makes it: `src/game/screenHost.ts`. */

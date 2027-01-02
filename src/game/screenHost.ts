@@ -164,7 +164,8 @@ export function makeScreenHost(game: Game): ScreenHost {
         mine = await knownMaps();
       return [
         { id: '', name: 'Honk City', about: 'The city, and the big island around it.', here: HONK_CITY, play: go() },
-        ...mine.map(({ id, name, roads, buildings }) => {
+        ...mine.map((map) => {
+          const { id, name, roads, buildings } = map;
           const here = id === MAP_ID;
           return {
             id,
@@ -172,7 +173,7 @@ export function makeScreenHost(game: Game): ScreenHost {
             about: `A real place with ${roads} roads and ${buildings} buildings. Only on this computer.`,
             here,
             play: go(id),
-            remove: here ? undefined : () => removeMap(id),
+            remove: here ? undefined : () => removeMap(map),
           };
         }),
       ];
@@ -195,7 +196,11 @@ export function makeScreenHost(game: Game): ScreenHost {
     surprises: () => game.surprises.known,
     rumble: () => game.input.rumble(0.6, 0.6, 0.3),
     games: game.together,
-    stopGame: () => (game.together.match.playing ? () => game.together.stop() : undefined),
+    stopGame() {
+      const { together } = game,
+        { playing, state } = together.match;
+      return playing ? () => together.stop(state?.id) : undefined;
+    },
     together: HONK_CITY ? game.together : undefined,
   };
 }

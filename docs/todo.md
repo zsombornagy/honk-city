@@ -353,6 +353,12 @@ Then the documents, when the code stays as it is:
 - [x] The robots for maps, jobs, loading and playing together.
 - [x] The code review found nothing, and 2.31.2 is online.
 
+## 2.31.3 The goal counts
+
+- [x] The findings of a fourth review: most are fixed, each fix for players with a test. What was left out, and why, is in `docs/plans.md`.
+- [~] The robots for maps, menus and playing together.
+- [ ] More reviews and wishes, then the code review and the release.
+
 ## Ideas, not decided yet
 
 - [ ] Steam, or another shop, one day. Only a thought so far. Because of it the licence keeps all rights.

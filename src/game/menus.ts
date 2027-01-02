@@ -122,7 +122,8 @@ export class Menus {
   private afterQuestion() {
     const { askedIn, screens } = this;
     if (askedIn === 'title') screens.title();
-    else if (askedIn === 'menu' || document.hidden) screens.pause();
+    // Another window may have come in front while the question was there.
+    else if (askedIn === 'menu' || document.hidden || !document.hasFocus()) screens.pause();
     else this.play();
     this.hear();
   }

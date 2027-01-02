@@ -140,8 +140,8 @@ export abstract class GameReferee {
   abandoned(_dt: number, _all: readonly Contender[]) {
     this.stop();
   }
-  /** Somebody leaves, with so many gates. */
-  left(_id: number, _gates: number) {}
+  /** Somebody leaves, with so many gates and points: both from the same moment, and maybe newer than the list. */
+  left(_id: number, _gates: number, _points: number) {}
 
   stop() {
     this.state.phase = 'ended';

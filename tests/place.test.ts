@@ -353,3 +353,35 @@ describe('places that are different', () => {
     expect(met).toBe(0);
   });
 });
+
+describe('a road that is strange', () => {
+  it('without any length does no harm', async () => {
+    const map = village();
+    map.nodes.push([201, -450], [201, -450]);
+    map.roads.push({ name: 'Nothing', kind: 'village', from: map.nodes.length - 2, to: map.nodes.length - 1, via: [] });
+    const { plan } = await there(readPlace(JSON.parse(JSON.stringify(map)))),
+      edge = plan.NETWORK.edges.find((e) => e.name === 'Nothing')!,
+      { x, y, z } = plan.NETWORK.along(edge, 0);
+    expect([x, y, z].every(Number.isFinite), `${[x, y, z]}`).toBe(true);
+    expect(edge.points.every((p) => Number.isFinite(p.y))).toBe(true);
+  });
+  it('that ends where it begins is driven in the direction that was chosen', async () => {
+    const map = village(),
+      via: [number, number][] = [
+        [-740, -100],
+        [-620, -180],
+        [-580, -50],
+      ];
+    map.roads.push({ name: 'Around', kind: 'village', from: 0, to: 0, via, oneWay: true });
+    const { NETWORK, pathLength } = (await there(map)).plan,
+      loop = NETWORK.edges.find((e) => e.name === 'Around')!,
+      next = loop.a.edges.find((e) => e !== loop)!,
+      on = (edge: typeof loop, s: number) => ({ edge, s, at: NETWORK.along(edge, s), d: 0 }),
+      there60 = on(next, next.a === loop.a ? 60 : next.length - 60),
+      out = NETWORK.way(on(loop, loop.length * 0.2), there60),
+      // Into the loop, to a place shortly before its end: not backwards through the end either.
+      back = NETWORK.way(there60, on(loop, loop.length * 0.8));
+    expect(pathLength(out)).toBeGreaterThan(loop.length * 0.8);
+    expect(pathLength(back)).toBeGreaterThan(loop.length * 0.8);
+  });
+});

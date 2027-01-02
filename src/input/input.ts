@@ -194,6 +194,7 @@ export class Input {
     });
     addEventListener('blur', () => {
       this.keys.clear();
+      this.typed = [];
       this.drag.held = false;
     });
     // Mouse or finger on the world itself, not on a button

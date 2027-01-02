@@ -28,10 +28,9 @@ class DriftReferee extends GameReferee {
     if (through === all.length || state.clock > Math.min(LONGEST_DRIFT, (this.first ?? Infinity) + LAST_CHANCE))
       this.over();
   }
-  override left(id: number, gates: number) {
-    const { phase, list } = this.state,
-      points = list.find(([who]) => who === id)?.[1];
-    if (phase !== 'run' || gates < FINISHED || points === undefined) return;
+  override left(id: number, gates: number, points: number) {
+    const { phase, players } = this.state;
+    if (phase !== 'run' || gates < FINISHED || !players.includes(id)) return;
     this.gone.set(id, points);
     // Nobody may have looked since they were through.
     this.first ??= this.state.clock;

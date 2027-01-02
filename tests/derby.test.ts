@@ -179,7 +179,7 @@ describe('the demolition derby', () => {
       look(0.1);
       hurt.set(players.at(-2)!, 1);
       // One breaks down and the other one leaves, between two looks of the referee.
-      match.left(last, 0);
+      match.left(last, 0, 0);
       hurt.delete(last);
       look(0.1);
       expect(state.phase).toBe('over');

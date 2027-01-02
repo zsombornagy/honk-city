@@ -37,6 +37,16 @@ news of computer drivers, cars left over from a larger room, two moves at the sa
 - **Drawing that throws an error.** Then there is no picture any more, and a tidy state behind it helps nobody.
 - **Larger rebuilds** (one place that decides what goes on behind a menu, screens that cannot change the progress, seeing and being there as two things): each together with the next feature that needs it.
 
+## From a fourth review
+
+It read 2.31.2 and had 12 findings, again nearly all of them right. Fixed in 2.31.3: a goal that got lost when another computer began to lead, *Stop* that ended the next game, the last points of somebody who leaves, driving on behind another
+window after a question, hidden buttons that a controller could choose, removing a map that another tab had just replaced, two strange kinds of roads, and notes that got lost when a release could not update this folder. Left out, and why:
+
+- **Faster search for a way.** The review measured invented maps with up to 2,304 crossings. Honk City has 96 and the largest real map here has 170: the slowest of 350 ways took 0.65 ms. Worth doing when somebody makes a map of a whole city.
+- **Loading a file of progress while another tab saves.** One has just said that the progress here is to be replaced, and a copy of it is kept anyway.
+- **Saves of a newer game** keep what this game does not know, also for other maps. More is not needed as long as everybody gets the same version from one page.
+- **Larger rebuilds**: the same answer as in the third review. The order it suggests (menus first, then the garage, then seeing and being there) is a good one.
+
 ## Split screen, later
 
 Only after several computers have been played with for a while. It draws the world twice, and the old laptop was never measured. What has to change:

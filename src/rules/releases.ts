@@ -12,6 +12,23 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.31.3',
+    date: '2027-01-02',
+    title: 'The goal counts',
+    news: [
+      { icon: '⚽', text: 'Ball in the stadium: a goal stays a goal, also when somebody opens a menu right after it.' },
+      {
+        icon: '🏳️',
+        text: 'Whoever still has the break screen of the last game open cannot stop the next one by mistake any more.',
+      },
+      {
+        icon: '🎮',
+        text: 'With a controller, the steering wheel or the keys you never land on a button that nobody can see.',
+      },
+      { icon: '🌀', text: 'Drift duel: the very last slide counts too, even if you leave right after the last gate.' },
+    ],
+  },
+  {
     version: '2.31.2',
     date: '2027-01-02',
     title: 'Every coin counts',

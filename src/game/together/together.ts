@@ -329,7 +329,8 @@ export class Together implements TogetherView, GamesView {
     this.world.prepare(this.players.count + 1);
   }
   private part(who: number) {
-    this.referee?.left(who, this.players.get(who)?.state?.gates ?? 0);
+    const { gates = 0, points = 0 } = this.players.get(who)?.state ?? {};
+    this.referee?.left(who, gates, points);
     this.players.remove(who);
     this.squads.forget(who);
     this.bumps.forget(who);
@@ -667,8 +668,9 @@ export class Together implements TogetherView, GamesView {
     }
     this.wish({ kind: 'wish', wish: game, course, rules, without, about: 0 });
   }
-  stop() {
-    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: 0 });
+  /** `about`: the number of the game that somebody wants to stop. */
+  stop(about = this.match.state?.id ?? 0) {
+    this.wish({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about });
   }
   /** Anybody may choose a game. The referee starts it. */
   private wish(wish: WishMessage) {

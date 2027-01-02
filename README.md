@@ -78,7 +78,7 @@ of simply accepting new numbers. The test for the depth came first, was seen fai
 
 - **What is fun.** The police once came whenever somebody drove too fast. It was a good feature on paper, and a nuisance in play. Now [a chase begins only when somebody asks for one](docs/decisions.md#48-the-police-come-only-when-somebody-asks-for-them).
 - **How big the world gets, and how.** Claude compared [six ways to a bigger world](docs/bigger-world.md). I chose the map that is drawn by hand and filled in by rules.
-- **Where to stop.** Playing together stays inside one home. That needs no server of our own and no accounts, and a room only opens to the same home.
+- **Where to stop.** Playing together stays inside one home. That needs no server of our own and no accounts, and the game only connects computers that reach each other directly, as in one Wi-Fi.
 - **Whether it looks and feels right.** A frame rate can be high and still [look uneven](docs/smooth-frames.md), and a test can only measure what somebody has thought of.
 
 ## Screenshots

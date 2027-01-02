@@ -149,31 +149,38 @@ class Network {
   }
   /** The shortest way through the network from one place on a road to another. */
   way(from: Place, to: Place, heading?: Point): Point[] {
+    // A road that ends where it begins has two ends at one crossing, so the metres of the chosen end are remembered too.
     const cost = new Map<Node, number>(),
+      leaves = new Map<Node, number>(),
+      arrives = new Map<Node, number>(),
       last = new Map<Node, Edge | undefined>(),
       done = new Set<Node>();
     const direct =
       from.edge === to.edge ? Math.abs(from.s - to.s) * (to.s < from.s ? against(from.edge) : 1) : Infinity;
-    for (const [node, way] of [
-      [from.edge.a, from.s * against(from.edge)],
-      [from.edge.b, from.edge.length - from.s],
+    for (const [node, way, at] of [
+      [from.edge.a, from.s * against(from.edge), 0],
+      [from.edge.b, from.edge.length - from.s, from.edge.length],
     ] as const) {
       let c = way;
       if (heading && way > 8) {
         const { dx, dz } = this.along(from.edge, from.s),
-          ahead = (dx * heading.x + dz * heading.z) * (node === from.edge.b ? 1 : -1);
+          ahead = (dx * heading.x + dz * heading.z) * (at ? 1 : -1);
         if (ahead < 0) c += TURNING;
       }
       if (c >= (cost.get(node) ?? Infinity)) continue;
       cost.set(node, c);
+      leaves.set(node, at);
       last.set(node, undefined);
     }
     const ends = new Map<Node, number>();
-    for (const [node, way] of [
-      [to.edge.a, to.s],
-      [to.edge.b, (to.edge.length - to.s) * against(to.edge)],
-    ] as const)
-      ends.set(node, Math.min(way, ends.get(node) ?? Infinity));
+    for (const [node, way, at] of [
+      [to.edge.a, to.s, 0],
+      [to.edge.b, (to.edge.length - to.s) * against(to.edge), to.edge.length],
+    ] as const) {
+      if (way >= (ends.get(node) ?? Infinity)) continue;
+      ends.set(node, way);
+      arrives.set(node, at);
+    }
     let best = direct,
       end: Node | undefined;
     for (;;) {
@@ -208,14 +215,9 @@ class Network {
       back.push(...points.slice(0, -1));
       node = e.a === node ? e.b : e.a;
     }
-    const start = this.piece(from.edge, from.s, this.endOf(from, node)),
-      finish = this.piece(to.edge, this.endOf(to, end), to.s);
+    const start = this.piece(from.edge, from.s, leaves.get(node)!),
+      finish = this.piece(to.edge, arrives.get(end)!, to.s);
     return [from.at, ...start, node, ...back.reverse(), ...finish, to.at];
-  }
-  /** Metres at which this node lies on the edge; of a loop the closer end. */
-  private endOf({ edge, s }: Place, node: Node) {
-    if (edge.a === edge.b) return s < edge.length / 2 ? 0 : edge.length;
-    return node === edge.a ? 0 : edge.length;
   }
   /** The points of an edge between two places, without those. */
   private piece(edge: Edge, from: number, to: number): Point[] {

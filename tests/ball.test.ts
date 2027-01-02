@@ -329,6 +329,25 @@ describe('the game with the ball', () => {
     expect([match.state.phase, match.state.score]).toEqual(['over', [3, 1]]);
     expect([0, 1].map((id) => prize(match.state, id))).toEqual([25, 0]);
   });
+  it('never takes a goal back, or counts it twice, when another computer leads and has not heard of it', () => {
+    const { match, goals, look } = game([0, 1, 2]);
+    goals[0]++;
+    look(0.3);
+    goals[0]--;
+    look(0.3);
+    expect(match.state.score).toEqual([1, 0]);
+    goals[0]++;
+    look(1);
+    goals[0]--;
+    look(1);
+    expect([match.state.phase, match.state.round, match.state.score]).toEqual(['ready', 1, [1, 0]]);
+    look(4);
+    expect([match.state.phase, match.state.score]).toEqual(['run', [1, 0]]);
+    // And the next one counts, whatever the numbers were before.
+    goals[0]++;
+    look(0.3);
+    expect(match.state.score).toEqual([2, 0]);
+  });
   it('pays everybody in the team that has won', () => {
     const { match, goals, look } = game([2, 3, 5, 6]);
     goals[1] += 3;
@@ -342,7 +361,7 @@ describe('the game with the ball', () => {
     goals[0] += 2;
     look(0.3);
     there.delete(0);
-    look(0.3);
+    look(6.5);
     expect([1, 2].map((id) => teamOf(match.state.teams, id))).toEqual([1, 0]);
     expect(botPlaces(match.state)).toEqual([0, 3]);
     goals[0]++;

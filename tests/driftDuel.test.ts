@@ -52,7 +52,7 @@ describe('a drift duel', () => {
     look(1);
     scores[0].gates = FINISHED;
     look(DT);
-    match.left(0, FINISHED);
+    match.left(0, FINISHED, 800);
     match.update(DT, [driver(1, scores[1])]);
     expect(match.state.phase).toBe('over');
     expect(match.state.list.map(([id]) => id)).toEqual([1, 0]);
@@ -60,14 +60,24 @@ describe('a drift duel', () => {
     // Both at once, before anybody looked
     const fast = duel({ points: 800 }, { points: 300 });
     fast.look(1);
-    fast.match.left(0, FINISHED);
+    fast.match.left(0, FINISHED, 800);
     fast.match.update(DT, [driver(1, fast.scores[1])]);
     expect([fast.match.state.phase, prize(fast.match.state, 1)]).toEqual(['over', 0]);
+    // The last slide and the last gate came together: the points that were shown before are too few.
+    const late = duel({ points: 900 }, { points: 800 });
+    late.look(1);
+    late.match.left(1, FINISHED, 1100);
+    late.match.update(DT, [driver(0, late.scores[0])]);
+    expect(late.match.state.list).toEqual([
+      [1, 1100],
+      [0, 900],
+    ]);
+    expect(prize(late.match.state, 0)).toBe(0);
     // Of three, the other two have their last chance and no more.
     const three = duel({ points: 800 }, { points: 300 }, { points: 100 }),
       rest = [1, 2].map((id) => driver(id, three.scores[id]));
     three.look(1);
-    three.match.left(0, FINISHED);
+    three.match.left(0, FINISHED, 800);
     for (let t = 0; t < LAST_CHANCE - 2; t += DT) three.match.update(DT, rest);
     expect(three.match.state.phase).toBe('run');
     for (let t = 0; t < 4; t += DT) three.match.update(DT, rest);
@@ -75,7 +85,7 @@ describe('a drift duel', () => {
     // Whoever gives up on the way has not played.
     const quits = duel({ points: 800 }, { points: 300 });
     quits.look(1);
-    quits.match.left(0, 3);
+    quits.match.left(0, 3, 800);
     quits.match.update(DT, [driver(1, quits.scores[1])]);
     expect(quits.match.ended).toBe(true);
   });

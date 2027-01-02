@@ -175,6 +175,23 @@ describe('between two looks of the referee', () => {
     const result = host.told.find((t) => t.includes('You are 2nd'))!;
     expect(result).toMatch(/1\. The Yellow Bean 0:0\d · 2\. You .* · 3\. The Yellow Bean 2 /);
   });
+  it('ends the one that was on the screen, and never the next one', () => {
+    const { host, two } = racing(),
+      old = host.match!.id;
+    two.say({ ...RACE, wish: 'stop', about: old });
+    pass(1);
+    expect(host.match).toBeUndefined();
+    two.say(RACE);
+    pass(0.3);
+    expect(host.match!.id).not.toBe(old);
+    // Somebody still had the break screen of the last game open.
+    two.say({ ...RACE, wish: 'stop', about: old });
+    pass(0.3);
+    expect(host.match).toBeDefined();
+    two.say({ ...RACE, wish: 'stop', about: host.match!.id });
+    pass(0.3);
+    expect(host.match).toBeUndefined();
+  });
   it('a name is free again when the game is over', () => {
     const { host, one, two } = racing();
     one.leave();
@@ -182,7 +199,7 @@ describe('between two looks of the referee', () => {
     third.show({});
     const names = () => host.together.view().players.map((p) => p.name);
     expect(names()).toEqual(['Red Bean', 'Yellow Bean 2', 'Yellow Bean 3']);
-    two.say({ ...RACE, wish: 'stop' });
+    two.say({ ...RACE, wish: 'stop', about: host.match!.id });
     pass(1);
     expect(host.match).toBeUndefined();
     expect(names()).toEqual(['Red Bean', 'Yellow Bean', 'Yellow Bean 2']);
@@ -222,7 +239,7 @@ describe('between two looks of the referee', () => {
     expect(host.match).toMatchObject({ phase: 'run', players: [1, 2] });
     expect(host.gathered).not.toHaveBeenCalled();
     expect(host.together.match.playing).toBe(false);
-    one.say({ ...YES, wish: 'stop' });
+    one.say({ ...YES, wish: 'stop', about: host.match!.id });
     alive(1);
     // The next one, and this time nobody answers.
     two.say(RACE);
@@ -506,7 +523,7 @@ describe('a game without a room', () => {
     expect(host.match).toMatchObject({ phase: 'run', players: [1], list: [] });
     expect(host.together.bots.fighters).toHaveLength(5);
     // And it mends nobody who has only looked on.
-    friend.say({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: 0 });
+    friend.say({ kind: 'wish', wish: 'stop', course: '', rules: [], without: [], about: host.match!.id });
     alive(0.5);
     expect(host.match).toBeUndefined();
     expect(host.mended).not.toHaveBeenCalled();

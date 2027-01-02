@@ -16,28 +16,33 @@ export interface KnownMap {
   /** How much there is, to tell two villages with the same name apart. */
   roads: number;
   buildings: number;
+  /** When this file was added. A newer file of the same map has the same id, and maybe the same name. Files from before 2.31.3 have none. */
+  added?: number;
 }
+/** As it lies in the database. */
+type KeptMap = PlaceMap & { added?: number };
 /**
  * The map that a newer file has replaced. It is kept until the new one was seen working, because a file can be fine and
  * its world still impossible. No map has such an id: see `readPlace`.
  */
 interface Before {
   id: string;
-  map: PlaceMap;
+  map: KeptMap;
 }
 const beforeOf = (id: string) => `${id}~before`;
-const isBefore = (m: PlaceMap | Before): m is Before => m.id.endsWith(beforeOf(''));
+const isBefore = (m: KeptMap | Before): m is Before => m.id.endsWith(beforeOf(''));
 /**
  * The map that this tab is trying out, as it was in the database. Another tab may choose another map meanwhile, or put a newer file in the place of this one, and then what happens here
  * says nothing about that.
  */
 let tried: { id: string; map: unknown } | undefined;
 const isTried = (map: unknown) => JSON.stringify(map) === JSON.stringify(tried?.map);
-const known = ({ id, name, roads, buildings }: PlaceMap): KnownMap => ({
+const known = ({ id, name, roads, buildings, added }: KeptMap): KnownMap => ({
   id,
   name,
   roads: roads.length,
   buildings: buildings.length,
+  added,
 });
 
 function open(): Promise<IDBDatabase> {
@@ -66,7 +71,7 @@ async function use<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => 
 /** All maps that were opened in this browser. None when it keeps nothing. */
 export async function knownMaps(): Promise<KnownMap[]> {
   try {
-    const all = await use<(PlaceMap | Before)[]>('readonly', (s) => s.getAll());
+    const all = await use<(KeptMap | Before)[]>('readonly', (s) => s.getAll());
     return all.flatMap((m) => (isBefore(m) ? [] : [known(m)])).sort((a, b) => a.name.localeCompare(b.name));
   } catch {
     return [];
@@ -81,10 +86,10 @@ export async function addMap(file: Blob): Promise<KnownMap> {
   } catch {
     throw new Error('This is not a map for this game.');
   }
-  const map = readPlace(data);
+  const map: KeptMap = { ...readPlace(data), added: Date.now() };
   try {
     await use('readwrite', (s) => {
-      const old: IDBRequest<PlaceMap | undefined> = s.get(map.id);
+      const old: IDBRequest<KeptMap | undefined> = s.get(map.id);
       old.onsuccess = () => {
         s.put(map);
         if (!old.result) return;
@@ -102,11 +107,20 @@ export async function addMap(file: Blob): Promise<KnownMap> {
   }
   return known(map);
 }
-export async function removeMap(id: string) {
+/** Removes the map that was on the list. False when another tab has put a newer file in its place meanwhile: nobody has asked to remove that one. */
+export async function removeMap({ id, added }: KnownMap): Promise<boolean> {
+  let removed = true;
   await use('readwrite', (s) => {
-    s.delete(beforeOf(id));
-    return s.delete(id);
+    const now: IDBRequest<KeptMap | undefined> = s.get(id);
+    now.onsuccess = () => {
+      removed = !now.result || now.result.added === added;
+      if (!removed) return;
+      s.delete(beforeOf(id));
+      s.delete(id);
+    };
+    return now;
   });
+  return removed;
 }
 /** The map works, so the one that it replaced is not needed any more. */
 export async function keepMap() {

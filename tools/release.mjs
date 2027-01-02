@@ -84,8 +84,10 @@ function followMain() {
   const safe = mkdtempSync(join(tmpdir(), 'honk-city-live-'));
   for (const [i, file] of live.entries()) copyFileSync(join(folder, file), join(safe, String(i)));
   if (live.length) there('checkout', '-q', '--', ...live);
-  there('merge', '-q', '--ff-only', commit);
+  // For example because of a new file with the same name that nobody has committed there. The version is online all the same, and the notes have to come back in any case.
+  const merged = spawnSync('git', ['-C', folder, 'merge', '-q', '--ff-only', commit], { stdio: 'inherit' });
   for (const [i, file] of live.entries()) copyFileSync(join(safe, String(i)), join(folder, file));
+  if (merged.status !== 0) console.log(`${folder} could not follow: merge main there by hand.`);
 }
 
 /** Waits until the news of this version can be read in what players get: twenty minutes at most. */

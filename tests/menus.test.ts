@@ -58,7 +58,18 @@ function menus() {
 
 describe('the menus', () => {
   beforeEach(() => {
-    vi.stubGlobal('document', { hidden: false });
+    vi.stubGlobal('document', { hidden: false, hasFocus: () => true });
+  });
+  it('let nobody drive when a question is over and another window has come in front meanwhile', () => {
+    for (const focused of [true, false]) {
+      const { it, opened } = menus();
+      it.play();
+      it.ask({ title: 'A race?', text: '', answer: nothing } as never);
+      vi.stubGlobal('document', { hidden: false, hasFocus: () => focused });
+      it.pause();
+      it.ask(undefined);
+      expect([it.playing, opened.at(-1)]).toEqual(focused ? [true, 'question'] : [false, 'pause']);
+    }
   });
   it('open the door at which the car stands, and only once', () => {
     for (const [door, screen] of [

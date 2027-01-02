@@ -89,9 +89,9 @@ export class Match {
   stop() {
     this.rules.stop();
   }
-  /** Somebody leaves with so many gates. */
-  left(id: number, gates: number) {
-    this.rules.left(id, gates);
+  /** Somebody leaves with so many gates and points. */
+  left(id: number, gates: number, points: number) {
+    this.rules.left(id, gates, points);
   }
 
   update(dt: number, everybody: readonly Contender[], { goals = [0, 0], bots = [] }: Partial<Scene> = {}) {

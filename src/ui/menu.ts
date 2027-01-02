@@ -67,7 +67,9 @@ export class Menu {
   }
 
   protected items() {
-    return [...(this.el?.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=range], a[href]') ?? [])];
+    const all = this.el?.querySelectorAll<HTMLElement>('button:not(:disabled), input[type=range], a[href]') ?? [];
+    // What nobody can see, nobody can choose.
+    return [...all].filter((e) => !e.closest('.hidden'));
   }
   protected mark(scroll = true) {
     const items = this.items();

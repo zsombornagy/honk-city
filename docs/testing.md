@@ -110,7 +110,7 @@ Whole maps are checked for what would make them impossible: a road that is too s
 | `rooms.test.ts` | A room behind a window is as high as the window, all windows of a shop look into one room, and what it sells fits to its sign |
 | `plants.test.ts` | The forest is the same as ever, plant by plant: one number for all of them. When the land changes on purpose, write down the new number |
 | `walks.test.ts` | People walk on top of the pavement, and the pavement is known where they may land |
-| `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files |
+| `place.test.ts` | A village that does not exist ([maps.md](maps.md)): free lanes, bridges with room below, rivers that run downhill, every job, the thief on free roads, damaged map files. Roads without length, and roads that end where they begin |
 | `mapMaker.test.mjs` | The map maker: clearings in forests, rivers in pieces, which road goes over which, one-way streets, ids in every alphabet |
 
 ### Traffic, people and animals
@@ -143,7 +143,7 @@ Robots play many rounds without a picture, and count who wins.
 | `hunt.test.ts` | The chase from the menu: that none begins by itself, when it is won and lost, police that come back, stop the car and then drive away, a third car, that three of them surround a slow car, that hiding does not help, and what it pays. The five levels: what each one brings, a way past every road block, who gets flat tyres, and what the helicopter sees |
 | `huntRobot.test.ts` | How hard a chase is, for a robot in a slow and in a fast car |
 | `chaseRing.test.ts` | Circles lie on the road, also on a dam, on a slope and below a car that jumps; the one of a chase gets tighter |
-| `ball.test.ts` | The stadium is flat, closed and can be reached; the ball rolls, bounces, never leaves the field, and is a goal only in the hole |
+| `ball.test.ts` | The stadium is flat, closed and can be reached; the ball rolls, bounces, never leaves the field, and is a goal only in the hole. A goal stays counted when another computer begins to lead |
 | `derby.test.ts` | Who is out, who has won and what it pays; where eight cars stand; how much a hit breaks; whom a driver of the computer goes for, and that it never wants into a wall |
 | `derbyFight.test.ts` | The computer fights alone, with real physics and walls but without pictures: nobody leaves the field, nobody is out at once, and a derby ends in good time. News that come late change nothing |
 | `paint.test.ts` | Blobs of paint hit what is in front of them and jump over nobody, help for whoever aims nearly right, and the game to ten hits with two, three and four players |
@@ -168,7 +168,7 @@ Robots play many rounds without a picture, and count who wins.
 | `bindings.test.ts` | Learning a wheel: every trap in [steering-wheel.md](steering-wheel.md#how-a-wheel-is-learnt) |
 | `input.test.ts` | Game controllers: soft steering, triggers, menus, names of buttons, shaking; the cross of a wheel in menus; gears for fingers; changed keys and buttons, and that menus keep theirs; looking around, also with one finger while another one drives |
 | `choices.test.ts` | Keys that are chosen: two uses swap, no key does two things, and which keys are never given away |
-| `menus.test.ts` | Which menu is open and where one is afterwards: doors of rings, questions of others, the map button; when the world rests and is silent. And keeping the progress when the browser is full or a file has replaced it |
+| `menus.test.ts` | Which menu is open and where one is afterwards: doors of rings, questions of others, the map button; when the world rests and is silent. And keeping the progress when the browser is full or a file has replaced it. Nobody drives while another window is in front, also after a question |
 | `moving.test.ts` | Two moves behind the dark screen at the same time: nobody drives before the last one is over |
 | `payouts.test.ts` | Coins that somebody has seen are kept at once: near misses, drifts and the bus |
 | `rows.test.ts` | Up and down in a menu: the nearest button in the next row, and the same column again after a wide one |

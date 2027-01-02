@@ -354,6 +354,8 @@ const CHECKS: { [K in keyof Required<Save>]: Check<Required<Save>[K]> } = {
   elsewhere: table((v) =>
     isTable(v)
       ? {
+          // A newer game may know more about it.
+          ...v,
           stars: list(count)(v.stars) ?? [],
           medals: table(count)(v.medals) ?? {},
           times: table(count)(v.times) ?? {},

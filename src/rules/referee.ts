@@ -26,16 +26,18 @@ export class Referee {
    * others wait behind it: whoever was first may leave before the game begins. */
   grant(wish: WishMessage, from: number, now: number) {
     if (wish.wish === 'stop') {
+      // The button may be from a game that is over: the next one goes on.
+      if (wish.about !== (this.match?.state.id ?? 0)) return;
       this.wishes.clear();
       this.match?.stop();
     } else if (wish.wish === 'yes' || wish.wish === 'no') this.match?.answer(from, wish.wish === 'yes', wish.about);
     else if (!this.match && !this.wishes.has(from) && !GAMES[wish.wish].courses?.every((c) => c.id !== wish.course))
       this.wishes.set(from, { ...wish, until: now + PATIENCE });
   }
-  /** Somebody has left the room, and had passed so many gates. Their wish needs no word here: `begin` only takes one
+  /** Somebody has left the room, and had so many gates and points. Their wish needs no word here: `begin` only takes one
    * of somebody who is there. */
-  left(id: number, gates: number) {
-    this.match?.left(id, gates);
+  left(id: number, gates: number, points: number) {
+    this.match?.left(id, gates, points);
   }
   /**
    * Whoever has just come in may wish before anybody knows where their car is. The wish waits for them, or a match would begin without the

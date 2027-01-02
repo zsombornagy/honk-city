@@ -22,7 +22,7 @@ export const ballWinner = ({ score: [a = 0, b = 0] }: MatchState): 0 | 1 | undef
 
 /** A goal, some cheering, and everybody stands at the kick-off again, until one team has enough of them. */
 class BallReferee extends GameReferee {
-  /** Goals of both teams when the game began, and seconds for which everybody still cheers. */
+  /** Goals of both teams in the last look, and seconds for which everybody still cheers. */
   private before?: readonly number[];
   private cheers = 0;
 
@@ -31,7 +31,7 @@ class BallReferee extends GameReferee {
     this.state.score = [0, 0];
   }
   override remember(_all: readonly Contender[], { goals }: Scene) {
-    this.before ??= goals.slice();
+    this.before = goals.slice();
   }
   /** Everybody who is left may play for the same team. Then the other one needs cars of the computer. */
   override get enough() {
@@ -41,8 +41,8 @@ class BallReferee extends GameReferee {
   look(dt: number, _all: readonly Contender[], { goals }: Scene) {
     const { state } = this;
     state.total += dt;
-    state.score = goals.map((n, team) => Math.max(0, n - (this.before?.[team] ?? n)));
     if (this.cheers) {
+      // Nobody scores now. But another computer may begin to lead, and if it has not heard of the goal yet, the numbers go back and forth.
       this.cheers = Math.max(0, this.cheers - dt);
       if (this.cheers) return;
       // A game without an end is no fun for whoever has to have lunch.
@@ -50,7 +50,11 @@ class BallReferee extends GameReferee {
       else Object.assign(state, { phase: 'ready', round: state.round + 1, clock: KICK_OFF });
       return;
     }
-    if (state.score[0] + state.score[1] > state.round || state.total > LONGEST_BALL) this.cheers = CHEERS;
+    // Only what is new counts, and a goal that was counted stays.
+    const more = goals.map((n, team) => Math.max(0, n - (this.before?.[team] ?? n)));
+    this.before = goals.slice();
+    state.score = more.map((n, team) => n + (state.score[team] ?? 0));
+    if (Math.max(...more) || state.total > LONGEST_BALL) this.cheers = CHEERS;
   }
 }
 

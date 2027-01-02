@@ -160,7 +160,8 @@ export class Screens extends Menu {
             if (this.el === mine) back(said);
           };
         void m.remove?.().then(
-          () => then(`${m.name} is gone.`),
+          (gone) =>
+            then(gone ? `${m.name} is gone.` : `There is a newer file of ${m.name} by now, so it is still here.`),
           () => then(`😕 ${m.name} could not be removed. Try again.`),
         );
       };

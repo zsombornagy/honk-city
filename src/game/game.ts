@@ -524,7 +524,7 @@ export class Game implements GameContext {
   private gather(place: Stand, flying = false) {
     const { player, jobs, police } = this;
     // Nobody drives while another window is in front. The car is brought there all the same.
-    if (!this.menus.playing && !document.hidden) this.menus.play();
+    if (!this.menus.playing && !document.hidden && document.hasFocus()) this.menus.play();
     this.trial.stop();
     if (jobs.current) jobs.end('Job cancelled');
     jobs.destination = undefined;

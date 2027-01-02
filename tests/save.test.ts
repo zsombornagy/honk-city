@@ -176,6 +176,14 @@ describe('saves', () => {
     store(save);
     expect(load()).toMatchObject({ version: SAVE_VERSION + 1, money: 14, boats: ['duck'] });
   });
+  it('also keeps what a newer game knows about another map', () => {
+    const there = { stars: [3], medals: {}, times: {}, points: {}, found: [], boats: { duck: 2 } };
+    browserWith(JSON.stringify({ ...newSave(), version: SAVE_VERSION + 1, elsewhere: { nowhere: there } }));
+    const save = load();
+    save.money += 5;
+    store(save);
+    expect(load().elsewhere.nowhere).toEqual(there);
+  });
   it('does not throw away what was bought in a newer game', () => {
     const newer = { ...newSave(), cars: ['spaceship', 'pickup'], car: 'spaceship', horns: ['whale'], horn: 'whale' };
     browserWith(JSON.stringify(newer));

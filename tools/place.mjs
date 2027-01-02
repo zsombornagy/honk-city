@@ -53,7 +53,7 @@ async function twoTabs() {
     /** Everything as new: `old` has worked, and `one` has replaced it and is being loaded by the tab `a`. */
     const begin = async () => {
       const [a, b] = await Promise.all([1, 2].map(() => import(`/src/rules/maps.ts?tab=${n++}`)));
-      for (const id of ['x', 'y']) await a.removeMap(id);
+      for (const map of await a.knownMaps()) await a.removeMap(map);
       await a.addMap(read(old));
       a.chooseMap('x');
       await a.chosenMap();
@@ -95,6 +95,15 @@ async function twoTabs() {
       seen.still = localStorage.getItem('honk-city-map');
     }
     {
+      // The list is open in one tab, and the other one adds a newer file with the same name and as many houses.
+      const [a, b] = await begin(),
+        mine = (await a.knownMaps()).find((m) => m.id === 'x');
+      await new Promise((done) => setTimeout(done, 5));
+      await b.addMap(read(one));
+      seen.stale = [await a.removeMap(mine), (await b.knownMaps()).length];
+      seen.fresh = [await a.removeMap((await a.knownMaps())[0]), (await b.knownMaps()).length];
+    }
+    {
       const { id } = await (await begin())[0].addMap(read({ ...other, map: 'a note of somebody' }));
       seen.listed = (await (await import(`/src/rules/maps.ts?tab=${n++}`)).knownMaps()).some((m) => m.id === id);
     }
@@ -105,6 +114,8 @@ async function twoTabs() {
   check('a map that works does not throw away what the file of another tab still needs', result.safe === 0, result);
   check('a map that fails does not throw away a newer file', result.newest === 2, result);
   check('nor the choice of that newer file', result.still === 'x', result);
+  check('removing a map leaves a newer file of another tab alone', `${result.stale}` === 'false,1', result);
+  check('and removes what is on the list now', `${result.fresh}` === 'true,0', result);
   check('a map with a word of its own in the file is still in the list', result.listed, result);
   await close();
 }

@@ -276,7 +276,7 @@ describe('a race', () => {
       all = () => here.map((id) => somebody(id, { gates: gates.get(id) })),
       leave = (match: Match, id: number, passed: number) => {
         here = here.filter((o) => o !== id);
-        match.left(id, passed);
+        match.left(id, passed, 0);
       };
     const match = begin(all),
       { state } = match;
@@ -314,7 +314,7 @@ describe('a race', () => {
     const last = begin(() => all.map((c) => ({ ...c, gates: 0 })));
     last.update(0.1, all);
     all = [all[0]];
-    last.left(1, FINISHED);
+    last.left(1, FINISHED, 0);
     last.update(0.1, all);
     expect(last.state).toMatchObject({ phase: 'over', players: [0] });
     expect(last.state.list.map(([who]) => who)).toEqual([0, 1]);
@@ -322,14 +322,14 @@ describe('a race', () => {
     // The winner leaves, and the other one is still on the way: nobody drives on alone, but one sees who has won.
     all = [somebody(0), somebody(1)];
     const won = begin(() => all);
-    won.left(1, FINISHED);
+    won.left(1, FINISHED, 0);
     won.update(0.1, [all[0]]);
     expect(won.state.phase).toBe('over');
     expect(placeOf(won.state, 1)).toBe(1);
     expect(prize(won.state, 0)).toBe(0);
     // Without any finish there is nothing to show.
     const none = begin(() => all);
-    none.left(1, 3);
+    none.left(1, 3, 0);
     none.update(0.1, [all[0]]);
     expect(none.ended).toBe(true);
   });
@@ -429,7 +429,7 @@ describe('the referee', () => {
     referee.grant(race, 1, 0.5);
     // Nobody can wish away the wish of somebody else, and changing one's mind does not count.
     referee.grant({ ...race, wish: 'cops', course: '' }, 1, 0.6);
-    referee.left(2, 0);
+    referee.left(2, 0, 0);
     expect(referee.update(0.1, 0.7, two, true)).toBeUndefined();
     expect(referee.update(0.1, 0.8, two)).toMatchObject({ game: 'race', players: [0, 1] });
   });
@@ -438,10 +438,10 @@ describe('the referee', () => {
     const left = new Referee(() => 0);
     left.grant(cops, 2, 0);
     expect(left.update(0.1, 0.1, two, true)).toBeUndefined();
-    left.left(2, 0);
+    left.left(2, 0, 0);
     // At once it is the turn of somebody else, and only their own leaving would take that back.
     left.grant({ ...cops, wish: 'race', course: COURSES[0].id }, 1, 0.2);
-    left.left(3, 0);
+    left.left(3, 0, 0);
     expect(left.update(0.1, 0.4, two)).toMatchObject({ game: 'race', players: [0, 1] });
     // Still not here after all the patience
     const never = new Referee(() => 0);
@@ -454,7 +454,7 @@ describe('the referee', () => {
       race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
     // Number 3 has wished and is gone, without ever saying where it was. Number 1 comes in only now.
     referee.grant(race, 3, 0);
-    referee.left(3, 0);
+    referee.left(3, 0, 0);
     referee.grant(race, 1, 2.8);
     expect(referee.update(0.1, 3, [somebody(0)], true)).toBeUndefined();
     expect(referee.update(0.1, 3.1, two)?.players).toEqual([0, 1]);
@@ -482,7 +482,7 @@ describe('the referee', () => {
       cops = { kind: 'wish', wish: 'cops', course: '', rules: [], without: [], about: 0 } as const;
     referee.grant(cops, 0, 0);
     watch(referee, 1);
-    referee.grant({ ...cops, wish: 'stop' }, 0, 0);
+    referee.grant({ ...cops, wish: 'stop', about: 1 }, 0, 0);
     expect(watch(referee, 2, 1).map((m) => m.phase)).toEqual(['ended']);
     referee.grant(cops, 0, 0);
     expect(watch(referee, 1, 3)[0]).toMatchObject({ id: 2, phase: 'ask' });
@@ -509,7 +509,7 @@ describe('the referee', () => {
       race = { kind: 'wish', wish: 'race', course: COURSES[0].id, rules: [], without: [], about: 0 } as const;
     referee.grant(race, 0, 0);
     referee.update(0.1, 0, two);
-    referee.grant({ ...race, wish: 'stop' }, 0, 0.1);
+    referee.grant({ ...race, wish: 'stop', about: 1 }, 0, 0.1);
     referee.update(0.1, 0.4, two);
     referee.grant({ ...race, wish: 'cops', course: '' }, 0, 0.5);
     expect(referee.update(0.1, 0.8, two)).toMatchObject({ id: 2, phase: 'ask' });
@@ -589,7 +589,7 @@ describe('whatever happens in a room', () => {
           car = cars.get(some)!;
         if (what < 0.02 && cars.size < 4) cars.set(next, somebody(next++));
         else if (what < 0.03 && some) {
-          referee.left(some, car.gates);
+          referee.left(some, car.gates, 0);
           cars.delete(some);
         } else if (what < 0.06)
           referee.grant(

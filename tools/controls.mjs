@@ -1316,6 +1316,21 @@ await check('the map says why one cannot jump', async () => {
   });
 });
 
+await check('what is hidden on a screen cannot be chosen', async () => {
+  // Alone, the choices for several players are hidden.
+  const hidden = await page.evaluate(() => {
+    const { screens } = window.bench.game.menus;
+    screens.game('ball', () => screens.pause());
+    return document.querySelectorAll('.screen .hidden button').length;
+  });
+  assert(hidden > 0);
+  for (let i = 0; i < 12; i++) {
+    assert(await page.evaluate(() => !!document.querySelector('.screen .focus')?.getClientRects().length), `step ${i}`);
+    await press('Tab');
+  }
+  await page.evaluate(() => window.bench.game.menus.screens.pause());
+});
+
 await check('Tab goes through everything, also backwards and to links', async () => {
   await page.evaluate(() => window.bench.showTitle());
   const seen = async () =>
