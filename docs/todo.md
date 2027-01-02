@@ -316,7 +316,9 @@ Weather that comes and passes by itself, as in the real world, and changes how a
 - [x] The album of screens is new, and the race of four has its picture again.
 - [x] The album of photos: all 1,388 are new, with goods, rain, fog and ice. Looked through by day and by night.
 - [ ] Six of them are framed badly (a tree, a post or a parked car in front) and are taken again from a better place: `bridge_west`, `nature_beach`, `job_child`, `person_2`, `person_3`, `person_4`.
-- [~] The pictures of the README and the film. They run now.
+- [x] The ten pictures of the README are new. Taking them needs two minutes now and not sixteen.
+- [~] The film of the README. It runs now.
+- [x] How to take the whole album on a real Mac with one command, in four minutes and not in 52: written down in `docs/tools.md`.
 - [ ] Into `main`, together with the tidying below.
 
 ## The big tidying
