@@ -1374,6 +1374,7 @@ const tests = {
             [...document.querySelectorAll('.screen p:not(.hidden)')].some((p) => /Choose somebody/.test(p.textContent)),
           ];
         bench.pause();
+        window.press('Play together');
         window.press('Play a game');
         window.press('Drift duel');
         const before = look();
