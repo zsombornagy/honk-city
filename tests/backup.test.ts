@@ -75,7 +75,11 @@ describe('a file with the progress', () => {
   });
   it('does not bring the picture of a fast computer to a slow one', () => {
     const here: Save = { ...newSave(), picture: 'fast', pictureStep: 4 };
-    expect(merged({ ...newSave(), money: 7, picture: 'beautiful' }, here)).toMatchObject({ money: 7, picture: 'fast', pictureStep: 4 });
+    expect(merged({ ...newSave(), money: 7, picture: 'beautiful' }, here)).toMatchObject({
+      money: 7,
+      picture: 'fast',
+      pictureStep: 4,
+    });
   });
 });
 
