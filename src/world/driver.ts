@@ -1,9 +1,9 @@
-import type { CarInput } from '../core/controls';
+import { type CarInput, HANDS_OFF } from '../core/controls';
 import { clamp, wrapAngle } from '../core/math';
 import { CarMesh } from '../vehicles/carMesh';
-import { CarPhysics, type Ground, steerLock } from '../vehicles/carPhysics';
+import { CarPhysics, type Ground, steerFor } from '../vehicles/carPhysics';
 import { type CarId, type CarSpec, carSpec } from '../vehicles/catalog';
-import { type Contact, circlesOf, type MovingBody, outlineOf } from './motion';
+import { type Contact, circlesOf, deepestTouch, type MovingBody, outlineOf } from './motion';
 import type { Point } from './plan';
 
 /** What people drive here. */
@@ -39,15 +39,7 @@ export const slowFor = (metres: number, hard = SOFT) => Math.sqrt(1.5 ** 2 + 2 *
 /** The physics never moves on by more than this, in seconds. Calm cars need no finer steps than the picture. */
 const STEP = 1 / 50;
 /** Nobody steers and nobody brakes, and the tyres hardly hold. */
-const SLIDES: CarInput = {
-  steer: 0,
-  gas: 0,
-  brake: 0,
-  clutch: 0,
-  handbrake: true,
-  shiftUp: false,
-  shiftDown: false,
-};
+const SLIDES: CarInput = { ...HANDS_OFF, handbrake: true };
 /** Asphalt everywhere, and flat as in Honk City. */
 const FLAT: Ground = { height: () => 0, surface: () => 'road' };
 
@@ -213,8 +205,6 @@ export class Driver {
     const car = this.wakePhysics(),
       v = car.speed,
       turn = wrapAngle(Math.atan2(to.x - this.x, to.z - this.z) - this.yaw),
-      // The physics turns the wheels less at speed: so far they can go now.
-      angle = Math.atan((clamp(turn * 3, -1.6, 1.6) * this.engine.length * 0.62) / Math.max(2.5, Math.abs(v))),
       fast = v - want,
       // Also against rolling backwards, after a hit from the front
       stands = v < -0.5 || (want < 0.3 && v < 1);
@@ -222,7 +212,7 @@ export class Driver {
     this.step(
       {
         ...SLIDES,
-        steer: clamp(-angle / steerLock(v), -1, 1),
+        steer: steerFor(clamp(turn * 3, -1.6, 1.6), this.engine.length, v),
         gas: want > 0.3 ? clamp(0.06 - fast * 0.45, 0, 0.65) : 0,
         brake: this.brakes,
         // The brake of an automatic car drives it backwards when it stands.
@@ -347,39 +337,31 @@ export class Driver {
   /** Where the player touches this car, if that is deeper than what was found `before`. */
   touch(car: MovingBody, before?: TrafficContact): TrafficContact | undefined {
     const { spec } = this.mesh;
-    let contact = before;
     const reach = car.long ? 10 : 7;
     if (Math.hypot(car.x - this.x, car.z - this.z) >= reach || car.y - this.y >= 1.5 || this.y - car.y > LEVEL)
-      return contact;
-    // The other car as two circles, front and back.
-    for (const { x, z } of circlesOf(car))
-      for (const s of [-1, 1]) {
-        const ox = x - (this.x + Math.sin(this.yaw) * s * spec.length * 0.25),
-          oz = z - (this.z + Math.cos(this.yaw) * s * spec.length * 0.25);
-        const o = Math.hypot(ox, oz) || 0.01,
-          depth = car.r + spec.width * 0.6 - o;
-        if (depth > 0 && (!contact || depth > contact.depth)) {
-          contact = {
-            nx: ox / o,
-            nz: oz / o,
-            mesh: this.mesh,
-            yaw: this.yaw,
-            depth,
-            vx: this.dizzy > 0 ? this.px : Math.sin(this.yaw) * this.speed,
-            vz: this.dizzy > 0 ? this.pz : Math.cos(this.yaw) * this.speed,
-            push: (px, pz) => {
-              this.px = px;
-              this.pz = pz;
-              this.spin = clamp((ox * pz - oz * px) * 0.12 * s, -4, 4);
-              this.dizzy = 1.6;
-              this.pushed = true;
-              this.deaf = DEAF;
-              this.wrong = { x: 0, z: 0, yaw: 0 };
-            },
-          };
-        }
-      }
-    return contact;
+      return before;
+    const found = deepestTouch(car, spec, this);
+    if (!found || (before && found.depth <= before.depth)) return before;
+    const { nx, nz, depth, end, x, z } = found,
+      slides = this.dizzy > 0;
+    return {
+      nx,
+      nz,
+      depth,
+      mesh: this.mesh,
+      yaw: this.yaw,
+      vx: slides ? this.px : Math.sin(this.yaw) * this.speed,
+      vz: slides ? this.pz : Math.cos(this.yaw) * this.speed,
+      push: (px, pz) => {
+        this.px = px;
+        this.pz = pz;
+        this.spin = clamp((x * pz - z * px) * 0.12 * end, -4, 4);
+        this.dizzy = 1.6;
+        this.pushed = true;
+        this.deaf = DEAF;
+        this.wrong = { x: 0, z: 0, yaw: 0 };
+      },
+    };
   }
   /** `dist` is how far the player is. */
   show(dt: number, time: number, dist: number, sight: number) {

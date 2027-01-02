@@ -58,3 +58,20 @@ export interface Contact {
   nz: number;
   depth: number;
 }
+/** Where a body is deepest in a car, which others feel as two circles. `end` is 1 for its front and -1 for its tail, and `x`, `z` is the way from the middle of that circle. */
+export function deepestTouch(
+  body: MovingBody,
+  { length, width }: { length: number; width: number },
+  { x, z, yaw }: { x: number; z: number; yaw: number },
+): (Contact & { end: 1 | -1; x: number; z: number }) | undefined {
+  let best: (Contact & { end: 1 | -1; x: number; z: number }) | undefined;
+  for (const circle of circlesOf(body))
+    for (const end of [-1, 1] as const) {
+      const dx = circle.x - (x + Math.sin(yaw) * end * length * 0.25),
+        dz = circle.z - (z + Math.cos(yaw) * end * length * 0.25),
+        far = Math.hypot(dx, dz) || 0.01,
+        depth = body.r + width * 0.6 - far;
+      if (depth > 0 && (!best || depth > best.depth)) best = { nx: dx / far, nz: dz / far, depth, end, x: dx, z: dz };
+    }
+  return best;
+}

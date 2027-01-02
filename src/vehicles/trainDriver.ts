@@ -1,4 +1,4 @@
-import type { CarInput } from '../core/controls';
+import { type CarInput, HANDS_OFF } from '../core/controls';
 import { clamp } from '../core/math';
 import type { TrainPhysics } from './trainPhysics';
 
@@ -46,7 +46,7 @@ export class TrainDriver {
   /** `free` is how many metres of the rails in front of the engine are empty. */
   drive(free: number, dt: number): CarInput {
     const { train } = this,
-      input = { steer: 0, gas: 0, brake: 0, clutch: 0, shiftUp: false, shiftDown: false, handbrake: false };
+      input = { ...HANDS_OFF };
     let far = this.nextStop();
     if (Math.abs(far) < THERE && train.speed === 0 && !this.wasStopped) {
       this.wasStopped = true;

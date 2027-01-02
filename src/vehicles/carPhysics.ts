@@ -45,8 +45,11 @@ const AIR = 0.0015;
 /** From this speed on, in m/s, the same turn of the wheel does less and less. At 300 km/h it would throw the car across all lanes otherwise. */
 const CALM = 42;
 /** How far the front wheels turn at most at this speed, in radians. Whoever steers a car in the game has to ask here. */
-export const steerLock = (speed: number) =>
+const steerLock = (speed: number) =>
   lerp(0.62, 0.1, clamp(Math.abs(speed) / CALM, 0, 1)) * Math.min(1, (CALM / Math.max(1, Math.abs(speed))) ** 2);
+/** How far to turn the steering wheel, so that a car of this length turns by `rate` radians a second. For everybody who drives by the numbers. */
+export const steerFor = (rate: number, length: number, speed: number) =>
+  clamp(-Math.atan((rate * length * 0.62) / Math.max(2.5, Math.abs(speed))) / steerLock(speed), -1, 1);
 /** Part of its weight that pulls a car downhill, in m/s². Less than in reality: hills are for fun. */
 const DOWNHILL = 8;
 /** How much faster than the ground a car has to rise until it leaves it, in m/s. */

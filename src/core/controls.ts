@@ -20,3 +20,13 @@ export interface CarInput extends DriveInput {
   /** The button of the horn is held. In a plane that is paint. */
   fire?: boolean;
 }
+/** Nobody touches anything. Whoever drives says only what is different. */
+export const HANDS_OFF: Readonly<CarInput> = {
+  steer: 0,
+  gas: 0,
+  brake: 0,
+  clutch: 0,
+  handbrake: false,
+  shiftUp: false,
+  shiftDown: false,
+};

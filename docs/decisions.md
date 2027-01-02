@@ -512,6 +512,8 @@ The calm cars of the traffic are driven with two pedals and a steering wheel, as
 **How.** `Driver` (`src/world/driver.ts`) has a `CarPhysics` and only decides where to steer and how fast to be. It brakes before a bend and not in it, follows somebody with a gap that grows with the speed, and a push makes it slide as far as its tyres allow.
 In the city a bend is a curve from one lane into the other, and people agree who drives first before they are on a crossing (`agree` in `src/world/traffic.ts`): with real steering, two who turn left would otherwise stand nose to nose in the middle.
 **Instead of** real physics only for the nearest cars. It was measured: all cars of the city together take 0.04 milliseconds for each picture, so there is nothing to save, and no moment in which a car changes how it drives.
+**Two drivers, one car.** `Driver` is calm: it keeps its lane, brakes for everybody, and goes on from the news of another computer. `RoadCar` (police, the thief, cars of the computer in the stadium) goes where it is told, pushes, and backs out of a corner. They share
+what is true for every car: the physics, how far to turn the wheel (`steerFor`), and where two cars touch (`deepestTouch`). One class for both would be full of questions about who is driving.
 **Costs.** A car can now be somewhere where it did not want to be. So it always steers to a place ahead of it on its way, and never assumes that it is there.
 
 ## 60. People have bones, and only near by

@@ -1,12 +1,12 @@
-import type { CarInput } from '../../core/controls';
+import { type CarInput, HANDS_OFF } from '../../core/controls';
 import { clamp, wrapAngle } from '../../core/math';
 import { CarMesh } from '../../vehicles/carMesh';
-import { CarPhysics, steerLock } from '../../vehicles/carPhysics';
+import { CarPhysics, steerFor } from '../../vehicles/carPhysics';
 import { type CarId, type CarSpec, carSpec } from '../../vehicles/catalog';
 import type { Colliders } from '../../world/colliders';
 import type { Driver } from '../../world/driver';
 import type { LooseThings } from '../../world/looseThings';
-import { type Contact, circlesOf, type MovingBody, outlineOf } from '../../world/motion';
+import { type Contact, circlesOf, deepestTouch, type MovingBody, outlineOf } from '../../world/motion';
 import type { Point, WorldGround } from '../../world/plan';
 
 /** The player, as far as police and thieves care. */
@@ -33,15 +33,6 @@ export interface ChaseContact extends Contact {
 export const TOO_DEEP = 1.55;
 /** Seconds in which nobody steers after a hard bump. */
 const DIZZY = 0.9;
-const HELPLESS: CarInput = {
-  steer: 0,
-  gas: 0,
-  brake: 0,
-  clutch: 0,
-  handbrake: false,
-  shiftUp: false,
-  shiftDown: false,
-};
 /** The physics never moves on by more than this, in seconds: as fine as that of the player. */
 const STEP = 1 / 120;
 /** The car is pushed out of a wall by no more than this for each metre a second. */
@@ -152,7 +143,7 @@ export class RoadCar {
     // Speeds below are metres divided by seconds. Without any time there are none, and nothing has moved.
     if (dt <= 0) return;
     const car = this.wakePhysics(around.ground),
-      input = this.dizzy > 0 ? HELPLESS : this.decide(to, want, dt, around);
+      input = this.dizzy > 0 ? HANDS_OFF : this.decide(to, want, dt, around);
     this.dizzy = Math.max(0, this.dizzy - dt);
     const steps = Math.ceil(dt / STEP - 1e-6);
     for (let i = 0; i < steps; i++) {
@@ -221,16 +212,12 @@ export class RoadCar {
       radius = far / (2 * Math.sin(bend) || 1e-3),
       most = Math.max(4.5, Math.sqrt(CAREFUL * grip * radius)),
       goal = Math.min(want, Math.abs(turn) > 1.2 ? Math.min(most, 6) : most),
-      // The physics turns the wheels less at speed: so far they can go now.
-      lock = steerLock(v),
-      rate = clamp(turn * 3.4, -2.6, 2.6),
-      angle = Math.atan((rate * length * 0.62) / Math.max(2.5, Math.abs(v))),
-      steer = clamp(-angle / lock, -1, 1);
-    if (this.backs > 0) return { ...HELPLESS, brake: 1, steer: this.way };
+      steer = steerFor(clamp(turn * 3.4, -2.6, 2.6), length, v);
+    if (this.backs > 0) return { ...HANDS_OFF, brake: 1, steer: this.way };
     // The brake of an automatic car drives it backwards when it stands, so for that there is the handbrake.
     const fast = v - goal;
     return {
-      ...HELPLESS,
+      ...HANDS_OFF,
       steer,
       gas: goal > 0.3 ? clamp(-fast * 0.6, 0, 1) : 0,
       brake: v > 1 ? clamp((fast - 0.4) * 0.35, 0, 1) : 0,
@@ -400,20 +387,10 @@ export class RoadCar {
   /** Pushes both cars apart when they touch: each one half of the way. This one moves here, `depth` is left for the other one. */
   touch(car: PlayerBody): ChaseContact | undefined {
     if (car.y - this.y > 1.5 || this.y - car.y > 3) return undefined;
-    let best: ChaseContact | undefined,
-      end = 1;
-    for (const { x, z } of circlesOf(car))
-      for (const s of [-1, 1]) {
-        const ox = x - (this.x + Math.sin(this.yaw) * s * this.spec.length * 0.25),
-          oz = z - (this.z + Math.cos(this.yaw) * s * this.spec.length * 0.25);
-        const d = Math.hypot(ox, oz) || 0.01,
-          depth = car.r + this.spec.width * 0.6 - d;
-        if (depth > 0 && (!best || depth > best.depth)) {
-          best = { nx: ox / d, nz: oz / d, depth, into: 0, car: this };
-          end = s;
-        }
-      }
-    if (!best) return undefined;
+    const found = deepestTouch(car, this.spec, this);
+    if (!found) return undefined;
+    const { nx, nz, end } = found,
+      best: ChaseContact = { nx, nz, depth: found.depth, into: 0, car: this };
     best.depth /= 2;
     this.x -= best.nx * best.depth;
     this.z -= best.nz * best.depth;

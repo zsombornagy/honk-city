@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Sound } from '../audio/sound';
 import { DAY_MODES, later } from '../core/clock';
-import type { CarInput } from '../core/controls';
+import { type CarInput, HANDS_OFF } from '../core/controls';
 import { loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
 import { timings } from '../core/timings';
@@ -837,15 +837,7 @@ export class Game implements GameContext {
   private get letGo(): CarInput {
     // Backwards the pedal for the brake is the gas of an automatic car, so there only the handbrake stops it.
     const rolls = this.player.physics.speed > 0.6;
-    return {
-      steer: 0,
-      gas: 0,
-      brake: rolls ? 0.5 : 0,
-      handbrake: !rolls,
-      clutch: 0,
-      shiftUp: false,
-      shiftDown: false,
-    };
+    return { ...HANDS_OFF, brake: rolls ? 0.5 : 0, handbrake: !rolls };
   }
   /** The order matters: the car moves first, then everything that can touch it, then jobs and texts. */
   private updateGame(controls: CarInput, dt: number) {
