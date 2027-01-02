@@ -25,6 +25,7 @@ A game is hard to test because "correct" is often a feeling. So there are differ
 | `npm run overlaps` | Whether any box lies on another one or sticks out, on six sizes of phones in six moments with the longest texts, and on the first screen in four windows. `PICTURES=folder` keeps pictures | 20 s | no |
 | `npm run speed` | Frame rate and loading time (needs a build), with `-- maps/name.json` on that map | 20 s | no |
 | `npm run frames` | What one picture costs in seventeen heavy moments, in milliseconds: the world, handing it to the graphics card, the card itself, and how many draw calls and triangles. Names pick some of them: `npm run frames -- town chase`. Run it alone. See [smooth-frames.md](smooth-frames.md#what-one-picture-costs) | 2 min | no |
+| `npm run layers` | Nothing. It takes one street apart for [rendering.md](rendering.md): a picture of each step, and which share of the time each step and each part of the world needs. `npm run layers -- costs` only measures. Run it alone | 4 min | no |
 
 The browser tools need `npx playwright install chromium` once. They use the graphics card, which the CI machine does not
 have; that is why they run on the computer of the developer, before a push. Do not run two of them at the same time:

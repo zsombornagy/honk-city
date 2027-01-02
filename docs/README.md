@@ -10,6 +10,7 @@ For engineers who want to understand the code, change it, or build a bigger game
 | [island.md](island.md) | The big island around the city: a map drawn by hand and filled in by rules, and how it stays fast |
 | [maps.md](maps.md) | Real villages as maps: how a file is made, opened and turned into a world |
 | [loading.md](loading.md) | What happens while the game loads: in which order, what waits for what, where the time goes |
+| [rendering.md](rendering.md) | One street taken apart: shapes, light, shadows, the photo lab, and what each of them costs |
 | [controls.md](controls.md) | Keys, controllers, phones and wheels together, and how all of them move through menus |
 | [steering-wheel.md](steering-wheel.md) | A steering wheel, from the numbers of the browser to the tyres, and why learning a pedal is hard |
 | [driving.md](driving.md) | Physics, gears, car bodies, crashes, cameras, sound |
