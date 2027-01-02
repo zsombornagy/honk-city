@@ -63,6 +63,16 @@ Every crunch wears the gearbox (`wearGears` in `src/game/playerCar.ts`). After a
 until the repair button is pressed. After half of that the message gets louder. Changes with the clutch make up for some of
 it, and every repair makes it new; the button is there from that moment on. The other two modes never wear it.
 
+### Wet and icy roads
+
+`ground.slippery(x, z, y)` says how much water and ice is on the road at a place, each from 0 to 1. `holdIn` in `carPhysics.ts` makes one factor of it, on top of the grip that the ground has anyway.
+
+- **Brakes lose a little less than corners do** (`BRAKES_KEEP`), or nobody would ever come to stand in front of a red light.
+- **On grass and snow** rain changes little, and ice nothing: they are slippery enough.
+- **All cars feel it**, because traffic, police and the drivers of the computer have the same physics. They know it, too: `careful` is how much more slowly they drive. Without that they slid off the road at every bend.
+
+How often there is such weather, and what the rules do about it, is in [rules.md](rules.md#weather).
+
 ## Collisions and damage (`src/game/playerCar.ts`)
 
 The car is two circles, one at each end. A car longer than 5 m has a third one in the middle, and other cars see all three
@@ -147,6 +157,7 @@ hidden when the player sits inside, where `Cockpit` has a finer version, and the
 |---|---|
 | `brakes` | The brake pedal |
 | `softGrip`, `softDrag` | Hold on grass, sand and snow, and how much those hold back |
+| `wetGrip`, `iceGrip` | Hold on a wet road and on ice. Racing tyres are made for the sun |
 | `downforce` | More hold the faster it is, as a wing gives |
 | `traction` | So much push reaches the road from standing. The rest is smoke: wheels that spin |
 | `fade` | The part of its push that an engine has lost at top speed |

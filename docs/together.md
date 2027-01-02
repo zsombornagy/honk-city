@@ -164,7 +164,7 @@ All are JSON. `readMessage` (`src/link/messages.ts`) is the only door: what it d
 | `bye` | Both | Safe | At the end | |
 | `car` | Everybody → all | Fast | Every frame, but no more than 90 times a second; 4 times a second in a break | Where a car is, and everything one can see of it |
 | `world` | Leader → all | Fast | 10 times a second | Traffic, the train, the clock |
-| `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day, with a number |
+| `sky` | Referee → all | Safe | When chosen, and when somebody comes | The time of day and the count of days, with a number |
 | `police` | Who is chased → all | Fast | 20 times a second while police are there | Their places, whether they howl, spikes on the road, and the helicopter with its light |
 | `push` | Who has hit → owner | Safe | At a bump | A car of the traffic or the police slides away |
 | `hit` | Who has noticed → the other one | Safe | At a bump | Two players |
@@ -223,7 +223,7 @@ reason the race sends the number of gates and not "gate passed".
 | The train without a driver | The leader | Let it roll, and are put right |
 | The train with a driver | The driver | The same |
 | Police that chase somebody | The one who is chased | Show them |
-| The time of day | The referee chooses it, the clock of the leader goes on | Take it over |
+| The time of day, and the weather with it | The referee chooses the time, the clock of the leader goes on | Take it over |
 | The rules of a match | The referee | Show it |
 | People, cones, trees, birds, stars, coins, jobs, goals, saves | Everybody for themselves | Never hear of it |
 
@@ -443,7 +443,7 @@ Everything goes through the class `Together`, which `Game` creates. Without a ro
 | `nightLights.ts` | `lit` | Headlights and blue lights of others |
 | Navigator, map | `pins` | Where the others are |
 | `policeSystem.ts` | `siren`, `match.playing` | One siren for all, and none of its own during a match |
-| Sky, clock | `hour` | One time of day |
+| Sky, clock | `hour`, `day` | One time of day, and one weather: it is calculated from these two (`weatherAt`), so nothing else has to be sent |
 | Jobs, garage, map | `match.playing` | Closed during a match |
 | Ring at the station | `trainDriver` | The train has a driver already |
 

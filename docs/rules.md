@@ -200,7 +200,7 @@ Nobody chooses it. It follows from the day and the hour (`src/core/weather.ts`),
 |---|---|---|---|
 | Sun | Most of the time, and the whole first day | | As ever |
 | Rain | Nearly every second day, for 2 to 4 minutes | Between 9 and 20 o'clock. Clouds gather before it, and the road dries slowly after it. Often there is a rainbow | 76% of the hold, and 88% on grass |
-| Fog | One morning in three | From 4 to 9 o'clock, in the valleys and by the sea. Above about 100 m one looks down on it | As ever, but one sees only 100 to 200 m |
+| Fog | One morning in three | From 4 to 9 o'clock, in the valleys and by the sea. Above about 100 m one looks down on it | As ever, but one sees only about 150 m |
 | Ice | One night in four, and in the mountains more than every second one | From midnight until the sun has melted it, at about 8 o'clock | 42% of the hold |
 
 - **Tunnels are dry,** and meadows do not freeze.
