@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FreightYard } from '../src/game/freightYard';
+import { TrainTrips } from '../src/game/trainTrips';
 import { EGGS, FREIGHT_COINS, Freight, FURTHER, GOODS, goalOf, placeOf, wantedAt } from '../src/rules/freight';
+import { newSave } from '../src/rules/save';
 import { HOOK_OVER } from '../src/vehicles/freightMesh';
 import { Train } from '../src/vehicles/train';
 import { CARS } from '../src/vehicles/trainMesh';
@@ -249,5 +251,63 @@ describe('the cranes', () => {
       for (const place of [0, 1, 2])
         expect(crane.y + 6.6).toBeGreaterThan(train.waggonPlace(place).y + HOOK_OVER + 1.5);
     }
+  });
+});
+
+describe('whoever drives the train in a room', () => {
+  const quiet: object = new Proxy({}, { get: () => () => undefined });
+  const trips = () => {
+    const save = newSave(),
+      game = {
+        save,
+        time: 1,
+        sound: quiet,
+        hud: quiet,
+        effects: { puffs: quiet },
+        stage: { scene: { add() {} }, camera: { position: { x: 0, y: 0, z: 0 } } },
+        obstacles: { moving: [] },
+        ground: { height: () => 0 },
+        input: { wayOut: 'E' },
+        store() {},
+      },
+      player = {
+        ride: undefined as unknown,
+        physics: { x: 0, y: 0, z: 0, yaw: 0 },
+        spec: { length: 4, width: 2 },
+        outline: [],
+        board(ride: unknown) {
+          player.ride = ride;
+        },
+      },
+      crossings = { update() {}, bell: () => 1e9 },
+      train = new TrainTrips(game as never, player as never, { crossings, cars: () => [] } as never);
+    /** Stands at the next stations, one after the other. */
+    const stopAt = (...numbers: number[]) => {
+      for (const number of numbers) {
+        train.train.pose.place(RAILWAY!.stations[number].stop);
+        for (let t = 0; t < 1; t += 1 / 30) train.update(1 / 30);
+      }
+    };
+    return { save, player, train, stopAt };
+  };
+  it('gets goods and coins for them, also when another computer leads', () => {
+    for (const elsewhere of [false, true]) {
+      const { save, train, stopAt } = trips();
+      train.setElsewhere(elsewhere);
+      train.board(0);
+      expect(train.freight.aboard).toEqual([0]);
+      stopAt(1, 2, 3);
+      expect(train.freight.aboard).toEqual([1, 2, 3]);
+      expect(save.stats.loads).toBe(1);
+      expect(save.money).toBeGreaterThan(FREIGHT_COINS);
+    }
+  });
+  it('decides alone what lies on the waggon: nobody else does, and looking on is not paid', () => {
+    const { save, train, stopAt } = trips();
+    train.setElsewhere(true);
+    train.freight.code = 2;
+    stopAt(1, 2, 3);
+    expect(train.freight.aboard).toEqual([1]);
+    expect(save.stats.loads).toBe(0);
   });
 });

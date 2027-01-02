@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { lookIntoTunnel, setTunnel } from '../../graphics/tunnelLight';
 import type { Colliders } from '../colliders';
 import type { Owner } from '../looseThings';
-import { atWaterside, HONK_CITY, inHideout, Plants, planCountry } from '../plan';
+import { atWaterside, HONK_CITY, inHideout, onCraneGround, Plants, planCountry } from '../plan';
 import { Airport, airportWalls } from './airport';
 import { Audience } from './audience';
 import { bridgePiers, bridgeWalls, makeBridges } from './bridges';
