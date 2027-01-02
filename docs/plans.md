@@ -3,18 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## A clean workshop (2.27.1)
-
-**Said:** "make sure all documentation is up to date and do a big refactor pass, maybe a big review of all the changes in the last 2 days, make sure everything is architected in a solid way that it would look really good as a portfolio piece too."
-**When:** after the shop, the water, the games menu and the derby, because those still change much.
-**Noticed already, to look at first:**
-
-- `src/game/game.ts` is more than a thousand lines: test drive, stadium and garage could be systems of their own.
-- Three kinds of drivers: the traffic (`Driver`), police and bots (`RoadCar`) and the robots of the tests. The first two have a physics, pedals and a steering wheel each.
-- The tools measure time in different ways; `together.mjs` waits in the time of the game, others by the clock.
-
-**How:** small steps, each with all tests, no changes for players. First a review of the whole, then a list, then the work.
-
 ## Police with five levels (2.28.0)
 
 **Wanted by players, and most of all together with others.** Stars for how much the police want somebody. Each level brings more: one car, several, road blocks, spikes, a helicopter with a light. One loses a level by hiding, and by a new paint or another car.

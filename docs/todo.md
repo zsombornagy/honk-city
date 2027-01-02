@@ -254,9 +254,9 @@ Said by a player: games should also be there for one alone against the computer,
 Wanted after the games: everything in order again, so that it is a good piece for a portfolio as well.
 
 - [~] A big review of all changes since 2.22, not version by version but as a whole: what belongs together, what is there twice, what has grown too large.
-- [ ] The findings as steps in `plans.md`, the most useful first, and then one after the other, each with all tests.
-- [ ] All documents read once from the beginning to the end and compared with the code: README, architecture, code map, driving, decisions, testing.
-- [ ] README: new pictures and a new film, and what is special about how it was built.
+- [x] Files that had grown too large are one file for each thing now: parts on cars, people, and three systems out of `game.ts`. What both kinds of drivers had twice is there once.
+- [x] The documents compared with the code and corrected. Tests now hold the names and numbers in them.
+- [ ] README: new pictures and a new film, together with the album at the very end.
 - [ ] Nothing that a player notices, except that it is perhaps faster.
 
 ## 2.28.0 · Police with five levels
