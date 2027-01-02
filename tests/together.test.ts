@@ -1234,16 +1234,18 @@ describe('what all of them share', () => {
     return { world, moved };
   };
   const world1 = { kind: 'world', t: 1, passes: true, choice: 1, city: [], country: [], train: [500, 10, 1] } as const;
-  const receive = (world: SharedWorld, more: object) => world.receive(1, { ...world1, hour: 9, ...more } as never);
+  const receive = (world: SharedWorld, more: object) =>
+    world.receive(1, { ...world1, hour: 9, day: 4, ...more } as never);
 
   it('shows the time of day that the referee has chosen, although older news still comes from the leader', () => {
     const { world: referee } = shared(),
       { world: leader } = shared();
-    referee.begin(9, true);
+    referee.begin(9, true, 4);
     referee.choose(9, true);
-    leader.begin(15, true);
+    leader.begin(15, true, 7);
     leader.chosen(referee.sky);
-    expect(leader.hour).toBe(9);
+    // With the day comes the weather.
+    expect([leader.hour, leader.day]).toEqual([9, 4]);
     referee.leads = false;
     referee.choose(23, false);
     receive(referee, { hour: 9.01 });
@@ -1253,6 +1255,19 @@ describe('what all of them share', () => {
     // From then on the clock of the leader counts again.
     receive(referee, { t: 2, hour: 22.5, choice: referee.sky.choice });
     expect(referee.hour).toBe(22.5);
+  });
+  it('counts the days, and tells everybody which one it is', () => {
+    const { world: leader } = shared(),
+      { world: other } = shared();
+    leader.begin(23.9, true, 4);
+    for (let i = 0; i < 100; i++) leader.update(0.1);
+    expect([leader.day, leader.hour < 1]).toEqual([5, true]);
+    other.begin(23.9, true, 4);
+    other.leads = false;
+    const news = readMessage(JSON.parse(JSON.stringify(leader.news(1, 9))));
+    expect(news).toMatchObject({ kind: 'world', day: 5 });
+    other.receive(1, news as never);
+    expect(other.day).toBe(5);
   });
   it('stops the train where it is when the computer of its driver is stuck, until there is news', () => {
     const pose = new TrainPhysics({ length: RAILWAY!.track.length, at: RAILWAY!.at }, 4),
@@ -1313,7 +1328,7 @@ describe('traffic that somebody else hits', () => {
     hit();
     expect(world.pushes(0)).toEqual([]);
     hit();
-    world.begin(9, true);
+    world.begin(9, true, 0);
     world.setLead(false);
     expect(world.pushes(0)).toEqual([]);
   });

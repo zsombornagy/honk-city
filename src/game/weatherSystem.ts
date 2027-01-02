@@ -10,6 +10,8 @@ const TELLS = 0.5,
 /** The weather of this moment: puts it onto the roads, tells the player, and gives jobs more time. The pattern of the days is in `core/weather.ts`. */
 export class WeatherSystem {
   now: Weather = FINE;
+  /** For tests and photos, which cannot wait for the rain. */
+  forced?: Weather;
   private readonly told = new Set<string>();
 
   constructor(
@@ -20,7 +22,7 @@ export class WeatherSystem {
 
   /** Whoever has stopped the clock has the sun for good: no weather comes, and none goes. */
   read({ hour, day, passes }: { hour: number; day: number; passes: boolean }) {
-    this.now = passes ? weatherAt(day, hour) : FINE;
+    this.now = this.forced ?? (passes ? weatherAt(day, hour) : FINE);
     this.game.ground.weather.now = this.now;
   }
   update() {

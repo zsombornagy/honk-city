@@ -5,6 +5,7 @@ import { type CarInput, HANDS_OFF } from '../core/controls';
 import { loudnessAt, pick } from '../core/math';
 import { shortName } from '../core/text';
 import { timings } from '../core/timings';
+import { weatherIcon } from '../core/weather';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
 import { Input } from '../input/input';
@@ -76,6 +77,7 @@ import { TestDrive } from './testDrive';
 import { ThiefSystem } from './thiefSystem';
 import type { Question } from './together/matchPlay';
 import { Together } from './together/together';
+import { WeatherSystem } from './weatherSystem';
 
 /** Seconds without a picture after which nobody can have been driving. */
 const ASLEEP = 3;
@@ -111,6 +113,7 @@ export class Game implements GameContext {
   readonly thief: ThiefSystem;
   private readonly nearMisses: NearMissSystem;
   private readonly drifting: DriftSystem;
+  readonly weather: WeatherSystem;
   readonly navigator: Navigator;
   readonly loop: GameLoop;
   readonly nightLights: NightLights;
@@ -194,6 +197,7 @@ export class Game implements GameContext {
     this.thief = new ThiefSystem(this, this.player, this.jobs, traffic);
     this.nearMisses = new NearMissSystem(this, this.player, traffic);
     this.drifting = new DriftSystem(this, this.player, this.jobs);
+    this.weather = new WeatherSystem(this, this.player, this.jobs);
     this.navigator = new Navigator(this, this.player, this.jobs, this.police.police);
     this.nightLights = new NightLights(this, this);
     this.stunts = new Stunts(this, this.player);
@@ -364,6 +368,12 @@ export class Game implements GameContext {
     this.chosenDay = save.dayMode;
   }
   private chosenDay = this.save.dayMode;
+  /** In a tunnel. */
+  private get underground() {
+    const { x, y, z } = this.player.physics,
+      over = land.roads.overAt(x, z);
+    return over?.over === 'tunnel' && Math.abs(over.y - y) < 5;
+  }
   /** What is seen in the sky: that of everybody who plays together, or the own one. */
   get hour() {
     return this.together.hour ?? this.save.hour;
@@ -859,6 +869,7 @@ export class Game implements GameContext {
     // Whoever is caught has nothing to steer until the police are done.
     if (police.police.arrest) controls = { ...controls, gas: 0, brake: 0, handbrake: player.velocity < 1 };
     const { together } = this;
+    this.weather.read(together.sky ?? { ...save, passes: save.dayMode === 'passes' });
     controls = together.control(controls);
     const plane = this.rides?.plane;
     // Before the start of a game all planes hang in the air.
@@ -895,6 +906,7 @@ export class Game implements GameContext {
       this.nearMisses.update(dt);
     }
     this.drifting.update(dt);
+    this.weather.update();
     this.stars.update();
     this.explorer.update();
     this.surprises.update(dt, speed, !jobs.current && !police.police.active && !ride);
@@ -911,7 +923,15 @@ export class Game implements GameContext {
     if (!ride && this.playing) this.hintAtNeutral(controls.gas, speed, dt);
 
     const c = player.physics;
-    sound.place({ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night }, dt);
+    const { rain } = this.weather.now;
+    sound.place(
+      {
+        ...{ sea: seaside(c.x, c.z), town: inBigTown(c.x, c.z) ? 1 : 0, night: this.stage.light.night },
+        // In a tunnel one hears nothing of it, and with a roof over the ears less.
+        rain: this.underground ? 0 : rain * (player.view === 'inside' ? 0.6 : 1),
+      },
+      dt,
+    );
     if (!this.garageOpen) player.sing(speed, dt);
     player.mesh.update(
       {
@@ -926,7 +946,7 @@ export class Game implements GameContext {
       this.time,
     );
     this.showPurse();
-    hud.clock(this.hour);
+    hud.clock(this.hour, weatherIcon(this.weather.now));
     // Straight up it is as fast as on the level: not what the shadow on the ground does.
     if (ride) hud.drawPower(Math.abs(ride.pose.speed) * 3.6, ride.power, ride.dial, ride.hurry);
     else this.drawGears();
@@ -1053,17 +1073,16 @@ export class Game implements GameContext {
     // The chase is over.
     if (!this.effects.chase.mesh.visible) this.hud.danger(0);
     const { position: eye } = stage.camera,
-      floor = this.ground.height(eye.x, eye.z, eye.y),
-      over = land.roads.overAt(c.x, c.z);
+      floor = this.ground.height(eye.x, eye.z, eye.y);
     moveAir(time, floor, dt);
-    this.nature.update(dt, time, c, eye, stage.light.daylight, over?.over === 'tunnel' && Math.abs(over.y - c.y) < 5);
+    this.nature.update(dt, time, c, eye, stage.light.daylight, this.underground, this.weather.now.rain);
     this.stars.animate(time);
     this.jobs.animate(dt, time);
     const sitting = player.view === 'inside' && this.hud.visible && !player.ride;
     player.pose(dt, sitting);
     this.hud.sitInside(sitting);
     this.camera.update(dt);
-    stage.setHour(this.hour, time);
+    stage.setHour(this.hour, time, this.weather.now);
     this.jobs.light(stage.light.lamps);
     stage.lightAround(c.x, c.y, c.z);
     this.nightLights.update();

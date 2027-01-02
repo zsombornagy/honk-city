@@ -156,11 +156,12 @@ export class Hud {
     set(this.stars, 'stars', stars, `⭐ ${stars}/${allStars}`);
   }
 
-  clock(hour: number) {
-    const text = hourText(hour);
-    if (this.hour.textContent === text) return;
-    this.hour.textContent = text;
-    this.sky.textContent = isDay(hour) ? (hour < SUNSET - 2 ? '☀️' : '🌇') : '🌙';
+  /** `weather` is a picture of it, if there is anything to say. */
+  clock(hour: number, weather?: string) {
+    const text = hourText(hour),
+      icon = weather ?? (isDay(hour) ? (hour < SUNSET - 2 ? '☀️' : '🌇') : '🌙');
+    if (this.hour.textContent !== text) this.hour.textContent = text;
+    if (this.sky.textContent !== icon) this.sky.textContent = icon;
   }
   showFix(text: string, broken: boolean) {
     this.fixButton.classList.toggle('hidden', !text);

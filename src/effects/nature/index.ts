@@ -4,11 +4,14 @@ import { Birds, type Plumage } from './birds';
 import { Butterflies } from './butterflies';
 import { type DRIFTS, DriftingThings } from './drift';
 import type { Meadows, Mover } from './places';
+import { Rain } from './rain';
 
 /** How often it looks where the player is, in seconds. */
 const LOOK = 0.5;
 /** Higher than this over the ground there are no leaves in the air. */
 const HIGH = 24;
+/** The rain comes from here, in metres over the sea. */
+const CLOUDS = 260;
 
 /** Whatever is solid at a place. */
 export type Solid = (x: number, z: number, r: number, y: number) => unknown;
@@ -19,6 +22,7 @@ export class Nature {
   readonly birds: Birds;
   readonly butterflies: Butterflies;
   private readonly drift = new DriftingThings();
+  private readonly rain = new Rain();
   private wait = 0;
   private air: keyof typeof DRIFTS = 'nothing';
   private kind: Plumage = 'sparrow';
@@ -41,7 +45,7 @@ export class Nature {
     };
     this.birds = new Birds(land);
     this.butterflies = new Butterflies(land);
-    this.group.add(this.drift.mesh, this.birds.winged.mesh, this.butterflies.winged.mesh);
+    this.group.add(this.drift.mesh, this.rain.mesh, this.birds.winged.mesh, this.butterflies.winged.mesh);
   }
 
   /** What is in the air at this place, and who lives there. */
@@ -69,14 +73,18 @@ export class Nature {
                   ? 'seeds'
                   : 'leaves';
   }
-  update(dt: number, time: number, car: Mover, eye: THREE.Vector3, day: number, inside: boolean) {
+  update(dt: number, time: number, car: Mover, eye: THREE.Vector3, day: number, inside: boolean, rain = 0) {
     this.wait -= dt;
     if (this.wait < 0) {
       this.wait = LOOK;
       this.look(car, eye, day);
     }
     this.drift.update(dt, time, inside ? 'nothing' : this.air, this.ground.height(eye.x, eye.z, eye.y));
-    this.birds.update(dt, time, car, day > 0.4 && !inside, this.kind);
-    this.butterflies.update(dt, time, car, inside ? 0 : day);
+    // Up in the mountains it is snow, and above the clouds there is nothing.
+    const wet = inside || this.air === 'snow' || eye.y > CLOUDS ? 0 : rain;
+    this.rain.update(dt, wet, day);
+    // In the rain they sit under a roof.
+    this.birds.update(dt, time, car, day > 0.4 && !inside && rain < 0.4, this.kind);
+    this.butterflies.update(dt, time, car, inside ? 0 : day * (1 - rain));
   }
 }

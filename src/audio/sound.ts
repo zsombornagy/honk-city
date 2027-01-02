@@ -1,6 +1,7 @@
 import { clamp, damp, makeRng } from '../core/math';
 import type { EngineVoice } from './engineModel';
 import { type EngineDrive, EngineSound } from './engineSound';
+import { rainSound } from './rain';
 import { rotorSound } from './rotor';
 import { seaSound } from './sea';
 
@@ -11,7 +12,7 @@ export type HornId = 'beep' | 'truck' | 'ooga' | 'duck' | 'cow' | 'trumpet';
 /** Recorded sounds in public/sounds; CREDITS.txt there says who made them. */
 const RECORDED_LOOPS = ['skid', 'siren', 'hose', 'fire', 'city', 'purr'] as const;
 /** The sea is calculated: a short recording of it sounds like a machine after a minute. */
-const LOOPS = [...RECORDED_LOOPS, 'waves', 'rotor'] as const;
+const LOOPS = [...RECORDED_LOOPS, 'waves', 'rotor', 'rain'] as const;
 const SHOTS = [
   'start',
   'door',
@@ -107,6 +108,7 @@ export class Sound {
     for (const [name, sound] of [
       ['waves', seaSound(rate, makeRng(5))],
       ['rotor', rotorSound(rate, makeRng(6))],
+      ['rain', rainSound(rate, makeRng(7))],
     ] as const) {
       const b = c.createBuffer(1, sound.length, rate);
       b.copyToChannel(sound, 0);
@@ -163,13 +165,17 @@ export class Sound {
     l.gain.gain.value = damp(l.gain.gain.value, volume, 9, dt);
     if (rate) l.source.playbackRate.value = rate;
   }
-  /** Traffic far away in town, waves and seagulls at the beach, birds by day and crickets at night. All from 0 to 1. */
-  place({ sea: coast, town, night }: { sea: number; town: number; night: number }, dt: number) {
+  /** Traffic far away in town, waves and seagulls at the beach, birds by day and crickets at night, and rain. All from 0 to 1. */
+  place(
+    { sea: coast, town, night, rain = 0 }: { sea: number; town: number; night: number; rain?: number },
+    dt: number,
+  ) {
     this.level('city', (0.025 + 0.075 * town) * (1 - coast) * (1 - 0.55 * night), dt);
     // Softer already a few steps from the water, and never louder than the engine.
     this.level('waves', 0.15 * coast * coast, dt);
+    this.level('rain', 0.32 * rain, dt);
     this.chirpIn -= dt;
-    if (this.chirpIn < 0) {
+    if (this.chirpIn < 0 && rain < 0.3) {
       this.chirpIn = 0.55 + Math.random() * 1.1;
       if (night > 0.2) this.chirp(night * (1 - coast * 0.6));
       else if (!town && Math.random() < 0.45) this.tweet(1 - coast * 0.8);

@@ -10,6 +10,7 @@ import { addLamplight, Lamplight } from '../graphics/lamplight';
 import { Picture } from '../graphics/picture';
 import { Sky } from '../graphics/sky';
 import { darkenTunnels } from '../graphics/tunnelLight';
+import { addWetGround, wetGround } from '../graphics/wetGround';
 import { LAMP_EVERY } from '../world/island/tunnel';
 
 const MIN_RATIO = 0.7;
@@ -46,6 +47,7 @@ export class Stage {
     thickenAir();
     addLamplight();
     darkenTunnels(LAMP_EVERY);
+    addWetGround();
     setAir(this.light);
     // The edges are smoothed in the picture that is drawn first, not on the screen.
     const renderer = new THREE.WebGLRenderer({
@@ -88,6 +90,7 @@ export class Stage {
   /** Sets the sky and all the light for a time of day. `time` lets the clouds move. */
   setHour(hour: number, time: number, weather = FINE) {
     setClocks(hour);
+    wetGround(weather, time);
     const { light, sun, heaven, fog } = this;
     if (hour !== light.hour || weather !== light.weather) {
       light.set(hour, weather);

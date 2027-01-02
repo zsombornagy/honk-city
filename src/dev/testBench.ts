@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { CarInput } from '../core/controls';
+import { FINE, type Weather } from '../core/weather';
 import type { Game } from '../game/game';
 import { moveAir } from '../graphics/air';
 import type { Bindings } from '../input/bindings';
@@ -359,12 +360,19 @@ export class TestBench {
     if (draw) this.draw();
   }
 
+  /** Any weather, or that of the day again. */
+  setWeather(weather?: Partial<Weather>) {
+    this.game.weather.forced = weather && { ...FINE, ...weather };
+  }
+  get weather() {
+    return this.game.weather.now;
+  }
   /** The clock in the sky. */
   setHour(hour: number) {
     const { stage, time } = this.game;
     this.save.hour = hour;
     this.game.together.setDay(hour, false);
-    stage.setHour(hour, time);
+    stage.setHour(hour, time, this.game.weather.now);
     this.game.jobs.light(stage.light.lamps);
     stage.lightAround(this.car.x, this.car.y, this.car.z);
     this.game.nightLights.update();
