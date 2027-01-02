@@ -88,8 +88,6 @@ vec3 skyAt(vec3 d){
     vec3 first = (around - band) / 0.0095, other = (around - second) / 0.014;
     c += (exp(-first * first) * 0.5 + exp(-other * other) * 0.13) * bow * skyLow * smoothstep(0.0, 0.08, d.y);
   }
-  c = mix(c, far, murk * exp(-y * 1.6));
-
   // Other islands far away. Always the sharpest noise: where the angle jumps from one end of the circle to the other,
   // the graphics card would take the most blurred one, and that is a line of dashes in the south.
   float a = atan(d.x, d.z) / 6.2831853;
@@ -99,6 +97,8 @@ vec3 skyAt(vec3 d){
     vec3 land = mix(far, vec3(0.35, 0.57, 0.6) * haze, 0.3 + k * 0.17);
     c = mix(c, mix(far, land, smoothstep(0.0, 0.03, d.y)), smoothstep(0.0, 0.0022, ridge - d.y) * step(0.0, d.y));
   }
+  // Fog and heavy rain hide all of that, straight up last.
+  c = mix(c, far, murk * exp(-y * y * 2.2));
   return d.y < 0.0 ? far : c;
 }`;
 /** The same sky with rooftops, a street and the sun itself: what paint and glass reflect. */
@@ -197,7 +197,7 @@ export class Sky {
       }),
     );
   }
-  private show(light: Daylight) {
+  private show(light: Daylight, thick = 0) {
     const u = this.uniforms;
     u.sun.value.copy(light.sun);
     u.moon.value.copy(light.moon);
@@ -205,7 +205,7 @@ export class Sky {
     u.sunColor.value.copy(light.colors.sun);
     u.stars.value = light.stars;
     u.cover.value = light.weather.clouds;
-    u.murk.value = Math.max(light.weather.fog, light.weather.rain * 0.5);
+    u.murk.value = Math.max(thick, light.weather.rain * 0.5);
     // Without sun there is none.
     u.bow.value = light.weather.bow * Math.min(1, light.sun.y * 8) * Number(light.sun.y > 0);
     u.lamps.value = light.lamps;
@@ -217,10 +217,10 @@ export class Sky {
     this.eye.update(renderer, this.around);
     renderer.toneMapping = mapping;
   }
-  /** `time` moves the clouds and lets the stars twinkle. */
-  update(light: Daylight, time: number) {
+  /** `time` moves the clouds and lets the stars twinkle. `thick`: how much fog there is around the camera. */
+  update(light: Daylight, time: number, thick = 0) {
     this.uniforms.clock.value = time;
-    this.show(light);
+    this.show(light, thick);
     const passed = Math.abs(light.hour - this.reflected);
     const grey = light.weather.clouds + light.weather.fog;
     if (Math.min(passed, 24 - passed) < REFRESH && Math.abs(grey - this.grey) < REFRESH) return;

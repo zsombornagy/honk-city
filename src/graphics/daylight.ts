@@ -206,7 +206,7 @@ export class Daylight {
         colors[key].lerp(GREY.setRGB(0.95, 0.99, 1.07).multiplyScalar(bright * share), part);
     to('skyTop', 0.86 - 0.16 * rain);
     to('skyLow', 1);
-    to('haze', 0.98);
+    to('haze', 0.98 + 0.25 * fog);
     to('cloudLit', 1.08 - 0.18 * rain);
     to('cloudDark', 0.72 - 0.16 * rain);
     for (const key of ['cool', 'warm'] as const) colors[key].lerp(GREY.setRGB(1, 1, 1), grey);

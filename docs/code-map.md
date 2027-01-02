@@ -111,6 +111,7 @@ How a car moves and looks. See [driving.md](driving.md).
 | `carParts.ts` | Draws the outside of a car from its numbers in the catalog |
 | `carPhysics.ts` | How a car moves |
 | `cockpit.ts` | What the driver sees: dashboard, gauges, steering wheel, mirror |
+| `wetGlass.ts` | The windscreen from inside when it rains: drops, and two wipers |
 | `cracks.ts` | Cracks in glass |
 | `dents.ts` | Pushes the metal in where the car was hit |
 | `gearbox.ts` | Three ways to change gears, and how hard the engine pushes |
@@ -152,7 +153,6 @@ What was put onto a car in the tuning shop. Every part feels where the car is, s
 | `onTop.ts` | Spoilers, and funny things on the roof |
 | `stripes.ts` | Two stripes from the nose to the tail |
 | `surface.ts` | Feels where the body of a car is, from above, from the side and from the front |
-| `wetGlass.ts` | The windscreen from inside when it rains: drops, and two wipers |
 | `wheels.ts` | Tyres and rims that do not look like the usual ones |
 
 ## `src/vehicles/catalog`

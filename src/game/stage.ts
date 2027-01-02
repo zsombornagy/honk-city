@@ -18,7 +18,7 @@ const MIN_RATIO = 0.7;
 const TURN = 0.0035;
 /** From here to there everything fades into the haze, in metres: on a clear day, and in the thickest fog. */
 const CLEAR = [700, 3400] as const,
-  THICK = [6, 190] as const;
+  THICK = [1, 150] as const;
 /** Side of the square with shadows, and of the picture that holds them. */
 const SHADOWS = 190,
   SHADOW_PIXELS = 4096;
@@ -106,7 +106,7 @@ export class Stage {
     fog.near = CLEAR[0] * (THICK[0] / CLEAR[0]) ** thick * (1 - 0.7 * rain);
     fog.far = CLEAR[1] * (THICK[1] / CLEAR[1]) ** thick * (1 - 0.55 * rain);
     this.renderer.toneMappingExposure = light.exposure;
-    this.sky.update(light, time);
+    this.sky.update(light, time, thick);
   }
   /** Shadows are only drawn around one point: a bit in front of the car, on the side that the camera looks at. */
   lightAround(x: number, y: number, z: number) {
