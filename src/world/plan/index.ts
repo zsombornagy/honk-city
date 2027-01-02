@@ -49,12 +49,14 @@ export {
   aheadOnTrack,
   besideTrack,
   type CarOnRails,
+  CRANE_OUT,
   onTrack,
   PLATFORM,
   PLATFORM_HALF,
   RAILWAY,
   railsBefore,
   type TrainStation,
+  WAGGON_BEHIND,
 } from './island/railway';
 export type { Road, RoadPoint } from './island/roadNet';
 export { riverPoints, SEA } from './island/shape';

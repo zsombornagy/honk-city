@@ -173,6 +173,7 @@ like the roads. `layTrack` makes a smooth line through them that ends where it b
   but they are not in `NETWORK`: no arrow leads through them and no traffic turns into them. `besideTrack(track, s, out)` turns "so far along
   the line, so far to the right" into a place, and everything at a station is placed with it. The houses are planned last of all buildings, so
   that cats and parcels keep the houses they had.
+- **A crane** stands on the other side of the rails (`cranes.ts`), where the goods waggon stops (`WAGGON_BEHIND`), with room for the goods of the place and for what the train brings. Its slab is the only thing one can bump into there.
 - **Under a road** the bed of stones lies a little lower than beside it, so it ends exactly where the asphalt begins, at any angle.
 - **Level crossings** (`levelCrossings.ts`). `isClosed` decides from the place, speed and length of the train. A train that waits
   at a platform keeps nobody waiting. A closed lane is a `Barrier`, and `CountryTraffic` brakes for it like for a car that stands

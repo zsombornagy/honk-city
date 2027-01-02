@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { FreightYard } from '../src/game/freightYard';
 import { EGGS, FREIGHT_COINS, Freight, FURTHER, GOODS, goalOf, placeOf, wantedAt } from '../src/rules/freight';
-import { RAILWAY } from '../src/world/plan';
+import { HOOK_OVER } from '../src/vehicles/freightMesh';
+import { Train } from '../src/vehicles/train';
+import { CARS } from '../src/vehicles/trainMesh';
+import { Colliders } from '../src/world/colliders';
+import { craneWalls } from '../src/world/island/cranes';
+import { RAIL_TOP } from '../src/world/island/tracks';
+import { besideTrack, land, NETWORK, RAILWAY, WAGGON_BEHIND } from '../src/world/plan';
+
+vi.mock('../src/world/buildings/sign', () => ({ signMesh: () => ({}) }));
 
 const all = GOODS.map((_, i) => i);
 const numberOf = (care: string) => GOODS.findIndex((g) => g.care === care);
@@ -75,5 +84,106 @@ describe('the goods train', () => {
     expect(theirs.aboard).toEqual([0, 2, 5]);
     theirs.code = 0;
     expect(theirs.aboard).toEqual([]);
+  });
+});
+
+describe('the cranes', () => {
+  const { track, at, stations } = RAILWAY!;
+  /** The train stands at a station, and its yard looks on. */
+  const standAt = (station: number) => {
+    const train = new Train({ length: track.length, at }, RAIL_TOP),
+      freight = new Freight(),
+      down: number[][] = [],
+      yard = new FreightYard(freight, train, (x, z) => down.push([x, z])),
+      go = (number: number) => train.pose.place(stations[number].stop),
+      wait = (seconds: number, each?: () => void) => {
+        for (let t = 0; t < seconds; t += 1 / 30) {
+          yard.update(1 / 30, train.pose);
+          each?.();
+        }
+      },
+      where = (goods: number) => yard.root.children[goods].position;
+    go(station);
+    return { train, freight, down, go, wait, where };
+  };
+  const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  it('stand where the goods waggon stops', () => {
+    expect(CARS[3].ahead).toBe(-WAGGON_BEHIND);
+    for (const [i, { crane }] of stations.entries()) {
+      const { train } = standAt(i);
+      expect(apart(crane, train.waggonPlace(1))).toBeLessThan(5);
+    }
+  });
+  it('stand on flat and dry land, off the roads, and leave room for the train', () => {
+    const walls = new Colliders();
+    for (const w of craneWalls()) walls.add(w);
+    for (const { name, crane, stack, drop, s } of stations) {
+      for (const p of [crane, stack, drop]) {
+        expect(Math.abs(land.height(p.x, p.z) - crane.y), name).toBeLessThan(0.3);
+        expect(NETWORK.nearest(p).d, name).toBeGreaterThan(8);
+        expect(walls.hit(p.x, p.z, 0.5, p.y + 0.5), name).toBeDefined();
+      }
+      for (let k = -40; k <= 30; k += 2) {
+        const p = besideTrack(track, s + k, 0);
+        expect(walls.hit(p.x, p.z, 1.5, p.y + 0.5), `${name} ${k}`).toBeUndefined();
+      }
+    }
+  });
+  it('lift the goods on the waggon, and bring down what somebody waits for', () => {
+    const { train, freight, go, wait, where, down } = standAt(0);
+    wait(0.1);
+    expect(apart(where(0), stations[0].stack)).toBeLessThan(0.01);
+    freight.load(0);
+    let highest = 0;
+    wait(4, () => {
+      highest = Math.max(highest, where(0).y);
+    });
+    expect(highest).toBeGreaterThan(train.waggonPlace(0).y + 1);
+    expect(where(0).distanceTo(train.waggonPlace(0) as never)).toBeLessThan(0.01);
+    expect(down).toHaveLength(1);
+    // It rides along.
+    go(3);
+    wait(0.1);
+    expect(where(0).distanceTo(train.waggonPlace(0) as never)).toBeLessThan(0.01);
+    // First one down, then the other one up: a crane has only one hook.
+    freight.unload(3);
+    freight.load(3);
+    wait(2);
+    expect(apart(where(3), stations[3].stack)).toBeLessThan(0.01);
+    wait(5.5);
+    expect(apart(where(0), stations[3].drop)).toBeLessThan(0.01);
+    expect(where(3).distanceTo(train.waggonPlace(0) as never)).toBeLessThan(0.01);
+    // When the train has gone, somebody brings new ones to their own station.
+    go(4);
+    wait(0.1);
+    expect(apart(where(0), stations[0].stack)).toBeLessThan(0.01);
+  });
+  it('do not keep a train that is in a hurry, and lose nothing', () => {
+    const { train, freight, wait, where } = standAt(5);
+    freight.load(5);
+    wait(1);
+    let widest = 0;
+    train.pose.speed = 3;
+    wait(3, () => {
+      train.glide(1 / 30);
+      widest = Math.max(widest, apart(where(5), stations[5].crane));
+    });
+    expect(where(5).distanceTo(train.waggonPlace(2) as never)).toBeLessThan(0.3);
+    expect(widest).toBeLessThan(20);
+  });
+  it('show at once what another computer tells', () => {
+    const { train, freight, go, wait, where } = standAt(1);
+    go(3);
+    freight.code = 2 ** 1;
+    wait(0.1);
+    expect(where(1).distanceTo(train.waggonPlace(1) as never)).toBeLessThan(0.01);
+  });
+  it('reach every place with a rope that hangs down', () => {
+    for (const [i, { crane }] of stations.entries()) {
+      const { train } = standAt(i);
+      for (const place of [0, 1, 2])
+        expect(crane.y + 6.6).toBeGreaterThan(train.waggonPlace(place).y + HOOK_OVER + 1.5);
+    }
   });
 });

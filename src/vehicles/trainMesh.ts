@@ -388,7 +388,37 @@ function coachShapes() {
   return { body: body.geometry()!, black: black.geometry()!, panes: panes.geometry()! };
 }
 
-/** The Kettle Express: a steam engine with its coal, and three coaches. Everything stands on its rails at height 0 and looks along +z. */
+/** The floor of the goods waggon, in metres over the rails, and from one place on it to the next. */
+export const WAGGON_FLOOR = 1.22;
+const PLACES_APART = 3.85;
+/** Where a place on the goods waggon is, seen from its middle: 0 is in front. */
+export const placeAhead = (place: number) => (1 - place) * PLACES_APART;
+
+/** An open waggon with low walls at its ends and posts at its sides, so that one sees what is on it. */
+function makeWaggon(colors: THREE.Material) {
+  const group = new THREE.Group(),
+    { half } = CARS[3],
+    long = half * 2 - 0.6,
+    body = new Batch(),
+    black = new Batch();
+  body.box(RED, 2.84, 0.26, long, 0, WAGGON_FLOOR - 0.32, 0);
+  for (let i = 0; i < 29; i++)
+    black.box(i % 3 ? 0x9a6f45 : 0x8a613b, 2.7, 0.06, long / 29 - 0.02, 0, WAGGON_FLOOR - 0.06, ((i - 14) * long) / 29);
+  for (const e of [-1, 1]) body.box(RED, 2.84, 0.7, 0.1, 0, WAGGON_FLOOR, e * (long / 2 - 0.05));
+  for (const s of [-1, 1]) {
+    body.box(CREAM, 0.03, 0.05, long - 0.1, s * 1.43, WAGGON_FLOOR - 0.2, 0);
+    // Posts between the loads, and at the ends
+    for (const z of [-1.5, -0.5, 0.5, 1.5])
+      black.box(BLACK, 0.08, 0.85, 0.1, s * 1.36, WAGGON_FLOOR - 0.1, z * PLACES_APART);
+  }
+  black.box(BLACK, 2, 0.28, long, 0, 0.66, 0);
+  for (const z of [-half * 0.62 - 0.8, -half * 0.62 + 0.8, half * 0.62 - 0.8, half * 0.62 + 0.8]) bogie(black, z);
+  ends(black, half);
+  group.add(body.mesh(colors)!, black.mesh(detail)!);
+  return group;
+}
+
+/** The Kettle Express: a steam engine with its coal, two coaches and a goods waggon. Everything stands on its rails at height 0 and looks along +z. */
 export class TrainMesh {
   readonly root = new THREE.Group();
   private readonly engine: ReturnType<typeof makeEngine>;
@@ -413,7 +443,7 @@ export class TrainMesh {
       }
       return group;
     };
-    this.cars = [this.engine.group, makeTender(colors), ...CARS.slice(1).map(coach)];
+    this.cars = [this.engine.group, makeTender(colors), coach(), coach(), makeWaggon(colors)];
     for (const car of this.cars) car.rotation.order = 'YXZ';
     // Red lamps at the very end
     const end = new Batch();

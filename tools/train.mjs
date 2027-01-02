@@ -95,9 +95,17 @@ const round = await page.evaluate(() => {
     rounds: stats.trainRounds,
     earned: bench.save.money - money,
     goals: bench.save.goals,
+    loads: stats.loads,
+    aboard: bench.freight.aboard,
+    text: bench.freight.text,
   };
 });
 check('one round leads to all six stations', round.rounds === 1 && round.seen.length === 6, round);
+check(
+  'goods arrive at every station after the third one, and three kinds are always on the way',
+  round.loads === 4 && round.aboard.length === 3,
+  round,
+);
 check('it takes a few minutes, not longer', round.seconds > 120 && round.seconds < 330, round.seconds);
 check('passengers and the round pay', round.earned > 100, round.earned);
 check(

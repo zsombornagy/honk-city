@@ -12,6 +12,20 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.31.0',
+    date: '2027-01-02',
+    title: 'The goods train',
+    news: [
+      {
+        icon: '🏗️',
+        text: 'Every station has a crane now. Drive the Kettle Express, and it loads goods on your last waggon.',
+      },
+      { icon: '📦', text: 'Three stations further on somebody waits for them, and pays.' },
+      { icon: '🥚', text: 'Giant eggs break when you brake too hard!' },
+      { icon: '🧊', text: 'Ice from the lake melts on the way, and castle stones are heavy.' },
+    ],
+  },
+  {
     version: '2.30.1',
     date: '2027-01-02',
     title: 'Beautiful or fast',

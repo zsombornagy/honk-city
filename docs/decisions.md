@@ -609,3 +609,12 @@ What one sees behind the glass of a shop are pictures, and the game takes them i
 **How.** See "Shops are photographed" in [world.md](world.md). Three pictures hang one behind the other, so they move against each other like a real room.
 **Instead of** pictures from files: they would have to be loaded, and with every new kind of shop somebody would have to paint or find some. Also instead of real shapes behind the glass for the nearest shops: then they would pop up, and the picture is good enough to stand right in front of it.
 **Costs.** A quarter of a second of work while loading, at a moment when the game waits for the graphics card anyway, and 35 MB of its memory. Right at the glass, things in the window look flat from the side.
+
+## 70. Goods always go three stations further
+
+The train has an open waggon with three places, and each of the six stations has one kind of goods that is wanted three stations further on.
+**Why.** After three stops there are always three loads on the waggon, one comes off and one goes on, and both use the same place. So there is never a question what fits, and nobody needs a list or a button. What is left to do is to drive well, and the goods make a difference there: eggs, ice and stones each want something else.
+**Instead of** coupling waggons, which was the first idea. Somebody would have to drive backwards to a siding and stop within half a metre, and then out of the cab. That is work for somebody who loves trains, and all others would leave.
+Also instead of a job with a list to choose from: then the train would stand at a menu.
+**The third coach had to go** for it. A longer train would be longer than its platforms.
+**Costs.** On the first two stops only something is loaded, and the first coins for goods come at the third.

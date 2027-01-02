@@ -24,6 +24,10 @@ export interface TrainStation {
   house: Stand;
   /** Lamps on the platform: the bulbs. */
   lamps: Stand[];
+  /** On the other side of the rails: a crane, the goods of this place, and room for what the train brings. Their `yaw` is that of the rails. */
+  crane: Stand;
+  stack: Stand;
+  drop: Stand;
   /** Here a driver gets into the train, and finds the car again later. */
   ring: Stand;
   car: Stand;
@@ -31,6 +35,12 @@ export interface TrainStation {
 /** The house of a station: from the rails to its middle, and from the middle of the platform along to it. */
 const HOUSE_OUT = 9.2,
   HOUSE_ALONG = 14;
+/** From the middle of the engine back to the middle of the goods waggon. */
+export const WAGGON_BEHIND = 43.2;
+/** From the middle of the rails to the mast of a crane, and to where goods stand beside it; along the rails from the mast to them. */
+export const CRANE_OUT = 4.6;
+const GOODS_OUT = 6.3,
+  GOODS_ALONG = 5;
 /** The platform lies between these, in metres from the middle of the rails, and so high over them. */
 export const PLATFORM = { from: 1.95, to: 5.6, high: 0.55 };
 /** Bulbs over the platform. */
@@ -43,6 +53,8 @@ export function besideTrack(track: Road, s: number, out: number): Stand {
 /** Metres from `from` to `to` in the direction of the line, always between nothing and once around. */
 export const aheadOnTrack = ({ length }: Road, from: number, to: number) => (((to - from) % length) + length) % length;
 
+/** On the slab beside the rails. */
+const lifted = (at: Stand): Stand => ({ ...at, y: at.y + 0.08 });
 /** The railway with its stations, or nothing on a map without one. */
 function plan() {
   const { rails } = land.roads;
@@ -56,6 +68,8 @@ function plan() {
     stations: STOPS.map(({ name, icon, side, way }, i): TrainStation => {
       const s = stops[i],
         toRoad = way < 0 ? 1 : -1,
+        atCrane = (along: number, out: number) =>
+          besideTrack(track, s + ENGINE_AHEAD - WAGGON_BEHIND + along, -side * out),
         beside = (along: number) => besideTrack(track, s + toRoad * along, side * (YARD_OUT + 2)),
         car = beside(14),
         house = besideTrack(track, s - toRoad * HOUSE_ALONG, side * HOUSE_OUT);
@@ -73,6 +87,9 @@ function plan() {
           const at = besideTrack(track, s + toRoad * along, side * 4.9);
           return { ...at, y: at.y + LAMP_HIGH };
         }),
+        crane: atCrane(0, CRANE_OUT),
+        stack: lifted(atCrane(GOODS_ALONG, GOODS_OUT)),
+        drop: lifted(atCrane(-GOODS_ALONG, GOODS_OUT)),
         ring: beside(3),
         // It looks to the road.
         car: { ...car, yaw: car.yaw + (toRoad > 0 ? 0 : Math.PI) },

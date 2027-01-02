@@ -6,6 +6,7 @@ import { atWaterside, HONK_CITY, inHideout, Plants, planCountry } from '../plan'
 import { Airport, airportWalls } from './airport';
 import { Audience } from './audience';
 import { bridgePiers, bridgeWalls, makeBridges } from './bridges';
+import { craneWalls, makeCranes } from './cranes';
 import { Fields } from './fields';
 import { Forest, plantColliders } from './forest';
 import { LevelCrossings } from './levelCrossings';
@@ -66,6 +67,7 @@ export class Island {
         this.airport.group,
         ...makeTracks(),
         ...makeStations(),
+        ...makeCranes(),
         ...makeWaterside(),
         ...makeStadium(),
         this.audience!.group,
@@ -111,7 +113,7 @@ export function addIslandColliders(all: Colliders) {
     ...bridgePiers(),
     ...tunnelWalls(),
     ...(HONK_CITY
-      ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...watersideWalls(), ...stadiumWalls()]
+      ? [...railWalls(), ...airportWalls(), ...stationWalls(), ...craneWalls(), ...watersideWalls(), ...stadiumWalls()]
       : []),
     ...plantColliders(plants),
     ...settlementColliders(),

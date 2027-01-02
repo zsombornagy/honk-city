@@ -264,6 +264,14 @@ export const GOALS: Goal[] = [
     progress: (s) => [s.stats.skyRounds, 1],
   },
   {
+    id: 'loads12',
+    onlyInHonkCity: true,
+    icon: '📦',
+    title: 'Bring 12 loads to the right station by train',
+    reward: 80,
+    progress: (s) => [s.stats.loads, 12],
+  },
+  {
     id: 'trainRound',
     onlyInHonkCity: true,
     icon: '🛤️',

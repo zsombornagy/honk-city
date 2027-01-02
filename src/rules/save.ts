@@ -56,6 +56,8 @@ export interface Stats {
   /** Stops at a railway station, and rounds around the island by train. */
   trainStops: number;
   trainRounds: number;
+  /** Goods that have arrived with the train. */
+  loads: number;
   longestHunt: number;
   /** Seconds of the longest chase without an end, and the most stars that the police have given. */
   longestRun: number;
@@ -181,6 +183,7 @@ export const newSave = (): Save => ({
     skyRounds: 0,
     trainStops: 0,
     trainRounds: 0,
+    loads: 0,
     longestHunt: 0,
     longestRun: 0,
     topLevel: 0,

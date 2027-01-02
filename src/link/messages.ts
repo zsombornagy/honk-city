@@ -36,7 +36,7 @@ export interface CarState {
   /** How often this player has hit others with paint, and how often they have washed what they drive. */
   hits: number;
   washes: number;
-  /** Only in the train: metres along the line, speed, and what the engine gives. */
+  /** Only in the train: metres along the line, speed, what the engine gives, and the goods on the waggon. */
   train: number[];
   /** A menu is open. */
   paused: boolean;
@@ -298,8 +298,8 @@ const DRIVER = [metres, metres, metres, angle, speed, within(10), speed, speed, 
   COUNTRY = row(...DRIVER, count, within(1), metres),
   /** x, y, z, yaw, speed, turn */
   POLICE = row(metres, metres, metres, angle, speed, angle),
-  /** Metres along the line, speed, throttle */
-  TRAIN = row(metres, speed, share),
+  /** Metres along the line, speed, throttle, and the goods on the waggon: one bit for each kind */
+  TRAIN = row(metres, speed, share, within(63)),
   /** Seconds, head start, how hard to catch, police of the computer. Which values are possible is known to the referee. */
   RULES = row(seconds, seconds, within(10), within(10)),
   /** Speed along x and z, spin */

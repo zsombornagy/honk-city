@@ -216,7 +216,7 @@ is golden and on the round map, the one after it pale.
 
 ## The train
 
-The Kettle Express is the second `Ride`: an engine, a tender and three coaches. Where the rails are is in [island.md](island.md#the-railway).
+The Kettle Express is the second `Ride`: an engine, a tender, two coaches and a goods waggon. Where the rails are is in [island.md](island.md#the-railway).
 [Decision 45](decisions.md) says why it is always there, also when nobody drives it.
 
 **How it moves** (`trainPhysics.ts`). It has one number for its place: `s`, the metres along the line. The rails do the steering, so gas and
@@ -237,6 +237,10 @@ there at once: waiting three minutes for it would be true to life and boring. Th
 7 m of it. Each passenger who gets out pays, standing exactly right pays more, and six stations in a row without missing one pay most. Who drives
 past a station loses nothing but that row. The text at the top says when to brake. The button *back to the road* leads
 to the car, which waits in the yard of the nearest station, because there is no road beside the rails.
+
+**Goods.** The last waggon is open and has three places. At every stop `Freight` (`src/rules/freight.ts`) says what comes off and what goes on, see [rules.md](rules.md#the-goods-train). `FreightYard` (`src/game/freightYard.ts`) only looks at that and moves the goods there: the crane of
+the station lifts one load after the other, about three seconds each. Nobody has to wait for it. When the train rolls off, the crane gets five times as fast, so a load never jumps. There are only six loads in the whole game. One that was unloaded lies there until the train is gone, and then it waits at its own
+station again. Stones are heavy: `strength` in `trainPhysics.ts` is the part of its strength that the engine has left.
 
 **What one hears** is made in code, like the engines: two strong and two weak breaths for each turn of the wheels, the gaps in the rails,
 the whistle (it is the horn), and the bells of the crossings. Steam is smaller for whoever drives, because it is between the eyes and the rails.

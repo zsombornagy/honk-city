@@ -209,6 +209,24 @@ Nobody chooses it. It follows from the day and the hour (`src/core/weather.ts`),
 - **A job gets its time back.** On a slippery road the clock gives back what a careful driver loses there (`slowerBy`, `Job.mind`): a sixth of the time in the rain, and nearly half of it on ice. So no medal is out of reach. And people give a bigger tip, in every job (`Job.arrive`).
 - **Who stops the clock** in the settings has sunshine for good.
 
+## The goods train
+
+At each of the six stations a crane loads what this place has, and unloads what somebody there waits for (`src/rules/freight.ts`).
+
+| Goods | From | To | Mind |
+|---|---|---|---|
+| 🥚 Giant eggs | Honk Bridge | Cactus Halt | They break when somebody brakes harder than 2.9 m/s². The sign "Brake now!" comes early enough for a soft foot |
+| 🛟 Rubber rings | Tootopolis | Lake Splosh | |
+| 🪨 Castle stones | Old Crumbleton | Cabbage Corner | Heavy: the engine has a third less strength |
+| 🌵 Cactuses | Cactus Halt | Honk Bridge | |
+| 🧊 Lake ice | Lake Splosh | Tootopolis | It melts by the second, and is gone after seven minutes |
+| 🥬 Cabbages | Cabbage Corner | Old Crumbleton | |
+
+- **Always three stations further.** So the three places on the waggon are always enough, and nobody has to choose what to leave behind.
+- **15 coins** for a load that arrives as it should. Broken eggs and melted ice bring less, but never less than a third of it. 12 loads are a goal.
+- **Whoever gets in** finds only the goods of this station on the waggon. What the driver had loaded is not the player's business.
+- **In a room** everybody sees the goods: the message about the train has one number more, with one bit for each kind.
+
 ## The bus line
 
 Whoever drives the bus is a bus driver (`src/rules/busLine.ts`), without any job from the menu. There are shelters all over Honk City, where people wait.

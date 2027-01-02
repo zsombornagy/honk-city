@@ -120,7 +120,7 @@ describe('messages from other computers', () => {
         choice: 1,
         city: [CAR_ROW],
         country: [[]],
-        train: [1, 2, 1],
+        train: [1, 2, 1, 63],
       },
       { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []], spikes: [], flyer: [1, 2, 3, 4, 5, 6] },
       { kind: 'police', t: 1, howls: true, cars: [], spikes: [1, 2, 3, 4], flyer: [] },

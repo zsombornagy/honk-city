@@ -64,7 +64,7 @@ export class SharedWorld {
     this.driven = !!train;
     trips?.setElsewhere(this.driven || !leads);
     if (train && trips && !trips.aboard) {
-      if (driver.silent) this.moveTrain([trips.train.pose.s, 0, 0]);
+      if (driver.silent) this.moveTrain([trips.train.pose.s, 0, 0, trips.freight.code]);
       else if (train !== this.lastTrain) this.moveTrain(train);
     }
     this.lastTrain = train;
@@ -103,12 +103,17 @@ export class SharedWorld {
     // Whoever sits in it knows better than the leader, who may not even have heard of that yet.
     if (train?.elsewhere && !this.driven && !train.aboard) this.moveTrain(state.train);
   }
-  private moveTrain([s, speed, throttle]: number[]) {
-    if (throttle !== undefined) this.parts.train?.train.pose.follow(s, speed, throttle);
+  private moveTrain([s, speed, throttle, goods]: number[]) {
+    const { train } = this.parts;
+    if (!train || goods === undefined) return;
+    train.train.pose.follow(s, speed, throttle);
+    train.freight.code = goods;
   }
   get trainRow(): number[] {
-    const pose = this.parts.train?.train.pose;
-    return pose ? [short(pose.s), short(pose.speed), short(pose.throttle)] : [];
+    const { train } = this.parts;
+    if (!train) return [];
+    const { pose } = train.train;
+    return [short(pose.s), short(pose.speed), short(pose.throttle), train.freight.code];
   }
 
   /** The cars that belong to the leader. */

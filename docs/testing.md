@@ -130,6 +130,7 @@ cannot reach, add it there first and see it fail.
 | `togetherRoom.test.ts` | The real `Together` as the referee, without pictures: friends join, finish, leave, wish, get stuck, all in any order between two looks. Results are right, no coin is lost, no name stands for two. A game without a room, from its start to its end |
 | `menuWords.test.ts` | Distances keep their unit, and buttons of two devices with the same number say whose they are |
 | `bindings.test.ts` | Learning a wheel: every trap in [controls.md](controls.md#a-wheel-is-not-a-gamepad) |
+| `freight.test.ts` | The goods train: never two loads on one place, eggs that break and ice that melts; cranes stand on free land, lift every load to its place, and lose none when the train leaves early |
 
 `golden.test.ts` compares with stored results. When it fails, ask one question: **did I mean to change this?** If yes,
 run `npx vitest run -u` and look at the difference in the commit. If no, you have found a bug.

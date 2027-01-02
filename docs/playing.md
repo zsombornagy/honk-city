@@ -30,7 +30,7 @@ feedback: browsers do not offer it for wheels.
 
 Ten jobs start at the glowing rings: pizza, taxi, school bus, ambulance, fire brigade, duck rescue, catching the thief,
 parcels, eggs that break, and hikers who got lost. There are also eight races with medals, ten giant bowling pins at the
-end of a jump, stars in hidden places, and 65 goals. *Menu → Things to do* lists them and shows the way.
+end of a jump, stars in hidden places, and 66 goals. *Menu → Things to do* lists them and shows the way.
 
 - **The big island** begins behind the bridges: a mountain road with hairpins and snow at the top, a tunnel, a forest, a lake
   and a river, a desert with a canyon and a speedway, Tootopolis with its towers, an old town behind a wall, and five
@@ -45,7 +45,8 @@ end of a jump, stars in hidden places, and 65 goals. *Menu → Things to do* lis
   loop, dive to get fast, and shoot balloons with the paint gun. Golden rings in the sky lead once around the island. [How they fly](driving.md#the-plane), and
   [which button does what](controls.md#in-a-plane).
 - **The Kettle Express** steams around the island and stops at six stations. Stop in the ring beside one and you drive it:
-  gas goes, brake stops, the rails do the steering. Passengers pay when the train stands in the right place.
+  gas goes, brake stops, the rails do the steering. Passengers pay when the train stands in the right place. Cranes load goods on the last waggon,
+  and three stations further on somebody waits for them: brake softly with the giant eggs, and do not dawdle with the ice.
   [How it runs](driving.md#the-train).
 - **Your own village:** `npm run map -- "Hallstatt, Austria"` makes a map of a real place from OpenStreetMap, with its
   real streets, school, church and shops. *Maps → Open a map file* takes you there. The file stays on your computer.

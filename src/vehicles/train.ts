@@ -1,6 +1,6 @@
 import type { CarInput } from '../core/controls';
 import type { Pose, Ride } from './ride';
-import { CARS, CHIMNEY, ENGINE_HALF, TrainMesh } from './trainMesh';
+import { CARS, CHIMNEY, ENGINE_HALF, placeAhead, TrainMesh, WAGGON_FLOOR } from './trainMesh';
 import { type Line, TrainPhysics } from './trainPhysics';
 
 /** Half of the width of everything on the rails, and how high it is. */
@@ -67,9 +67,22 @@ export class Train implements Ride {
       z: z + Math.cos(yaw) * CHIMNEY.ahead,
     };
   }
-  /** The middle of every coach. */
+  /** The middle of every coach: where people get in and out. */
   get coaches(): Pose[] {
-    return CARS.slice(1).map(({ ahead, half }) => this.pose.carAt(ahead, half));
+    return CARS.slice(1, 3).map(({ ahead, half }) => this.pose.carAt(ahead, half));
+  }
+  /** The floor of a place on the goods waggon, from 0 in front to 2 behind. */
+  waggonPlace(place: number) {
+    const { ahead, half } = CARS[3],
+      { x, y, z, yaw, pitch } = this.pose.carAt(ahead, half),
+      on = placeAhead(place);
+    return {
+      x: x + Math.sin(yaw) * on,
+      y: y + this.railTop + WAGGON_FLOOR - Math.sin(pitch) * on,
+      z: z + Math.cos(yaw) * on,
+      yaw,
+      pitch,
+    };
   }
 
   step(input: CarInput, dt: number) {

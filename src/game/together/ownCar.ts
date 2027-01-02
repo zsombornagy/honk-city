@@ -50,7 +50,7 @@ export class OwnCar {
       axes: ride?.axes
         ? [ride.axes.ahead, ride.axes.top].flatMap(({ x, y, z }) => [x, y, z].map((v) => short(v, 3)))
         : [],
-      train: !inTrain ? [] : resting ? [train[0], 0, 0] : train,
+      train: !inTrain ? [] : resting ? [train[0], 0, 0, train[3]] : train,
       paused: resting,
       honks,
       horn: save.horn,

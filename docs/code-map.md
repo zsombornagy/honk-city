@@ -126,6 +126,7 @@ How a car moves and looks. See [driving.md](driving.md).
 | `wetGlass.ts` | The windscreen from inside when it rains: drops, and two wipers |
 | `cracks.ts` | Cracks in glass |
 | `dents.ts` | Pushes the metal in where the car was hit |
+| `freightMesh.ts` | What the six kinds of goods for the train look like, and the ropes on which they hang |
 | `gearbox.ts` | Three ways to change gears, and how hard the engine pushes |
 | `interior.ts` | Seats and what else one sees through the windows |
 | `lampSpots.ts` | Where the lamps of each car are |
@@ -288,6 +289,7 @@ Draws the big island. See [island.md](island.md).
 | `airport.ts` | The airport: runway, houses, lamps, windsock |
 | `stadium.ts` | The stadium: field, goals, gate, and where cars stand at the kick-off |
 | `bridges.ts` | Bridges, their railings, and what they stand on: never on a road below |
+| `cranes.ts` | A crane beside the rails of every station: what stands, and the arm that turns |
 | `fields.ts` | Corn, wheat and other fields |
 | `forest.ts` | Trees and stones outside of the city |
 | `index.ts` | Puts the island together |
@@ -443,6 +445,7 @@ What one can do and what one gets for it. See [rules.md](rules.md).
 | `ball.ts` | The ball of the stadium: how it rolls and bounces, what a car does to it, and when it is a goal |
 | `ballPlayer.ts` | Where a player of the computer wants to go with the ball |
 | `derbyDriver.ts` | The derby: how much a hit breaks, whom a driver of the computer goes for, and where it drives |
+| `freight.ts` | The goods train: what comes from where, who waits for it, and what breaks or melts on the way |
 | `paint.ts` | How blobs of paint fly and whom they hit, help for whoever aims, and when a hit counts |
 | `surprises.ts` | Names, texts and rewards of what nobody tells the player about |
 | `together.ts` | What all games have in common: asking, waiting for the start, somebody leaves, the coins |
@@ -549,6 +552,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `screenHost.ts` | What menus may see and do |
 | `skyRound.ts` | The rings in the sky, one after the other |
 | `balloonField.ts` | Balloons over the island for pilots with a paint gun |
+| `freightYard.ts` | Moves the goods: on a crane, on the waggon, and beside the rails |
 | `paintGun.ts` | The paint gun of the planes: who shoots, who is hit, and who hears about it |
 | `stadiumBall.ts` | The ball in the stadium: who moves it, how others see it, and what one hears |
 | `stage.ts` | Scene, camera, light, and the graphics card |

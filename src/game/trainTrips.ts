@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { metresText } from '../core/text';
 import { Marker } from '../effects/marker';
 import { STEAM } from '../effects/puffs';
+import { type Delivery, Freight, GOODS, type Goods, goalOf, wantedAt } from '../rules/freight';
 import type { MapPin } from '../ui/mapPins';
 import { Train } from '../vehicles/train';
 import { TrainDriver } from '../vehicles/trainDriver';
@@ -10,6 +11,7 @@ import { RAIL_TOP } from '../world/island/tracks';
 import { circlesOf } from '../world/motion';
 import { aheadOnTrack, besideTrack, type CarOnRails, PLATFORM, RAILWAY, railsBefore } from '../world/plan';
 import type { GameContext } from './context';
+import { FreightYard } from './freightYard';
 import { type Kerbside, Passengers } from './passengers';
 import type { PlayerCar } from './playerCar';
 import type { Trips } from './rides';
@@ -50,6 +52,9 @@ export class TrainTrips implements Trips {
   private readonly driver: TrainDriver;
   private readonly mark = new Marker('🚉', 0xffc43a);
   private readonly people = new Passengers();
+  /** What lies on the goods waggon. */
+  readonly freight = new Freight();
+  private readonly yard: FreightYard;
   /** The number of the next station. */
   private at = 1;
   private inside = 3;
@@ -75,7 +80,11 @@ export class TrainTrips implements Trips {
     );
     this.train.pose.place(stations[0].stop);
     this.driver.takeOver();
-    game.stage.scene.add(this.train.root, this.mark.group, this.people.group);
+    this.yard = new FreightYard(this.freight, this.train, (x, z) => {
+      const v = this.loudness(x, z, 90);
+      if (v > 0) game.sound.surprise('clack', v);
+    });
+    game.stage.scene.add(this.train.root, this.mark.group, this.people.group, this.yard.root);
     this.mark.group.visible = false;
     // Solid for everybody but those who sit in it
     game.obstacles.moving.push((x, z, r, y) => (this.aboard ? undefined : this.train.hit(x, z, r, y)));
@@ -121,6 +130,9 @@ export class TrainTrips implements Trips {
     this.at = (number + 1) % stations.length;
     this.row = this.standing = 0;
     this.inside = 3;
+    this.freight.clear();
+    this.freight.load(number);
+    this.wasFast = 0;
     this.prepareStation();
     this.placeMark();
     sound.door();
@@ -190,26 +202,32 @@ export class TrainTrips implements Trips {
     this.people.leave(out, this.platform(-6));
     this.inside += this.waiting - out;
     if (this.loudness(this.next.ring.x, this.next.ring.z, 90) > 0) sound.door();
-    if (this.aboard) this.pay(out, off);
+    // Whoever drives it on another computer tells us what happens to the goods.
+    const delivery = this.elsewhere ? undefined : this.freight.unload(this.at),
+      loaded = this.elsewhere ? undefined : this.freight.load(this.at);
+    if (this.aboard) this.pay(out, off, loaded, delivery);
     this.at = (this.at + 1) % RAILWAY!.stations.length;
     this.prepareStation();
     this.placeMark();
   }
-  private pay(out: number, off: number) {
+  private pay(out: number, off: number, loaded?: Goods, delivery?: Delivery) {
     const { save, sound, hud } = this.game,
       { stats } = save,
       exact = off < EXACT,
-      coins = out * FARE + (exact ? EXACT_COINS : 0);
+      coins = out * FARE + (exact ? EXACT_COINS : 0) + (delivery?.coins ?? 0),
+      told = [
+        exact && 'Exactly on the mark!',
+        delivery
+          ? `${delivery.goods.icon} ${delivery.word}`
+          : `${out} ${out === 1 ? 'passenger gets' : 'passengers get'} out.`,
+        loaded && `New: ${loaded.icon} ${loaded.name} for ${this.goalName}.`,
+      ];
     save.money += coins;
     stats.trainStops++;
+    if (delivery) stats.loads++;
     this.row++;
     sound.coin(exact ? 3 : 1);
-    hud.toast(
-      `${this.next.icon} ${this.next.name}! +${coins} coins`,
-      exact ? 'Exactly on the mark!' : `${out} ${out === 1 ? 'passenger gets' : 'passengers get'} out.`,
-      false,
-      3,
-    );
+    hud.toast(`${this.next.icon} ${this.next.name}! +${coins} coins`, told.filter(Boolean).join(' '), false, 5);
     if (this.row === RAILWAY!.stations.length) {
       this.row = 0;
       stats.trainRounds++;
@@ -219,6 +237,11 @@ export class TrainTrips implements Trips {
       hud.toast('🏅 Once around the island, and every station!', `+${ROUND_COINS} coins`, true, 5);
     }
     this.game.store();
+  }
+
+  /** Where the goods go that were loaded here. */
+  private get goalName() {
+    return RAILWAY!.stations[goalOf(this.at)].name;
   }
 
   // ---- Every frame ------------------------------------------------------------------------------
@@ -231,6 +254,7 @@ export class TrainTrips implements Trips {
       else train.step(this.driver.drive(this.freeRails(), dt), dt);
       train.show(pose, 0);
     }
+    this.carryFreight(dt);
     const far = this.toMark,
       off = Math.abs(far);
     this.standing = off < DOORS && Math.abs(pose.speed) < 0.15 ? this.standing + dt : 0;
@@ -258,6 +282,16 @@ export class TrainTrips implements Trips {
     this.sing(dt);
     if (this.aboard) this.tell(this.toMark);
   }
+  private wasFast = 0;
+  private carryFreight(dt: number) {
+    const { freight, train, aboard, player } = this,
+      { speed } = train.pose;
+    // Only whoever plays can break eggs. The driver has done this for forty years.
+    if (aboard && dt > 0) freight.ride(dt, Math.max(0, (Math.abs(this.wasFast) - Math.abs(speed)) / dt));
+    this.wasFast = speed;
+    train.pose.strength = aboard ? freight.strength : 1;
+    this.yard.update(dt, player.physics);
+  }
   /** Empty rails in front of the engine, in metres. */
   private freeRails(): number {
     const { player } = this,
@@ -277,16 +311,20 @@ export class TrainTrips implements Trips {
       { speed } = this.train.pose,
       metres = Math.max(0, Math.round(far / 5) * 5),
       // With a soft foot on the brake
-      soon = far > 0 && speed ** 2 / 5 > far;
+      soon = far > 0 && speed ** 2 / 5 > far,
+      wanted = wantedAt(this.at),
+      unload = this.freight.has(wanted) ? ` · unload ${GOODS[wanted].icon}` : '';
     this.train.dial = `${metres} m`;
     this.train.hurry = soon;
     hud.showJob(
-      `${this.next.icon} Next stop: ${this.next.name}`,
+      `${this.next.icon} Next stop: ${this.next.name}${unload}`,
       far < 0
         ? 'A little too far. Brake once more to go back.'
         : soon
           ? `${metresText(metres)} · 🛑 Brake now!`
-          : `${metresText(metres)} · stop in the glowing ring · ${input.wayOut}: back into the car`,
+          : this.row
+            ? `${metresText(metres)} · ${this.freight.text}`
+            : `${metresText(metres)} · stop in the glowing ring · ${input.wayOut}: back into the car`,
     );
   }
 

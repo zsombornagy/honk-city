@@ -142,6 +142,10 @@ export class TestBench {
   get train() {
     return this.game.rides!.train.train;
   }
+  /** The goods on the train. */
+  get freight() {
+    return this.game.rides!.train.freight;
+  }
   get nextStation() {
     return this.game.rides!.train.next;
   }

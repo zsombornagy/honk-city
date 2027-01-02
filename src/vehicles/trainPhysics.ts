@@ -35,6 +35,8 @@ export class TrainPhysics implements Pose {
   s = 0;
   /** What the engine gives, 0..1. */
   throttle = 0;
+  /** The part of its strength that the engine has left with this load. */
+  strength = 1;
   /** Standing with the brake released: the next press of the brake means "backwards please". */
   private released = false;
 
@@ -81,7 +83,9 @@ export class TrainPhysics implements Pose {
       way = back ? -1 : 1,
       top = back ? BACKWARDS : TOP_SPEED;
     this.throttle = damp(this.throttle, handbrake ? 0 : forward, 3, dt);
-    const pull = handbrake ? 0 : forward * PULL * Math.min(1, 1.6 * Math.max(0, 1 - (this.speed * way) / top)),
+    const pull = handbrake
+        ? 0
+        : forward * PULL * this.strength * Math.min(1, 1.6 * Math.max(0, 1 - (this.speed * way) / top)),
       hold = Math.max(stop * BRAKE, handbrake ? HAND_BRAKE : 0) + ROLLING,
       hill = -this.line.at(this.s).dy * SLOPE,
       before = this.speed;

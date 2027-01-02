@@ -11,6 +11,7 @@ import { Players } from '../src/game/together/players';
 import { SharedWorld } from '../src/game/together/sharedWorld';
 import { pickStreet } from '../src/game/together/startPlaces';
 import { type CarState, type MatchState, readMessage } from '../src/link/messages';
+import { Freight } from '../src/rules/freight';
 import { GAME_KINDS, GAMES, readChoices } from '../src/rules/games';
 import {
   AWAY_COINS,
@@ -1197,8 +1198,9 @@ describe('what others hear of the own car', () => {
   });
   it('stands still with an open menu, also in the train', () => {
     expect(say('', true)).toMatchObject({ x: 1, vx: 0, vy: 0, vz: 0, turn: 0, paused: true, honks: 3, gates: 2 });
-    expect(say('train', true).train).toEqual([100, 0, 0]);
-    expect(say('train', false)).toMatchObject({ ride: 'train', train: [100, 20, 1], turn: 0 });
+    // The goods stay where they are.
+    expect(say('train', true).train).toEqual([100, 0, 0, 5]);
+    expect(say('train', false)).toMatchObject({ ride: 'train', train: [100, 20, 1, 5], turn: 0 });
     expect(say('', false)).toMatchObject({ vx: 4, vy: 5, vz: 6, turn: 1, ride: '', train: [] });
   });
 });
@@ -1228,12 +1230,21 @@ describe('what all of them share', () => {
         train: {
           ...train,
           setElsewhere() {},
+          freight: new Freight(),
           train: { pose: { s: 0, speed: 0, throttle: 0, follow: (s: number) => moved.push(s) } },
         },
       } as never);
     return { world, moved };
   };
-  const world1 = { kind: 'world', t: 1, passes: true, choice: 1, city: [], country: [], train: [500, 10, 1] } as const;
+  const world1 = {
+    kind: 'world',
+    t: 1,
+    passes: true,
+    choice: 1,
+    city: [],
+    country: [],
+    train: [500, 10, 1, 9],
+  } as const;
   const receive = (world: SharedWorld, more: object) =>
     world.receive(1, { ...world1, hour: 9, day: 4, ...more } as never);
 
@@ -1270,14 +1281,15 @@ describe('what all of them share', () => {
     expect(other.day).toBe(5);
   });
   it('stops the train where it is when the computer of its driver is stuck, until there is news', () => {
+    const freight = new Freight();
     const pose = new TrainPhysics({ length: RAILWAY!.track.length, at: RAILWAY!.at }, 4),
       none = { follow() {}, pack: () => [], grow() {}, cars: [], everyCar: [] },
       world = new SharedWorld({
         traffic: none,
         countryTraffic: none,
-        train: { elsewhere: true, aboard: false, setElsewhere() {}, train: { pose } },
+        train: { elsewhere: true, aboard: false, setElsewhere() {}, train: { pose }, freight },
       } as never),
-      train = [100, 20, 1];
+      train = [100, 20, 1, 6];
     world.setLead(true, { train, silent: false });
     pose.glide(0.5);
     const there = pose.s;
@@ -1287,8 +1299,10 @@ describe('what all of them share', () => {
       pose.glide(0.1);
     }
     expect(pose).toMatchObject({ s: there, speed: 0, throttle: 0 });
-    world.setLead(true, { train: [112, 10, 1], silent: false });
+    expect(freight.aboard).toEqual([1, 2]);
+    world.setLead(true, { train: [112, 10, 1, 4], silent: false });
     expect(pose.speed).toBe(10);
+    expect(freight.aboard).toEqual([2]);
   });
   it('moves the train that nobody drives, but not under the hands of its driver', () => {
     for (const aboard of [false, true]) {
