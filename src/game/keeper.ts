@@ -1,4 +1,4 @@
-import { exchange, onSavedElsewhere, type Save, store } from '../rules/save';
+import { exchange, onSavedElsewhere, type Save, savedElsewhere, store } from '../rules/save';
 import type { Hud } from '../ui/hud';
 
 /** Writes the progress into the browser, and looks after what can go wrong with it: another tab, or a browser that keeps nothing. */
@@ -7,6 +7,7 @@ export class Keeper {
   private outdated = false;
   private notKept = false;
   private told = false;
+  private stop = () => {};
 
   constructor(
     private readonly save: Save,
@@ -17,6 +18,10 @@ export class Keeper {
 
   store() {
     if (this.outdated) return;
+    if (savedElsewhere()) {
+      this.giveWay();
+      return;
+    }
     this.notKept = !store(this.save);
     this.tell();
   }
@@ -35,15 +40,23 @@ export class Keeper {
   }
   /** Two tabs with one save: the one that was played last is right, and the other one stops and starts again from there. */
   watchOtherTabs(stop: () => void) {
-    const catchUp = () => {
-      if (this.outdated && !document.hidden && document.hasFocus()) location.reload();
+    this.stop = stop;
+    const look = () => {
+      if (!this.outdated && savedElsewhere()) this.giveWay();
+      else this.catchUp();
     };
-    onSavedElsewhere(() => {
-      this.outdated = true;
-      stop();
-      catchUp();
-    });
-    addEventListener('focus', catchUp);
-    document.addEventListener('visibilitychange', catchUp);
+    onSavedElsewhere(() => this.giveWay());
+    addEventListener('focus', look);
+    // Also when the browser brings back a page that it had put aside: nobody has told that one anything.
+    addEventListener('pageshow', look);
+    document.addEventListener('visibilitychange', look);
+  }
+  private giveWay() {
+    this.outdated = true;
+    this.stop();
+    this.catchUp();
+  }
+  private catchUp() {
+    if (this.outdated && !document.hidden && document.hasFocus()) location.reload();
   }
 }

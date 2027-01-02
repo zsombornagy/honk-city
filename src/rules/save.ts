@@ -414,10 +414,25 @@ const lost = (old: AnySave, save: Save) =>
       : JSON.stringify(value) !== JSON.stringify((save as unknown as Table)[key]),
   );
 
+/** The progress as this tab has read or written it last. */
+let known: string | null = null;
+/**
+ * Somebody else has written since. The browser tells that too, but a moment later, and not at all to a page that it had put aside and brings back with the "back" button. So
+ * whoever wants to write asks first. Nothing at all is no progress of somebody else: then the browser was emptied.
+ */
+export function savedElsewhere(): boolean {
+  try {
+    const now = localStorage.getItem(KEY);
+    return now !== null && now !== known;
+  } catch {
+    return false;
+  }
+}
+
 export function load(): Save {
   let kept: string | null = null;
   try {
-    kept = localStorage.getItem(KEY);
+    kept = known = localStorage.getItem(KEY);
     if (!kept) return newSave();
     const old = migrate(JSON.parse(kept)),
       save = mend(old);
@@ -465,7 +480,9 @@ export function exchange(other: Save, now = Date.now()): boolean {
 /** False when the browser keeps nothing, as in some private windows. One can play all the same. */
 export function store(s: Save): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    const text = JSON.stringify(s);
+    localStorage.setItem(KEY, text);
+    known = text;
     return true;
   } catch {
     return false;

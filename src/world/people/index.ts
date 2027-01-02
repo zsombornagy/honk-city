@@ -82,9 +82,9 @@ export class People {
     p.seat = undefined;
     p.mesh.geometry = this.crowd.stiff[p.face];
   }
-  /** Where everybody is and which way they look. */
+  /** Where everybody is and which way they look. Whoever drives at the moment is in the list too, and cannot be seen. */
   get walkers() {
-    return this.list.map(({ x, y, z, mesh }) => ({ x, y, z, yaw: mesh.rotation.y }));
+    return this.list.map(({ x, y, z, mesh, round }) => ({ x, y, z, yaw: mesh.rotation.y, drives: !!round?.hidden }));
   }
   /** For the tests: what everybody does, and how deep the lowest point of each body is in the ground. */
   inspect(only?: number) {

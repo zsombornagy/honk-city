@@ -32,7 +32,7 @@ async function main() {
     location.reload();
     return;
   }
-  if (map) await keepMap(map.id);
+  if (map) await keepMap();
   await progress(1, 'Honk honk!');
   loaded();
 }

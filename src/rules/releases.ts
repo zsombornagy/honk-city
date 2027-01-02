@@ -19,6 +19,10 @@ export const RELEASES: [Release, ...Release[]] = [
       { icon: '💥', text: 'Nobody wins a demolition derby by hiding in a menu: after 15 seconds of it you are out.' },
       { icon: '🚨', text: 'A chase without an end pays you as well when you say yes to the game of a friend.' },
       { icon: '🎨', text: 'Nobody falls out of their plane in the middle of Paint in the sky any more.' },
+      {
+        icon: '💾',
+        text: 'The game is open in two windows? The old one never writes over what you have earned in the new one.',
+      },
     ],
   },
   {

@@ -42,7 +42,7 @@ These watch the work itself, so that nobody has to remember the rules.
 
 | File | Watches |
 |---|---|
-| `architecture.test.ts` | Layers, circles, no graphics in the rules, and nothing that stops an older browser from reading the code |
+| `architecture.test.ts` | Layers, circles, no graphics in the rules, also not over other files or with an import that is easy to overlook, and nothing that stops an older browser from reading the code |
 | `docs.test.ts` | Files, links, commands and names of the code in these documents exist, the numbers of cars, jobs and goals are right, and every source file is in the [map](code-map.md) and every test in this table |
 | `tools.test.ts` | Tools only use what the game still has: TypeScript reads them, and a name that was moved or taken away is an error |
 | `album.test.ts` | Both albums are complete and their names are unique |
@@ -201,7 +201,7 @@ Without a graphics card: numbers, shapes and decisions.
 | `npm run events` | Ball in the stadium for one alone. Police that do not stick to the car, that stop somebody who drives on, that wait at the water, a chase from the menu (won, lost, given up), people who are never in the ground, the bus and its passengers, a parked car whose driver is out, gears without the clutch, crashes, repairs, bowling, sounds, the news after an update, and that a pause costs nothing | 10 s | no |
 | `npm run controls` | Menus with keys only, a game controller, changing a key and a button, sliders, looking around, the map with its pin (mouse, keys, wheel), the frame rate, the garage (its pictures, its place after a choice, no painting while driving), losing the focus, two tabs, fast screens, impatient clicks, jobs that nobody wanted to stop, phones | 30 s | no |
 | `npm run island` | On the big island: races, jobs, places, quick travel, water, police | 25 s | no |
-| `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, a file that is ready too late does not stop the drive, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
+| `npm run place` | A map file is opened from the menu, robots play all its jobs and races, wrong files are refused, a bad new file does not replace a good map, two tabs do not take maps away from each other, a file that is ready too late does not stop the drive, and the way back to Honk City is open. Takes another file as well: `npm run place -- maps/name.json` | 40 s | no |
 | `npm run surprises` | **Spoilers!** Everything in [surprises.md](surprises.md) can be found in the real game | 12 s | no |
 | `npm run plane` | A whole trip by plane: into the ring, one of three planes, through all rings in the sky, a loop with the real key, over a tower, against it and onto a roof, under a bridge, a roll, a landing on the runway and one on the lake, balloons and cars painted, and back into the car, also in the middle of the air | 20 s | no |
 | `npm run train` | A whole trip by train: into the ring, once around the island with every stop, past a station, back into the car. Then the train that drives itself: a car on the rails, a car against a coach, barriers, and traffic that waits | 30 s | no |

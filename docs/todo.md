@@ -332,13 +332,14 @@ First the code:
 - [ ] The proof: everything has to be as it was. Unit tests are good. Next come the recording from before and after, and all robots, also with the new checks for 2.31.1.
 - [x] A review of everything from the last days, in two rounds. The first found eight things, all in tools and documents. The second looked at everything since 2.20 together and found five real mistakes, each where two features meet.
 - [~] 2.31.1 "Fair for everybody": those five mistakes. Fixed; two are proved by unit tests, three still have to be seen in a real browser.
+- [x] A second review, by another program. Three of its five points were right and are fixed, with tests that failed before: maps and progress with the game open in two windows, and a gap in the test of the imports. The other two are in `docs/plans.md`.
 - [ ] A last look at the whole change, and the release.
 
 Then the documents, when the code stays as it is:
 
 - [x] Charts: the whole project, the start, who needs whom, which menu leads where, the way of a change until it is online.
-- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Written; its pictures are taken and the costs measured now.
-- [~] How loading works, in detail: what happens in which order, what waits for what, and where the time goes. Written; the table of times is missing.
+- [~] How a picture is made, step by step with screenshots: shapes, colours, light, shadows, corners, glow; and which part costs how much. Pictures and costs are there; the costs still have to go into the page.
+- [x] How loading works, in detail: what happens in which order, what waits for what, and where the time goes.
 - [x] How a steering wheel is handled, in detail: from the numbers of the browser to the wheels of the car.
 - [x] All tools and tests: what each one is for, why it was built, how it works inside, and what it has found.
 - [x] A fresh checkout has everything that is needed to go on: no helper, rule or note that only exists on this computer. Tried out with a real fresh clone.

@@ -24,6 +24,16 @@ Two working branches: `album` has the new photos and the game as it was before t
 2. `npm run layers` makes the pictures and the shares for [rendering.md](rendering.md), and [loading.md](loading.md) gets its table of times.
 3. A last code review, and the release of 2.31.1 "Fair for everybody".
 
+## From a second review, by another program
+
+It read 2.31.0 and had five points. Three were right and are fixed in 2.31.1: a map that fails or works no longer touches what another tab has chosen or replaced meanwhile, an old tab looks before it writes the
+progress, and `architecture.test.ts` sees every kind of import and follows it over other files. Two are for later:
+
+- **What goes on behind a menu** is decided in several places of `game.ts` (`playing`, `running`, `letGo`, and exceptions for rides and the wheel setup). One function without graphics could decide it: does time pass, who steers, may a
+  job begin. Nothing is wrong there now, so it is done together with the next change to pausing.
+- **The list of maps reads every map completely.** Measure first with several large maps. Only if the menu is slow, keep a small list beside them.
+- **Robots before publishing:** GitHub could play the scenarios with `GRAPHICS=processor` too. Now only `npm run release` does, on the computer of the developer.
+
 ## Split screen, later
 
 Only after several computers have been played with for a while. It draws the world twice, and the old laptop was never measured. What has to change:

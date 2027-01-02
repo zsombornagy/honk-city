@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Keeper } from '../src/game/keeper';
 import { Menus } from '../src/game/menus';
-import { newSave } from '../src/rules/save';
+import { load, newSave } from '../src/rules/save';
 
 // Which menu is open, and whether the world goes on behind it. The screens themselves are tried out in the browser: npm run controls
 vi.mock('../src/game/inputSetup', () => ({
@@ -181,7 +181,8 @@ describe('the keeper of the progress', () => {
   const heard = new Map<string, (e?: unknown) => void>();
   let full = false,
     reloads = 0,
-    kept = 0;
+    kept = 0,
+    text: string | null = null;
   const keeper = (seen = () => true) => {
     const said: string[] = [];
     return { said, it: new Keeper(newSave(), { toast: (text: string) => said.push(text) } as never, seen) };
@@ -190,12 +191,14 @@ describe('the keeper of the progress', () => {
     heard.clear();
     full = false;
     reloads = kept = 0;
+    text = null;
     vi.stubGlobal('localStorage', {
-      getItem: () => null,
+      getItem: (key: string) => (key === 'honk-city' ? text : null),
       removeItem() {},
-      setItem() {
+      setItem(key: string, value: string) {
         if (full) throw new Error('full');
         kept++;
+        if (key === 'honk-city') text = value;
       },
     });
     vi.stubGlobal('location', { reload: () => reloads++ });
@@ -220,6 +223,41 @@ describe('the keeper of the progress', () => {
     kept = 0;
     it.store();
     expect(kept).toBe(0);
+  });
+  // The browser tells of another tab a moment later, and a page that comes back out of its memory is never told.
+  it('never writes over what another tab has saved, even when nobody has told it yet', () => {
+    text = JSON.stringify({ ...newSave(), money: 10 });
+    load();
+    const { it } = keeper();
+    let stopped = 0;
+    it.watchOtherTabs(() => stopped++);
+    it.store();
+    const other = JSON.stringify({ ...newSave(), money: 500 });
+    text = other;
+    it.store();
+    expect(text).toBe(other);
+    expect([stopped, reloads]).toEqual([1, 1]);
+  });
+  it('notices on the way back into the window that the game was played elsewhere', () => {
+    text = JSON.stringify(newSave());
+    load();
+    const { it } = keeper();
+    it.watchOtherTabs(nothing);
+    heard.get('focus')?.();
+    expect(reloads).toBe(0);
+    text = JSON.stringify({ ...newSave(), money: 500 });
+    heard.get('pageshow')?.();
+    expect(reloads).toBe(1);
+  });
+  it('saves again after somebody has emptied the browser', () => {
+    text = JSON.stringify(newSave());
+    load();
+    const { it } = keeper();
+    it.watchOtherTabs(nothing);
+    text = null;
+    it.store();
+    expect(text).not.toBe(null);
+    expect(reloads).toBe(0);
   });
   it('goes on as before when there is no room for the file', () => {
     const { it } = keeper();

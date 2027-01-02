@@ -282,7 +282,8 @@ as long as the game exists. Add a new file there when the format changes; do not
 the current one, so the news only greets people who come back. Step 1 → 2 of the migrations empties it for older saves.
 
 **Two tabs, one save.** Each tab keeps the save in memory, so an old tab could overwrite a newer one. When another tab
-saves, a tab gets a `storage` event, stops saving, and loads the page again as soon as somebody comes back to it.
+saves, a tab gets a `storage` event, stops saving, and loads the page again as soon as somebody comes back to it. That event comes a moment later, and never to a page that the browser had put aside and brings back with
+the "back" button. So `Keeper.store` also looks itself, right before it writes (`savedElsewhere`): what is there has to be what this tab has read or written last.
 
 Saving happens after every arrival, reward and purchase, in the menu, and when the page goes to the background.
 

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { village } from '../tests/fixtures/village.ts';
 import { open, runParts } from './browser.mjs';
 
-const PARTS = ['menus', 'work', 'races'];
+const PARTS = ['menus', 'work', 'races', 'tabs'];
 const part = PARTS.find((p) => process.argv.includes(p)),
   own = process.argv.slice(2).find((a) => a.endsWith('.json')),
   text = own ? readFileSync(own, 'utf8') : JSON.stringify(village()),
@@ -36,6 +36,64 @@ async function travel(page, button) {
   await button.click();
   await page.waitForFunction(() => !window.old, undefined, { timeout: 30_000 });
   await ready(page);
+}
+
+/** Two tabs share the chosen map and the files. A second copy of the module in one page is a second tab: it has a memory of its own. */
+async function twoTabs() {
+  const { page, close } = await open();
+  const result = await page.evaluate(async (text) => {
+    const first = JSON.parse(text),
+      // Three files of the same map, and another map.
+      [old, one, two] = [0, 1, 2].map((n) => ({ ...first, id: 'x', buildings: first.buildings.slice(n) })),
+      other = { ...first, id: 'y' },
+      read = (map) => new File([JSON.stringify(map)], 'map.json'),
+      long = (map) => map && first.buildings.length - map.buildings.length,
+      seen = {};
+    let n = 0;
+    /** Everything as new: `old` has worked, and `one` has replaced it and is being loaded by the tab `a`. */
+    const begin = async () => {
+      const [a, b] = await Promise.all([1, 2].map(() => import(`/src/rules/maps.ts?tab=${n++}`)));
+      for (const id of ['x', 'y']) await a.removeMap(id);
+      await a.addMap(read(old));
+      a.chooseMap('x');
+      await a.chosenMap();
+      await a.keepMap();
+      await a.addMap(read(one));
+      await a.chosenMap();
+      return [a, b];
+    };
+    {
+      const [a, b] = await begin();
+      await b.addMap(read(other));
+      b.chooseMap('y');
+      await a.giveUpMap(new Error('no room'));
+      seen.chosen = localStorage.getItem('honk-city-map');
+      b.chooseMap('x');
+      seen.mended = long(await b.chosenMap());
+    }
+    {
+      const [a, b] = await begin();
+      await b.addMap(read(two));
+      await a.keepMap();
+      await b.chosenMap();
+      await b.giveUpMap(new Error('no room'));
+      b.chooseMap('x');
+      seen.safe = long(await b.chosenMap());
+    }
+    {
+      const [a, b] = await begin();
+      await b.addMap(read(two));
+      await a.giveUpMap(new Error('no room'));
+      b.chooseMap('x');
+      seen.newest = long(await b.chosenMap());
+    }
+    return seen;
+  }, text);
+  check('a map that fails does not take away the one that another tab has chosen', result.chosen === 'y', result);
+  check('and its own older file is back', result.mended === 0, result);
+  check('a map that works does not throw away what the file of another tab still needs', result.safe === 0, result);
+  check('a map that fails does not throw away a newer file', result.newest === 2, result);
+  await close();
 }
 
 /** A new browser in which the map is opened from the menu. */
@@ -360,11 +418,13 @@ const everything = async (page, errors) => {
   errors.length = 0;
   errors.push(...real);
 };
-await visit(
-  {
-    menus: everything,
-    work: drive(['pizza', 'taxi', 'fire', 'bus', 'ambulance'], 600),
-    races: drive(['ducks', 'thief', 'race:near', 'race:middle', 'race:far'], 1500),
-  }[part],
-);
+if (part === 'tabs') await twoTabs();
+else
+  await visit(
+    {
+      menus: everything,
+      work: drive(['pizza', 'taxi', 'fire', 'bus', 'ambulance'], 600),
+      races: drive(['ducks', 'thief', 'race:near', 'race:middle', 'race:far'], 1500),
+    }[part],
+  );
 process.exit(failed ? 1 : 0);

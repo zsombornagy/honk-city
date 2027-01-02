@@ -20,7 +20,7 @@ if (out === 'times') {
     visits.push(
       await page
         .locator('.title .timings tr')
-        .evaluateAll((rows) => rows.map((r) => [...r.cells].map((c) => c.textContent))),
+        .evaluateAll((rows) => rows.map((r) => [...r.children].map((c) => c.textContent))),
     );
     await browser.close();
   }

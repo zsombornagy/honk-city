@@ -44,7 +44,7 @@ A folder may only import from folders **below** it in this picture. `src/main.ts
 
 - **No circles** between files.
 - **No graphics** in `core`, `link`, `input`, `rules` and `world/plan`. These decide what happens, so they have to run in a
-  unit test without a browser. Types may be imported, because they disappear in the build.
+  unit test without a browser. It also counts when a file that they use brings graphics along. Types may be imported, because they disappear in the build.
 
 The order is a line on purpose. "May `audio` use `input`?" has an answer without a discussion.
 
