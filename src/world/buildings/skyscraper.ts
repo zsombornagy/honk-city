@@ -25,7 +25,7 @@ export const skyscraper: DrawBuilding = (a, b) => {
     floors = (v: number) => Math.round(v / 3.2) * 3.2;
   p.box(mix(accent, 0x808080, 0.3), w - 0.6, GROUND, d - 0.6);
   for (const s of [0, 1, 2, 3] as const) {
-    a.side(b, s, (len) => a.storefront(len - 1, 4.4, mix(accent, 0, 0.2), 0x2d3640), -0.25);
+    a.side(b, s, (len) => a.storefront(len - 1, 4.4, mix(accent, 0, 0.2), 0x2d3640, 'lobby'), -0.25);
     a.side(b, s, (len) => {
       const n = Math.round(len / 6);
       for (let i = 0; i <= n; i++) p.box(accent, 0.7, GROUND, 0.7, -len / 2 + 0.35 + (i * (len - 0.7)) / n, 0, -0.3);

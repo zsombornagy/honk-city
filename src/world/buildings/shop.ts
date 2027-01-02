@@ -1,18 +1,20 @@
 import { pick } from '../../core/math';
 import type { DrawBuilding } from './architect';
 import { css, METAL, mix, STONE, WHITE } from './colors';
+import { waresOf } from './wares';
 
 /** A shop on the street and flats above it. */
 export const shop: DrawBuilding = (a, b) => {
   const { w, d, h } = b,
     rng = a.rng,
+    wares = waresOf(b.sign),
     G = 3.9,
     style = pick(['brick', 'plaster', 'plaster'] as const, rng);
   const color = style === 'brick' ? mix(0xb0583f, b.color, 0.3) : b.color,
     frame = pick([0x2f4a3f, 0x3a3f4a, 0x6b3434, 0xe9e4d8, b.accent], rng);
   a.get(style === 'brick' ? 'bricks' : 'stucco').wall(color, w, G, d);
   a.side(b, 0, () => {
-    a.storefront(w - 0.6, 3, frame, b.accent);
+    a.storefront(w - 0.6, 3, frame, b.accent, wares);
     a.awning(w - 1.2, 3.05, b.accent);
   });
   a.plain.box(mix(frame, 0, 0.15), w + 0.1, 0.55, d + 0.1);
@@ -23,7 +25,7 @@ export const shop: DrawBuilding = (a, b) => {
       for (const x of [-len * 0.3, len * 0.3]) if (x * around <= 0) a.window(x, 1.05, 1.7, 1.9, frame);
       if (around) {
         a.within((around * len) / 4 - around * 0.15, 0, 0, () => {
-          a.storefront(len / 2 - 0.3, 3, frame);
+          a.storefront(len / 2 - 0.3, 3, frame, undefined, wares);
           a.awning(len / 2 - 0.5, 3.05, b.accent);
         });
         return;

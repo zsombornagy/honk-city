@@ -38,7 +38,7 @@ export const tower: DrawBuilding = (a, b) => {
   // Ground floor: lobby and shops behind glass on all four sides
   a.plain.box(mix(stone, 0x808080, 0.25), w, G, d);
   for (const s of [0, 1, 2, 3] as const)
-    a.side(b, s, (len) => a.storefront(len - 0.8, 3.5, mix(stone, 0, 0.45), 0x3a3f4a), 0.02);
+    a.side(b, s, (len) => a.storefront(len - 0.8, 3.5, mix(stone, 0, 0.45), 0x3a3f4a, 'lobby'), 0.02);
   a.side(b, 0, () => {
     a.lobby(4.3, 3.1, style === 'office' ? 0xb08d57 : mix(stone, color, 0.5));
     a.plain.box(METAL, 5, 0.22, 2.4, 0, 3.35, 1.2);

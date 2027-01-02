@@ -8,6 +8,7 @@ import { timings } from '../core/timings';
 import { weatherIcon } from '../core/weather';
 import { Effects, Nature } from '../effects';
 import { moveAir } from '../graphics/air';
+import { photographShops } from '../graphics/shops/pictures';
 import { Input } from '../input/input';
 import { claim } from '../rules/goals';
 import { mapTrouble } from '../rules/maps';
@@ -320,6 +321,8 @@ export class Game implements GameContext {
   /** Prepares the graphics card, draws the first picture and lets the game run. */
   async start() {
     this.city.island.paint(this.stage.renderer);
+    photographShops(this.stage.renderer);
+    timings.done('Photos for the shop windows');
     this.advance(1 / 60);
     timings.done('First moment of the game');
     const samples = wreckSamples();

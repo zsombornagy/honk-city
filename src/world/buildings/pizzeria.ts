@@ -8,7 +8,7 @@ export const pizzeria: DrawBuilding = (a, b) => {
   const { w, d, h } = b;
   a.get('bricks').wall(0xb5603f, w, h, d);
   a.side(b, 0, () => {
-    a.storefront(w - 1, 3.4, 0x2f5a3c, b.accent);
+    a.storefront(w - 1, 3.4, 0x2f5a3c, b.accent, 'pizza');
     a.awning(w - 1.4, 3.5, 0x2f8a4a, 0, 2.1);
     a.sign(b.sign!, 13, 1.35, css(b.accent), undefined, 4.75, 0.16);
     // Tables outside, close to the wall

@@ -201,10 +201,12 @@ export class Architect {
       .add(clockHand('minutes', r * 0.82, r * 0.075), DARK, 0, y, z + 0.02);
   }
   /** Big windows between pillars, with a door in the middle if it has a colour. */
-  storefront(w: number, h: number, frame: number, doorColor?: number, inside: Inside = 'shop') {
+  storefront(w: number, h: number, frame: number, doorColor?: number, inside: Inside = 'grocery') {
     const p = this.plain,
       n = doorColor === undefined ? Math.max(2, Math.round(w / 3.2)) : Math.max(3, Math.round(w / 3.2)) | 1,
       bay = w / n;
+    // One room behind all of them
+    const front = { wide: w, bays: n, left: -w / 2, seed: this.rng() };
     p.box(frame, w, 0.4, 0.3, 0, h - 0.4, 0.1);
     for (let i = 0; i <= n; i++)
       p.box(frame, 0.34, h, 0.34, -w / 2 + i * bay, 0, 0.1).box(
@@ -224,7 +226,7 @@ export class Architect {
         continue;
       }
       this.within(0, 0, 0.065, () =>
-        this.get('rooms').shape(roomPane(bay - 0.34, h - 1, x, 0.6, 0.55, this.rng(), inside)),
+        this.get('rooms').shape(roomPane(bay - 0.34, h - 1, x, 0.6, 0.55, 0, inside, front)),
       );
       p.box(mix(frame, 0, 0.1), bay - 0.34, 0.6, 0.16, x, 0, 0.06)
         .box(frame, 0.06, h - 1, 0.1, x, 0.6, 0.06)

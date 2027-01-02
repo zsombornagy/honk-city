@@ -322,13 +322,12 @@ export const INTERIORS = {
           if (i === 0) for (let x = from + 0.16; x < to - 0.1; x += 0.29) ball(b, rng, x, y, -0.15, 0.13);
           else if (i === 1) for (let x = from + 0.15; x < to - 0.05; x += 0.28) teddy(b, rng, x, y, -0.15, 1);
           else if (i === 2)
-            row(from, to, (x, left) =>
-              left > 0.2
-                ? rng() < 0.5
-                  ? (robot(b, rng, x + 0.13, y, -0.12, 0.85), 0.26)
-                  : carton(b, rng, x, y, -0.1)
-                : 0,
-            );
+            row(from, to, (x, left) => {
+              if (left < 0.2) return 0;
+              if (rng() < 0.5) return carton(b, rng, x, y, -0.1);
+              robot(b, rng, x + 0.13, y, -0.12, 0.85);
+              return 0.26;
+            });
           else
             for (let x = from + 0.15; x < to - 0.05; x += 0.27)
               for (const up of [0, 0.15]) {
