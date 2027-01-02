@@ -71,6 +71,8 @@ if (part !== 'wheel') {
         // A rescue from the water fades the screen, in real time.
         await new Promise((next) => setTimeout(next));
         while (bench.rescuing) await new Promise((next) => setTimeout(next, 50));
+        // The ring of the garage is open during a job, too. Who backs into it in a jam is in the shop, and has to drive out again.
+        if (!bench.playing && document.querySelector('.screen')?.textContent.startsWith('Greasy Garage')) bench.play();
         if (bench.damage >= 1 && !bench.fixing) {
           bench.fix();
           fixes++;
