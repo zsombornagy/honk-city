@@ -83,13 +83,18 @@ describe('the pace of the pictures', () => {
     const all = later(20);
     expect(all.filter((l) => l > 0.02).length / all.length).toBeLessThan(0.02);
   });
-  it('gives the beauty up first, and not the rhythm, when it was too much on a fast screen', () => {
-    // 72 pictures a second are possible with the simple picture, and 48 with the beautiful one.
-    const work = (level: number, time: number) => (time < 5 ? 0.005 : time < 30 ? 0.03 : level ? 0.011 : 0.018);
-    const { simplified, pace } = play(144, 700, work);
-    expect(simplified).toBe(1);
-    expect(pace.length).toBeCloseTo(1 / 72, 3);
-  });
+  it.each([0.005, 0.011])(
+    'gives the beauty up first, and not the rhythm, on a fast screen: %d s for a simple picture',
+    (simple) => {
+      // 72 pictures a second are possible with the simple picture, and 48 with the beautiful one.
+      const work = (level: number, time: number) => (time < 5 ? 0.005 : time < 30 ? 0.03 : level ? simple : 0.018);
+      const { simplified, later, changes } = play(144, 700, work);
+      expect(simplified).toBe(1);
+      // It did try the most beautiful one.
+      const all = later(-changes.filter((t) => t < 0).at(-1)! - 20);
+      expect(all.filter((l) => Math.abs(l - 1 / 72) < 0.001).length / all.length).toBeGreaterThan(0.95);
+    },
+  );
 
   it.each([60, 144])('takes a slower but even pace when nothing is left to give up, at %i Hz', (hz) => {
     // Half of the pictures are a little too slow for the wish.
