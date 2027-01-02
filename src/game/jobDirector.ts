@@ -1,39 +1,16 @@
 import * as THREE from 'three';
 import { clamp, pick } from '../core/math';
-import { clockText, metresText } from '../core/text';
+import { metresText } from '../core/text';
 import { MARKER_RADIUS, Marker } from '../effects';
 import { suggestion } from '../rules/goals';
-import {
-  type Arrival,
-  type Course,
-  JOBS,
-  Job,
-  type JobDefinition,
-  keepSlides,
-  MEDAL_ICONS,
-  type Medal,
-  medalFor,
-  medalTime,
-  type Stop,
-  slideMedal,
-} from '../rules/jobs';
+import { type Arrival, Job, type JobDefinition, keepRace, raceText, type Stop } from '../rules/jobs';
 import { RingStay, SLOW } from '../rules/ringStay';
-import {
-  AIRPORT,
-  BOARDING,
-  directionOf,
-  HONK_CITY,
-  land,
-  MAP_NAME,
-  type Point,
-  RAILWAY,
-  STADIUM,
-  STADIUM_RING,
-} from '../world/plan';
+import { directionOf, HONK_CITY, land, MAP_NAME, type Point } from '../world/plan';
 import { duckMesh, shade } from '../world/props';
 import type { GameContext } from './context';
 import { type Kerbside, Passengers, TO_PAVEMENT } from './passengers';
 import type { PlayerCar } from './playerCar';
+import { type Destination, makeStartPoints, roadAt, type StartPoint } from './startPoints';
 
 /** Seconds in a ring until something happens. Long enough to see it fill up. */
 const STOP_SECONDS = 0.9;
@@ -43,35 +20,10 @@ const HOSE_SECONDS = 2.6;
 const GATE_RADIUS = 4.2;
 /** A pin on the map lies in the middle of the road, and nobody has to hit it exactly. */
 const PIN_REACHED = 12;
-/** Metres on a sign: nobody counts single ones. */
 /** How much of its yellow the duck keeps when the car has its lights on: close to the car, and 60 m away. */
 const DUCK_IN_HEADLIGHTS = [0.2, 0.6];
+/** Metres on a sign: nobody counts single ones. */
 const roundMetres = (m: number) => Math.round(m / 10) * 10;
-
-/** Where the arrow may lead: a ring, or a place to find. */
-export interface Destination extends Point {
-  icon: string;
-  name: string;
-  marker?: Marker;
-  /** Height of the road, for a pin: another road may cross above or below. */
-  y?: number;
-  /** Put on the map by the player. It goes away when the car is there. */
-  pin?: boolean;
-}
-/** A ring in the street where something begins: a job, or the garage when there is no job. */
-export interface StartPoint extends Destination {
-  job?: JobDefinition;
-  /** Leads into a plane or a train. */
-  board?: () => void;
-  about: string;
-  marker: Marker;
-  /** Stays at the edge of the map when it is far away. */
-  alwaysOnMap: boolean;
-  /** There are several of this kind, and the list of things to do only has the nearest. */
-  oneOf?: 'station';
-  /** False after a visit, until the car has left the ring. */
-  armed: boolean;
-}
 
 /**
  * Runs the jobs in the street: rings to start them, what happens at each stop, passengers, pay, and what the
@@ -113,80 +65,13 @@ export class JobDirector {
     private readonly player: PlayerCar,
   ) {
     const { layout, stage } = game,
-      garage = layout.garage.stop;
-    const { taxiStand } = layout;
+      { taxiStand } = layout;
     this.passengers = new Passengers(
       HONK_CITY
         ? { x: taxiStand.x, y: 0, z: taxiStand.z - TO_PAVEMENT, dx: 0, dz: 1 }
         : this.kerbside({ spot: taxiStand, task: 'pickup' }),
     );
-    this.startPoints = [
-      ...JOBS.map((job): StartPoint => {
-        const { x, z } = job.startsAt(layout),
-          { icon, name, about, color, alwaysOnMap = false } = job;
-        return {
-          job,
-          icon,
-          name,
-          about,
-          x,
-          z,
-          alwaysOnMap,
-          armed: true,
-          marker: new Marker(icon, color).set(x, z, this.level(job.startsAt(layout)), game.ground),
-        };
-      }),
-      {
-        icon: '🔧',
-        name: 'Greasy Garage',
-        about: 'New cars, paint and horns.',
-        x: garage.x,
-        z: garage.z,
-        alwaysOnMap: true,
-        armed: true,
-        marker: new Marker('🔧', 0x4aa8ff).set(garage.x, garage.z, this.level(garage), game.ground),
-      },
-      ...(HONK_CITY
-        ? [
-            {
-              icon: '✈️',
-              name: AIRPORT.name,
-              about: 'Leave the car here and fly around the island.',
-              x: BOARDING.x,
-              z: BOARDING.z,
-              alwaysOnMap: false,
-              armed: true,
-              board: () => this.onPlane(),
-              marker: new Marker('✈️', 0x5ad0ff).set(BOARDING.x, BOARDING.z, BOARDING.y, game.ground),
-            },
-            {
-              icon: '⚽',
-              name: STADIUM.name,
-              about: 'Two teams, two goals, one big ball. Against the computer, or with others.',
-              x: STADIUM_RING.x,
-              z: STADIUM_RING.z,
-              alwaysOnMap: false,
-              armed: true,
-              board: () => this.onStadium(),
-              marker: new Marker('⚽', 0x7ed957).set(STADIUM_RING.x, STADIUM_RING.z, STADIUM_RING.y, game.ground),
-            },
-            ...RAILWAY!.stations.map(
-              ({ name, ring }, number): StartPoint => ({
-                icon: '🚉',
-                name: `${name} Station`,
-                about: 'Leave the car here and drive the train around the island.',
-                x: ring.x,
-                z: ring.z,
-                alwaysOnMap: false,
-                armed: true,
-                oneOf: 'station',
-                board: () => this.onTrain(number),
-                marker: new Marker('🚂', 0xffa24a).set(ring.x, ring.z, ring.y, game.ground),
-              }),
-            ),
-          ]
-        : []),
-    ];
+    this.startPoints = makeStartPoints(game, this);
     this.duck.visible = false;
     this.duck.scale.setScalar(1.7);
     stage.scene.add(
@@ -209,11 +94,6 @@ export class JobDirector {
     const c = this.player.physics;
     // Not from the hill above when it is in a tunnel
     return Math.hypot(p.x - c.x, p.z - c.z) < radius && (p.y === undefined || Math.abs(p.y - c.y) < floor);
-  }
-  /** Height of the road at a stop. */
-  private level({ x, y, z }: Point & { y?: number }): number {
-    const { ground } = this.game;
-    return y ?? (ground.hilly(x, z) ? ground.height(x, z) : 0);
   }
   /** The pavement next to a stop, or the edge of a country road. */
   private kerbside({ spot, building }: Stop): Kerbside {
@@ -363,7 +243,7 @@ export class JobDirector {
   placeTarget() {
     if (this.current) {
       const { spot } = this.current.stop;
-      this.target.set(spot.x, spot.z, this.level(spot), this.game.ground);
+      this.target.set(spot.x, spot.z, roadAt(this.game, spot), this.game.ground);
     } else this.target.group.visible = false;
   }
 
@@ -410,7 +290,7 @@ export class JobDirector {
     if (stop.task === 'hose') this.game.effects.fire.light(stop.building!);
     this.duck.visible = definition.shows === 'duck';
     if (this.duck.visible) {
-      this.duckFloor = this.level(stop.spot);
+      this.duckFloor = roadAt(this.game, stop.spot);
       this.duck.position.set(stop.spot.x, this.duckFloor, stop.spot.z);
     }
     this.onChange(job);
@@ -467,9 +347,12 @@ export class JobDirector {
 
   private finish(job: Job, { pay, tip }: Arrival) {
     const { definition } = job,
-      { save, sound } = this.game;
+      { save, progress, sound, hud } = this.game;
     definition.countFinished?.(save.stats);
-    if (definition.course) this.finishRace(job, definition.course);
+    if (definition.course) {
+      const { title, text } = keepRace(job, definition.course, save, progress);
+      hud.toast(title, text, true, 5);
+    }
     sound.cheer();
     const last = pay + tip,
       tipped = tip ? `with a tip of ${tip}` : '';
@@ -477,44 +360,6 @@ export class JobDirector {
       definition.finished,
       job.earned,
       job.earned > last && last ? `the last stop ${last}${tip ? `, ${tipped}` : ''}` : tipped,
-    );
-  }
-  private finishRace(job: Job, course: Course) {
-    if (course.points) {
-      this.finishSlides(job, course, course.points);
-      return;
-    }
-    const { save, progress, hud } = this.game,
-      { medal, time } = job,
-      best = progress.times[course.id],
-      record = !best || time < best;
-    save.stats.races++;
-    save.money += job.earned;
-    progress.medals[course.id] = Math.max(progress.medals[course.id] ?? 0, medal);
-    if (record) progress.times[course.id] = time;
-    const next =
-      medal < 3 &&
-      `${medal ? 'The next medal is' : 'Bronze is'} under ${clockText(medalTime(course, job.length, (medal + 1) as Medal) + job.extra)}`;
-    hud.toast(
-      `${MEDAL_ICONS[medal] || '🏁'} ${clockText(time)}${record && best ? ' Your best time!' : ''}`,
-      next || 'Gold!',
-      true,
-      5,
-    );
-  }
-  private finishSlides(job: Job, course: Course, needs: readonly number[]) {
-    const { save, progress, hud } = this.game,
-      { medal } = job,
-      got = keepSlides(job, save.stats),
-      best = progress.points[course.id] ?? 0;
-    save.money += job.earned;
-    progress.medals[course.id] = Math.max(progress.medals[course.id] ?? 0, medal);
-    progress.points[course.id] = Math.max(best, got);
-    hud.toast(
-      `${MEDAL_ICONS[medal] || '🌀'} ${got} points${best && got > best ? ' Your best!' : ''}`,
-      medal === 3 ? 'Gold!' : `${medal ? 'The next medal is' : 'Bronze is'} for ${needs[2 - medal]}`,
-      true,
-      5,
     );
   }
   /** Finished or given up. */
@@ -564,7 +409,7 @@ export class JobDirector {
       { definition, stop } = job,
       title = definition.title(job);
     if (definition.course) {
-      hud.showJob(title, this.raceText(job, definition.course));
+      hud.showJob(title, raceText(job, definition.course));
       return;
     }
     hud.showJob(title, this.stopText(stop), {
@@ -572,15 +417,6 @@ export class JobDirector {
       care: job.care,
       icon: job.fragile ? definition.fragile!.icon : undefined,
     });
-  }
-  private raceText(job: Job, course: Course) {
-    if (course.points) {
-      const got = job.points + job.sliding,
-        next = slideMedal(course, got) + 1;
-      return `${Math.round(got / 10) * 10} points${next > 3 ? ` · ${MEDAL_ICONS[3]}` : ` · ${MEDAL_ICONS[next]} for ${course.points[3 - next]}`}`;
-    }
-    const medal = medalFor(course, job.length, job.time - job.extra);
-    return `${clockText(job.time)} · ${medal ? `${MEDAL_ICONS[medal]} until ${clockText(medalTime(course, job.length, medal) + job.extra)}` : 'keep going!'}`;
   }
   private stopText({ task, spot }: Stop) {
     if (task === 'hose' && this.spraying) return 'Hold still, the water is on!';

@@ -1,10 +1,8 @@
-import * as THREE from 'three';
 import type { CarInput } from '../core/controls';
 import { clamp, damp, wrapAngle } from '../core/math';
 import { Signal } from '../core/signal';
-import { SMOKE, STEAM } from '../effects';
+import { STEAM } from '../effects';
 import type { Cabin } from '../effects/debris';
-import { derbyHarm, SPARED, WALL_HARM } from '../rules/derbyDriver';
 import type { View } from '../rules/save';
 import { CarMesh } from '../vehicles/carMesh';
 import { carParts } from '../vehicles/carParts';
@@ -18,6 +16,7 @@ import { wreckParts } from '../vehicles/wreckParts';
 import type { TrafficContact } from '../world/driver';
 import { type Contact, type MovingBody, outlineOf } from '../world/motion';
 import { FIELD, keepOnField } from '../world/plan';
+import { CarDamage, HARMLESS, type Hit } from './carDamage';
 import type { GameContext } from './context';
 import type { ChaseContact, PlayerBody } from './pursuit/roadCar';
 
@@ -27,41 +26,16 @@ const STEP = 1 / 120;
 const SLIDE = 3;
 /** So far, in metres, a car that has slid off a wall is pushed away from it in one step. All at once would be a jump. */
 const NUDGE = 0.06;
-/** Seven changes without the clutch in a row. */
-const GEAR_WEAR = 0.15;
 /** Longer cars than this, in metres, need more than two circles for their shape. */
 const LONG = 5;
-/** Crashes below this speed only make a noise. */
-const HARMLESS = 4.5;
 /** Metres over the ground. */
 const ALOFT = 25;
 /** What is left of the speed of the car after it has knocked something away. */
 const KNOCKED = 0.985;
 /** A tree is heavier than a fence: what is left of the speed, how hard it hits for each m/s, and the damage that trees can do at most. Alone they never stop a car. */
 const TREE = { keeps: 0.92, hits: 0.6, harm: 0.35, most: 0.9 };
-const REPAIR_SECONDS = 1.4,
-  /** The pieces are back on the car when this much of it is left. */
-  WHOLE_AGAIN = 0.45;
 /** Engine speed at full gas while the car hardly moves yet. */
 const SETTING_OFF = 0.4;
-const SCRATCH = new THREE.Vector3();
-
-/** Where the car was hit: (nx, nz) points from the obstacle to the car, `end` is 1 for the front, -1 for the back. */
-interface Hit {
-  speed: number;
-  nx: number;
-  nz: number;
-  end?: number;
-  /** How much of the usual damage it does. */
-  harm?: number;
-  /** It was another car, and not a wall. */
-  car?: boolean;
-  /** The damage of the car never gets higher than this because of it. */
-  most?: number;
-}
-
-/** Metres a second: 30 km/h. Faster than that no car is mended. */
-const MEND_BELOW = 30 / 3.6;
 
 /** Tyres without air: for so many seconds, with so much of their grip, and how much they hold the car back. Nobody has to stop and change a wheel. */
 const FLAT = { seconds: 7, holds: 0.55, drags: 0.2 };
@@ -73,20 +47,14 @@ const FUNNY = new Set<string>(['duck', 'hotdog', 'monster', 'hotrod', 'rocket', 
 export class PlayerCar {
   readonly physics: CarPhysics;
   mesh: CarMesh;
-  /** 0 is new, 1 is broken: the car stops until somebody presses the button. */
-  damage = 0;
-  /** 0 is new, at 1 the gearbox breaks. */
-  private gearWear = 0;
   /** Shakes the camera, 0..1. */
   shake = 0;
   /** Presses the car together for a moment, after a landing. */
   squash = 0;
   /** Every bump: how fast, and whether the car is broken now. */
   readonly bumped = new Signal<[speed: number, broken: boolean]>();
-  /** Every dent, also from a tree, about which nobody else hears. */
-  readonly dented = new Signal();
-  private repairTime = 0;
-  private smokePause = 0;
+  /** What is broken, and how it is mended. */
+  private readonly harm: CarDamage;
   private bumpPause = 0;
   private stepTime = 0;
   /** How far the car went in its last step. */
@@ -108,6 +76,7 @@ export class PlayerCar {
     };
     this.physics = new CarPhysics(this.tuned, game.ground);
     this.mesh = this.makeMesh();
+    this.harm = new CarDamage(game, this);
   }
 
   get spec() {
@@ -120,12 +89,37 @@ export class PlayerCar {
   get velocity() {
     return Math.hypot(this.physics.vx, this.physics.vz);
   }
+  /** 0 is new, 1 is broken: the car stops until somebody presses the button. */
+  get damage() {
+    return this.harm.amount;
+  }
   get broken() {
-    return this.damage >= 1;
+    return this.harm.broken;
   }
   get repairing() {
-    return this.repairTime > 0;
+    return this.harm.repairing;
   }
+  /** Every dent, also from a tree, about which nobody else hears. */
+  get dented() {
+    return this.harm.dented;
+  }
+  /** One button mends everything, for free, but not while the car is racing along. */
+  repair() {
+    this.harm.repair();
+  }
+  startRepair() {
+    this.harm.startRepair();
+  }
+  /** Without waiting: the garage does it. */
+  repairAtOnce() {
+    this.flat = 0;
+    this.harm.repairAtOnce();
+  }
+  updateDamage(dt: number) {
+    this.harm.update(dt);
+  }
+  /** Paint that others have shot at this player. The paint gun knows about it. */
+  paintwork = { spots: () => 0, clean: () => {} };
   /** The car as a circle that others can run into. */
   body(radius: number): MovingBody {
     const { x, y, z, vx, vz } = this.physics;
@@ -167,8 +161,6 @@ export class PlayerCar {
   fights = false;
   /** Seconds until the tyres are as good as new again. */
   private flat = 0;
-  /** Seconds after a hit in the derby in which no other one counts. */
-  private spared = 0;
   private jumpPause = 0;
   /** The wheels have left the ground because of the horn. That is no stunt. */
   hopped = false;
@@ -220,7 +212,7 @@ export class PlayerCar {
   change() {
     // The new paint has no blots. Others only hear of that as a washing.
     if (!this.ride) this.paintwork.clean();
-    this.damage = this.repairTime = this.gearWear = 0;
+    this.harm.forget();
     this.physics.spec = this.tuned;
     // Now there is time to saw it into pieces, and in its first crash there is none.
     wreckParts(this.physics.spec);
@@ -311,20 +303,7 @@ export class PlayerCar {
   // ---- Driving ----------------------------------------------------------------------------------
 
   drive(controls: CarInput, dt: number) {
-    if (this.repairing) {
-      controls.gas = 0;
-      controls.handbrake = true;
-      // The pedal helps as long as the car rolls. For an automatic car that stands it would mean "backwards please".
-      if (this.physics.speed < 1 || this.physics.gearbox.gear < 0) controls.brake = 0;
-    } else if (this.broken) {
-      controls.gas = 0;
-      if (this.physics.speed > 1 && this.physics.gearbox.gear >= 0) controls.brake = Math.max(controls.brake, 0.25);
-      else {
-        // An automatic car that stands takes the brake for "backwards please".
-        controls.brake = 0;
-        controls.handbrake = true;
-      }
-    }
+    this.harm.limp(controls);
     if (this.flat > 0) {
       this.flat -= dt;
       this.holdBack(FLAT.drags, dt);
@@ -361,7 +340,7 @@ export class PlayerCar {
     }
     this.bumpPause -= dt;
     this.jumpPause -= dt;
-    this.spared -= dt;
+    this.harm.rest(dt);
   }
   /**
    * Time does not stop between two steps: a picture shows the car as far on as it is by now. Without that it would
@@ -384,50 +363,12 @@ export class PlayerCar {
   private hearGears() {
     const { gearbox, speed, spec } = this.physics,
       { sound, save } = this.game;
-    if (gearbox.grind) this.wearGears();
+    if (gearbox.grind) this.harm.wearGears();
     else if (gearbox.shifted) {
       sound.shift();
-      // Good changes are forgiven some old ones.
-      if (gearbox.mode === 'clutch') this.gearWear = Math.max(0, this.gearWear - 0.04);
+      if (gearbox.mode === 'clutch') this.harm.changedWell();
     }
     if (gearbox.mode !== 'auto' && gearbox.gear === 6 && speed > spec.gears[4] * 0.8) save.stats.sixth = 1;
-  }
-
-  /** Time to say so, and to offer the repair button. */
-  private get gearsWorn() {
-    return this.gearWear > 0.5;
-  }
-  /** Teeth of the gearbox that are left: every change without the clutch costs some, and in the end it breaks. */
-  private wearGears() {
-    const { effects, hud, sound } = this.game,
-      c = this.physics;
-    if (this.broken || this.repairing) return;
-    sound.grind();
-    this.game.input.rumble(0.3, 0.8, 0.2);
-    // In the derby only hits count.
-    if (this.tough || this.fights) return;
-    this.gearWear += GEAR_WEAR;
-    if (this.gearWear < 1) {
-      const often = this.gearsWorn;
-      hud.toast(
-        often ? '😖 CRUNCH! The gearbox will not take this much longer' : '😬 Crunch!',
-        'Press the clutch while you change gears.',
-        often,
-        2.4,
-      );
-      return;
-    }
-    this.damage = 1;
-    this.shake = 0.6;
-    sound.knock(true);
-    sound.breakDown();
-    for (let i = 0; i < 10; i++) effects.puffs.add(c.x, c.y + 0.3 + i * 0.05, c.z, 1.3, i % 2 ? SMOKE : STEAM, 1.6);
-    hud.toast(
-      '⚙️ The gearbox is broken!',
-      'Too many gears without the clutch. One button and it is as good as new.',
-      true,
-      5,
-    );
   }
 
   // ---- Collisions -------------------------------------------------------------------------------
@@ -504,7 +445,7 @@ export class PlayerCar {
       // Not a `bump`: that would swallow the crash into the house behind the tree, and shake every pizza in a wood.
       const far = Math.hypot(c.vx, c.vz) || 1;
       sound.crash(speed * TREE.hits);
-      this.crash({
+      this.harm.crash({
         speed: speed * TREE.hits,
         nx: -c.vx / far,
         nz: -c.vz / far,
@@ -620,44 +561,8 @@ export class PlayerCar {
     this.game.sound.crash(this.tough ? hit.speed * 0.5 : hit.speed);
     this.shake = Math.min(1, hit.speed / 14);
     this.game.input.rumble(hit.speed / 16, 0.3 + hit.speed / 30, 0.15 + Math.min(0.35, hit.speed / 50));
-    this.crash(hit);
+    this.harm.crash(hit);
     this.bumped.emit(hit.speed, this.broken);
-  }
-  /** Dents, pieces that come off, and in the end a car that does not go any more. */
-  private crash({ speed, nx, nz, end, harm = 1, most = 1, car = false }: Hit) {
-    const force = (speed - HARMLESS) * harm;
-    if (force <= 0 || this.repairing || this.tough) return;
-    this.dented.emit();
-    const { effects, hud, sound } = this.game,
-      c = this.physics,
-      before = this.damage,
-      crash = crashAt(this.spec, c.yaw, { nx, nz, end }, force);
-    this.mesh.crash(crash, c.vx, c.vz, this.around);
-    const { damage } = this.spec.crash,
-      hurts = car ? derbyHarm(speed, c.yaw, nx, nz, damage) : (speed - HARMLESS) * damage * WALL_HARM,
-      // The cars of the computer are spared for the same moment. A wall spares nobody, or one would be safe beside it.
-      broken = !this.fights ? crash.harm : car && this.spared > 0 ? 0 : hurts;
-    if (this.fights && car && broken > 0) this.spared = SPARED;
-    this.damage = Math.max(before, Math.min(most, before + broken));
-    this.mesh.body.localToWorld(SCRATCH.copy(crash.at));
-    effects.debris.burst(
-      SCRATCH.x,
-      c.y + crash.at.y,
-      SCRATCH.z,
-      c.vx,
-      c.vz,
-      Math.min(26, 4 + Math.round(force * 1.3)),
-      this.paint,
-    );
-    if (this.broken && before < 1) {
-      this.mesh.breakDown(crash.left, c.vx, c.vz);
-      sound.breakDown();
-      this.shake = 1;
-      for (let i = 0; i < 14; i++)
-        effects.puffs.add(SCRATCH.x, c.y + 0.4 + i * 0.06, SCRATCH.z, 1.6, i % 2 ? SMOKE : STEAM, 1.6);
-      // In the derby that means something else, and there it is told.
-      if (!this.fights) hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 4);
-    } else if (force > 7 && !this.fights) hud.toast('💥 Crash!', '', false, 1.4);
   }
   /** The other car gets its share. It never breaks down, because its driver wants to go on. */
   private dentOther(mesh: CarMesh, yaw: number, nx: number, nz: number, speed: number, vx: number, vz: number) {
@@ -665,131 +570,6 @@ export class PlayerCar {
     const force = (speed - HARMLESS) * 0.8;
     if (force > 0) mesh.crash(crashAt(mesh.spec, yaw, { nx: -nx, nz: -nz }, force), vx, vz, this.around);
   }
-  /** Paint that others have shot at this player. The paint gun knows about it. */
-  paintwork = { spots: () => 0, clean: () => {} };
-  /** One button mends everything, for free, but not while the car is racing along. */
-  repair() {
-    if (this.repairing) return;
-    if (this.fights) {
-      this.game.hud.toast('🔧 No repairs in the derby!', '', false, 1.5);
-      return;
-    }
-    if (!this.damage && !this.gearWear) {
-      // Only dirty: that needs no workshop.
-      this.paintwork.clean();
-      return;
-    }
-    // Over the ground, whichever way: backwards and sideways count as well.
-    if (this.velocity > MEND_BELOW) {
-      this.game.hud.toast('🐢 Slow down to fix the car!', 'It has to be slower than 30 km/h.', false, 2);
-      return;
-    }
-    this.startRepair();
-  }
-  startRepair() {
-    if ((!this.damage && !this.gearWear) || this.repairing) return;
-    this.repairTime = REPAIR_SECONDS;
-    this.game.sound.repair();
-    if (this.damage > 0.25) this.game.save.stats.repairs++;
-  }
-  /** Without waiting: the garage does it. */
-  repairAtOnce() {
-    this.gearWear = this.flat = 0;
-    if (!this.damage) return;
-    this.mesh.repair();
-    this.damage = this.repairTime = 0;
-  }
-  updateDamage(dt: number) {
-    if (this.repairing) this.mend(dt);
-    this.smoke(dt);
-    this.loosePieces();
-    this.showRepairButton();
-  }
-  private mend(dt: number) {
-    const c = this.physics,
-      { effects, hud, time } = this.game,
-      before = this.repairTime;
-    this.repairTime -= dt;
-    this.squash = 0.12 + Math.sin(time * 40) * 0.06;
-    if (Math.random() < 0.5)
-      effects.puffs.add(
-        c.x + (Math.random() - 0.5) * 3,
-        c.y + 0.4 + Math.random(),
-        c.z + (Math.random() - 0.5) * 3,
-        1.3,
-      );
-    this.mesh.wreck?.mend(clamp((REPAIR_SECONDS - this.repairTime) / (REPAIR_SECONDS - WHOLE_AGAIN), 0, 1));
-    // The car is whole again while the dust still hides it.
-    if (before > WHOLE_AGAIN && this.repairTime <= WHOLE_AGAIN) {
-      this.mesh.repair();
-      this.damage = this.gearWear = 0;
-      this.paintwork.clean();
-    }
-    if (this.repairTime <= 0) {
-      this.repairTime = 0;
-      hud.toast('🔧 Good as new!', '', false, 1.8);
-    }
-  }
-  /** First steam, then dark smoke, and a thick cloud from a broken engine. */
-  private smoke(dt: number) {
-    this.smokePause -= dt * this.damage;
-    if (this.damage < 0.3 || this.smokePause > 0) return;
-    this.smokePause = 0.07;
-    const c = this.physics,
-      front = this.spec.length * 0.4,
-      dark = this.damage > 0.6 && Math.random() < 0.8;
-    this.game.effects.puffs.add(
-      c.x + Math.sin(c.yaw) * front,
-      c.y + this.spec.smokeHeight,
-      c.z + Math.cos(c.yaw) * front,
-      0.6 + this.damage * 0.8,
-      dark ? SMOKE : STEAM,
-      this.broken ? 2.6 : 1 + this.damage,
-    );
-  }
-  /** How loud a hanging bumper scratches along the road. */
-  private scrape = 0;
-  private loosePieces() {
-    const { wreck } = this.mesh,
-      { effects, sound } = this.game,
-      c = this.physics;
-    this.scrape = 0;
-    if (!wreck) return;
-    const knock = wreck.takeKnock();
-    if (knock > 1.5) sound.knock(true, Math.min(1, knock * 0.12));
-    if (this.velocity < 3 || c.airborne || !wreck.scratching(SCRATCH)) return;
-    this.scrape = Math.min(1, this.velocity / 15);
-    if (Math.random() < 0.6) effects.debris.spark(SCRATCH.x, c.y + 0.12, SCRATCH.z, c.vx, c.vz);
-  }
-  private showRepairButton() {
-    // In the derby nobody mends a car, so nothing may offer it.
-    if (this.fights) {
-      this.game.hud.showFix('', false);
-      return;
-    }
-    const { input, hud } = this.game,
-      button = input.controllerButton('fix'),
-      wheel = input.wheelConnected && !button,
-      touch = input.byTouch && !wheel && !button,
-      key = button ?? (wheel ? (input.bindings?.actions.fix ? 'your 🔧 button' : 'the horn') : input.keyName('fix'));
-    const text = this.repairing
-      ? '🔧 …'
-      : this.broken
-        ? touch
-          ? '🔧 Tap to fix the car'
-          : `🔧 Press ${key} to fix the car`
-        : this.damage > 0.12 || this.gearsWorn
-          ? wheel || touch
-            ? '🔧 Fix'
-            : `🔧 Fix (${key})`
-          : this.paintwork.spots()
-            ? wheel || touch
-              ? '🧽 Wash'
-              : `🧽 Wash (${key})`
-            : '';
-    hud.showFix(text, this.broken);
-  }
-
   // ---- What it looks and sounds like ------------------------------------------------------------
 
   sing(speed: number, dt: number) {
@@ -815,14 +595,14 @@ export class PlayerCar {
         },
         slip: airborne ? 0 : slip + this.physics.spins * 3,
         speed,
-        scrape: this.scrape,
+        scrape: this.harm.scrape,
       },
       dt,
     );
   }
-  /** Puts the model where the physics is. */
   /** How hard it rains on the car. */
   rainOn = 0;
+  /** Puts the model where the physics is. */
   pose(dt: number, sitting: boolean) {
     if (this.ride) {
       this.ride.show(this.physics, this.stepTime, dt);

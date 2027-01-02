@@ -625,7 +625,8 @@ Also instead of a job with a list to choose from: then the train would stand at 
 things, and because one of them could not be tested: to ask "does a question of another player lead back to the map?" one needed the whole game in a browser.
 
 Now a screen is a function that gets what it shows and returns an element. `Screens` says which button leads where, `Menu` how one moves through any screen, and `Menus` in `src/game` whether
-somebody drives at all. Saving, the displays, the events of the browser and the list of all cars are parts of their own as well.
+somebody drives at all. Saving, the displays, the events of the browser and the list of all cars are parts of their own as well. By the same rule the damage of the car left
+`playerCar.ts`, and the rings and the end of a race left `jobDirector.ts`. `together.ts` is as long and stayed: it only connects parts that exist already.
 **Proof.** The recording of about 5,000 moments of the game is the same before and after, with every menu in it ([testing.md](testing.md#recordings-proof-for-a-refactor)), and so is the album of screens.
 **Instead of** a framework for user interfaces: a menu is drawn once and then waits. There is nothing to keep up to date, apart from the room, which simply draws itself again.
 **Costs.** Somebody who looks for a button reads two files: what it says is in the function, and where it leads in `screens.ts`.

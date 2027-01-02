@@ -123,7 +123,7 @@ frame. What the parts do is in the parts.
 | `dashboard.ts` | Shows speed, gear and coins |
 | `neighbours.ts` | All cars of the world, for everybody who asks who is near |
 | `pace.ts` | Decides which moments of the screen get a picture, so that all frames have the same length |
-| `playerCar.ts` | The car of the player: moving, colliding, breaking, being repaired |
+| `playerCar.ts` | The car of the player: moving and colliding. `carDamage.ts` is its other half: breaking and being repaired |
 | `cameraRig.ts` | The four views, looking around, the flight over the city, the mirror |
 | `jobDirector.ts` | Starting, running and ending jobs in the street; pay and messages |
 | `passengers.ts` | People who wait, jump in and wave goodbye |

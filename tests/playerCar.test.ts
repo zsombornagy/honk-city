@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import type { CarDamage } from '../src/game/carDamage';
 import type { GameContext } from '../src/game/context';
 import { PlayerCar } from '../src/game/playerCar';
 import { Stunts } from '../src/game/stunts';
@@ -333,7 +334,7 @@ describe('on the field of the stadium', () => {
       });
       Object.assign(car.mesh, { crash() {}, breakDown() {} });
       car.tough = tough;
-      for (let i = 0; i < 12; i++) (car as unknown as { wearGears(): void }).wearGears();
+      for (let i = 0; i < 12; i++) (car as unknown as { harm: CarDamage }).harm.wearGears();
       return car.broken;
     };
     expect([wear(false), wear(true)]).toEqual([true, false]);

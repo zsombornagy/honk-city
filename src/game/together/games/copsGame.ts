@@ -3,8 +3,8 @@ import type { MatchState } from '../../../link/messages';
 import { readRules } from '../../../rules/games/cops';
 import { starsOf } from '../../../rules/hunt';
 import { warn } from '../../danger';
-import type { Destination } from '../../jobDirector';
 import { BY_LEVEL } from '../../pursuit/police';
+import type { Destination } from '../../startPoints';
 import { behindTheRobber } from '../startPlaces';
 import { GameView } from './game';
 

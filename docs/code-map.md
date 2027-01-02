@@ -480,6 +480,7 @@ One file for each kind of job.
 | `courses.ts` | Gates and medal times of all races |
 | `duckRescue.ts` | Fetch ducks from all over town |
 | `eggs.ts` | Carry eggs very carefully |
+| `finish.ts` | The end of a race or of a course for slides: what is kept of it, and the words on the way and at the end |
 | `fireBrigade.ts` | Put out fires |
 | `hikers.ts` | Bring lost hikers home |
 | `index.ts` | The list of all jobs |
@@ -534,6 +535,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `bowling.ts` | Counts pins |
 | `browserEvents.ts` | What the browser tells on its own: windows, tabs, controllers that come and go |
 | `cameraRig.ts` | All views, looking around, and the mirror |
+| `carDamage.ts` | What breaks on the car of the player, and how it is mended: dents, smoke, a worn gearbox, the repair button |
 | `context.ts` | What every system may use |
 | `dashboard.ts` | What the displays show of the car and the purse, and the hint for somebody in neutral |
 | `explorer.ts` | Finds places on the island |
@@ -550,7 +552,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `nightLights.ts` | Every lamp that shines at night |
 | `pace.ts` | Keeps all frames the same length. See [smooth-frames.md](smooth-frames.md) |
 | `passengers.ts` | People who get in and out |
-| `playerCar.ts` | The car of the player: moving, hitting, breaking, mending |
+| `playerCar.ts` | The car of the player: moving, and what it hits |
 | `policeSystem.ts` | A chase against the clock: messages, the siren and rewards |
 | `busSystem.ts` | Lets people get in and out of a bus that the player drives, and pays for them |
 | `driftSystem.ts` | Counts the drift points of the player, shows them and pays for them |
@@ -568,6 +570,7 @@ What happens now. See [architecture.md](architecture.md#the-game-and-its-systems
 | `stadiumBall.ts` | The ball in the stadium: who moves it, how others see it, and what one hears |
 | `stage.ts` | Scene, camera, light, and the graphics card |
 | `starHunt.ts` | Stars to collect |
+| `startPoints.ts` | Every ring where something begins: jobs, the garage, the airport, the stadium, stations |
 | `stunts.ts` | Jumps, drifts and swimming |
 | `surprises.ts` | Tells the player when a surprise is found, and when the mail comes |
 | `testDrive.ts` | A drive with parts that are not paid |

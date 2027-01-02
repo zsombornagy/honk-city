@@ -91,6 +91,7 @@ cannot reach, add it there first and see it fail.
 | `gang.test.ts` | The getaway gang: paid the same, over when all are stopped, no time to win in a menu |
 | `tag.test.ts` | Tag goes on with a touch and not back at once; hide and seek gives time to hide, and whoever is found seeks as well; both are fair when somebody leaves or has a break |
 | `shop.test.ts` | Buying in the garage: with exactly enough money, with one coin too few, and the same thing twice |
+| `finish.test.ts` | The end of a race and of a course for slides: the best time, medal and points stay, and the words say what the next medal needs |
 | `menus.test.ts` | Which menu is open and where one is afterwards: doors of rings, questions of others, the map button; when the world rests and is silent. And keeping the progress when the browser is full or a file has replaced it |
 | `tuningShop.test.ts` | Parts are paid once, belong to one car, and come back from a save and from a message as they were; the bars show a good and a bad side |
 | `tunedCars.test.ts` | Every mix of parts gets away from grass, sand, snow and water, limousines drive up all ramps, and whoever sits in one sees as much as before |

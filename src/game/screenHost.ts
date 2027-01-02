@@ -6,7 +6,7 @@ import type { PickedPlace, PlaceRow, ScreenHost, Task } from '../ui/host';
 import { tuned } from '../vehicles/tuning';
 import { HONK_CITY, MAP_ID, NETWORK, type Place, type Point, pathLength, route } from '../world/plan';
 import type { Game } from './game';
-import type { Destination, StartPoint } from './jobDirector';
+import type { Destination, StartPoint } from './startPoints';
 
 /** What the menus can see and do. The menus know nothing else about the game. */
 export function makeScreenHost(game: Game): ScreenHost {

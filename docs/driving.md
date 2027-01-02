@@ -59,7 +59,7 @@ The gearbox has three modes. `auto` shifts by itself, `stick` follows the stick 
 clutch pressed, and crunches if it is not. A high gear at walking speed has little power, so choosing the right gear
 matters.
 
-Every crunch wears the gearbox (`wearGears` in `src/game/playerCar.ts`). After about seven it breaks, and the car stops
+Every crunch wears the gearbox (`wearGears` in `src/game/carDamage.ts`). After about seven it breaks, and the car stops
 until the repair button is pressed. After half of that the message gets louder. Changes with the clutch make up for some of
 it, and every repair makes it new; the button is there from that moment on. The other two modes never wear it.
 
@@ -73,7 +73,7 @@ it, and every repair makes it new; the button is there from that moment on. The 
 
 How often there is such weather, and what the rules do about it, is in [rules.md](rules.md#weather).
 
-## Collisions and damage (`src/game/playerCar.ts`)
+## Collisions and damage (`src/game/playerCar.ts`, `src/game/carDamage.ts`)
 
 The car is two circles, one at each end. A car longer than 5 m has a third one in the middle, and other cars see all three
 (`PlayerCar.outline`); for shorter ones the middle is enough. What knocks over cones and makes people jump is `PlayerCar.nose`.
