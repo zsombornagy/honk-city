@@ -101,15 +101,14 @@ function plan() {
 }
 export const RAILWAY = plan();
 /** Here a crane works: nothing grows on its slab, or so close beside it that it would lean over the goods. */
-export function onCraneGround(x: number, z: number): boolean {
-  const { long, from, to } = CRANE_SLAB,
-    AROUND = 2;
+export function onCraneGround(x: number, z: number, around = 2): boolean {
+  const { long, from, to } = CRANE_SLAB;
   return !!RAILWAY?.stations.some(({ crane, side }) => {
     const dx = x - crane.x,
       dz = z - crane.z,
       along = dx * Math.sin(crane.yaw) + dz * Math.cos(crane.yaw),
       out = (dx * Math.cos(crane.yaw) - dz * Math.sin(crane.yaw)) * side + CRANE_OUT;
-    return Math.abs(along) < long + AROUND && out > from && out < to + AROUND;
+    return Math.abs(along) < long + around && out > from && out < to + around;
   });
 }
 

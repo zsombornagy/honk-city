@@ -10,6 +10,7 @@ import {
   inStadium,
   inYard,
   land,
+  onCraneGround,
   onTarmac,
   planCountry,
   SEA,
@@ -91,6 +92,8 @@ export class Meadow {
           !trodden(paths, x, z) &&
           !(HONK_CITY && (onTarmac(x, z, 2) || inStadium(x, z, 2))) &&
           !inYard(x, z) &&
+          // One square further, because grass gets thinner from one corner to the next
+          !onCraneGround(x, z, GRID) &&
           freshWater(x, z) === undefined;
         const at = (j * CORNERS + i) * 2;
         this.data[at] = half(grows ? 1 : 0);
