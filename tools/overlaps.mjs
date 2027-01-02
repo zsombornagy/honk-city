@@ -46,7 +46,7 @@ const MOMENTS = {
     hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 60);
   },
   crash_in_chase: (hud) => {
-    hud.showJob('🚨 Get away! 4:57', 'They can see you …', { time: 0.7, care: 0.9, icon: '👮' });
+    hud.showJob('🚨 ★★★★★ 4:57', 'They can see you …', { time: 0.7, care: 0.9, icon: '👮' });
     hud.showFix('🔧 Tap to fix the car', true);
     hud.toast('💥 CRASH! The car is broken', 'One button and it is as good as new.', true, 60);
   },

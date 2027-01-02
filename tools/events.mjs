@@ -87,7 +87,7 @@ Object.assign(
 );
 say('police', chase);
 assert(chase.before === 0 && chase.kmh > 120, 'nobody comes because of the speed');
-assert(chase.started && /Get away/.test(chase.task) && chase.escapes === 1, 'a fast car shakes them off');
+assert(chase.started && /★☆☆☆☆ 4:/.test(chase.task) && chase.escapes === 1, 'a fast car shakes them off');
 
 // Ball in the stadium for one: cars of the computer fill the teams, a break stops the clock, and afterwards nothing of it is left.
 const alone = await page.evaluate(async () => {
@@ -266,7 +266,7 @@ const hunt = await page.evaluate(() => {
   while (bench.police.hunt && t++ < 400) bench.run(0.25, () => ({ handbrake: true }), false);
   log.caughtAfter = t / 4;
   log.lost = save.stats.hunts === hunts && save.stats.caught === caught + 1;
-  // "Get away! 1:20" would be nonsense beside "Got you!".
+  // Stars and a clock that runs would be nonsense beside "Got you!".
   log.told = document.querySelector('.job').classList.contains('hidden');
   // The police stay for a moment, and they stand in the ring of the garage.
   bench.run(6, () => ({ handbrake: true }), false);
@@ -313,13 +313,13 @@ const hunt = await page.evaluate(() => {
 });
 say('hunt', hunt);
 assert(/chase has to end/.test(hunt.games ?? ''), 'no game begins in the middle of a chase');
-assert(hunt.garage && hunt.closed && /^🚨 Get away! 1:5/.test(hunt.title), 'everything is closed in a chase');
+assert(hunt.garage && hunt.closed && /^🚨 ★☆☆☆☆ 1:5/.test(hunt.title), 'everything is closed in a chase');
 assert.match(hunt.hint, /^No jumping in a chase/);
 assert(hunt.lost && hunt.caughtAfter < 60 && hunt.givenUp);
 assert(hunt.told, 'the clock of the chase is gone when it is lost');
 assert(hunt.stopped && hunt.stays, 'nobody is pulled into the garage after a chase');
 assert(hunt.ways[0] && hunt.ways[1] === 0 && hunt.shows === 0, 'no way to a ring that is not there');
-assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('Get away'));
+assert(hunt.won === 1 && hunt.paid >= 10 && !hunt.after.includes('★'));
 
 // Pulls the car along a road at an even speed, so that every change comes from the police. It has to be the true speed: they
 // go by it.
