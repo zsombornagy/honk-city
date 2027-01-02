@@ -12,6 +12,27 @@ export interface Release {
  */
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: '2.29.0',
+    date: '2027-01-02',
+    title: 'Sideways',
+    news: [
+      {
+        icon: '🌀',
+        text: 'Drift points! Steer into a bend and pull the handbrake. The wider and the faster, the more points.',
+      },
+      {
+        icon: '✖️',
+        text: 'Swing to the other side straight away, and all your points are multiplied, up to five times.',
+      },
+      {
+        icon: '💥',
+        text: 'But they are only safe when you drive straight again. Whoever bumps into something loses them.',
+      },
+      { icon: '🥇', text: 'Three courses with medals for drifting: on the speedway, and up and down the mountains.' },
+      { icon: '👥', text: 'With others: a drift duel. The most points win, and not the first one at the end.' },
+    ],
+  },
+  {
     version: '2.28.0',
     date: '2027-01-02',
     title: 'Five stars',

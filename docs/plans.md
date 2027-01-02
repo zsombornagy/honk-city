@@ -3,10 +3,6 @@
 [todo.md](todo.md) says what comes next, in one line each. Here is the rest: what players said, what was decided and why, how it could be built, and what is still open. So nobody has to remember it when its turn comes.
 Whoever works on something reads its part first, and corrects it. When it is released its part goes away: then the reasons are in [decisions.md](decisions.md).
 
-## Drift points (2.29.0)
-
-**Wanted, as a duel.** Points for the angle and the speed of a slide, more for a long chain, lost in a crash. `slip` of `CarPhysics` is the measure; spinning wheels do not count. Together: who has more in two minutes, or whoever drifts a marked bend better. Hard tyres ("bath soap") are made for it.
-
 ## Rain, ice and fog (2.29.1)
 
 **Said:** it was an idea for players who want a challenge, and is wanted now: weather that changes how a car drives, for whoever finds the sun too easy.

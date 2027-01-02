@@ -268,10 +268,10 @@ Wanted after the games: everything in order again, so that it is a good piece fo
 
 ## 2.29.0 · Drift points
 
-- [ ] Long and clean slides bring points, with a multiplier that grows with every bend and is lost at a touch.
-- [ ] Bends of the mountain road as drift courses, with medals.
-- [ ] Together: a drift duel on the same course one after the other or side by side, with the points of all on the screen.
-- [ ] Code review, checks, release.
+- [x] Long and clean slides bring points, with a multiplier that grows with every bend and is lost at a touch.
+- [x] Three courses for drifting with medals: down the bends of the mountain road, over the pass, and around the speedway.
+- [x] Together: a drift duel on the same course at the same time, with the points of all on the screen.
+- [~] Code review, checks, release.
 
 ## 2.29.1 · Rain, ice and fog
 
