@@ -291,6 +291,44 @@ describe('stripes on a wreck', () => {
   });
 });
 
+/**
+ * What kind of surface somebody sees who looks straight down on a point. The triangles are sorted into small squares
+ * first: a ray for each point would try all of them, and that took half a minute.
+ */
+function seenFromAbove(shapes: THREE.BufferGeometry[]) {
+  const SQUARE = 0.05,
+    squares = new Map<string, { t: THREE.Triangle; kind: number }[]>(),
+    square = (v: number) => Math.floor(v / SQUARE);
+  for (const g of shapes)
+    for (const { start, count, materialIndex = 0 } of g.groups.length ? g.groups : [{ start: 0, count: Infinity }])
+      for (let i = start; i < Math.min(start + count, (g.index ?? g.attributes.position).count); i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) =>
+            new THREE.Vector3().fromBufferAttribute(g.attributes.position, g.index ? g.index.getX(i + k) : i + k),
+          ),
+          one = { t: new THREE.Triangle(a, b, c), kind: materialIndex };
+        for (let x = square(Math.min(a.x, b.x, c.x)); x <= square(Math.max(a.x, b.x, c.x)); x++)
+          for (let z = square(Math.min(a.z, b.z, c.z)); z <= square(Math.max(a.z, b.z, c.z)); z++) {
+            const key = `${x}|${z}`,
+              list = squares.get(key);
+            if (list) list.push(one);
+            else squares.set(key, [one]);
+          }
+      }
+  const down = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0)),
+    hit = new THREE.Vector3();
+  return (x: number, z: number) => {
+    let top = -Infinity,
+      kind: number | undefined;
+    down.origin.set(x, 9, z);
+    for (const { t, kind: k } of squares.get(`${square(x)}|${square(z)}`) ?? [])
+      if (down.intersectTriangle(t.a, t.b, t.c, false, hit) && hit.y > top) {
+        top = hit.y;
+        kind = k;
+      }
+    return kind;
+  };
+}
+
 describe('stripes', () => {
   it('are on the paint and never on a window, on every car', () => {
     for (const plain of CAR_SPECS)
@@ -298,11 +336,9 @@ describe('stripes', () => {
         const spec = tuned(plain, { stripes: 'white', body }),
           parts = carParts(spec),
           { stripes } = makeExtras(spec, parts, new THREE.MeshBasicMaterial())!,
-          kinds = Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
-          solid = [parts.shell, parts.cabin].flatMap((g) => (g ? [new THREE.Mesh(g, kinds)] : [])),
           at = stripes!.geometry.attributes.position,
           index = stripes!.geometry.index!,
-          ray = new THREE.Raycaster();
+          seen = seenFromAbove([parts.shell, parts.cabin].flatMap((g) => g ?? []));
         let onGlass = 0;
         for (let i = 0; i < index.count; i += 3) {
           const middle = [0, 1, 2]
@@ -311,8 +347,7 @@ describe('stripes', () => {
               new THREE.Vector3(),
             )
             .divideScalar(3);
-          ray.set(middle.setY(9), new THREE.Vector3(0, -1, 0));
-          if (ray.intersectObjects(solid, false)[0]?.face?.materialIndex === GLASS) onGlass++;
+          if (seen(middle.x, middle.z) === GLASS) onGlass++;
         }
         expect(index.count, plain.id).toBeGreaterThan(60);
         // At the very edge of a window one of them may look over it.

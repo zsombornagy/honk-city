@@ -110,7 +110,7 @@ describe('messages from other computers', () => {
       // Two have won and left.
       { ...match, list: [2, 3].map((who) => [who, 9]) },
       { kind: 'push', to: 0, what: 'city', number: 3, slide: [1, 2, 3], harm: 0 },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW], country: [[]], train: [1, 2, 1] },
+      { kind: 'world', t: 1, hour: 9, day: 3, passes: true, choice: 1, city: [CAR_ROW], country: [[]], train: [1, 2, 1] },
       { kind: 'police', t: 1, howls: true, cars: [[1, 2, 3, 4, 5, 0], [], []], spikes: [], flyer: [1, 2, 3, 4, 5, 6] },
       { kind: 'police', t: 1, howls: true, cars: [], spikes: [1, 2, 3, 4], flyer: [] },
     ])
@@ -138,8 +138,8 @@ describe('messages from other computers', () => {
       { ...car(), honks: 0.5 },
       { kind: 'car' },
       { kind: 'push', to: 0, what: 'house', number: 3, slide: [1], harm: 0 },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: [CAR_ROW.map(String)], country: [], train: [] },
-      { kind: 'world', t: 1, hour: 9, passes: true, choice: 1, city: Array(61).fill(CAR_ROW), country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, day: 3, passes: true, choice: 1, city: [CAR_ROW.map(String)], country: [], train: [] },
+      { kind: 'world', t: 1, hour: 9, day: 3, passes: true, choice: 1, city: Array(61).fill(CAR_ROW), country: [], train: [] },
       { kind: 'police', t: 1, howls: true, cars: Array(9).fill([1, 2, 3, 4, 5, 0]), spikes: [], flyer: [] },
       { kind: 'police', t: 1, howls: true, cars: [], spikes: [1, 2], flyer: [] },
       // Nobody is there twice, nobody finishes before the start, and no more people have begun than a room has places.
@@ -168,6 +168,7 @@ describe('messages from other computers', () => {
           kind: 'world',
           t: 1,
           hour: 9,
+          day: 3,
           passes: true,
           choice: 1,
           city: [row],
@@ -183,7 +184,7 @@ describe('messages from other computers', () => {
       { kind: 'push', to: 0, what: 'bot', number: 3, slide: [1, 2, 3] },
       { ...car(), vx: 5000 },
       { ...car(), z: 1e6 },
-      { kind: 'sky', hour: 90, passes: true, choice: 1 },
+      { kind: 'sky', hour: 90, day: 3, passes: true, choice: 1 },
       { kind: 'hit', to: 0, vx: 1, vz: 1, nx: 50, nz: 0, speed: 3 },
       { ...match, list: [[]] },
       { ...match, list: [[1, 2, 3]] },
@@ -273,7 +274,7 @@ describe('a room', () => {
     guests[0].wire.send({ ...car({ x: 7 }), from: 2 }, false);
     guests[0].wire.send({ kind: 'left', who: 2 }, false);
     guests[0].wire.send({ kind: 'match', id: 1 }, false);
-    guests[0].wire.send({ kind: 'sky', hour: 1, passes: false, choice: 9 }, false);
+    guests[0].wire.send({ kind: 'sky', hour: 1, day: 3, passes: false, choice: 9 }, false);
     expect(referee.heard).toEqual([{ from: 1, message: car({ x: 7 }) }]);
     expect(guests[1].heard).toEqual([{ from: 1, message: car({ x: 7 }) }]);
     expect(referee.room.others).toEqual([1, 2]);
